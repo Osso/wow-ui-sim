@@ -22,7 +22,7 @@
 
 - `src/lua_api/frame/methods/text_attribute_event/unit_event.rs` — the four-position scan.
 - `src/lua_api/frame/methods/text_attribute_event/events.rs` — `RegisterUnitEvent` return and `RegisterEvent` filter clearing.
-- `src/widget/registry/mod.rs` — filter replacement and change detection; `src/widget/frame.rs` stores a unit list per event.
+- `crates/sim-base/src/widget/registry/mod.rs` — filter replacement and change detection; `crates/sim-base/src/widget/frame.rs` stores a unit list per event.
 - `src/lua_api/script_helpers/event_dispatch.rs` — first-payload match against any stored unit.
 
 ## Tests asserting this spec

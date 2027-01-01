@@ -23,7 +23,7 @@ Follow-up: the card portraits had two separate source issues. Blizzard calls `Te
 - [state_render.rs](../../../src/lua_api/state_render.rs) - synchronous dirty rect resolution and anchor-dependent recomputation
 - [text.rs](../../../src/lua_api/frame/methods/text_attribute_event/text.rs) - FontString `GetNumLines` measurement
 - [tooltip.rs](../../../src/lua_api/frame/methods/widgets/tooltip.rs) - GameTooltip-specific `GetNumLines` dispatch
-- [rotation_mask.rs](../../../src/lua_api/frame/methods/widgets/texture/rotation_mask.rs) - `Texture:SetMask` mask texture creation
+- [rotation_mask.rs](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/texture/rotation_mask.rs) - `Texture:SetMask` mask texture creation
 - [encounter_journal.rs](../../../src/lua_api/globals/missing_surface/encounter_journal.rs) - Adventure Journal seed suggestion data
 - [layout_resolve.rs](../../../tests/layout_resolve.rs) - regression coverage for resized anchor targets updating sibling dependents
 - [fontstring_smooth_scaling.rs](../../../tests/fontstring_smooth_scaling.rs) - regression coverage for FontString wrapped line counts

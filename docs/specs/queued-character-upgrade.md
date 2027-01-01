@@ -18,7 +18,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_character_services.rs`: defines `CharacterServicesState` (host-supplied queued-GUID presence), registers the Glue-only query, and reads the input.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: expose and initialize the state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: expose and initialize the state.
 - `src/lua_api/env_runtime.rs`: updates the registration when the screen changes.
 
 ## Tests asserting this spec

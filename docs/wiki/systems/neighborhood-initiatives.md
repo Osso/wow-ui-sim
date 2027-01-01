@@ -8,7 +8,7 @@ Host-backed `HousingState.initiative` owns active/viewing GUIDs, per-neighborhoo
 
 Request calls initialize missing records in the choosing stage and defer delivery to the next timer tick. This preserves cached dashboard `OnShow` ordering: request first, register listeners second. Replies mark only the requested neighborhood loaded, then synchronously dispatch the documented zero-payload event if that neighborhood is still viewed. Changed active selection refreshes the dashboard; repeated identical writes do not redispatch.
 
-Market-shop policy and house-finder selected plot are fields in housing state, registered in `src/c_api/c_housing/market.rs`. A click does not imply purchase or teleport.
+Market-shop policy and house-finder selected plot are fields in housing state, registered in `crates/sim-housing/src/c_api/c_housing/market.rs`. A click does not imply purchase or teleport.
 
 ## Unsupported diagnostics
 

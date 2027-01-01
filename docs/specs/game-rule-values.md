@@ -51,9 +51,9 @@ VERIFIED for build 1.60.1.70707 (clean room answer 403), if a line does not say 
 - `crates/sim-game-rules/src/forever_start.rs`: start values of Forever.
 - `crates/sim-game-rules/src/forever_rules.rs`: names and ids of Forever, the one source for the enum and the accepted ids.
 - `crates/sim-game-rules/src/ptr_rules.rs`: names and ids of PTR.
-- `src/c_api/c_game_rules/native_enum.rs`: publishes the enum of Forever and PTR.
+- `crates/sim-system/src/c_api/c_game_rules/native_enum.rs`: publishes the enum of Forever and PTR.
 - `src/c_api/c_game_rules.rs`: rule identifier.
-- `src/c_api/c_game_rules/queries.rs`: the two queries.
+- `crates/sim-system/src/c_api/c_game_rules/queries.rs`: the two queries.
 
 ## Tests asserting this spec
 

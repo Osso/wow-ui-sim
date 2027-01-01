@@ -6,9 +6,9 @@ The simulator implements WoW's keybinding system: actions are defined with Lua c
 
 **Key Files:**
 - `src/lua_api/globals/keybindings.rs` - Binding storage, defaults, and dispatch
-- `src/keybinding_cache.rs` - WTF `bindings-cache.wtf` parser/import
+- `crates/sim-system/src/keybinding_cache.rs` - WTF `bindings-cache.wtf` parser/import
 - `src/lua_api/key_dispatch.rs` - Key press pipeline (integrates bindings)
-- `src/lua_api/globals/keybindings_c_api.rs` - `C_KeyBindings` namespace functions
+- `crates/sim-system/src/lua_api/globals/keybindings_c_api.rs` - `C_KeyBindings` namespace functions
 - `src/iced_app/keybinds.rs` - iced key → WoW key name conversion
 
 ---

@@ -18,7 +18,7 @@
 
 - `src/c_api/store_public_eligibility.rs`: group observations, profile-gated query, and public visibility notification.
 - `src/c_api/registration.rs`: namespace registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment input storage.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment input storage.
 
 ## Tests asserting this spec
 

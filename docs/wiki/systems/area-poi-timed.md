@@ -7,7 +7,7 @@ The generator selects AreaPOI records whose referenced PlayerCondition has a non
 ## Sources
 
 - [Classification contract](../../specs/area-poi-timed.md).
-- [Generated data](../../../src/c_api/area_poi_timed_data.rs) and [generator](../../../tools/gen_area_poi_timed.py).
+- [Generated data](../../../crates/sim-quests/src/c_api/area_poi_timed_data.rs) and [generator](../../../tools/gen_area_poi_timed.py).
 
 ## See Also
 

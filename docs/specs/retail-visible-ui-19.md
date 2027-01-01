@@ -24,8 +24,8 @@ VERIFIED: The pinned original Retail consumer paths below are selected in audit 
 - `src/lua_api/globals/real/instance_legacy.rs`, `register.rs` — instance selection and request.
 - `src/lua_api/globals/real/interaction_dialogs/petition.rs` — charter operations.
 - `src/lua_api/globals/font_strings_collection/toy_box.rs` — toy request.
-- `src/c_api/c_pet_journal/summon.rs` — owned-pet lookup and summon.
-- `src/c_api/item_spell/c_currency/history.rs` — host history and query projections.
+- `crates/sim-housing/src/c_api/c_pet_journal/summon.rs` — owned-pet lookup and summon.
+- `crates/sim-items/src/c_api/item_spell/c_currency/history.rs` — host history and query projections.
 - `src/lua_api/globals/guild_probes.rs`, `real/display_channels.rs` — chat outputs.
 
 ## Tests asserting this spec

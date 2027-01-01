@@ -34,7 +34,7 @@ The same clients and proof levels as above, unless a rule names its own.
 
 ## How it works
 
-- `src/widget/text_limits.rs` — the limits and the cut.
+- `crates/sim-base/src/widget/text_limits.rs` — the limits and the cut.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs` — `get_field_size`, `set_text_byte_limit`.
 - `src/loader/xml_fontstring.rs`, `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs` — XML `bytes` of the element and of its template.
 

@@ -23,8 +23,8 @@ VERIFIED (R88h199): `CancelEmote` submits without checking for an active `READ` 
 
 ## Implementation inventory
 
-- `src/c_api/emotes.rs`: Emote request and ordinary chat notification.
-- `src/c_api/emotes/emote_texts.rs`, `data/emote_texts/*.tsv`: Texts of the player's own emotes, made with `tools/gen_emotes_and_map_groups.py`. The Wrath rows are of build 3.4.3.53788.
+- `crates/sim-system/src/c_api/emotes.rs`: Emote request and ordinary chat notification.
+- `crates/sim-system/src/c_api/emotes/emote_texts.rs`, `data/emote_texts/*.tsv`: Texts of the player's own emotes, made with `tools/gen_emotes_and_map_groups.py`. The Wrath rows are of build 3.4.3.53788.
 
 ## Tests asserting this spec
 

@@ -52,7 +52,7 @@ C_GamePad publication and event registration are separate gaps, not part of this
 - [Addon module imports spec](../../specs/addon-module-imports.md) — contract and explicit proof limits.
 - [Forever require contract](/tmp/wowforever-require-contract.json) — Warcraft Wiki revision 6879760 capture.
 - `78cf08372` — loader completion and profile-exposure integration.
-- [Module registry](../../../crates/sim-addon-source/src/registry.rs), [resolver](../../../crates/sim-addon-source/src/import.rs) and [Lua adapter](../../../src/lua_api/addon_modules.rs) — runtime mechanics.
+- [Module registry](../../../crates/sim-addon-source/src/registry.rs), [resolver](../../../crates/sim-addon-source/src/import.rs) and [Lua adapter](../../../crates/sim-system/src/lua_api/addon_modules.rs) — runtime mechanics.
 
 ## See Also
 

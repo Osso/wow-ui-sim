@@ -35,7 +35,7 @@ The simulator currently ignores school and returns a single intellect bucket thr
 ## Implementation inventory
 
 - `tests/spell_bonus_stat_security.rs`: seven authored public-API cases; actual host inputs, original VM wrappers and actual Frame backing, no query replacements or mocks. `#[cfg(feature = "retail-12-0-5")]`; existing `build.rs` automatically discovers it in grouped `tests/integration.rs`, no new Cargo target.
-- `src/lua_api/globals/cooldown_probes.rs`: damage authenticates original school with VM `unwrap_secret` before state/output work under `retail-12-0-5`, adding API/argument context to denial. Payload remains informational after authentication; no new ordinary validation or school formulas. Below that feature, callback behavior is unchanged. Healing callback and shared existing intellect proxy unchanged.
+- `crates/sim-combat/src/lua_api/globals/cooldown_probes.rs`: damage authenticates original school with VM `unwrap_secret` before state/output work under `retail-12-0-5`, adding API/argument context to denial. Payload remains informational after authentication; no new ordinary validation or school formulas. Below that feature, callback behavior is unchanged. Healing callback and shared existing intellect proxy unchanged.
 - `src/c_api/c_secrets.rs`: unchanged `push_stat_number` and public restriction predicate; no output-wrapper reimplementation.
 - `src/lua_api/state`: existing explicit `unit_stats_restricted` and player intellect inputs, unchanged.
 - `tests/character_stats/stat_restriction_fixtures.lua`: existing damage2/healing500 output-model evidence; not duplicated as a whole stat matrix.

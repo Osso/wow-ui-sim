@@ -1,6 +1,6 @@
 # Merchant repair capability
 
-Forever exposes `CanMerchantRepair` from `src/lua_api/globals/real/merchant_repair.rs` as a query of current merchant service state. See [Lua API architecture](../wiki/systems/lua-api.md).
+Forever exposes `CanMerchantRepair` from `crates/sim-items/src/lua_api/globals/real/merchant_repair.rs` as a query of current merchant service state. See [Lua API architecture](../wiki/systems/lua-api.md).
 
 ## What it must do
 
@@ -19,9 +19,9 @@ Cached Forever `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:988` consumes 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/merchant_repair.rs`: read-only capability predicate.
+- `crates/sim-items/src/lua_api/globals/real/merchant_repair.rs`: read-only capability predicate.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs`: Forever-only publication.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: distinct per-environment capability and inferred default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: distinct per-environment capability and inferred default.
 - `tests/merchant_repair_capability.rs`: grouped behavioral and cached full-startup regression tests, discovered by the existing integration harness.
 
 ## Tests asserting this spec

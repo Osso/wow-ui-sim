@@ -21,11 +21,11 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_scenario_info.rs`: per-unit input type. `src/c_api/c_scenario_info/current.rs`: the three queries, guarded token reads, and typed host-produced secret results.
+- `src/c_api/c_scenario_info.rs`: per-unit input type. `crates/sim-quests/src/c_api/c_scenario_info/current.rs`: the three queries, guarded token reads, and typed host-produced secret results.
 - Pinned rilua typed host number/string producers: output minting preserves caller taint; Lua-value wrapping and unwrapping remain guarded.
 - `src/c_api/mod.rs`: public model module.
 - `src/c_api/registration.rs`: namespace registration on each client except Wrath.
-- `src/lua_api/state_types/mythic_plus_scenario.rs`: empty-default unit-token map in ScenarioState.
+- `crates/sim-base/src/lua_api/state_types/mythic_plus_scenario.rs`: empty-default unit-token map in ScenarioState.
 
 ## Tests asserting this spec
 

@@ -28,10 +28,10 @@
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/cooldown.rs` — setter/getter, validation, private per-frame GC roots.
-- `src/lua_api/frame/methods/widgets/cooldown/countdown_formatter.rs` — typed tick dispatch into renderer-only strings; failed formatting reports an error and suppresses configured output, never substitutes default/stale text.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/cooldown/countdown_formatter.rs` — typed tick dispatch into renderer-only strings; failed formatting reports an error and suppresses configured output, never substitutes default/stale text.
 - `src/lua_api/on_update.rs` — configured-only dispatch after frame update handlers.
 - `src/iced_app/quad_builders_cooldown.rs` — consumes configured text cache through the existing countdown gates, retaining default policy only when no formatter is attached.
-- `src/widget/frame.rs`, `src/widget/frame_defaults.rs` — live attachment and default state.
+- `crates/sim-base/src/widget/frame.rs`, `crates/sim-base/src/widget/frame_defaults.rs` — live attachment and default state.
 - `src/lua_api/globals/lua_duration_object/formatting.rs` — shared authenticated formatter identification and typed dispatch.
 
 ## Tests asserting this spec

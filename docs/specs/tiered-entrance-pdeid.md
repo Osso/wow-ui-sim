@@ -15,9 +15,9 @@
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` — public host scalar.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — public host scalar.
 - `src/lua_api/state.rs` — explicit zero initialization.
-- `src/lua_api/globals/missing_surface/delves_ui.rs` — existing registered producer, now reads state; registration ownership is unchanged.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/delves_ui.rs` — existing registered producer, now reads state; registration ownership is unchanged.
 
 ## Tests asserting this spec
 

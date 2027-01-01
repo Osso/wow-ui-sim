@@ -26,7 +26,7 @@ The four initial RED selectors each include two distinct backed results and abse
 - lt-c3ed #1056 — R88k.5 publication/argument evidence, including line11622.
 - [Spell count contract](../../specs/spell-count-outputs.md) — current and historical scope.
 - [API tests](../../../tests/spell_count_outputs.rs) — independent backed inputs and absence controls.
-- [Inventory model](../../../src/c_api/spell_reagent_inventory.rs) — metadata/containment seams, empty-default property candidates and traversal.
+- [Inventory model](../../../crates/sim-base/src/c_api/spell_reagent_inventory.rs) — metadata/containment seams, empty-default property candidates and traversal.
 - [Original Retail consumer tests](../../../tests/spell_native_verified.rs) — mask-2 results through `CooldownViewerCooldownItemMixin.CacheChargeValues`.
 
 ## See Also

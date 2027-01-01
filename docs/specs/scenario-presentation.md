@@ -31,9 +31,9 @@ The tracker reads `spellName` and `spellIcon` from a spell row of `GetStepInfo` 
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/mythic_plus_scenario.rs`: received scenario presentation.
-- `src/c_api/c_scenario_info/scenario.rs`: the `C_Scenario` queries. `information.rs`: the shared step and spell records and the two `C_ScenarioInfo` queries. `proving_grounds.rs`: `GetProvingGroundsInfo`.
-- `src/c_api/c_scenario_info/map_icons.rs`, `src/lua_api/frame/methods/misc/group_timer.rs`: point record and area draw projections.
+- `crates/sim-base/src/lua_api/state_types/mythic_plus_scenario.rs`: received scenario presentation.
+- `crates/sim-quests/src/c_api/c_scenario_info/scenario.rs`: the `C_Scenario` queries. `information.rs`: the shared step and spell records and the two `C_ScenarioInfo` queries. `proving_grounds.rs`: `GetProvingGroundsInfo`.
+- `crates/sim-quests/src/c_api/c_scenario_info/map_icons.rs`, `src/lua_api/frame/methods/misc/group_timer.rs`: point record and area draw projections.
 - `src/c_api/challenge_run/scenario.rs`: criteria, failed steps, criteria flag and events. `timers.rs`: timer context validation.
 
 ## Tests asserting this spec

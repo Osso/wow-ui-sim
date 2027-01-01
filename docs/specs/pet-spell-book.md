@@ -38,6 +38,6 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 
 ## Source and tests
 
-- `src/lua_api/globals/real/pet_spell_book.rs`, `src/lua_api/globals/combat_verbs/pet_cast.rs`, `src/lua_api/globals/action_bar_api/pet_actions.rs`, `src/c_api/legacy_spell_book.rs` (Mists), `src/lua_api/globals/real/classic_spellbook.rs` (Era, Anniversary).
+- `src/lua_api/globals/real/pet_spell_book.rs`, `crates/sim-combat/src/lua_api/globals/combat_verbs/pet_cast.rs`, `crates/sim-combat/src/lua_api/globals/action_bar_api/pet_actions.rs`, `crates/sim-combat/src/c_api/legacy_spell_book.rs` (Mists), `src/lua_api/globals/real/classic_spellbook.rs` (Era, Anniversary).
 - `src/c_api/c_spell_book.rs`, `tests/spell_book_banks.rs` (banks and overrides).
 - `tests/classic_pet_spell_book.rs`, `tests/pet_assist_consumer.rs` (Retail), `tests/spell_state_probes.rs`.

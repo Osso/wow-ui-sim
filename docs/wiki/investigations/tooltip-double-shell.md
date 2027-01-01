@@ -47,7 +47,7 @@ After the direct-region ordering fix, ElvUI item tooltips could still show text 
 
 ## Sources
 
-- [runtime_surface_bootstrap.lua](../../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — removed fake bootstrap tooltip `NineSlice`
+- [runtime_surface_bootstrap.lua](../../../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua) — removed fake bootstrap tooltip `NineSlice`
 - [workarounds.rs](../../../src/lua_api/workarounds.rs) — post-load tooltip `NineSlice` repair
 - [tooltip.rs](../../../src/iced_app/tooltip.rs) — fallback background gating
 - [quad_builders.rs](../../../src/iced_app/quad_builders.rs) — tooltip background ownership check

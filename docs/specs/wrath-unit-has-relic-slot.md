@@ -35,7 +35,7 @@ Status: staged, edit-only; no compilation or runtime acceptance claimed.
 
 - `src/lua_api/globals/real/wrath_relic_slot.rs` — class flags, unit inputs and global.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs` — shared module/registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — environment-local state and empty initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — environment-local state and empty initialization.
 - `tests/classic_relic_slot.rs` — class rule and character window of the other Classic clients.
 - `tests/wrath_relic_slot.rs` — original consumer and native contract specimens.
 

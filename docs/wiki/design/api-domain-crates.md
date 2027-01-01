@@ -40,16 +40,16 @@ Run `cargo test -p sim-addon-source` to test names, resolution, superseded attem
 - [Game rules](../../../crates/sim-game-rules/src/lib.rs) — state, operations and defaults
 - [Rule lookup](../../../src/c_api/c_game_rules.rs) — live enum resolution
 - [Registration](../../../src/c_api/c_game_rules/register.rs) — profile-specific publication
-- [Lobby adapter](../../../src/c_api/c_lobby_matchmaker_info.rs) — state changes and events
+- [Lobby adapter](../../../crates/sim-system/src/c_api/c_lobby_matchmaker_info.rs) — state changes and events
 
 - [Inventory](../../../crates/sim-inventory/src/lib.rs) — slot policy, items and operations
-- [State binding](../../../src/lua_api/state/inventory.rs) — borrowed maps and public queries
+- [State binding](../../../crates/sim-base/src/lua_api/state/inventory.rs) — borrowed maps and public queries
 - [Input](../../../crates/sim-input/src/lib.rs) — device style and exported target types
 - [Nearest target](../../../crates/sim-input/src/nearest.rs) — ranking and list reuse
 - [Targeting adapter](../../../src/lua_api/globals/targeting_verbs.rs) — host facts and target changes
 - [New items](../../../src/c_api/new_items.rs) — Lua queries and event publication
 - [Addon source](../../../crates/sim-addon-source/src/registry.rs) — module load attempts and caller lookup
-- [Addon module adapter](../../../src/lua_api/addon_modules.rs) — GC roots and native import
+- [Addon module adapter](../../../crates/sim-system/src/lua_api/addon_modules.rs) — GC roots and native import
 - [Edit Mode](../../../crates/sim-edit-mode/src/state.rs) — cached layouts and active-layout transitions
 - [Edit Mode decoder](../../../crates/sim-edit-mode/src/decode.rs) — account and character cache grammars
 - [Edit Mode adapter](../../../src/c_api/c_edit_mode_cache.rs) — Lua conversion, enum reads and host loading

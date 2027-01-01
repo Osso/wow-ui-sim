@@ -15,8 +15,8 @@
 
 - `src/c_api/c_commentator.rs`: registration, `CommentatorMatch`.
 - `src/c_api/c_commentator/settings.rs`: camera settings and directory limits.
-- `src/c_api/c_commentator/spectator_calls.rs`: calls without a match.
-- `src/c_api/c_commentator/directories.rs`, `history.rs`, `match_readings.rs`.
+- `crates/sim-social/src/c_api/c_commentator/spectator_calls.rs`: calls without a match.
+- `crates/sim-social/src/c_api/c_commentator/directories.rs`, `history.rs`, `match_readings.rs`.
 
 ## Tests asserting this spec
 

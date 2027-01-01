@@ -23,10 +23,10 @@ The fast path has three stages:
 
 The parser lives under:
 
-- `src/lua_api/globals/create_frame/template_chain/parser.rs`
-- `src/lua_api/globals/create_frame/template_chain/parser_method_family.rs`
-- `src/lua_api/globals/create_frame/template_chain/parser_global_family.rs`
-- `src/lua_api/globals/create_frame/template_chain/parser_function_family.rs`
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/parser.rs`
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/parser_method_family.rs`
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/parser_global_family.rs`
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/parser_function_family.rs`
 
 The lowered representation is:
 
@@ -34,8 +34,8 @@ The lowered representation is:
 
 The wrapper builders live under:
 
-- `src/lua_api/globals/create_frame/template_chain/builders.rs`
-- `src/lua_api/globals/create_frame/template_chain/builder_method_family.rs`
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs`
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builder_method_family.rs`
 - `src/lua_api/globals/create_frame/template_chain/builder_global_family.rs`
 - `src/lua_api/globals/create_frame/template_chain/builder_function_family.rs`
 

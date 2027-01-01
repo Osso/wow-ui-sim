@@ -9,7 +9,7 @@ VERIFIED: Camelot 70707 `SharedTraitsDocumentation.lua:687–700` declares `Rese
 
 ## Implementation inventory
 
-- `src/c_api/forever_talents/legacy_reset.rs` — scoped tree edit and lifecycle.
+- `crates/sim-combat/src/c_api/forever_talents/legacy_reset.rs` — scoped tree edit and lifecycle.
 - `src/c_api/profession_spec_inputs/staging.rs` — dispatch the existing CommitConfig/RollbackConfig lifecycle.
 
 ## Tests asserting this spec

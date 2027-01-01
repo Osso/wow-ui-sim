@@ -53,9 +53,9 @@ Cached retail `Blizzard_APIDocumentationGenerated/DelvesUIDocumentation.lua` dec
 
 ## Implementation inventory
 
-- `src/lua_api/globals/missing_surface/delves_ui.rs` — existing registration and three state-backed producers; placement retained because this bounded slice cannot edit registration owners or create a C API module.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/delves_ui.rs` — existing registration and three state-backed producers; placement retained because this bounded slice cannot edit registration owners or create a C API module.
 - `src/c_api/c_spell.rs` — existing strict public identifier reader and host alias resolution.
-- `src/lua_api/state/sim_state.rs` — three host field declarations (integration insertion delegated to main session).
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — three host field declarations (integration insertion delegated to main session).
 - `src/lua_api/state.rs` — false/None/empty defaults (integration insertion delegated to main session).
 
 ## Tests asserting this spec

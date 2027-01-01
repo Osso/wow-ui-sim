@@ -1,6 +1,6 @@
 # Wrath legacy video settings
 
-Wrath's legacy gamma uses simulator state in `src/lua_api/globals/real/legacy_gamma.rs`. Initial zero is user-approved simulator policy (2026-10-17), not a captured native default. BaseMip default0 is the same explicitly approved policy, not a captured native default. Original Blizzard controls remain unchanged.
+Wrath's legacy gamma uses simulator state in `crates/sim-system/src/lua_api/globals/real/legacy_gamma.rs`. Initial zero is user-approved simulator policy (2026-10-17), not a captured native default. BaseMip default0 is the same explicitly approved policy, not a captured native default. Original Blizzard controls remain unchanged.
 
 ## What it must do
 
@@ -19,10 +19,10 @@ Wrath's legacy gamma uses simulator state in `src/lua_api/globals/real/legacy_ga
 
 ## Implementation inventory
 
-- `src/cvars.rs`: Wrath-only BaseMip entry in the existing default registry.
-- `src/lua_api/globals/real/legacy_gamma.rs`: Wrath-only modeled getter/setter registration.
+- `crates/sim-base/src/cvars.rs`: Wrath-only BaseMip entry in the existing default registry.
+- `crates/sim-system/src/lua_api/globals/real/legacy_gamma.rs`: Wrath-only modeled getter/setter registration.
 - `src/c_api/video_window.rs`: Wrath `GetScreenResolutions`.
-- `src/lua_api/state/sim_state.rs` and `state.rs`: public scalar and neutral initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs`: public scalar and neutral initialization.
 - `src/lua_api/globals/real/wrath_startup_queries.rs`: existing Wrath registration route; old constant compatibility getter removed.
 
 ## Tests asserting this spec

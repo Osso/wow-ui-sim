@@ -256,14 +256,14 @@ This table records established contradictions in the audited S2–S9 helper, aur
 ## Implementation inventory
 
 - `src/c_api/c_secrets.rs`: publishes the Forever spell-casting predicate and its host GUID inputs.
-- `src/c_api/secrets_queries.rs`: registers the broader retail predicate surface.
+- `crates/sim-combat/src/c_api/secrets_queries.rs`: registers the broader retail predicate surface.
 - `src/lua_api/globals/unit_misc.rs`: resolves built-in and host-supplied unit GUIDs.
 - `src/c_api/unit_aura_access.rs`: restriction flag and the aura access guard.
 - `src/lua_api/globals/auras.rs`: AuraData builder and table wrapping.
-- `src/c_api/c_unit_auras.rs`, `c_unit_aura_*.rs`, `aura_duration.rs`: aura queries and per-function guards.
+- `crates/sim-combat/src/c_api/c_unit_auras.rs`, `c_unit_aura_*.rs`, `aura_duration.rs`: aura queries and per-function guards.
 - `src/lua_api/globals/security/{secret_values,value_access}.rs`: helpers and the wrap/unwrap bridge.
 - `src/lua_api/frame/methods/{secret_origin.rs,misc/secret.rs}`: widget sinks and aspects.
-- `src/lua_api/frame/methods/widgets/texture/atlas.rs`: texture setters and atlas behavior.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs`: texture setters and atlas behavior.
 - `src/lua_api/globals/admin.rs`, `admin_events.rs`: admin event dispatch taint.
 - `rilua/src/{table_security.rs,stdlib/taint.rs}`: VM secret wrappers and taint.
 

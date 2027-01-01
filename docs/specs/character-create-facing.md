@@ -29,7 +29,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs`: registers the Glue-facing defaults and current-facing APIs and reads selected race/sex input.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: store and initialize current radians and host-supplied default facings.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: store and initialize current radians and host-supplied default facings.
 - `src/lua_api/env_runtime.rs`: updates the API when the screen changes.
 
 ## Tests asserting this spec

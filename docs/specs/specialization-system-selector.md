@@ -15,9 +15,9 @@ VERIFIED — Retail 12.1.5.70688 `GetSpecializationSystem` ignores Lua arguments
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/specialization_system.rs` registers and returns the verified selector result.
+- `crates/sim-combat/src/lua_api/globals/real/specialization_system.rs` registers and returns the verified selector result.
 - `src/lua_api/globals/register.rs` registers the getter for the Retail profile.
-- INFERRED — `src/c_api/specialization_system.rs` registers the state-backed Forever getter and `A_Admin.SetSpecializationSystem`; Retail registration is unchanged.
+- INFERRED — `crates/sim-combat/src/c_api/specialization_system.rs` registers the state-backed Forever getter and `A_Admin.SetSpecializationSystem`; Retail registration is unchanged.
 - `src/ptr/compat_bootstrap.lua` no longer supplies the unsupported `Traits` guess.
 
 ## Tests asserting this spec

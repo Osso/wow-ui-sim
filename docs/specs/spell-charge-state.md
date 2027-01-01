@@ -23,7 +23,7 @@ Casts, time and the client tables change the charges: see [spell recovery](spell
 ## Implementation inventory
 
 - `src/c_api/charge_state.rs`: public five-field input, shared table/duration producers.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: empty `spell_charges` map and default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: empty `spell_charges` map and default.
 - `src/c_api/c_spell.rs`: existing identifier resolver and authoritative spell queries.
 - `src/c_api/c_spell_book.rs`: existing slot/bank resolver and charge duration registration.
 - `src/lua_api/globals/action_bar_api.rs`: actual action assignment and shared charge queries.

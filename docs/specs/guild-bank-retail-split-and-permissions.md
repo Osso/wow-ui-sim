@@ -10,8 +10,8 @@ VERIFIED: Retail `Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:676–6
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/guild_bank_withdrawal.rs` reuses the bank withdrawal permission and counter model.
-- `src/c_api/guild_bank_capability.rs` publishes the native staged capability.
+- `crates/sim-items/src/lua_api/globals/real/guild_bank_withdrawal.rs` reuses the bank withdrawal permission and counter model.
+- `crates/sim-items/src/c_api/guild_bank_capability.rs` publishes the native staged capability.
 
 ## Tests asserting this spec
 

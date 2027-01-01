@@ -22,7 +22,7 @@ Retail and Forever expose active covenant progress, supplied level rows and week
 ## Implementation inventory
 
 - `src/c_api/scenario_observations/covenant_renown.rs` — level records and state transitions.
-- `src/c_api/covenant_display.rs` — covenant IDs and data from `data/db2/<build>/covenant-display.json`, made by `tools/gen_covenant_display.py`.
+- `crates/sim-quests/src/c_api/covenant_display.rs` — covenant IDs and data from `data/db2/<build>/covenant-display.json`, made by `tools/gen_covenant_display.py`.
 
 ## Tests asserting this spec
 

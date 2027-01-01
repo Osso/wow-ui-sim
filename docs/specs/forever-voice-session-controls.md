@@ -47,9 +47,9 @@ INFERRED: key chords use the hyphen-separated default CVar; the native key encod
 ## Implementation inventory
 
 - `src/c_api/c_voice_chat_settings/forever.rs`: channel, login, capture, binding and discovery commands and queries.
-- `src/lua_api/sim_substates/mod.rs`: voice session state.
-- `src/lua_api/globals/missing_surface/voice_chat.rs`: projection of channel records used by the original channel UI.
-- `src/c_api/c_voice_chat_login.rs`: supplied login and settings readiness observations.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: voice session state.
+- `crates/sim-social/src/lua_api/globals/missing_surface/voice_chat.rs`: projection of channel records used by the original channel UI.
+- `crates/sim-social/src/c_api/c_voice_chat_login.rs`: supplied login and settings readiness observations.
 
 ## Tests asserting this spec
 

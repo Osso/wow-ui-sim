@@ -38,9 +38,9 @@ The status codes are declared at VoiceChatDocumentation.lua:1374–1392. The ori
 ## Implementation inventory
 
 - `src/c_api/c_voice_chat_settings/forever.rs`: shared local session and host inputs.
-- `src/c_api/c_voice_chat_settings.rs`: profile registration.
-- `src/c_api/c_voice_chat_login.rs`: host login completion.
-- `src/lua_api/globals/missing_surface/voice_chat.rs`: existing channel record projection.
+- `crates/sim-social/src/c_api/c_voice_chat_settings.rs`: profile registration.
+- `crates/sim-social/src/c_api/c_voice_chat_login.rs`: host login completion.
+- `crates/sim-social/src/lua_api/globals/missing_surface/voice_chat.rs`: existing channel record projection.
 - `src/lua_api/globals/group_queries.rs`: prerequisite chat-channel raid observation.
 
 ## Tests asserting this spec

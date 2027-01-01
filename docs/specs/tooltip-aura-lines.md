@@ -20,7 +20,7 @@ The tooltip of a buff or debuff, from each getter that selects an aura.
 ## Implementation inventory
 
 - `src/lua_api/globals/missing_surface/tooltip_info/aura_lines.rs`: the rows.
-- `src/lua_api/game_data/seeded_auras.rs`: the dispel types of the first buffs.
+- `crates/sim-base/src/lua_api/game_data/seeded_auras.rs`: the dispel types of the first buffs.
 
 ## Tests
 

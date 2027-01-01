@@ -1,6 +1,6 @@
 # UIWidgetManager state
 
-UIWidgetManager must expose environment-local supplied widget-set state and drive the existing cached Blizzard manager consumers. The modeled surface lives in `src/c_api/ui_widget_manager.rs` and its input module; this contract prioritizes the missing manager state system, not complete native widget coverage. See [widget architecture](../widget-system.md) and [events](../event-system.md) for the existing runtime boundaries.
+UIWidgetManager must expose environment-local supplied widget-set state and drive the existing cached Blizzard manager consumers. The modeled surface lives in `crates/sim-base/src/c_api/ui_widget_manager.rs` and its input module; this contract prioritizes the missing manager state system, not complete native widget coverage. See [widget architecture](../widget-system.md) and [events](../event-system.md) for the existing runtime boundaries.
 
 ## What it must do
 
@@ -72,18 +72,18 @@ The cached manager assigns `widgetTag` when acquiring a frame; ordinary setup re
 
 ## Implementation inventory
 
-- `src/c_api/ui_widget_manager.rs` — modeled widget identities and existing ButtonHeader records; exports manager input records.
-- `src/c_api/ui_widget_manager/inputs.rs` — supplied set membership and visualization inputs.
-- `src/c_api/ui_widget_manager/bar_records.rs` — complete supplied 35-field StatusBarRecord and 22-field CaptureBarRecord DTOs.
-- `src/c_api/ui_widget_manager/bars.rs` — full supplied bar snapshot producers, including fresh StatusBar partition arrays; five bar/HUD query cases passed.
-- `src/c_api/ui_widget_manager/hud.rs` — four fixed HUD set selectors, each returning one number.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs` — modeled widget identities and existing ButtonHeader records; exports manager input records.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs` — supplied set membership and visualization inputs.
+- `crates/sim-base/src/c_api/ui_widget_manager/bar_records.rs` — complete supplied 35-field StatusBarRecord and 22-field CaptureBarRecord DTOs.
+- `crates/sim-quests/src/c_api/ui_widget_manager/bars.rs` — full supplied bar snapshot producers, including fresh StatusBar partition arrays; five bar/HUD query cases passed.
+- `crates/sim-quests/src/c_api/ui_widget_manager/hud.rs` — four fixed HUD set selectors, each returning one number.
 - `src/c_api/ui_widget_manager/queries.rs` — registration calls both implemented `bars` and `hud` modules.
-- `src/c_api/ui_widget_manager/text_with_subtext_record.rs` / `text_with_subtext.rs` — complete27-field supplied record and fresh projection, shared registration, owned input map and normal type25 feed; bounded Retail/PTR verification described above.
+- `crates/sim-base/src/c_api/ui_widget_manager/text_with_subtext_record.rs` / `text_with_subtext.rs` — complete27-field supplied record and fresh projection, shared registration, owned input map and normal type25 feed; bounded Retail/PTR verification described above.
 - `src/c_api/ui_widget_manager/feed.rs` — `WidgetVisualization` integration for StatusBar type2 and CaptureBar type1; actual bar-consumer adaptation uses host feeds instead of direct state changes or manual events.
-- `src/c_api/ui_widget_manager/admin.rs` — `A_Admin.SetUIWidgetSet`.
-- `src/c_api/ui_widget_manager/prey_hunt_progress.rs` — the prey record; `src/c_api/c_prey.rs` keeps the active quest only.
-- `src/c_api/ui_widget_manager/fixtures.rs` — the stock sets and the demo initialization. The old PowerBar bootstrap is removed without fallback in the new implementation scope.
-- `src/lua_api/state/sim_state.rs` — environment-owned manager, ButtonHeader, and Prey input state.
+- `crates/sim-quests/src/c_api/ui_widget_manager/admin.rs` — `A_Admin.SetUIWidgetSet`.
+- `crates/sim-quests/src/c_api/ui_widget_manager/prey_hunt_progress.rs` — the prey record; `src/c_api/c_prey.rs` keeps the active quest only.
+- `crates/sim-base/src/c_api/ui_widget_manager/fixtures.rs` — the stock sets and the demo initialization. The old PowerBar bootstrap is removed without fallback in the new implementation scope.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — environment-owned manager, ButtonHeader, and Prey input state.
 - `src/lua_api/globals/quest_surface/task_quest.rs` — exact supplied quest/type lookup.
 
 ## Tests asserting this spec

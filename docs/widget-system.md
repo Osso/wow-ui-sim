@@ -6,7 +6,7 @@ Producer `c8d79f3bf` adds lazy `EditBoxPresentation`: retained typed layout inpu
 
 ## Frame Struct: Core Widget Representation
 
-**File:** `src/widget/frame.rs:104-340`
+**File:** `crates/sim-base/src/widget/frame.rs:104-340`
 
 The `Frame` struct is the fundamental data structure representing any widget in the UI, with ~140 fields organized by purpose.
 
@@ -67,7 +67,7 @@ The `Frame` struct is the fundamental data structure representing any widget in 
 
 - **`texture: Option<String>`** -- File path for Texture widget
 - **`color_texture: Option<Color>`** -- Solid color (from SetColorTexture)
-- **`vertex_color: Option<Color>`** -- Tint color. VertexColor animation now writes texture-target tint through [endpoint/application code](../src/lua_api/frame/methods/button_anchor_hierarchy/animations/vertex_color.rs); saved playback colors live in [animation state](../src/lua_api/animation.rs), not a second widget color model. [Contract](specs/vertex-color-animation.md) and [animation documentation](wiki/systems/lua-api.md#vertexcolor-animation--implementation-runtime-proof-pending) own modeled restoration policy and pending runtime proof.
+- **`vertex_color: Option<Color>`** -- Tint color. VertexColor animation now writes texture-target tint through [endpoint/application code](../crates/sim-base/src/lua_api/frame/methods/button_anchor_hierarchy/animations/vertex_color.rs); saved playback colors live in [animation state](../crates/sim-base/src/lua_api/animation.rs), not a second widget color model. [Contract](specs/vertex-color-animation.md) and [animation documentation](wiki/systems/lua-api.md#vertexcolor-animation--implementation-runtime-proof-pending) own modeled restoration policy and pending runtime proof.
 - **`normal_texture`** / **`pushed_texture`** / **`highlight_texture`** / **`disabled_texture`** -- Button state textures (each with `_tex_coords` UV companion)
 - **`checked_texture`** / **`disabled_checked_texture`** -- CheckButton variants
 - **`tex_coords: Option<(f32, f32, f32, f32)>`** -- Final UV coordinates (left, right, top, bottom)
@@ -195,7 +195,7 @@ Sets TOPLEFT and BOTTOMRIGHT anchors to fill parent (equivalent to SetAllPoints)
 
 ## Frame Strata & Level System
 
-### FrameStrata Enum (`src/widget/frame.rs:557-602`)
+### FrameStrata Enum (`crates/sim-base/src/widget/frame.rs:557-602`)
 
 ```
 World(0) < Background(1) < Low(2) < Medium(3) < High(4) < Dialog(5) < Fullscreen(6) < FullscreenDialog(7) < Tooltip(8)
@@ -284,11 +284,11 @@ Removes from old parent's children list and sets the new parent. In the retail c
 
 | Aspect | File | Key Items |
 |--------|------|-----------|
-| Core Frame | `src/widget/frame.rs` | Frame struct (~140 fields) |
+| Core Frame | `crates/sim-base/src/widget/frame.rs` | Frame struct (~140 fields) |
 | Widget Types | `src/widget/mod.rs` | WidgetType enum (18 types) |
 | Registry | `src/widget/registry.rs` | WidgetRegistry (HashMap, names index, dirty flag) |
 | Default Children | `src/lua_api/globals/create_frame.rs` | Button textures, slider parts, tooltip state |
-| Strata/Levels | `src/widget/frame.rs`, `methods_core.rs` | FrameStrata enum, inheritance rules |
+| Strata/Levels | `crates/sim-base/src/widget/frame.rs`, `methods_core.rs` | FrameStrata enum, inheritance rules |
 | Visibility | `methods_core.rs` | Show/Hide/IsVisible/IsShown, parent chain |
 | Rendering | `src/iced_app/render.rs` | Widget type dispatch, quad emission |
 | Events | `src/event/mod.rs`, `methods_event.rs` | EventQueue, ScriptHandler, registration |

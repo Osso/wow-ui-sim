@@ -50,7 +50,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 - `src/iced_app/simple_html_tests.rs`: original cached consumer regions/functions; emitted geometry and pointer-to-callback assertions; script arguments of a raw `|H` link on enter, click and leave; the tooltip anchor of the unchanged stock `InlineHyperlinkFrame_OnEnter`, and one region for the two links of a block.
 - `crates/sim-gui/src/iced_app/simple_html_render_tests.rs`: `|c` colors of the emitted glyphs; inline icons and the link after one.
-- `src/lua_api/globals/template/direct_tests.rs`: XML `hyperlinksEnabled`.
+- `crates/sim-frames/src/lua_api/globals/template/direct_tests.rs`: XML `hyperlinksEnabled`.
 - `tests/simple_html.rs`: hyperlink markup from raw text and from `<a href>`; existing public text/style/width contracts remain preservation tests.
 - `tests/blizzard_ui/blizzard_accountsaveui/behavior_update_sizing.rs`: original glue widget text height and the locked/unlocked panel height.
 

@@ -22,13 +22,13 @@ Criteria below apply to the modeled player caster with explicit snapshot input. 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/unit_spell_target_name.rs`: strict UTF-8 string token validation after existing `unwrap_secret` AllowedWhenUntainted validation; exact `player` caster reads only `casting.target`, filters player recipients, and immediately roots the host secret string result. Other valid tokens return one nil; no generic coercion or taint clearing.
+- `crates/sim-combat/src/lua_api/globals/real/unit_spell_target_name.rs`: strict UTF-8 string token validation after existing `unwrap_secret` AllowedWhenUntainted validation; exact `player` caster reads only `casting.target`, filters player recipients, and immediately roots the host secret string result. Other valid tokens return one nil; no generic coercion or taint clearing.
 - `src/lua_api/globals/{real/mod.rs,register.rs}`: publication requires Forever, or `retail-12-0-5` and Mainline (`profile-retail` or `client-ptr`).
 - `src/lua_api/game_data.rs`: `CastTargetSnapshot` and optional `CastingState.target` input.
 - `src/lua_api/state.rs`: public type re-export for external grouped fixtures.
 - `src/lua_api/globals/{combat_verbs.rs,admin.rs,missing_surface/profession_crafting.rs}`: existing actual-cast constructors use `target: None`.
 - `src/c_api/c_spec.rs`: specialization-change cast starts without target.
-- `src/lua_api/channeling/inputs.rs`: shared channel/empower input constructor starts without target.
+- `crates/sim-combat/src/lua_api/channeling/inputs.rs`: shared channel/empower input constructor starts without target.
 - `tests/{c_spell_flyout_probes.rs,c_vehicle_possession_globals.rs}`: existing two cast and three channel literals gain absent target.
 - `tests/unit_spell_target_name.rs`: ten grouped actual-query fixtures, gated by `retail-12-0-5` plus `profile-retail` or `client-ptr`; discovered by the existing integration harness, no new Cargo target.
 

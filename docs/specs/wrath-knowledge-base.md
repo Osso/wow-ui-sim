@@ -15,7 +15,7 @@ The Help micro button of Wrath opens the Knowledge Base page of the help window.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_globals/knowledge_base.rs`
+- `crates/sim-system/src/lua_api/globals/real/wrath_globals/knowledge_base.rs`
 
 ## Tests asserting this spec
 

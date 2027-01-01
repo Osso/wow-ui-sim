@@ -21,9 +21,9 @@ These coefficients and class selection are **simulator guesses**, not native-ver
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — spirit field.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — spirit field.
 - `src/lua_api/globals/unit_stats.rs` — player `UnitStat` spirit read.
-- `src/lua_api/globals/real/forever_stat_contributions.rs` — pure conversion helpers and modeled global functions.
+- `crates/sim-quests/src/lua_api/globals/real/forever_stat_contributions.rs` — pure conversion helpers and modeled global functions.
 - `src/lua_api/globals/real/combat_stats.rs` — Forever-only addition to existing mana total.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs` — Forever-only registration.
 

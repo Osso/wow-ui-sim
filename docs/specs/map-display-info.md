@@ -30,7 +30,7 @@ Mists stock at the executed GREEN is 8 keys/14 occurrences versus the current ba
 
 ## Implementation inventory
 
-`src/lua_api/state/sim_state.rs` stores `map_display_hide_icons: HashMap<i32, bool>`; `src/lua_api/state.rs` initializes it empty. `src/c_api/c_map.rs` registers the getter, unwraps authorized secrets before numeric validation, and returns zero values for absent input or one boolean for supplied input. Current 097 parser requires finite integral i32 range. Literal declarations say number; these tests do not establish malformed-number native parity.
+`crates/sim-base/src/lua_api/state/sim_state.rs` stores `map_display_hide_icons: HashMap<i32, bool>`; `src/lua_api/state.rs` initializes it empty. `src/c_api/c_map.rs` registers the getter, unwraps authorized secrets before numeric validation, and returns zero values for absent input or one boolean for supplied input. Current 097 parser requires finite integral i32 range. Literal declarations say number; these tests do not establish malformed-number native parity.
 
 ## Current feature applicability
 

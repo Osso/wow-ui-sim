@@ -19,7 +19,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/enum_data/combat_system.rs`, `mod.rs` — values and profile gate.
-- `src/lua_api/globals/missing_surface/encounter_events.rs` — colour store per event and trigger.
+- `crates/sim-social/src/lua_api/globals/missing_surface/encounter_events.rs` — colour store per event and trigger.
 
 ## Tests asserting this spec
 

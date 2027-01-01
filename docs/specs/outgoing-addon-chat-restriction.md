@@ -15,7 +15,7 @@ Retail and Forever expose the realm's outgoing addon-chat restriction to the ori
 
 ## Implementation inventory
 
-- `src/c_api/c_chat_info.rs` publishes the query; `src/lua_api/state/sim_state.rs` contains the host input.
+- `src/c_api/c_chat_info.rs` publishes the query; `crates/sim-base/src/lua_api/state/sim_state.rs` contains the host input.
 - `src/loader/startup_addons.rs` keeps the broadcaster's bootstrap prior to the selected startup handler without making its body eager.
 
 ## Tests asserting this spec

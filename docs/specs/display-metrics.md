@@ -49,7 +49,7 @@ The simulator distinguishes physical display pixels from its base layout canvas.
 ## Implementation inventory
 
 - `src/lua_api/env_runtime.rs` — explicit canvas/display setters and screen globals.
-- `src/lua_api/state/sim_state.rs` — literal `screen_width`/`screen_height` base-canvas fields and separate `physical_screen_width`/`physical_screen_height` pixel fields.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — literal `screen_width`/`screen_height` base-canvas fields and separate `physical_screen_width`/`physical_screen_height` pixel fields.
 - `src/lua_api/state.rs` — initial one-to-one dimensions.
 - `src/startup.rs` — startup orchestration; no duplicate headless tracker-height clamp remains.
 

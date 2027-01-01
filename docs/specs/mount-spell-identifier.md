@@ -32,7 +32,7 @@ These bounded simulator requirements passed all 16 focused cases locally and on 
 
 - `tests/mount_spell_identifier.rs` — 16 focused retail-12-0-5-gated tests calling the real `C_MountJournal.GetMountFromSpell`; no API override or stub.
 - `src/lua_api/state_types/collections.rs` — existing `MountData` fields `mount_id: u32` and `spell_id: u32`.
-- `src/lua_api/state_defaults.rs` — Brown Horse 458→6 and Ashes of Al'ar 40192→183 fixtures. Retail 70688 Mount CSV verifies 183; the old 107 fixture was Swift Stormsaber. WoW Forever has other rows: [seeded content](forever-seeded-content.md).
+- `crates/sim-base/src/lua_api/state_defaults.rs` — Brown Horse 458→6 and Ashes of Al'ar 40192→183 fixtures. Retail 70688 Mount CSV verifies 183; the old 107 fixture was Swift Stormsaber. WoW Forever has other rows: [seeded content](forever-seeded-content.md).
 - `src/lua_api/state.rs` — existing `spell_id_aliases` registry, explicitly populated only by these tests.
 - `src/c_api/c_spell.rs` — existing alias-first identifier helper and inferred public validator; existing `C_Spell.GetMountFromSpell` companion remains unchanged. No native intent or removal claim.
 

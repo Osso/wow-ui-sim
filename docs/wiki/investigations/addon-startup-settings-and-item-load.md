@@ -32,8 +32,8 @@ A good regression run checks both saved-vars modes:
 
 ## Sources
 
-- [runtime_surface_bootstrap.lua](../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — Settings fallback, `issecure`, item load request fallback
-- [attributes.rs](../../src/lua_api/frame/methods/text_attribute_event/attributes.rs) — secure forbidden attribute delegate dispatch
+- [runtime_surface_bootstrap.lua](../../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua) — Settings fallback, `issecure`, item load request fallback
+- [attributes.rs](../../crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs) — secure forbidden attribute delegate dispatch
 - [c_item.rs](../../src/c_api/item_spell/c_item.rs) — C_Item existence, item info, subclass APIs
 - [helpers.rs](../../src/c_api/item_spell/helpers.rs) — item class and subclass names
 

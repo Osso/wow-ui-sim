@@ -19,7 +19,7 @@ G3 supplies usability for existing spell actions to the namespace query and publ
 ## Implementation inventory
 
 - `src/c_api/action_usability.rs` — supplied classification and query projection.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — input storage / empty initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — input storage / empty initialization.
 - `src/lua_api/globals/action_bar_api.rs` — namespace query registration import.
 - `src/lua_api/globals/action_bar_api/registration.rs` — the Wrath global is the same query.
 

@@ -45,7 +45,7 @@ The same original TOC initializes `FrameControlsManager.lua:230`, which register
 
 - `src/c_api/c_game_pad.rs` — public concrete stick inputs, mapped queries, and secret-aware hover getter/setter using synchronous `script_helpers::fire_named_event_state` after releasing the state borrow.
 - `src/c_api/mod.rs`, `src/c_api/registration.rs` — Forever-only publication.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — optional mapped input and private crate-visible Forever hover boolean, initialized false.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — optional mapped input and private crate-visible Forever hover boolean, initialized false.
 - `src/event/valid_events.rs` — exact hover-changed event in the Forever-only sorted extension.
 
 ## Tests asserting this spec

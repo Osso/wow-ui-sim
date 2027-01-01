@@ -58,10 +58,10 @@ computes these values or receives them as a server snapshot is
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — Forever-only
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — Forever-only
   `dodge_chance`/`defense_modifier` inputs and
   `recompute_preserving_defense_inputs`.
-- `src/lua_api/globals/admin_equipment.rs` — the three `A_Admin`
+- `crates/sim-items/src/lua_api/globals/admin_equipment.rs` — the three `A_Admin`
   setters and equip-path recompute preservation.
 - `src/lua_api/globals/admin.rs` — Forever-only setter registration.
 - `src/lua_api/globals/unit_stats.rs` — Forever `GetDodgeChance`

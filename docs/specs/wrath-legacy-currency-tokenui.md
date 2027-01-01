@@ -20,8 +20,8 @@ Wrath 12340 legacy globals expose explicitly supplied one-level categories throu
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_currency.rs` — supplied legacy category model and global API.
-- `src/lua_api/state.rs` and `src/lua_api/state/sim_state.rs` — per-environment state.
+- `crates/sim-base/src/lua_api/globals/real/wrath_currency.rs` — supplied legacy category model and global API.
+- `src/lua_api/state.rs` and `crates/sim-base/src/lua_api/state/sim_state.rs` — per-environment state.
 - `src/c_api/item_spell/c_currency.rs` — registration boundary, without delegating modern queries to legacy state.
 
 ## Tests asserting this spec

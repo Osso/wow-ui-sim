@@ -28,9 +28,9 @@ Cached retail `Blizzard_APIDocumentationGenerated/ClickBindingsDocumentation.lua
 
 ## Implementation inventory
 
-- `src/c_api/c_click_bindings_spell.rs` — membership getter and modeled namespace registration.
+- `crates/sim-combat/src/c_api/c_click_bindings_spell.rs` — membership getter and modeled namespace registration.
 - `src/c_api/c_spell.rs` — existing strict public identifier validator and alias-first resolver; unchanged.
-- `src/lua_api/state/sim_state.rs` — required field insertion, owned by integrating session.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — required field insertion, owned by integrating session.
 - `src/lua_api/state.rs` — required empty default insertion, owned by integrating session.
 - `src/c_api/mod.rs` and `src/lua_api/env_init/mod.rs` — required module/registration insertions, owned by integrating session.
 

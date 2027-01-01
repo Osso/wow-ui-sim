@@ -16,7 +16,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_zone_ability_icon.rs`: catalog query, secret authentication and exact u32 validation.
+- `crates/sim-quests/src/c_api/c_zone_ability_icon.rs`: catalog query, secret authentication and exact u32 validation.
 - `src/lua_api/globals/missing_surface/zone_ability.rs`: existing namespace/state setup calls the modeled registrar; placeholder query removed.
 - [Client spell table](client-spell-table.md): the icon, for example of Skyward Ascent 372610.
 - `src/bin/wow_cli/gen_spells.rs`: the required IDs keep the description of 372610.

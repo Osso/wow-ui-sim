@@ -19,7 +19,7 @@
 
 - `src/c_api/c_character_creation.rs`: registers and publishes the starting-zone choices.
 - `src/c_api/mod.rs`: exposes the character-creation host-input types.
-- `src/lua_api/state/sim_state.rs`: stores the host inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: stores the host inputs.
 - `src/lua_api/state.rs`: initializes the inputs to none.
 
 ## Tests asserting this spec

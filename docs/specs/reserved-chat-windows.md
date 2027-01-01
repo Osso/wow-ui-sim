@@ -10,7 +10,7 @@ VERIFIED declaration: `C_ChatInfo.GetNumReservedChatWindows` in `ChatInfoDocumen
 
 ## Implementation inventory
 
-- `src/c_api/reserved_chat_windows.rs`: the query. State: `SimState::chat_reserved_windows`.
+- `crates/sim-social/src/c_api/reserved_chat_windows.rs`: the query. State: `SimState::chat_reserved_windows`.
 
 ## Tests asserting this spec
 

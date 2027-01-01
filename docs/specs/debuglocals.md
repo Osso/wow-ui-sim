@@ -23,7 +23,7 @@ Evidence: clean-room answer 408, part 4. VERIFIED on Retail, PTR, Forever and Mi
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/debug_locals.rs`
+- `crates/sim-system/src/lua_api/globals/real/debug_locals.rs`
 - `src/lua_api/workarounds/temporary/debug_environment_defaults.rs` — the Lua version for Wrath.
 
 ## Tests asserting this spec

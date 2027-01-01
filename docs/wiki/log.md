@@ -1,3 +1,7 @@
+## [2027-01-01] add | The simulator core is ten crates
+
+`wow-ui-sim-core` is divided into `sim-base`, eight leaf crates and the top crate ([page](design/core-leaf-crates.md)). Document paths follow the moved files.
+
 ## [2026-12-31] add | All widget types on every client with widgets
 
 The stock widget sets exist from the start, `A_Admin.SetUIWidgetSet` supplies any of the 32 record types, and Mists, Era and Anniversary publish all getters ([page](systems/ui-widget-manager-state.md)).

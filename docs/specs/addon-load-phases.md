@@ -105,33 +105,33 @@ Known gaps of the limits:
 ## Implementation inventory
 
 - `crates/sim-toc/src/lib.rs` — parses `LoadManagers` metadata.
-- `src/loader/addon_order.rs` — orders packaged startup addons and dependencies.
+- `crates/sim-loading/src/loader/addon_order.rs` — orders packaged startup addons and dependencies.
 - `src/loader/mod.rs` — discovers startup roots and prerequisite addons.
 - `src/loader/startup_addons.rs` — builds the ordered startup stream, registers follower declarations, and submits startup followers.
 - `crates/sim-gui/src/bin/wow_sim/addon_loading.rs` — registers packaged follower declarations before Blizzard startup, registers third-party declarations, and skips startup roots already loaded by followers.
 - `src/c_api/c_addons.rs` — exposes startup follower processing through the runtime loader.
 - `src/c_api/c_addons_runtime.rs` — resolves runtime dependencies and submits `LoadWith` followers.
-- `src/c_api/helpers.rs`, `src/c_api/secure_publication.rs`, and generated `src/c_api/secure_publication_data.rs` — route implemented members through verified R88y flags; the source CSV and generator are `data/secure-publication/retail-12-1-5-70688.csv` and `tools/gen_r88y_secure_publication.py`. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
+- `src/c_api/helpers.rs`, `src/c_api/secure_publication.rs`, and generated `crates/sim-loading/src/c_api/secure_publication_data.rs` — route implemented members through verified R88y flags; the source CSV and generator are `data/secure-publication/retail-12-1-5-70688.csv` and `tools/gen_r88y_secure_publication.py`. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
 - `src/loader/addon.rs` — orders ordinary and secure dependency requests.
 - `src/loader/lua_file.rs`, `src/loader/xml_file.rs`, `src/lua_api/loader_env.rs`, `src/lua_api/globals/security/secure_env.rs` — execute secure files through the shared table and retain the private snapshot only for generated XML loader chunks.
 - `src/lua_api/workarounds/temporary/secure_legacy_unit_globals.rs`, `src/lua_api/workarounds/mod.rs`, `src/lua_api/env_init/mod.rs` — apply the profile-tagged source-derived Unit-global compatibility copy at the former snapshot boundary.
 - `src/lua_api/env_init/enums.rs` — registers `Enum` values and `Constants.*` in both environments.
 - `src/lua_api/globals/strings/mod.rs` — registers PHF GlobalStrings rows and integer constants; applies the inferred string and non-`LE_GAME_*` integer mirrors, plus the CSV-listed `LE_GAME_*` route.
 - `src/lua_api/env_init/mod.rs`, `src/lua_api/env_runtime.rs` — install pre-copy library aliases and rerun verified publication after screen-specific registrations. Evidence: pr46-49-decomp-answers.md, sections R88y.y1, R88y.y2, R88g.3.q3.
-- `src/lua_api/globals/real/math_extensions.rs`, `src/lua_api/globals/real/string_extensions.rs`, and `src/lua_api/globals/real/table_extensions.rs` — register implemented library extensions; R88y publication routes their verified flags. The Retail secure `table.count` handler retains the separately verified R88t identity. Evidence: pr46-49-decomp-answers.md, sections R88y.y2, R88t.t2.
+- `src/lua_api/globals/real/math_extensions.rs`, `crates/sim-system/src/lua_api/globals/real/string_extensions.rs`, and `src/lua_api/globals/real/table_extensions.rs` — register implemented library extensions; R88y publication routes their verified flags. The Retail secure `table.count` handler retains the separately verified R88t identity. Evidence: pr46-49-decomp-answers.md, sections R88y.y2, R88t.t2.
 - `src/lua_api/globals/utility_system_spell/mod.rs` — `register_string_aliases` installs `string.split`, `string.join` and `string.concat` on every client (`string.concat` not on Wrath).
 - `src/lua_api/globals/security/environment.rs`, `src/loader/tests/inline_script.rs` — implement and test the verified SwapToGlobalEnvironment and XML addToSecureEnv routes. Evidence: pr46-49-decomp-answers.md, sections R88y.y3, R88g.3.q2, R88an.an2-an3.
 - `src/lua_api/globals/create_frame/mod.rs` — publishes the built-in `UIParent` name to secureenv.
 - `src/lua_api/globals/create_frame/helpers_shared.rs` and `src/lua_api/frame/methods/button_anchor_hierarchy/shared.rs` — publish named frame and child-region objects to vacant Retail secure destinations.
 - `src/lua_api/globals/security/secure_env.rs` — writes secure names only when the shared destination is vacant.
-- `src/lua_api/env_init/shared_bootstrap.lua` — retains the private `GetForbiddenObjectTable` closure while the verified flag-6 global is secure-only. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — retains the private `GetForbiddenObjectTable` closure while the verified flag-6 global is secure-only. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
 - `src/lua_api/globals/real/source_location.rs` — registers AddSourceLocationExclude and selects a caller file/line from existing Lua call frames.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs`, `src/lua_api/frame/methods/core_state/region.rs` — save and return texture source locations.
-- `src/lua_api/state/sim_state.rs`, `src/widget/frame.rs`, `src/widget/frame_defaults.rs`, `src/widget/frame_size.rs` — hold shared exclusions and per-texture source metadata.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `crates/sim-base/src/widget/frame.rs`, `crates/sim-base/src/widget/frame_defaults.rs`, `crates/sim-base/src/widget/frame_size.rs` — hold shared exclusions and per-texture source metadata.
 - `src/lua_api/workarounds/temporary/debug_environment_defaults.rs` — publishes only existing temporary handlers under the verified names. Evidence: pr46-49-decomp-answers.md, sections R88y.y1, R88n.9.
-- `src/lua_api/state/sim_state.rs` — holds ordered registered follower declarations and the resolved target-to-follower index.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — holds ordered registered follower declarations and the resolved target-to-follower index.
 - `src/lua_api/state.rs` — initializes the registration vector and follower index.
-- `src/lua_api/state/ui_reload.rs` — clears the follower index on UI reload.
+- `crates/sim-base/src/lua_api/state/ui_reload.rs` — clears the follower index on UI reload.
 
 ## Tests asserting this spec
 

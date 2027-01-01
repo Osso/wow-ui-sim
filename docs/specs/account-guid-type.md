@@ -18,7 +18,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_account_info.rs` — namespace registration and BNet kind classification.
+- `crates/sim-social/src/c_api/c_account_info.rs` — namespace registration and BNet kind classification.
 - `src/c_api/registration.rs` — namespace registration during environment construction.
 
 ## Tests asserting this spec

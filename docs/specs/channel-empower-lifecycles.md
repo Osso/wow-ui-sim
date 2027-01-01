@@ -27,8 +27,8 @@ On Retail, PTR and Forever, explicit `A_Admin` inputs drive the channel slot and
 ## Implementation inventory
 
 - `src/lua_api/channeling.rs`: ownership transitions, terminal events, deadline ticking.
-- `src/lua_api/channeling/inputs.rs`: simulator inputs and atomic timing validation.
-- `src/lua_api/channeling/queries.rs`: consumer-required millisecond queries.
+- `crates/sim-combat/src/lua_api/channeling/inputs.rs`: simulator inputs and atomic timing validation.
+- `crates/sim-combat/src/lua_api/channeling/queries.rs`: consumer-required millisecond queries.
 - `src/lua_api/game_data.rs`: channel/empower timing state.
 - `src/lua_api/on_update.rs`: shared update boundary.
 - `src/lua_api/spellcast_events.rs`: stable existing cast identity and cross-mode START handling.

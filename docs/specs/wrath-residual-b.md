@@ -30,11 +30,11 @@ reads. These requirements are bounded simulator contracts, not native parity.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_legacy_state.rs`: explicit legacy records.
+- `crates/sim-base/src/lua_api/globals/real/wrath_legacy_state.rs`: explicit legacy records.
 - `src/lua_api/globals/real/wrath_legacy.rs`: legacy read/write adapters.
 - `src/c_api/who_routing.rs`: shared who routing state and delivery.
-- `src/cvars.rs`: source-grounded historical UI default.
-- `src/lua_api/globals/real/wrath_legacy_lfg.rs`: profile-specific tuple.
+- `crates/sim-base/src/cvars.rs`: source-grounded historical UI default.
+- `crates/sim-social/src/lua_api/globals/real/wrath_legacy_lfg.rs`: profile-specific tuple.
 
 ## Tests asserting this spec
 

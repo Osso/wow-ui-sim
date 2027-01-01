@@ -32,7 +32,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 
 ## Default data
 
-- `src/lua_api/state_defaults/client_items.rs` holds one list per client: worn equipment, bags, toys, heirlooms, auction rows and the mail gift. Each ID must have a row on its client. The lists are:
+- `crates/sim-base/src/lua_api/state_defaults/client_items.rs` holds one list per client: worn equipment, bags, toys, heirlooms, auction rows and the mail gift. Each ID must have a row on its client. The lists are:
   - Retail and PTR: the Retail items.
   - Era, Anniversary, Wrath, Mists: the Judgement set with items of the same raids. Forever: the level-20 outfit of its scenario.
   - Era, Anniversary, Wrath and Forever have no toys. Mists has the seven Retail toys that have a row. Mists has seven heirlooms, the originals of Retail rows. Era, Anniversary, Wrath and Forever have none.
@@ -59,7 +59,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
   - VERIFIED on Retail (answer 166), INFERRED on the other clients: `GetCategories` also lists flagged categories, with or without a parent. The profession and each of its lines with a rank give their first `TradeSkillCategory` row if bit 1 of its `Flags` is set. If the bit is not set, the line gives nothing. INFERRED: the first row is the one with the lowest ID. In the Retail and PTR tables each expansion line of Blacksmithing and Mining has one row, with the bit; the first rows of 164 and 186 do not have it. The native client first removes lines by their `SkillLineAbility` records; the simulator does not, so its list can have more categories than the native one.
 - `CLIENT_ITEMS` alone is checked at the start. An ID from a saved state or from the host can have no row: the item then has no values.
 
-Tests: `src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_api.rs`, `tests/test_crafting.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
+Tests: `crates/sim-base/src/lua_api/state_defaults/client_items_tests.rs`, `tests/professions_api.rs`, `tests/test_crafting.rs`, `tests/client_item_tables.rs`, `tests/c_item_probes.rs`, `tests/c_item_api/c_item.rs`, `tests/item_info_names.rs`.
 
 ## Known gaps
 

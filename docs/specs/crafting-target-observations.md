@@ -19,7 +19,7 @@ Absent observations yield empty lists/text, false flags and no original identity
 
 - `src/c_api/c_trade_skill_targeting.rs`: supplied observations and carried target projection.
 - `src/c_api/crafting_reagents.rs`: crafting input state.
-- `src/c_api/c_trade_skill_modifications.rs`: original recipe association.
+- `crates/sim-items/src/c_api/c_trade_skill_modifications.rs`: original recipe association.
 
 ## Tests asserting this spec
 

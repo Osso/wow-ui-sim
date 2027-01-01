@@ -154,8 +154,8 @@ Current source map (same chunk, including flag line and leading blank): `secretw
 - Commit `16682b415` — established stack/parent rooting idiom.
 - `Cargo.toml` pins rilua `a76ffa83f548da94b72777c96d51de38b7f9ef3c`; inspected pinned `src/table_security.rs::wrap_secret` and `src/vm/gc/collector.rs` memory-accounting contract to distinguish arena allocations from collecting VM safe points.
 - [Allied races](../../../src/c_api/c_allied_races.rs)
-- [Artifact art](../../../src/c_api/c_artifact_ui/helpers.rs)
-- [Major factions](../../../src/c_api/c_major_factions.rs)
+- [Artifact art](../../../crates/sim-items/src/c_api/c_artifact_ui/helpers.rs)
+- [Major factions](../../../crates/sim-quests/src/c_api/c_major_factions.rs)
 
 ## See Also
 

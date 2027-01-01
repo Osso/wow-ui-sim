@@ -22,12 +22,12 @@ Explicit fixtures are host-input test policy, not native catalog records. Consum
 
 ## Implementation inventory
 
-- `src/c_api/ui_widget_manager/text_state_record.rs`: explicit DTO21 only; no Default record.
-- `src/c_api/ui_widget_manager/inputs.rs`: empty-by-default `text_with_state` map keyed by existing `WidgetId`.
+- `crates/sim-base/src/c_api/ui_widget_manager/text_state_record.rs`: explicit DTO21 only; no Default record.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs`: empty-by-default `text_with_state` map keyed by existing `WidgetId`.
 - `src/c_api/ui_widget_manager/feed.rs`: public `WidgetVisualization::TextWithState` type8 and insertion in existing feed before notification; no new transport/event implementation.
-- `src/c_api/ui_widget_manager.rs`: public DTO export/module wiring.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`: public DTO export/module wiring.
 
-- `src/c_api/ui_widget_manager/text_state.rs`: complete fresh projection, existing numeric/secret validator and Retail/PTR/Forever publication via the active-profile constant. No padding clamping.
+- `crates/sim-quests/src/c_api/ui_widget_manager/text_state.rs`: complete fresh projection, existing numeric/secret validator and Retail/PTR/Forever publication via the active-profile constant. No padding clamping.
 - `src/c_api/ui_widget_manager/queries.rs`: registration beside existing supplied visualization queries.
 
 ## Tests asserting this spec

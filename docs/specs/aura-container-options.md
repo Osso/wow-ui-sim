@@ -1,6 +1,6 @@
 # Aura container options
 
-`C_AuraContainerUtil` normalizes the nine base aura presentation option structures in `src/c_api/c_aura_container_util.rs`. The shared `aura-containers` capability exposes the existing processors and native aura enums to Retail 12.1+ and Forever. Contracts come from each pinned client's `Blizzard_APIDocumentationGenerated/AuraContainerUtilDocumentation.lua` and `AuraContainerSharedDocumentation.lua`, plus their referenced duration-text, texture-slice and status-bar structures.
+`C_AuraContainerUtil` normalizes the nine base aura presentation option structures in `crates/sim-items/src/c_api/c_aura_container_util.rs`. The shared `aura-containers` capability exposes the existing processors and native aura enums to Retail 12.1+ and Forever. Contracts come from each pinned client's `Blizzard_APIDocumentationGenerated/AuraContainerUtilDocumentation.lua` and `AuraContainerSharedDocumentation.lua`, plus their referenced duration-text, texture-slice and status-bar structures.
 
 ## What it must do
 
@@ -23,7 +23,7 @@ The module's local field lists describe only these documented structures. Primit
 
 ## Implementation inventory
 
-- `src/c_api/c_aura_container_util.rs` — nine processors, field contracts, validation, copies, and color conversion.
+- `crates/sim-items/src/c_api/c_aura_container_util.rs` — nine processors, field contracts, validation, copies, and color conversion.
 - `src/c_api/mod.rs` — pre-secure-copy namespace registration.
 - `Cargo.toml` and `src/lua_api/globals/enum_data/{mod,widget,addon_system}.rs` — shared capability and native enum publication.
 

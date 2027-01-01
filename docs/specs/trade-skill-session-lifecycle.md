@@ -17,9 +17,9 @@ Opening an original profession panel must establish its active base skill and de
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/crafting.rs`: active base skill and NPC session state.
+- `crates/sim-base/src/lua_api/state_types/crafting.rs`: active base skill and NPC session state.
 - `src/lua_api/globals/missing_surface/professions.rs`: profession reads and session event producers.
-- `src/c_api/c_garrison_trade_skill.rs`: NPC closure and event publication.
+- `crates/sim-items/src/c_api/c_garrison_trade_skill.rs`: NPC closure and event publication.
 
 ## Tests asserting this spec
 

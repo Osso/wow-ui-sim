@@ -158,7 +158,7 @@ inputs. CVar callbacks clear the override and notify the original backdrop
 consumer. The display-only record0 exclusion is separate from the screen-name
 getter. No selected-realm data or native DB rows are invented.
 
-[High-resolution availability](../../../src/c_api/video_texture_capability.rs)
+[High-resolution availability](../../../crates/sim-system/src/c_api/video_texture_capability.rs)
 replaces the mutable Forever fixture: PTR and Forever expose a read-only
 capability-byte projection in Game and Glue; Retail does not publish it.
 The zero byte is verified image data, while the completed false result is an
@@ -330,10 +330,10 @@ claiming a new full-suite or all-profile matrix run.
 - [Startup selection regressions](../../../src/loader/tests/screen_selection.rs) — eligibility and dependency ordering.
 
 - [Glue regressions](../../../tests/glue_login.rs) — complete Login startup and screen-state transitions.
-- [Module import implementation](../../../src/lua_api/addon_modules.rs) and [tests](../../../tests/addon_import.rs) — sibling-file loading and import boundaries.
+- [Module import implementation](../../../crates/sim-system/src/lua_api/addon_modules.rs) and [tests](../../../tests/addon_import.rs) — sibling-file loading and import boundaries.
 - [Startup dependency implementation](../../../src/loader/mod.rs) — real customization initialization before feedback hooks.
 - [Temporary defaults](../../../src/lua_api/workarounds/temporary/forever_glue_display_defaults.rs) and [host credits catalog](../../../src/c_api/credits.rs).
-- [HTML content nodes](../../../src/lua_api/frame/methods/text_attribute_event/text/simple_html.rs), [cursor state](../../../src/lua_api/globals/real/mouse_probes.rs), and [catalog consumer tests](../../../tests/forever_login_catalog_defaults.rs).
+- [HTML content nodes](../../../crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/simple_html.rs), [cursor state](../../../src/lua_api/globals/real/mouse_probes.rs), and [catalog consumer tests](../../../tests/forever_login_catalog_defaults.rs).
 - [Texture toggle capability](../../../src/c_api/c_battle_net.rs) — reuse the existing CVar-backed producer for the complete Forever graphics consumer.
 - [PTR feedback TOC fixture](../../../tests/blizzard_ptr_feedback_glue_loads.rs) and [Forever startup fixture](../../../tests/forever_ptr_feedback_startup.rs) — profile selection and startup expectations.
 - [Video capabilities](../../../src/lua_api/workarounds/temporary/video_options_state.rs) and [UI pipeline](../../../src/render/shader/pipeline.rs) — unsupported MSAA policy for the single-sample renderer.

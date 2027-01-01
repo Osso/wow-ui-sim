@@ -29,8 +29,8 @@ Evidence: WM40, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL for
 
 ## Implementation inventory
 
-- `src/c_api/c_calendar/create_event.rs`: the four constructors.
-- `src/c_api/c_calendar/club.rs`: club ID parsing for supplied club records.
+- `crates/sim-social/src/c_api/c_calendar/create_event.rs`: the four constructors.
+- `crates/sim-social/src/c_api/c_calendar/club.rs`: club ID parsing for supplied club records.
 - `src/c_api/c_calendar/editable_reads.rs`: the `PLAYER` calendar type.
 
 ## Tests asserting this spec

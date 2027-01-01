@@ -17,7 +17,7 @@ Numeric arguments are required. IDs use integer conversion; invalid/fractional/o
 ## Implementation inventory
 
 - `src/c_api/c_combat_audio_alert.rs`: keyed setting accessors under existing registration.
-- `src/lua_api/state/sim_state.rs`: per-environment numeric pair map.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-environment numeric pair map.
 - `src/lua_api/state.rs`: empty-map initialization.
 
 ## Evidence

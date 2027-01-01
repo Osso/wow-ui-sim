@@ -233,7 +233,7 @@ Separate registry for virtual texture templates with `register_texture_template(
 ---
 
 ## Template Application (After CreateFrame)
-**File:** `src/lua_api/globals/template/mod.rs:63-125`
+**File:** `crates/sim-frames/src/lua_api/globals/template/mod.rs:63-125`
 
 `apply_templates_from_registry()` is called automatically by CreateFrame when an inherits parameter is provided.
 
@@ -244,7 +244,7 @@ For each template in chain: apply mixin, size, anchors, SetAllPoints, KeyValues,
 ## Intrinsic Frames & Engine Frames
 
 ### Built-in Engine Frames
-**File:** `src/lua_api/builtin_frames.rs:64-128`
+**File:** `crates/sim-system/src/lua_api/builtin_frames.rs:64-128`
 
 Created at startup: `UIParent` (screen-sized), `WorldFrame`, `ErrorFrame`.
 
@@ -309,7 +309,7 @@ The retained retail RED had a contextual TargetFrame aura region and a correctly
 ---
 
 ## Error Handling
-**File:** `src/loader/error.rs:4-35`
+**File:** `crates/sim-base/src/loader/error.rs:4-35`
 
 ```rust
 pub enum LoadError {

@@ -11,7 +11,7 @@ CheckButton selection exercised through unchanged Retail LFGDungeonListButton_Se
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs`: slot assignment and selection predicate.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs`: slot assignment and selection predicate.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs`: enable synchronization.
 - `src/iced_app/button_vis.rs`: visibility and ancestor filtering.
 - `src/iced_app/strata_emit.rs`: emitted request boundary.

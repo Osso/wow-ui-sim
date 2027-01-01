@@ -44,14 +44,14 @@ Boxes describe the contract, not native acceptance. The historical compiled proo
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/mod.rs:485–509` — existing six-token `LootMethodState`, default personal/0/0/2; no new input struct required.
-- `src/lua_api/state/sim_state.rs` — existing `loot_method`, player/group identity.
-- `src/lua_api/globals/real/loot_method.rs:20–60` — unchanged legacy state-backed getters and refresh event.
-- `src/lua_api/globals/enum_data/missing_enums.lua:9190–9198` — verified public numeric mapping.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs:485–509` — existing six-token `LootMethodState`, default personal/0/0/2; no new input struct required.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — existing `loot_method`, player/group identity.
+- `crates/sim-items/src/lua_api/globals/real/loot_method.rs:20–60` — unchanged legacy state-backed getters and refresh event.
+- `crates/sim-system/src/lua_api/globals/enum_data/missing_enums.lua:9190–9198` — verified public numeric mapping.
 - `src/c_api/c_party_info.rs` — namespace registration preserves the static C getter outside the enabling features and preserves existing availability.
-- `src/c_api/c_party_info/loot_method.rs` — shared getter/setter, strict public argument parsing, bounded identity resolution using the shared raid predicate, and change-only event publication. Unknown shared tokens error explicitly rather than inventing a numeric method.
+- `crates/sim-items/src/c_api/c_party_info/loot_method.rs` — shared getter/setter, strict public argument parsing, bounded identity resolution using the shared raid predicate, and change-only event publication. Unknown shared tokens error explicitly rather than inventing a numeric method.
 - `src/c_api/c_chat_info.rs:20–29` — existing restriction guard to reuse; unchanged here.
-- `src/lua_api/globals/unit_api.rs` — shared `is_raid_group` predicate; `group_queries.rs` supplies group queries and the player-first raid roster.
+- `crates/sim-base/src/lua_api/globals/unit_api.rs` — shared `is_raid_group` predicate; `group_queries.rs` supplies group queries and the player-first raid roster.
 - `tests/party_loot_method.rs` — shared loot-state fixtures, including the twelve cases in the historical Retail 12.0.5 proof below.
 - `tests/party_info_loot.rs` — unchanged availability controls and getter default coverage.
 
@@ -90,7 +90,7 @@ Current row169 status: **bounded PREDICATE coverage**, accepted using all four i
 - Final retained source `data/patch-api/sources/12.0.5-register.json:1079–1085`, ID `prose-2026-03-31-169`: restrictions on countdown, ready check, ping and loot-method APIs apply to chat messaging lockdown rather than all combat. Superseded March25 prose is not evidence for this slice.
 - Active Retail runtime cache `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/PartyInfoDocumentation.lua:287–295`: getter required enum + two nullable numbers. Lines 562–576: setter required enum, optional nullable string, `HasRestrictions=true`, `SecretArguments="AllowedWhenUntainted"`, one required bool. Lines 794–798: unique `PARTY_LOOT_METHOD_CHANGED`. These do not establish default, accepted enum handling, identity resolution, success/error policy or event timing.
 - Cached `Blizzard_UnitPopup/Standard/UnitPopupButtons.lua:597–770`: enum-valued selection/checks; Masterlooter calls setter with player name and third argument `2` at 712–728. The third argument is caller evidence, not part of generated setter documentation. Ignoring it rather than changing threshold is bounded simulator policy.
-- `src/lua_api/sim_substates/mod.rs:485–509` explicitly lists all six spellings; `tests/loot_method.rs:37–59` asserts personal default and direct shared master indices. `src/lua_api/globals/enum_data/missing_enums.lua:9190–9198` supplies all six numeric assignments; no inference from list order.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs:485–509` explicitly lists all six spellings; `tests/loot_method.rs:37–59` asserts personal default and direct shared master indices. `crates/sim-system/src/lua_api/globals/enum_data/missing_enums.lua:9190–9198` supplies all six numeric assignments; no inference from list order.
 - `loot_method.rs::resolve_indices` calls `unit_api.rs::is_raid_group`, which reads explicit kind on Retail and Forever and otherwise uses the six-peer heuristic. `group_queries.rs::raid_roster_member` places the player at index 1. These facts establish simulator classification and fixture positions, not native master eligibility. See [party conversion](party-conversion.md).
 - R88h294 (Retail build 70688, reported **VERIFIED**, getter only): the raid scan depends on the explicit group flag, not roster size, and returns the matched GUID's zero-based roster position plus one. The party scan is independent; party self is encoded as 0. Native setter name resolution and eligibility remain unknown. Index 1 for the local player is a supplied simulator roster position, not a native invariant.
 - Strict validation, nonpositive normalization, secret rejection, unresolved false, non-master success/index clearing, ignored ordinary non-master name/third arg, payload-free event and repeat-no-event policy are **inferred simulator decisions**. No native permission enforcement or exact malformed/blocked semantics has been established.

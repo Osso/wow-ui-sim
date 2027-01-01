@@ -67,7 +67,7 @@ A refused call has no effect, no returns and no Lua error. A refusal in a handle
 ## Implementation inventory
 
 - `src/lua_api/globals/real/protected_globals.rs`: the rules, and the checks before and after the arguments.
-- `src/c_api/cvar_write_policy.rs`: the CVars.
+- `crates/sim-system/src/c_api/cvar_write_policy.rs`: the CVars.
 - `src/lua_api/env_events.rs`, `src/lua_api/key_dispatch.rs`: the input scope.
 - `src/lua_api/env_init/mod.rs`: installs the policy during environment initialization.
 - `src/lua_api/globals/real/mod.rs`: registers the module.

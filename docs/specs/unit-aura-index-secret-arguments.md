@@ -42,7 +42,7 @@ Source IDs are `global api-C_UnitAuras-GetAuraDataByIndex-373` / `-374`, `global
 ## Implementation inventory
 
 - `tests/next125aura.rs`: independent retail-12-0-5-gated behavioral fixtures; discovered automatically by existing `build.rs` grouped integration mechanism. No Cargo targets or harness edits.
-- `src/c_api/c_unit_aura_index_queries.rs`: sole three indexed argument-boundary providers under `unit-aura-queries` (Retail, PTR, Forever); VM authentication and strict representations precede existing lookup.
+- `crates/sim-combat/src/c_api/c_unit_aura_index_queries.rs`: sole three indexed argument-boundary providers under `unit-aura-queries` (Retail, PTR, Forever); VM authentication and strict representations precede existing lookup.
 - `src/c_api/mod.rs`: epoch-gated module declaration.
 - `src/lua_api/globals/register.rs`: C API registrar follows existing aura namespace/state initialization.
 - `src/lua_api/globals/auras.rs`: former providers/registration remain only before `retail-12-0-5`; existing `AuraFilter`, parser and indexed push helper exposed crate-wide without selection, DTO or store changes.

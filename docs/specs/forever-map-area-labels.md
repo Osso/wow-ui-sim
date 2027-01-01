@@ -20,7 +20,7 @@ The Forever World Map shows the first named explored area under the pointer when
 ## Implementation inventory
 
 - `src/c_api/c_map.rs`: area name reads.
-- `src/c_api/c_map_exploration_info.rs`: existing Rust explored-area hit lookup.
+- `crates/sim-quests/src/c_api/c_map_exploration_info.rs`: existing Rust explored-area hit lookup.
 
 ## Tests asserting this spec
 

@@ -38,12 +38,12 @@ Chat-type ids:
 
 ## Implementation inventory
 
-- `src/lua_api/globals/chat_window_verbs/chat_colors.rs`: rows, publication order, color lookup.
+- `crates/sim-social/src/lua_api/globals/chat_window_verbs/chat_colors.rs`: rows, publication order, color lookup.
 - `src/lua_api/globals/chat_window_verbs.rs`: `ChangeChatColor`, `SetChatColorNameByClass`.
 - `src/lua_api/globals/chat_window_verbs/layout.rs`: resets.
 - `src/startup.rs`: login send.
 - `src/lua_api/globals/real/chat_type_index.rs`: ids.
-- `src/lua_api/frame/methods/widgets/message_frame/transform.rs`: Wrath `UpdateColorByID`.
+- `crates/sim-base/src/lua_api/frame/methods/widgets/message_frame/transform.rs`: Wrath `UpdateColorByID`.
 - `src/c_api/c_chat_info.rs`: `GetColorForChatType`.
 
 ## Tests asserting this spec

@@ -26,11 +26,11 @@ Native Wrath action, stance and pet callbacks must read profile-correct query re
 ## Implementation inventory
 
 - `src/c_api/action_spell_range.rs` — supplied spell/target snapshot type; no Lua registration.
-- `src/c_api/c_action_bar_queries.rs` — shared Retail/Forever/Mists/Era/Anniversary query registration and readers; not published on Wrath.
+- `crates/sim-combat/src/c_api/c_action_bar_queries.rs` — shared Retail/Forever/Mists/Era/Anniversary query registration and readers; not published on Wrath.
 - `src/lua_api/state{,/sim_state}.rs` — profile-scoped snapshot storage.
 - `src/lua_api/globals/real/pet_bar.rs` — Wrath seven-value spell/token projection; modern nine-value output preserved.
 - `src/lua_api/globals/real/shapeshift.rs` — Wrath texture/name/numeric-flags projection; modern texture/boolean-flags/spellID preserved.
-- `src/lua_api/globals/real/wrath_legacy/action_bar.rs` — native legacy numeric/nil range and boolean possession adapters over supplied state; no C_* registration.
+- `crates/sim-combat/src/lua_api/globals/real/wrath_legacy/action_bar.rs` — native legacy numeric/nil range and boolean possession adapters over supplied state; no C_* registration.
 - `src/wrath/compat_bootstrap.lua` — obsolete nil-only range shim removed.
 
 ## Tests asserting this spec

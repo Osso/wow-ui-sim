@@ -1,6 +1,6 @@
 # Wrath supplied quest-log read projection
 
-Under `client-wrath`, the legacy log read surface projects ordered supplied rich ordinary rows. Rows without a zone have no header; zones, tags, daily quests and collapse are in the [quest log panel contract](wrath-quest-log-panel.md). Source: `src/lua_api/globals/real/wrath_globals/quest_log.rs`. This closes a bounded W1 read seam, not the quest lifecycle. Existing [quest data flow](../wiki/systems/lua-api.md) and [offer contract](quest-offer-rich-log-coherence.md) describe adjacent state.
+Under `client-wrath`, the legacy log read surface projects ordered supplied rich ordinary rows. Rows without a zone have no header; zones, tags, daily quests and collapse are in the [quest log panel contract](wrath-quest-log-panel.md). Source: `crates/sim-quests/src/lua_api/globals/real/wrath_globals/quest_log.rs`. This closes a bounded W1 read seam, not the quest lifecycle. Existing [quest data flow](../wiki/systems/lua-api.md) and [offer contract](quest-offer-rich-log-coherence.md) describe adjacent state.
 
 ## What it must do
 
@@ -34,10 +34,10 @@ Primary consumer evidence is the whole unchanged cached Wrath `FrameXML/QuestLog
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_globals/quest_log.rs` — Wrath legacy row/title/identity projection.
-- `src/lua_api/globals/quest_surface/mod.rs` — Wrath-only module boundary.
+- `crates/sim-quests/src/lua_api/globals/real/wrath_globals/quest_log.rs` — Wrath legacy row/title/identity projection.
+- `crates/sim-quests/src/lua_api/globals/quest_surface/mod.rs` — Wrath-only module boundary.
 - `src/lua_api/globals/quest_surface/register.rs` — profile-selected legacy bindings, leaving shared C namespace bindings intact.
-- `src/lua_api/sim_substates/quest_log.rs` — existing ordered rich rows (unchanged).
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs` — existing ordered rich rows (unchanged).
 
 ## Tests asserting this spec
 

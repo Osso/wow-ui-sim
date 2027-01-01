@@ -57,7 +57,7 @@ All four original-consumer baseline selectors passed after the authentic UI-cach
 ## Sources
 
 - Tracker `lt-39c0` description and comment `1090` — full R88m.4 evidence and bounded delivery rules.
-- [C_SpellBook](../../../src/c_api/c_spell_book.rs), [legacy input seams](../../../src/lua_api/globals/real/profession_spell_selection.rs), [legacy aliases](../../../src/lua_api/workarounds/temporary/legacy_spell_globals.rs).
+- [C_SpellBook](../../../src/c_api/c_spell_book.rs), [legacy input seams](../../../crates/sim-items/src/lua_api/globals/real/profession_spell_selection.rs), [legacy aliases](../../../src/lua_api/workarounds/temporary/legacy_spell_globals.rs).
 - [Item API tests](../../../tests/spellbook_r88m4_items.rs), [original item consumers](../../../tests/spellbook_r88m4_consumer_items.rs), [Find consumers](../../../tests/spellbook_r88m4_consumer_find.rs), [alias boundary tests](../../../tests/spellbook_r88m4_aliases.rs).
 - [Earlier LoC output spec](../../specs/spell-book-loss-of-control-outputs.md) — prior supplied-DTO policy; R88m.4 supersedes Retail book one-nil absence claims, not sibling Spell policy.
 

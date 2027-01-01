@@ -12,8 +12,8 @@ Proposed bounded contract for `prose-undated-010`, `global api-C_EncounterTimeli
 
 ## Implementation inventory
 
-- src/lua_api/globals/missing_surface/encounter_events.rs — Lua-rooted color state per trigger.
-- src/c_api/c_encounter_timeline/visuals.rs — timeline default colors; does not read configured overrides.
+- crates/sim-social/src/lua_api/globals/missing_surface/encounter_events.rs — Lua-rooted color state per trigger.
+- crates/sim-social/src/c_api/c_encounter_timeline/visuals.rs — timeline default colors; does not read configured overrides.
 
 ## Tests asserting this spec
 

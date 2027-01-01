@@ -48,7 +48,7 @@ The clean-room findings are limited to their stated scope and labels.
    (`headerText = TRACKER_HEADER_QUESTS`) → `OnLoad`/`SetHeader`
    (`Blizzard_ObjectiveTrackerModule.lua:47-52,121-123`). The simulator's
    shipped-profile string table supplies `TRACKER_HEADER_QUESTS = "Quests"`
-   (`src/lua_api/globals/strings/string_data/more_strings.rs:531`).
+   (`crates/sim-system/src/lua_api/globals/strings/string_data/more_strings.rs:531`).
    This proves the simulator's value, not its native source (see Q29).
    Shipped Lua does not repair externally corrupted text on `UpdateAll`
    (VERIFIED at Lua level); the retired repair was invented behaviour.

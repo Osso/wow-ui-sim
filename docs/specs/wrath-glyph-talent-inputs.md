@@ -21,7 +21,7 @@ Wrath consumers read scenario-supplied glyph sockets and unspent talent points. 
 
 - `src/lua_api/globals/admin_spec.rs`: scenario input setters.
 - `src/lua_api/globals/real/wrath_talent_groups.rs`: legacy query producers.
-- `src/lua_api/state/sim_state.rs`: supplied state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: supplied state.
 
 ## Tests asserting this spec
 

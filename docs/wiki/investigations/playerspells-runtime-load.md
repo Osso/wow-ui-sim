@@ -53,7 +53,7 @@ Final bounded verification passed `cargo fmt --check`, default `cargo check`, 63
 - `/tmp/pi-final-addon-verification.md` — final bounded default/PTR check matrix and limits
 - `/tmp/pi-final-ptr-startup.*` — no-addon/no-SavedVariables PTR startup `[]`, exit 0
 - [test_showuipanel_toggles.rs](../../../tests/test_showuipanel_toggles.rs) — commit `38bc75892` fixture using dependency-aware `C_AddOns.LoadAddOn`
-- [panel_toggle_verbs.rs](../../../src/lua_api/globals/panel_toggle_verbs.rs) — SpellBook helper/fallback decision
+- [panel_toggle_verbs.rs](../../../crates/sim-system/src/lua_api/globals/panel_toggle_verbs.rs) — SpellBook helper/fallback decision
 - [panel_toggle_verbs.rs tests](../../../tests/panel_toggle_verbs.rs) — bare-environment regression coverage
 - [player_spells_onload_backfill.rs](../../../src/lua_api/workarounds/temporary/player_spells_onload_backfill.rs) — temporary helper bootstrap
 

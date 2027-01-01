@@ -61,8 +61,8 @@ Public `C_UnitAuras.AddPrivateAuraAnchor` / `RemovePrivateAuraAnchor` must produ
 | Path | Role |
 | --- | --- |
 | `src/c_api/private_aura_anchors.rs` | Per-environment anchor records, Retail/Forever placement, callbacks and fresh flattened DTOs. |
-| `src/c_api/private_aura_anchors/input.rs` | Complete secret-aware and VM-guarded public/nested input validation. |
-| `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `src/lua_api/state.rs`, `src/lua_api/state/sim_state.rs` | Unconditional module/publication and per-environment model wiring, separate from gated aura enumeration. |
+| `crates/sim-frames/src/c_api/private_aura_anchors/input.rs` | Complete secret-aware and VM-guarded public/nested input validation. |
+| `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `src/lua_api/state.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` | Unconditional module/publication and per-environment model wiring, separate from gated aura enumeration. |
 | `tests/private_aura_anchors.rs` | Public lifecycle fixtures; explicit delivery counts repair vacuous reentry PASS; flattened DTO exclusions. |
 | `tests/unit_auras_private.rs` | Retained anchor assertions migrated to public producers; non-anchor controls unchanged. |
 | `build.rs` / `Cargo.toml` | Existing grouped `integration` discovery with `autotests = false`; unchanged. |

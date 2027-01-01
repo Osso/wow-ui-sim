@@ -20,4 +20,4 @@ The stock `TaxiFrame` of these clients (`Blizzard_UIPanels_Game/{Shared,Classic}
 
 Evidence: clean-room answer 653, VERIFIED on Mists 5.5.4; all of it is INFERRED for Era and Anniversary.
 
-Data: `data/taxi_network/{era,mists}.tsv` and `data/taxi_map_art.tsv`, made by `tools/gen_taxi_network.py`. Tests: `tests/classic_flight_master.rs`, `src/c_api/c_taxi_map/network.rs`.
+Data: `data/taxi_network/{era,mists}.tsv` and `data/taxi_map_art.tsv`, made by `tools/gen_taxi_network.py`. Tests: `tests/classic_flight_master.rs`, `crates/sim-quests/src/c_api/c_taxi_map/network.rs`.

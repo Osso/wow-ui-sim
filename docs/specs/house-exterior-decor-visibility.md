@@ -14,7 +14,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_housing/presentation.rs` — visibility query, mutation and event.
+- `crates/sim-housing/src/c_api/c_housing/presentation.rs` — visibility query, mutation and event.
 - `src/lua_api/state/support_types.rs` — visibility state.
 
 ## Tests asserting this spec

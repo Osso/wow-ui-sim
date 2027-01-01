@@ -90,10 +90,10 @@ dialog contexts remain outside this bounded proof.
 
 ## Implementation inventory
 
-- `src/c_api/quest_readiness.rs`, `src/c_api/c_quest_offer.rs`, `src/c_api/c_log.rs`:
+- `src/c_api/quest_readiness.rs`, `src/c_api/c_quest_offer.rs`, `crates/sim-system/src/c_api/c_log.rs`:
   readiness/phase, supplied reputation projection, and console-sink publication.
-- `src/lua_api/sim_substates/quest_log.rs`: environment-owned state and removal cleanup.
-- `src/lua_api/globals/real/quest_dialog.rs`: modeled globals, popup storage and admin ingress.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: environment-owned state and removal cleanup.
+- `crates/sim-quests/src/lua_api/globals/real/quest_dialog.rs`: modeled globals, popup storage and admin ingress.
 - `globals/admin_quest_objectives.rs`, `admin_quests.rs`: pre-notification mutation seam/registration.
 - `globals/quest_surface/`, `missing_surface/gossip_info.rs`, `quest_verbs.rs`: projections/selectors/cleanup.
 

@@ -15,7 +15,7 @@
 - [ ] Query only the appropriate explicit map. Empty maps return fresh empty arrays, never former seed IDs or synthesized featured records.
 - [ ] Use each record's explicit `any_stored_entries` boolean; never derive it from partial variants, names, subcategory lists, or parent records. False/default includes both stored and unstored records.
 - [ ] Both category and subcategory records accept host-owned `editor_mode_contexts: Vec<i32>`. Existing literals receive empty vectors without changing other data. Empty means no known association, not association with every mode. No context (`None`/nil) applies no mode filter; a specified public integer matches exact vector membership. Explicit numbers are host inputs, not fabricated native enum associations.
-- [ ] Exclude the existing featured category by default/false, include it when requested and all other filters match. Read the current runtime `Constants.HousingCatalogConsts.HOUSING_CATALOG_FEATURED_CATEGORY_ID`; do not hardcode its value. The requested `HousingConsts` namespace is not the observed namespace: cached `HousingCatalogConstantsDocumentation.lua:67–73` declares `HousingCatalogConsts`, matching runtime `src/lua_api/globals/enum_data/constants_values.lua`.
+- [ ] Exclude the existing featured category by default/false, include it when requested and all other filters match. Read the current runtime `Constants.HousingCatalogConsts.HOUSING_CATALOG_FEATURED_CATEGORY_ID`; do not hardcode its value. The requested `HousingConsts` namespace is not the observed namespace: cached `HousingCatalogConstantsDocumentation.lua:67–73` declares `HousingCatalogConsts`, matching runtime `crates/sim-system/src/lua_api/globals/enum_data/constants_values.lua`.
 - [ ] **Inferred featured-subcategory policy:** treat a subcategory as featured solely when its explicit `parent_category_id` equals that constant. Do not require the parent category record to exist. General subcategory queries also impose no inferred graph/list-membership constraint.
 - [ ] Sort results by `order_index`, then numeric map ID, independent of insertion order. This deterministic simulator policy is not a native ordering guarantee.
 - [ ] Return fresh snapshots; caller result mutations do not affect inputs or future queries. Subsequent host input insertion, removal, predicate, association, or order changes affect new results, not previous arrays. Searches do not mutate catalog records, entries, or variants.
@@ -36,8 +36,8 @@
 
 - `src/c_api/c_housing/catalog.rs` — explicit category/subcategory maps and new editor-mode association vectors only.
 - `tests/housing_catalog_categories.rs` — existing four literals gain empty association vectors; getter assertions remain unchanged.
-- `src/c_api/c_housing/catalog/category_search.rs` — public parser/access guard, runtime featured constant lookup, explicit-map predicates, ordered fresh ID arrays.
-- `src/c_api/c_housing/catalog/queries.rs` — unconditional registration of both category searches; getters and ordinary searcher unchanged.
+- `crates/sim-housing/src/c_api/c_housing/catalog/category_search.rs` — public parser/access guard, runtime featured constant lookup, explicit-map predicates, ordered fresh ID arrays.
+- `crates/sim-housing/src/c_api/c_housing/catalog/queries.rs` — unconditional registration of both category searches; getters and ordinary searcher unchanged.
 - `tests/housing_category_search.rs` — twelve grouped integration expectations; saved GREEN independently inspected below.
 - `build.rs` / `tests/integration.rs` — existing discovery includes the new file in the single integration target; no new Cargo target.
 - Cached `Blizzard_Deprecated/Mainline/Deprecated_12_0_5.lua` — actual deprecated wrapper loaded in one fixture; not copied, rewritten, or monkey-patched.

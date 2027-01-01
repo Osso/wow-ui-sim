@@ -1,6 +1,6 @@
 # Major faction renown queries
 
-`C_MajorFactions.GetMajorFactionRenownInfo(factionID)`, `GetCurrentRenownLevel(factionID)` and `HasMaximumRenown(factionID)` read the supplied faction record in `state.major_factions` (`src/c_api/c_major_factions.rs`).
+`C_MajorFactions.GetMajorFactionRenownInfo(factionID)`, `GetCurrentRenownLevel(factionID)` and `HasMaximumRenown(factionID)` read the supplied faction record in `state.major_factions` (`crates/sim-quests/src/c_api/c_major_factions.rs`).
 
 ## Behavior
 - [x] Retail `GetMajorFactionRenownInfo` returns `renownLevel`, `renownReputationEarned` and `renownLevelThreshold` from the supplied record. **INFERRED (simulator mapping):** an unknown or non-number ID returns nil, following the existing `GetMajorFactionData` query.

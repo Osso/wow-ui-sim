@@ -19,8 +19,8 @@ Wrath, Mists, Era and Anniversary show the match of `A_Admin.SetBattlefieldScore
 ## Implementation inventory
 
 - `src/c_api/pvp_match_type/scoreboard.rs`: snapshot, tab, sort order and requests.
-- `src/c_api/pvp_match_type/scoreboard/classic_queries.rs`: rows, columns and teams as value lists.
-- `src/lua_api/globals/real/combat_probes.rs`: `InActiveBattlefield`.
+- `crates/sim-social/src/c_api/pvp_match_type/scoreboard/classic_queries.rs`: rows, columns and teams as value lists.
+- `crates/sim-combat/src/lua_api/globals/real/combat_probes.rs`: `InActiveBattlefield`.
 - `src/lua_api/globals/pvp_probes.rs`: `GetPVPRankInfo`.
 
 ## Tests asserting this spec

@@ -13,5 +13,5 @@
 
 ## Implementation and tests
 
-- `src/lua_api/globals/stubs/global_stubs.rs`, `src/client_profile.rs`
+- `crates/sim-loading/src/lua_api/globals/stubs/global_stubs.rs`, `src/client_profile.rs`
 - `tests/classic_expansion_at_most.rs`

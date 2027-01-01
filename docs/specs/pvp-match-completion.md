@@ -18,9 +18,9 @@ Retail/PTR `C_PvP.IsMatchComplete` must project the existing supplied completion
 ## Implementation inventory
 
 - `src/c_api/c_pvp/catalog.rs`: existing supplied completion input and unchanged `HasMatchStarted`.
-- `src/c_api/c_pvp.rs`: GREEN publishes a read-only `IsMatchComplete` callback only for runtime ACTIVE Retail/PTR, inside the input's `retail-12-0-0` availability gate. It pushes the supplied boolean directly. No new default, activity alias, queue inference, reset or lifecycle policy is added. Forever receives no publication from this producer.
+- `crates/sim-social/src/c_api/c_pvp.rs`: GREEN publishes a read-only `IsMatchComplete` callback only for runtime ACTIVE Retail/PTR, inside the input's `retail-12-0-0` availability gate. It pushes the supplied boolean directly. No new default, activity alias, queue inference, reset or lifecycle policy is added. Forever receives no publication from this producer.
 - The paired RED is GREEN with only that registration and callback removed. Its tests and documentation are identical; this inventory describes GREEN, not the producer-subtracted control.
-- `src/lua_api/state/sim_state.rs`: existing epoch-gated `pvp_catalog` storage.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: existing epoch-gated `pvp_catalog` storage.
 
 ## Tests asserting this spec
 

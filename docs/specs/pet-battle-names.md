@@ -1,6 +1,6 @@
 # Pet-battle names
 
-`C_PetBattles.GetName` projects supplied battle-pet identity for the selected Retail, PTR, Mists and Forever stock consumers. Source: `src/c_api/c_pet_battles.rs`. See [system and evidence](../wiki/systems/pet-battle-names.md).
+`C_PetBattles.GetName` projects supplied battle-pet identity for the selected Retail, PTR, Mists and Forever stock consumers. Source: `crates/sim-housing/src/c_api/c_pet_battles.rs`. See [system and evidence](../wiki/systems/pet-battle-names.md).
 
 ## What it must do
 
@@ -17,7 +17,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_pet_battles.rs` — runtime-scoped registration and supplied battle/catalog name projection; no new state schema or defaults.
+- `crates/sim-housing/src/c_api/c_pet_battles.rs` — runtime-scoped registration and supplied battle/catalog name projection; no new state schema or defaults.
 - `tests/cf2_pet_identity_consumers.rs` — selected original XML tooltip, event path, changing concrete fixtures and full-stock selector.
 
 ## Tests asserting this spec

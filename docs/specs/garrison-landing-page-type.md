@@ -24,7 +24,7 @@
 
 - `src/c_api/c_garrison_landing_page.rs`: Retail landing-page queries and host inputs.
 - `src/c_api/mod.rs`: Retail-gated module registration.
-- `src/lua_api/state/sim_state.rs`: per-environment landing-page state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-environment landing-page state.
 - `tests/retail_garrison_minimap_consumer.rs`: original Blizzard Minimap consumer test.
 
 ## Tests asserting this spec

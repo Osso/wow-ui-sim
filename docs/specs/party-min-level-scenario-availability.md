@@ -25,9 +25,9 @@ WoW Forever publishes the same `GetMinLevel` (its `PartyInfoDocumentation.lua:32
 
 - `tests/cfactory_party_minlevel.rs` — isolated lane-owned original selected-consumer selectors for Retail/PTR.
 - `src/c_api/c_party_info.rs` — Retail/PTR `GetMinLevel` reads the supplied player and, when active, party roster. Registration uses `client_profile::ACTIVE`; no Mists behavior is added.
-- `src/lua_api/globals/battlefield_lfg_probes.rs` — Retail/PTR scenario projections reuse `lfd_dungeons`, retaining order and filtering subtype4 plus the supplied random flag. Specific choices exclude random rows; random count/info use random rows. Info exposes the six supplied fields read by the original availability consumer. Other profiles retain their empty surface. No new catalog or defaults.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes.rs` — Retail/PTR scenario projections reuse `lfd_dungeons`, retaining order and filtering subtype4 plus the supplied random flag. Specific choices exclude random rows; random count/info use random rows. Info exposes the six supplied fields read by the original availability consumer. Other profiles retain their empty surface. No new catalog or defaults.
 - `src/lua_api/state_types/collections.rs` — existing `LfdDungeonInfo` catalog records, reused without a second catalog.
-- `src/lua_api/game_data.rs`, `src/lua_api/state/sim_state.rs` — existing player/party inputs, no second roster.
+- `src/lua_api/game_data.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` — existing player/party inputs, no second roster.
 
 ## Tests asserting this spec
 

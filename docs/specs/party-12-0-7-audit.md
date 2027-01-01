@@ -51,9 +51,9 @@ B11 replaces raid-wide assistant shortcuts with member-specific inputs; B25 publ
 ## Implementation inventory
 
 - `src/c_api/c_party_info/roles_1207.rs` — authenticated host-backed B11 operations and role lookup.
-- `src/c_api/c_party_info/solo_1207.rs` — explicit solo-entry event producer.
+- `crates/sim-social/src/c_api/c_party_info/solo_1207.rs` — explicit solo-entry event producer.
 - `src/c_api/c_party_info.rs` — epoch dispatch and module wiring.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — empty/false/absent inputs and initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — empty/false/absent inputs and initialization.
 - `src/lua_api/globals/group_queries_relationships.rs`, `group_verbs.rs` — role query read-through and roster cleanup.
 - `src/lua_api/on_update.rs` — solo event reconciliation on the shared tick.
 - `src/lua_api/globals/spell_macro_verbs.rs` — authenticated macro entry and gated conditional marker parsing.

@@ -17,12 +17,12 @@ Complete snapshot fields: `shownState`, `tooltip`, `progressMin`, `progressMax`,
 
 ## Implementation inventory
 
-- `src/c_api/ui_widget_manager/discrete_record.rs`: complete explicit input DTO.
-- `src/c_api/ui_widget_manager/inputs.rs`: environment-owned keyed map, empty by default.
-- `src/c_api/ui_widget_manager/discrete.rs`: authenticated numeric lookup and fresh complete19-field snapshot projection.
+- `crates/sim-base/src/c_api/ui_widget_manager/discrete_record.rs`: complete explicit input DTO.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs`: environment-owned keyed map, empty by default.
+- `crates/sim-quests/src/c_api/ui_widget_manager/discrete.rs`: authenticated numeric lookup and fresh complete19-field snapshot projection.
 - `src/c_api/ui_widget_manager/queries.rs`: registers the query in the existing namespace.
 - `src/c_api/ui_widget_manager/feed.rs`: typed visualization19 validation/storage before existing synchronous notification.
-- `src/c_api/ui_widget_manager.rs`: module wiring and public DTO export.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`: module wiring and public DTO export.
 
 ## Tests asserting this spec
 

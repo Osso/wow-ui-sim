@@ -41,10 +41,10 @@ Clean-room answer 449.
 
 ## Implementation
 
-- `src/widget/statusbar_fill.rs`: fraction, corner offsets and crop, without state.
-- `src/widget/registry/statusbar_marks.rs`: the marked bars.
-- `src/lua_api/frame/methods/widgets/statusbar_fill.rs`: the frame update. The renderer draws the fill as any other texture.
+- `crates/sim-frames/src/widget/statusbar_fill.rs`: fraction, corner offsets and crop, without state.
+- `crates/sim-base/src/widget/registry/statusbar_marks.rs`: the marked bars.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/statusbar_fill.rs`: the frame update. The renderer draws the fill as any other texture.
 
 ## Tests
 
-- `src/widget/statusbar_fill.rs`; `tests/widget_methods_colorselect.rs`; `src/loader/tests/special_texture_natives.rs`; `tests/xml_templates/inline_advanced/rendering_templates.rs`.
+- `crates/sim-frames/src/widget/statusbar_fill.rs`; `tests/widget_methods_colorselect.rs`; `src/loader/tests/special_texture_natives.rs`; `tests/xml_templates/inline_advanced/rendering_templates.rs`.

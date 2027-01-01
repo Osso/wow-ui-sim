@@ -1,6 +1,6 @@
 # Texture atlas application result
 
-`Texture:SetAtlas` returns `true` or no value. VERIFIED for Retail, PTR, Forever and Mists (clean-room answer 453, part B); Era, Anniversary and Wrath: ASSUMPTION. Source: [atlas methods](../../src/lua_api/frame/methods/widgets/texture/atlas.rs); [rendering architecture](../texture-atlas-system.md).
+`Texture:SetAtlas` returns `true` or no value. VERIFIED for Retail, PTR, Forever and Mists (clean-room answer 453, part B); Era, Anniversary and Wrath: ASSUMPTION. Source: [atlas methods](../../crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs); [rendering architecture](../texture-atlas-system.md).
 
 ## What it must do
 
@@ -20,7 +20,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/texture/atlas.rs`: atlas argument validation, lookup and application.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs`: atlas argument validation, lookup and application.
 
 ## Tests asserting this spec
 

@@ -33,7 +33,7 @@ These are engine script/lifecycle requirements, not guessed aura data. The visib
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/core_state/visibility.rs` — the walk and the runner, for every path.
-- `src/lua_api/state/visibility_queue.rs` — the queue and its batch limit.
+- `crates/sim-base/src/lua_api/state/visibility_queue.rs` — the queue and its batch limit.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs` — public `SetParent` compares effective visibility across the validated hierarchy mutation before dispatch.
 - `src/lua_api/script_helpers.rs` — existing precall/normal/postcall collection, reused unchanged.
 

@@ -1,6 +1,6 @@
 # Cursor model (Retail and PTR ActionBar)
 
-Retail uses one shared clear and placement model for cursor payloads (`src/lua_api/globals/real/cursor_model.rs`). PTR 12.1.7 uses the native cursor projection for modeled payloads and the shared transitions for `PickupAction` / `PlaceAction`; other profiles keep their earlier behavior. See the [cursor model system](../wiki/systems/cursor-model.md) for implementation details.
+Retail uses one shared clear and placement model for cursor payloads (`crates/sim-base/src/lua_api/globals/real/cursor_model.rs`). PTR 12.1.7 uses the native cursor projection for modeled payloads and the shared transitions for `PickupAction` / `PlaceAction`; other profiles keep their earlier behavior. See the [cursor model system](../wiki/systems/cursor-model.md) for implementation details.
 
 ## What it must do
 
@@ -141,10 +141,10 @@ UNKNOWN: native invalid-location behavior, hover interaction with the display se
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/cursor_model.rs` — native cursor transitions, hover context and supported projections.
+- `crates/sim-base/src/lua_api/globals/real/cursor_model.rs` — native cursor transitions, hover context and supported projections.
 - `src/lua_api/globals/real/cursor_presentation.rs` — cursor presentation and hover actions.
 - `src/lua_api/globals/inventory_verbs.rs` — action-slot pickup, placement, and slot notifications.
-- `src/lua_api/state/sim_state.rs` — pending PTR cooldown-update state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — pending PTR cooldown-update state.
 - `src/lua_api/env_runtime.rs` — coalesced cooldown event delivery after OnUpdate.
 
 ## Tests asserting this spec

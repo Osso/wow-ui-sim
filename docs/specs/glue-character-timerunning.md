@@ -10,7 +10,7 @@ INFERRED: The requested GUID resolves to the existing host roster record. A nonz
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/glue_character_season.rs` — shared roster lookup.
+- `crates/sim-social/src/lua_api/globals/real/glue_character_season.rs` — shared roster lookup.
 
 ## Tests asserting this spec
 

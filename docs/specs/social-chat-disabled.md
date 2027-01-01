@@ -15,8 +15,8 @@ The simulator supplies the existing `C_SocialRestrictions.IsChatDisabled()` quer
 
 ## Implementation inventory
 
-- `src/c_api/c_social_restrictions.rs`: existing getter and host input setter.
-- `src/lua_api/state_types/social.rs`: environment-local chat-disabled fixture field.
+- `crates/sim-social/src/c_api/c_social_restrictions.rs`: existing getter and host input setter.
+- `crates/sim-base/src/lua_api/state_types/social.rs`: environment-local chat-disabled fixture field.
 - `src/lua_api/globals/admin.rs`: host setter registration.
 - `tests/social_restriction_consumers.rs`: original Social settings consumer.
 

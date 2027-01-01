@@ -20,7 +20,7 @@ Retail `GetGuildFactionGroup()` publishes the player's faction-group classificat
 - `pr46-49-decomp-answers.md`, §R88ap part A section 2 — native behavior evidence; this handoff file is not part of the repository.
 - `Blizzard_Communities/GuildNews.lua:35` — original Retail texture consumer.
 - `src/lua_api/globals/real/player_identity.rs` — Retail producer.
-- `src/lua_api/state_types/character_world.rs` — flags of the admin function.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — flags of the admin function.
 - `tests/blizzard_communities_loads.rs` — original-consumer coverage.
 
 ## See Also

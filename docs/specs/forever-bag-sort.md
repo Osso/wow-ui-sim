@@ -13,7 +13,7 @@ The original Clean Up Bags button sorts the carried inventory through `C_Contain
 
 ## Implementation inventory
 
-- `src/c_api/item_spell/c_container/sort.rs` plans and applies inventory changes.
+- `crates/sim-items/src/c_api/item_spell/c_container/sort.rs` plans and applies inventory changes.
 
 ## Tests asserting this spec
 

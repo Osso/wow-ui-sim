@@ -45,8 +45,8 @@ For `GetRecapLink`, `DeathRecapDocumentation.lua:26` declares the optional numbe
 
 ## Implementation inventory
 
-- `src/c_api/c_death_recap.rs` registers and reads the Retail API.
-- `src/lua_api/state_types/mythic_plus_scenario.rs` holds host-supplied recap records.
+- `crates/sim-quests/src/c_api/c_death_recap.rs` registers and reads the Retail API.
+- `crates/sim-base/src/lua_api/state_types/mythic_plus_scenario.rs` holds host-supplied recap records.
 
 ## Tests asserting this spec
 

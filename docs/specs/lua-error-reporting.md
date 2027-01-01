@@ -49,7 +49,7 @@ The loading summary is explicitly labeled `before startup events`; its counts co
 - `src/bin/wow_sim/main.rs` — maps the clean/error result to process status.
 - `src/bin/wow_sim/addon_loading.rs` — unique-addon failure accounting and distinct summary labels.
 - `src/lua_api/script_helpers.rs` — canonical error sink, protected-call recovery and Lua error handler invocation.
-- `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — protected attribute callback dispatch.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs` — protected attribute callback dispatch.
 
 ## Tests asserting this spec
 

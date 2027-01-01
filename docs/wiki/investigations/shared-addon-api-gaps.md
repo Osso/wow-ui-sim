@@ -120,7 +120,7 @@ retains its established legacy-global policy without modeling that alias lifetim
 - [Query contract](../../specs/item-spell-query.md) — public behavior, native
   evidence limits and verification requirements.
 - [Runtime selection](../../../src/c_api/item_spell/item_effects.rs) and
-  [artifact classification](../../../src/c_api/item_spell/item_classifiers.rs) —
+  [artifact classification](../../../crates/sim-items/src/c_api/item_spell/item_classifiers.rs) —
   use-spell selection, unnamed IDs and non-use effects.
 - [Item generator](../../../src/bin/wow_cli/gen_items.rs) and
   [profile generation](../../../src/bin/wow_cli/gen_items/item_effects.rs) —

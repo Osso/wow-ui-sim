@@ -19,10 +19,10 @@ Cached retail `Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua:170�
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/combat_probes.rs` — registered non-C_* global producer; feature-gated participation of existing active-Delve input.
-- `src/lua_api/state/sim_state.rs` — existing `has_active_delve` field, unchanged.
+- `crates/sim-combat/src/lua_api/globals/real/combat_probes.rs` — registered non-C_* global producer; feature-gated participation of existing active-Delve input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — existing `has_active_delve` field, unchanged.
 - `src/lua_api/state.rs` — existing false default, unchanged.
-- `src/lua_api/state_types/character_world.rs` — existing world instance boolean/type fields, unchanged.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — existing world instance boolean/type fields, unchanged.
 
 ## Tests asserting this spec
 

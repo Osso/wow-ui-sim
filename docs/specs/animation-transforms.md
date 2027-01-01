@@ -73,14 +73,14 @@ Producer `269ed6f17` replaces the tests-stage neutral queries with per-animation
 
 | Path | Role |
 |---|---|
-| `src/lua_api/animation.rs` | Supplied transform fields. |
-| `src/lua_api/frame/methods/button_anchor_hierarchy/animations/transforms.rs` | Type-local configuration/query methods. |
+| `crates/sim-base/src/lua_api/animation.rs` | Supplied transform fields. |
+| `crates/sim-base/src/lua_api/frame/methods/button_anchor_hierarchy/animations/transforms.rs` | Type-local configuration/query methods. |
 | `animations/{creation,path_runtime,play,runtime}.rs` and `animations.rs` | Attach endpoints before template application; write what each group draws differently. |
-| `src/widget/registry/region_animation.rs` | Per target and group: what is drawn differently, and what each region takes from its ancestors. |
-| `src/widget/affine.rs` | The affine maps of drawn geometry. |
+| `crates/sim-base/src/widget/registry/region_animation.rs` | Per target and group: what is drawn differently, and what each region takes from its ancestors. |
+| `crates/sim-base/src/widget/affine.rs` | The affine maps of drawn geometry. |
 | `crates/sim-gui/src/iced_app/quad_builders_animation.rs` | The drawing step. |
 | `animations/vertex_color.rs` | Share the already-modeled progress/easing calculation without changing color output. |
-| `src/xml/types_animation.rs`, `src/loader/helpers_anim.rs` | Existing parsed attributes and setter emission, unchanged. |
+| `src/xml/types_animation.rs`, `crates/sim-loading/src/loader/helpers_anim.rs` | Existing parsed attributes and setter emission, unchanged. |
 
 ## Tests asserting this spec
 

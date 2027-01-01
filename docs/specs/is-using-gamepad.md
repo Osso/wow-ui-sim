@@ -24,7 +24,7 @@
 
 - `src/lua_api/globals/real/input_interface.rs` — profile-specific `IsUsingGamepad` implementation.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs` — profile-gated module and global registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — Retail/PTR timestamp seam with empty default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — Retail/PTR timestamp seam with empty default.
 
 ## Tests asserting this spec
 

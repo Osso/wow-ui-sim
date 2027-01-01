@@ -15,7 +15,7 @@ Warcraft Wiki: https://warcraft.wiki.gg/wiki/Azerite_armor (one selected trait p
 ## Implementation inventory
 
 - `src/c_api/c_azerite_empowered_item/catalog.rs`: `A_Admin.SetAzeriteEmpoweredCatalog(json)` accepts `items` keyed by item ID and class ID, lists of `{azeritePowerIDs,unlockLevel}`, `powers` keyed by ID with `{spellID,specs:[{classID,specID}]}`, `heartEquipped`, and `heartPowerLevel`.
-- `src/c_api/c_azerite_empowered_item.rs`: item identity and select/respec model.
+- `crates/sim-items/src/c_api/c_azerite_empowered_item.rs`: item identity and select/respec model.
 
 ## Tests asserting this spec
 

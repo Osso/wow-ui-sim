@@ -19,7 +19,7 @@ The Wrath talent panel reads scenario-supplied tabs, rows and prerequisites. The
 ## Implementation inventory
 
 - `src/lua_api/state/support_types.rs`: supplied tab, row and prerequisite records.
-- `src/lua_api/globals/real/legacy_talents.rs`: legacy query producers.
+- `crates/sim-combat/src/lua_api/globals/real/legacy_talents.rs`: legacy query producers.
 
 ## Tests asserting this spec
 

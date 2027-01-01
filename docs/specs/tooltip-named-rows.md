@@ -38,5 +38,5 @@ Retail and PTR fill the rows through the vendor `TooltipDataHandler.lua`, which 
 
 ## Code and tests
 
-- `src/lua_api/frame/methods/widgets/tooltip/rows.rs`; `tests/tooltip_named_rows.rs`; `tests/tooltip_row_source.rs`.
-- `TooltipData::row` in `src/lua_api/tooltip.rs`; pixel tests in `crates/sim-gui/src/iced_app/issue89_render_tests.rs`.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/rows.rs`; `tests/tooltip_named_rows.rs`; `tests/tooltip_row_source.rs`.
+- `TooltipData::row` in `crates/sim-base/src/lua_api/tooltip.rs`; pixel tests in `crates/sim-gui/src/iced_app/issue89_render_tests.rs`.

@@ -17,7 +17,7 @@ The return path is based on end-to-end emulation of Retail build 70688, not live
 ## Implementation inventory
 
 - `src/c_api/c_calendar/day_event_record.rs`: supplied pending flag.
-- `src/c_api/c_calendar/day_event_queries.rs`: date validation and ordered lookup.
+- `crates/sim-social/src/c_api/c_calendar/day_event_queries.rs`: date validation and ordered lookup.
 - `src/c_api/c_calendar.rs`: Retail publication.
 
 ## Tests asserting this spec

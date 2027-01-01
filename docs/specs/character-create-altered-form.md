@@ -29,7 +29,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs` — registration, argument behavior, host-model lookup and stored state.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment model IDs and stored choice.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment model IDs and stored choice.
 - `src/lua_api/env_runtime.rs` — selected-screen registration and CharacterCreate initialization.
 
 ## Tests asserting this spec

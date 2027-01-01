@@ -20,7 +20,7 @@ Character Select uses the display catalog to decide which acquired service token
 
 ## Implementation inventory
 
-- `src/c_api/c_character_services/display_model.rs`, `display_inputs.rs`, `display_queries.rs` — supplied rows and query projection, on every client except Wrath.
+- `crates/sim-base/src/c_api/c_character_services/display_model.rs`, `display_inputs.rs`, `display_queries.rs` — supplied rows and query projection, on every client except Wrath.
 
 ## Tests asserting this spec
 

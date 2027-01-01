@@ -20,7 +20,7 @@ Mists `C_LFGInfo.IsLFREnabled` consumes an explicit environment-local availabili
 
 - `src/c_api/lfr_availability.rs` — boolean query and explicit unset error.
 - `src/c_api/c_lfg_info.rs` — Mists-only publication through ACTIVE.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — environment-local optional input and stock scenario initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — environment-local optional input and stock scenario initialization.
 
 ## Tests asserting this spec
 

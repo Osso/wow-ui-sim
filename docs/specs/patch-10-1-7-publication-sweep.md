@@ -17,7 +17,7 @@ Account for Warcraft Wiki page 442982, revision 6473483 (2025-09-15T16:55:36Z), 
 - `tests/patch_10_1_7_publication_sweep.rs`: 48 publication/absence probes with exact fixture.
 - `tests/patch_10_1_7_template_attributes.rs`: concrete inherited boolean/number/string/nil state and OnLoad ordering.
 - `tests/patch_10_1_7_cached_surfaces.rs`: full cached Game template attributes and current unit-target GUID mixin.
-- `src/lua_api/globals/create_frame/template_chain/attributes.rs`: reuse XML SetAttribute emission for runtime construction.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/attributes.rs`: reuse XML SetAttribute emission for runtime construction.
 - `tools/gen_patch_wikitext_register.py` and `tools/extract_patch_non_inventory.py`: fixture-backed level-two section support and literal ping example extraction.
 
 ## Known gaps

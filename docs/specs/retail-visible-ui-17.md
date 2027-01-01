@@ -28,7 +28,7 @@ The original Blizzard consumers use modeled talent selection, saved loadout reco
 - `src/c_api/class_talent_configs/retail.rs` — saved configuration lifecycle.
 - `src/c_api/c_spec.rs` — shared active PvP talent slot and selection projections.
 - `src/c_api/pvp_match_type/scoreboard.rs` — match score ordering.
-- `src/lua_api/globals/real/locale_info.rs` — locale catalog.
+- `crates/sim-system/src/lua_api/globals/real/locale_info.rs` — locale catalog.
 - `src/lua_api/globals/message_verbs.rs`, `channel_verbs.rs` — local chat responses.
 - `src/c_api/guild_charter.rs` — shared registrar quote and owned-item receipt.
 - `src/lua_api/globals/guild_verbs.rs` — publishes both original guild verbs on Retail and Forever.

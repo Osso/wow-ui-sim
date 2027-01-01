@@ -1,6 +1,6 @@
 # Pending transmog cost: exact row357
 
-`C_TransmogOutfitInfo.GetPendingTransmogCost()` exposes an optional explicit host snapshot as positional `cost, modifierFlags`. This is an **inferred simulator contract**, not native-verified behavior. Input types live in `src/c_api/c_transmog_outfit_info/pending_cost_info.rs`; backing state lives in `src/lua_api/state/sim_state.rs`. See [C API architecture](../wiki/systems/c-api.md).
+`C_TransmogOutfitInfo.GetPendingTransmogCost()` exposes an optional explicit host snapshot as positional `cost, modifierFlags`. This is an **inferred simulator contract**, not native-verified behavior. Input types live in `src/c_api/c_transmog_outfit_info/pending_cost_info.rs`; backing state lives in `crates/sim-base/src/lua_api/state/sim_state.rs`. See [C API architecture](../wiki/systems/c-api.md).
 
 ## What it must do
 
@@ -21,9 +21,9 @@ The inferred bounded requirements below are independently accepted. Native parit
 ## Implementation inventory
 
 - `src/c_api/c_transmog_outfit_info/pending_cost_info.rs`: public scalar snapshot type only; no getter or calculation.
-- `src/c_api/c_transmog_outfit_info/pending_cost.rs`: direct snapshot handler/registration, pure cost validation against named `MAX_EXACT_LUA_INTEGER`, and primitive public-number pushes. Copies the snapshot and releases the state borrow before validation/push; errors occur before either push and retain host state.
-- `src/c_api/c_transmog_outfit_info.rs`: epoch125 type/module export and getter registration immediately after `ensure_namespace`. The existing later direct C API registration populates this exact key after generic bootstrap, replacing its fallback lookup without changing the metatable or earlier-profile wiring.
-- `src/lua_api/state/sim_state.rs`: epoch125 optional host input field.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info/pending_cost.rs`: direct snapshot handler/registration, pure cost validation against named `MAX_EXACT_LUA_INTEGER`, and primitive public-number pushes. Copies the snapshot and releases the state borrow before validation/push; errors occur before either push and retain host state.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info.rs`: epoch125 type/module export and getter registration immediately after `ensure_namespace`. The existing later direct C API registration populates this exact key after generic bootstrap, replacing its fallback lookup without changing the metatable or earlier-profile wiring.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: epoch125 optional host input field.
 - `src/lua_api/state.rs`: epoch125 absent default.
 
 ## Tests asserting this spec

@@ -11,7 +11,7 @@ The shipped example data of these clients shows no content of a later expansion.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/quest_surface/data.rs`, `src/lua_api/sim_substates/quest_log.rs`, `src/quest_poi_blobs.rs`, `src/c_api/c_quest_log.rs` (`QUEST_LOG_HEADER_TITLE`).
+- `src/lua_api/globals/quest_surface/data.rs`, `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`, `crates/sim-base/src/quest_poi_blobs.rs`, `src/c_api/c_quest_log.rs` (`QUEST_LOG_HEADER_TITLE`).
 - `src/lua_api/game_data.rs`, `src/lua_api/globals/group_verbs.rs`, `src/lua_api/globals/admin_party_target_helpers.rs` for the party.
 - `ClientProfile::ships_world_quests` and `starts_in_elwynn_forest` in `src/client_profile.rs`.
 

@@ -27,7 +27,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_quest_info_system.rs` — explicit `QuestFavorState` / `QuestRewardFavor`, argument authentication and state-backed namespace query.
+- `crates/sim-quests/src/c_api/c_quest_info_system.rs` — explicit `QuestFavorState` / `QuestRewardFavor`, argument authentication and state-backed namespace query.
 - `src/c_api/c_quest_info_system/favor.rs` — shared projection for `retail-12-0-5` and Forever. Forever's pinned `QuestInfoSystemDocumentation.lua:42` declares the query, and `Blizzard_GameTooltip/Mainline/GameTooltip.lua:198` and `Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua:786` consume it.
 
 ## Tests asserting this spec

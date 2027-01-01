@@ -32,10 +32,10 @@ Six additions in the retained [12.0.7 API excerpt](../../data/patch-api/sources/
 
 ## Implementation inventory
 
-- `src/cvars.rs` — six explicit epoch-gated defaults, per-storage overrides, original-case names and bool reads; no production changes proposed for this batch.
-- `src/cvars.yaml` — shared defaults; none of these six names occurs here.
+- `crates/sim-base/src/cvars.rs` — six explicit epoch-gated defaults, per-storage overrides, original-case names and bool reads; no production changes proposed for this batch.
+- `crates/sim-base/src/cvars.yaml` — shared defaults; none of these six names occurs here.
 - `src/lua_api/globals/set_cvar_verb.rs` — global and namespace providers routing to the same environment storage.
-- `src/lua_api/state.rs` / `src/lua_api/state/sim_state.rs` — each environment owns its `CVarStorage`.
+- `src/lua_api/state.rs` / `crates/sim-base/src/lua_api/state/sim_state.rs` — each environment owns its `CVarStorage`.
 - `Cargo.toml` — cumulative retail epochs and explicit integration target; `build.rs` auto-includes top-level test modules into that target.
 
 ## Tests asserting this spec

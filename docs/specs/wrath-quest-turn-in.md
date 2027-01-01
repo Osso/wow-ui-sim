@@ -1,6 +1,6 @@
 # Wrath 12340 quest turn-in
 
-Wrath 3.3.5a (build 12340) dialog requests consumed by the unchanged cached `FrameXML/QuestFrame.lua` and XML. Backing state lives in `src/c_api/quest_readiness.rs` and `src/lua_api/sim_substates/quest_log.rs`; native readers/request registration and simulator response adapters are implemented with the bounded staged A/B proof below. See [quest implementation notes](../wiki/systems/lua-api.md#simulator-selected-quest-turn-in).
+Wrath 3.3.5a (build 12340) dialog requests consumed by the unchanged cached `FrameXML/QuestFrame.lua` and XML. Backing state lives in `src/c_api/quest_readiness.rs` and `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`; native readers/request registration and simulator response adapters are implemented with the bounded staged A/B proof below. See [quest implementation notes](../wiki/systems/lua-api.md#simulator-selected-quest-turn-in).
 
 Binding evidence artifact identifiers: `laptop-labels-answers-20261018:turnin-guards-12340` (Q-T1–Q-T3), `laptop-labels-answers-20261018:getquestreward-choice-12340` (choice conversion/error details), `laptop-labels-answers-20261018:quest-finished-reentry-12340` (authenticated cleanup/reentry), and `laptop-labels-answers-20261018:quest-choose-reward-error-12340` (native feedback), laptop answers dated 2026-10-19. These identifiers are not repository files or filesystem paths. This packet uses that answer, not decompiled source or a native capture. Requirement checkboxes record implemented bounded behavior, not unrestricted native parity; proof limits remain explicit below. The integrated fixture compiled and reached shared feature-absence RED at `84f7067d6`: original progress UI calls missing `IsQuestCompletable`; no distinct guard/conversion/event RED is credited from that setup failure.
 
@@ -51,10 +51,10 @@ Main approved using the existing `GossipState.giver_guid` as the single concrete
 ## Implementation inventory
 
 - `src/c_api/quest_readiness.rs`: existing dialog phase/id plus staged supplied player/response/next/request fields; concrete giver remains in `GossipState`. Fields alone implement no behavior; Progress/Rewards represent native states 2/3, not numeric enum discriminants.
-- `src/lua_api/sim_substates/quest_log.rs`: supplied choice records and simulator acceptance receipts; existing rich/light/history model remains authoritative.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: supplied choice records and simulator acceptance receipts; existing rich/light/history model remains authoritative.
 - `src/lua_api/globals/real/wrath_quest_dialog.rs`: native current-dialog readers, guarded requests and explicit simulator offer/acceptance responses.
 - `src/lua_api/globals/quest_verbs.rs`: retained CloseQuest state, shared giver-clearing/finish path and immediate/deferred log notifier.
-- `src/lua_api/globals/admin_quests.rs`: Wrath response registration remains separate from unchanged Retail/Forever selected-quest policy.
+- `crates/sim-quests/src/lua_api/globals/admin_quests.rs`: Wrath response registration remains separate from unchanged Retail/Forever selected-quest policy.
 - `tests/common/wrath_turn_in_consumer.rs`: original full-startup fixture, concrete inputs and producer-only notification drain; no callback/API replacement.
 
 `Cargo.toml` explicitly registers `wrath_quest_turn_in` because automatic integration-test discovery is disabled. The v4 packet omitted this fixture prerequisite; the initial attempted RED build therefore did not execute a test. Standalone targets also expose unchanged Wrath abandon/log-read tests for bounded preservation. Fixture compilation uses the public `lua_api::state::QuestRewardItem` re-export and supported `i64` Lua counter conversion; v4's private-module import and unsupported `usize` conversion were compile errors, not behavioral RED.

@@ -22,7 +22,7 @@ All boxes remain unchecked: authored tests, not executed proof.
 
 - `tests/restricted_outfit_index.rs`: four authored real-cache/real-snippet behavioral cases.
 - Existing `src/c_api/c_transmog_outfit_info/catalog.rs`: sole catalog getter; no changes proposed.
-- Existing `src/c_api/c_transmog_outfit_info/actions.rs`: active selection and macro consumer; no changes proposed.
+- Existing `crates/sim-housing/src/c_api/c_transmog_outfit_info/actions.rs`: active selection and macro consumer; no changes proposed.
 - Cached vendor RestrictedEnvironment.lua/RestrictedExecution.lua/SecureHandlers.lua: unchanged target.
 
 ## Tests asserting this spec

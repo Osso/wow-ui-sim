@@ -38,7 +38,7 @@ profile TOCs/load filters that select the files.
 
 ### 1. `LFGListFrame` / `SearchPanel` / `SearchBox` creation — VERIFIED
 Removed `LFG_LIST_FRAME_DEFAULTS_LUA`. `LFGListFrame` remains the built-in hidden
-stub in `src/lua_api/builtin_frames.rs::HIDDEN_STUB_FRAMES` (not created by the
+stub in `crates/sim-system/src/lua_api/builtin_frames.rs::HIDDEN_STUB_FRAMES` (not created by the
 workaround) on non-Forever profiles; children are now absent unless a selected
 Blizzard XML defines them. `tests/global_frames.rs` asserts the stub exists and
 the synthetic `SearchPanel`/`SearchBox` are absent in a bare environment.
@@ -79,7 +79,7 @@ future. Covered by
 
 ### 6. `GetLFDRoleRestrictions` fallback — VERIFIED
 Deleted `false,false,false`. Added
-`src/lua_api/globals/real/lfd_role_restrictions.rs` registering the
+`crates/sim-social/src/lua_api/globals/real/lfd_role_restrictions.rs` registering the
 state-backed query on Retail, PTR, and Mists, reading
 `SimState.lfd_role_restrictions`. Retail's existing `SetGlobalObservations`
 supplies `lfdRoleRestrictions`; PTR's `PtrGlobalObservations` accepts the same
@@ -140,7 +140,7 @@ module; existing model tests in `tests/lfd_globals.rs` and
 - Ungated `lfg_queue_entries`, `lfg_lock_states`, `LfgQueueEntry`,
   `LfgLockState`, `lfd_shortage_offers`, `lfd_deserter_expiration`,
   `lfg_ready_check`, `lfd_role_restrictions` in `src/lua_api/state.rs`,
-  `src/lua_api/state/sim_state.rs`, and
+  `crates/sim-base/src/lua_api/state/sim_state.rs`, and
   `src/lua_api/state_types/collections.rs`.
 - Added `lfg_dungeon_catalog` to `SimState` and `interaction_catalog` supply.
 - `A_Admin.SetGlobalObservations` accepts `lfdRoleRestrictions` on Ptr

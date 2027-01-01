@@ -17,7 +17,7 @@ Initial volume `100.0` and accepted-write `true` are simulator policies, not ver
 ## Implementation inventory
 
 - `src/c_api/c_combat_audio_alert.rs`: getter/setter under existing retail-12-0-0 registration.
-- `src/lua_api/state/sim_state.rs`: independent numeric volume field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: independent numeric volume field.
 - `src/lua_api/state.rs`: per-environment initialization.
 
 ## Tests asserting this spec

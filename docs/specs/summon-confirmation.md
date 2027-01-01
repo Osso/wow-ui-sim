@@ -12,8 +12,8 @@ INFERRED from `SummonInfoDocumentation.lua:11,15,19,28` (the same on every clien
 
 ## Implementation inventory
 
-- `src/c_api/c_summon_info.rs`: confirmation queries and response transitions.
-- `src/lua_api/state_types/social.rs`: supplied request state.
+- `crates/sim-social/src/c_api/c_summon_info.rs`: confirmation queries and response transitions.
+- `crates/sim-base/src/lua_api/state_types/social.rs`: supplied request state.
 
 ## Tests asserting this spec
 

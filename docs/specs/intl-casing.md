@@ -1,6 +1,6 @@
 # PTR Unicode casing
 
-`src/c_api/c_intl/casing.rs` supplies Unicode casing for the global C_Intl namespace and existing locale-context userdata. See [locale context storage](../wiki/systems/locale-context-storage.md).
+`crates/sim-system/src/c_api/c_intl/casing.rs` supplies Unicode casing for the global C_Intl namespace and existing locale-context userdata. See [locale context storage](../wiki/systems/locale-context-storage.md).
 
 ## What it must do
 
@@ -19,9 +19,9 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/casing.rs` — locale parsing and the six casing functions.
+- `crates/sim-system/src/c_api/c_intl/casing.rs` — locale parsing and the six casing functions.
 - `src/c_api/c_intl.rs` — namespace/userdata registration and shared locale-byte accessors.
-- `src/c_api/c_intl/text.rs` — existing strict UTF-8 input validation.
+- `crates/sim-system/src/c_api/c_intl/text.rs` — existing strict UTF-8 input validation.
 - `Cargo.toml` / `Cargo.lock` — direct `icu_casemap = "=2.1.1"` with only `compiled_data`, and `icu_locale_core = "=2.1.1"` with only `alloc`; defaults disabled. ICU supplies full context-sensitive Unicode mappings and locale parsing instead of handwritten approximations. Existing dependency versions remain unchanged; casing introduces `icu_casemap` and its matching data package. Version updates require deliberate review.
 
 ## Tests asserting this spec

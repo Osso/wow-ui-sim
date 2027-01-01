@@ -54,7 +54,7 @@ Getter declarations specify `SecretWhenUnitIdentityRestricted` plus `AllowedWhen
 - `src/lua_api/globals/group_queries_relationships.rs` — existing leader/assistant authority helpers and default eligibility; constant role getters removed.
 - `src/lua_api/globals/targeting_verbs.rs` and `unit_misc.rs` — existing represented snapshot/GUID resolution.
 - `src/lua_api/globals/real/unit_secret_predicates.rs` — existing getter identity-secrecy finishing.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — Retail/PTR-only environment-owned GUID-to-optional-role map, initially empty; existing player/party/authority inputs unchanged.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — Retail/PTR-only environment-owned GUID-to-optional-role map, initially empty; existing player/party/authority inputs unchanged.
 - `src/lua_api/globals/enum_data/widget.rs` and `constants_values.lua` — existing LFGRole enumeration and unset constant.
 
 ## Tests asserting this spec

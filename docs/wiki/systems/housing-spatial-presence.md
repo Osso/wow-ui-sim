@@ -19,7 +19,7 @@ Retail/PTR original Mainline handler lines769–848 include query at843. Forever
 
 ## Producer
 
-`src/c_api/c_housing/presence.rs` registers both spatial getters under one shared Retail/PTR/Forever module gate. The existing interior predicate is unchanged. The broader query returns `current_housing_area.is_some()` because the existing enum has exactly interior and plot-exterior variants. It returns one `Val::Bool`; no mutation, default fabrication or ownership fallback occurs. `location.inside_plot` remains an older independent input and is not silently reconciled by a getter. Retail and PTR original-consumer proof is complete; see the final acceptance section. Native spatial policy remains unproved.
+`crates/sim-housing/src/c_api/c_housing/presence.rs` registers both spatial getters under one shared Retail/PTR/Forever module gate. The existing interior predicate is unchanged. The broader query returns `current_housing_area.is_some()` because the existing enum has exactly interior and plot-exterior variants. It returns one `Val::Bool`; no mutation, default fabrication or ownership fallback occurs. `location.inside_plot` remains an older independent input and is not silently reconciled by a getter. Retail and PTR original-consumer proof is complete; see the final acceptance section. Native spatial policy remains unproved.
 
 ## State and original-consumer selectors
 

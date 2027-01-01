@@ -11,9 +11,9 @@ VERIFIED: Camelot 70707 `ChatInfoDocumentation.lua:512,579–587` declares `Rese
 ## Implementation inventory
 
 - `src/lua_api/globals/chat_window_verbs.rs` — reset persistent local chat-window records.
-- `src/c_api/chat_channel_settings.rs` — channel reorder, all clients except Wrath.
-- `src/c_api/default_zone_channels.rs` — zone-channel routing, Retail, PTR and Forever.
-- `src/c_api/chat_lines.rs` — censored lines and combat filter names, all clients except Wrath.
+- `crates/sim-social/src/c_api/chat_channel_settings.rs` — channel reorder, all clients except Wrath.
+- `crates/sim-quests/src/c_api/default_zone_channels.rs` — zone-channel routing, Retail, PTR and Forever.
+- `crates/sim-social/src/c_api/chat_lines.rs` — censored lines and combat filter names, all clients except Wrath.
 
 ## Tests asserting this spec
 

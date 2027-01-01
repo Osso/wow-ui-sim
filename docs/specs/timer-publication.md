@@ -18,10 +18,10 @@ This spec defines the profile-specific publication of `C_Timer` functions and th
 ## Implementation inventory
 
 - `src/lua_api/timer_layout.rs` — registers timer functions.
-- `src/lua_api/globals/missing_surface/small_probes.rs` — retains the non-Retail `NewTimerID` preservation.
-- `src/lua_api/env_init/shared_bootstrap.lua` — gates the `CreateAndInitFromMixin` fallback.
-- `src/lua_api/env_init/bootstrap.rs` — supplies the active-profile bootstrap flag.
-- `src/c_api/secure_publication_data.rs` — records verified C API publication flags.
+- `crates/sim-system/src/lua_api/globals/missing_surface/small_probes.rs` — retains the non-Retail `NewTimerID` preservation.
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — gates the `CreateAndInitFromMixin` fallback.
+- `crates/sim-system/src/lua_api/env_init/bootstrap.rs` — supplies the active-profile bootstrap flag.
+- `crates/sim-loading/src/c_api/secure_publication_data.rs` — records verified C API publication flags.
 
 ## Tests asserting this spec
 

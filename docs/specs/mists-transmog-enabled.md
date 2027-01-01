@@ -18,7 +18,7 @@ Mists `C_TransmogOutfitInfo.IsTransmogEnabled()` reads an environment-local bool
 
 - `src/c_api/transmog_availability.rs`: shared supplied availability model, ACTIVE gate and query.
 - `src/c_api/registration.rs`: registers the query without ungating the modern outfit module.
-- `src/lua_api/state/sim_state.rs` and `state.rs`: per-environment model storage and construction.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs`: per-environment model storage and construction.
 - `tests/mists_transmog_enabled.rs`: original selected consumer and real Settings controls.
 - `tests/classic_settings_registration.rs`: the settings after the query exist after a real start.
 

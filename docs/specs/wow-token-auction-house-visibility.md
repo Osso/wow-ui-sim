@@ -20,7 +20,7 @@ R27 native probe: registration in Forever Game and Glue, PTR's always-true overr
 ## Implementation inventory
 
 - `src/c_api/c_wow_token_ui.rs`: registers the query and applies host-supplied status updates.
-- `src/lua_api/state_types/wow_token.rs`: stores the supplied visibility status.
+- `crates/sim-base/src/lua_api/state_types/wow_token.rs`: stores the supplied visibility status.
 - `src/c_api/mod.rs`: registers the profile-supported namespace member.
 
 ## Tests asserting this spec

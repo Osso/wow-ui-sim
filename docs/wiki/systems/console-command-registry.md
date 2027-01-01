@@ -1,6 +1,6 @@
 # Console command registry
 
-`src/c_api/c_console.rs` rebuilds fresh records for namespace and legacy queries from `CVarStorage::all_keys()` plus retail epoch-scoped command names. Contract and inferred metadata policies live in [console command catalog](../../specs/console-command-catalog.md).
+`crates/sim-system/src/c_api/c_console.rs` rebuilds fresh records for namespace and legacy queries from `CVarStorage::all_keys()` plus retail epoch-scoped command names. Contract and inferred metadata policies live in [console command catalog](../../specs/console-command-catalog.md).
 
 ## Data flow
 
@@ -13,7 +13,7 @@ Runtime registration updates CVar storage; subsequent queries enumerate it witho
 ## Sources
 
 - [Contract and tests](../../specs/console-command-catalog.md)
-- [Registry implementation](../../../src/c_api/c_console.rs)
+- [Registry implementation](../../../crates/sim-system/src/c_api/c_console.rs)
 - [Shared sweep](../../../tests/common/publication_sweep.rs)
 - Cached retail `Blizzard_APIDocumentationGenerated/ConsoleDocumentation.lua` and `Blizzard_Console/Blizzard_Console_AutoComplete.lua` — record schema and unchanged consumers
 

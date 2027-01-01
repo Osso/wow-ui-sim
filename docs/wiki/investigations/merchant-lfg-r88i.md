@@ -42,8 +42,8 @@ Blizzard_GroupFinder Mainline QueueUpdater supplies both request flags.
 ## Sources
 
 - Tracker lt-f07c #1016: coordinator's verbatim clean-room R88i.5/R88i.6 handoff.
-- [Merchant gates](../../../src/lua_api/globals/real/merchant_requirements.rs).
-- [Merchant API](../../../src/lua_api/globals/real/merchant_affordability.rs).
+- [Merchant gates](../../../crates/sim-items/src/lua_api/globals/real/merchant_requirements.rs).
+- [Merchant API](../../../crates/sim-items/src/lua_api/globals/real/merchant_affordability.rs).
 - [LFD request model](../../../src/lua_api/globals/real/lfd_lock_requests.rs).
 - [Merchant consumer tests](../../../tests/reset_set_merchant_filter.rs).
 - [LFD tests](../../../tests/lfd_lock_requests.rs).

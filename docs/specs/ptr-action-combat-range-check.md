@@ -51,12 +51,12 @@ stores the callback used by :403 via rule-enabled :942 and OnEnter:1492.
 ## Implementation inventory
 
 - `src/c_api/action_combat_range_check.rs`: counts, cached results, PTR API/admin registration.
-- `src/c_api/action_combat_range_check/unknown_policy.rs`: named UNKNOWN security,
+- `crates/sim-combat/src/c_api/action_combat_range_check/unknown_policy.rs`: named UNKNOWN security,
   exceptional native-diagnostic handling and explicit scheduling/target seam.
 - `src/c_api/action_button_hover.rs`: shared WM92/WM93 one-based reader.
-- `src/c_api/action_button_hover/unknown_policy.rs`: shared accessible-argument and
+- `crates/sim-combat/src/c_api/action_button_hover/unknown_policy.rs`: shared accessible-argument and
   extreme signed-conversion seams.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: distinct per-environment
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: distinct per-environment
   counted channel and explicit supplied results.
 - `src/lua_api/env_init/mod.rs`: registration after admin namespace initialization.
 

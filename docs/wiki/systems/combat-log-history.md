@@ -36,7 +36,7 @@ This page records the simulator history model. The public contract is in the [co
 - [Combat-log history contract](../../specs/combat-log-history-state.md)
 - [Rust C API model](../../../src/c_api/combat_log_history.rs)
 - [Runtime registration](../../../src/lua_api/globals/missing_surface.rs)
-- [Per-environment state](../../../src/lua_api/state/sim_state.rs)
+- [Per-environment state](../../../crates/sim-base/src/lua_api/state/sim_state.rs)
 - [Original-consumer test](../../../tests/combat_log_history.rs)
 ## See Also
 

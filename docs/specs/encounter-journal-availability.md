@@ -12,7 +12,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_player_info_travelers_log.rs` — the queries and the inputs.
+- `crates/sim-system/src/c_api/c_player_info_travelers_log.rs` — the queries and the inputs.
 - `src/c_api/forever_startup.rs` — the defaults.
 
 ## Tests asserting this spec

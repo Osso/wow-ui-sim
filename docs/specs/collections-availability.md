@@ -41,9 +41,9 @@ exist for the active character. The contract lives in
 ## Implementation inventory
 
 - `src/c_api/collections_availability.rs` — the three getters and the mount equipment items.
-- `src/lua_api/state_defaults/client_items.rs` — the heirlooms and warband scenes of each client.
+- `crates/sim-base/src/lua_api/state_defaults/client_items.rs` — the heirlooms and warband scenes of each client.
 - `src/lua_api/globals/missing_surface/heirloom.rs` — registers `HeirloomsAvailable` on `C_HeirloomInfo`.
-- `src/lua_api/globals/missing_surface/warband_scene.rs` — registers `WarbandScenesAvailable` on `C_WarbandScene`.
+- `crates/sim-system/src/lua_api/globals/missing_surface/warband_scene.rs` — registers `WarbandScenesAvailable` on `C_WarbandScene`.
 - `src/lua_api/globals/font_strings_collection/mount_journal.rs` — registers `MountEquipmentAvailable` on `C_MountJournal`.
 
 ## Tests asserting this spec

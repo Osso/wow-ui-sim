@@ -18,8 +18,8 @@ Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/performance_observations.rs` — host download/frame observations and legacy global queries.
-- `src/lua_api/performance_inputs.rs` — corresponding state.
+- `crates/sim-system/src/lua_api/globals/real/performance_observations.rs` — host download/frame observations and legacy global queries.
+- `crates/sim-base/src/lua_api/performance_inputs.rs` — corresponding state.
 - `src/c_api/c_cinematic_list.rs` — host-supplied Glue menu entries.
 - `src/c_api/performance_bar.rs` — protocol observations shared by Retail and Forever.
 

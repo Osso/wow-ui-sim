@@ -32,7 +32,7 @@ Retail 12.1.5 publishes the two legacy network getters used by the original Perf
 
 - `src/c_api/performance_bar.rs` — Retail 12.1.5 producers and protocol-code input type.
 - `src/lua_api/env_init/mod.rs` — registers the Retail-only producer.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — define and initialize the empty-default input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — define and initialize the empty-default input.
 - `tests/micro_menu.rs` — drives the original PerformanceBar tooltip with supplied inputs.
 
 ## Tests asserting this spec

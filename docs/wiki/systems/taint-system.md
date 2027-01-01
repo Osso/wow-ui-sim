@@ -173,15 +173,15 @@ Remaining audit gaps are branch-specific coverage gaps, not known missing implem
 - `src/lua_api/frame/methods/methods_helpers.rs` — protected-state gating and `ADDON_ACTION_BLOCKED`
 - `src/lua_api/globals/security/secure_env.rs` — fixed secure base, environment publication, and secure chunk retargeting
 - `src/lua_api/workarounds/temporary/secure_legacy_unit_globals.rs`, `src/lua_api/env_init/mod.rs` — profile-tagged source-derived Unit compatibility table and its post-registration installation
-- `src/c_api/secure_publication.rs`, `src/c_api/secure_publication_data.rs` — verified R88y member routing and late-registration reconciliation Evidence: pr46-49-decomp-answers.md, sections R88y.
+- `src/c_api/secure_publication.rs`, `crates/sim-loading/src/c_api/secure_publication_data.rs` — verified R88y member routing and late-registration reconciliation Evidence: pr46-49-decomp-answers.md, sections R88y.
 - `data/secure-publication/retail-12-1-5-70688.csv`, `data/secure-publication/provenance.json`, `tools/gen_r88y_secure_publication.py` — source inventory, hash/count manifest, and table generator
-- `src/lua_api/globals/real/math_extensions.rs`, `src/lua_api/globals/real/table_extensions.rs`, `src/lua_api/env_init/shared_bootstrap.lua` — pre-copy aliases, distinct `table.count` registration, and the internal forbidden-object closure
+- `src/lua_api/globals/real/math_extensions.rs`, `src/lua_api/globals/real/table_extensions.rs`, `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — pre-copy aliases, distinct `table.count` registration, and the internal forbidden-object closure
 - `src/lua_api/globals/security/environment.rs` — `SwapToGlobalEnvironment` success route
 - `src/c_api/helpers.rs` and `crates/sim-lua-bridge/src/table_builder.rs` — paired namespace creation and flag-3 Rust function closure construction
 - R88 series, Retail 12.1.5.70688 decomp line 13165 — separate no-capture native C closure objects for flag-3 publication
 - `src/lua_api/globals/security/` — taint helpers, `securecallmethod`, macro-option evaluation
 - `src/lua_api/globals/security/secret_values.rs`, `src/lua_api/globals/utility_system_spell/mod.rs` — Retail `securecallfunction` and taint-clearing `securecall` call paths
-- `src/lua_api/env_init/shared_bootstrap.lua` — `hooksecurefunc` dispatcher factory
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — `hooksecurefunc` dispatcher factory
 - `tests/blizzard_private_auras_ui_loads.rs` — full-UI AuraContainer hook regression
 - `src/c_api/c_click_bindings.rs` — modeled per-environment interaction profile
 - `src/lua_api/workarounds/temporary/click_bindings_defaults.rs` — inert `ExecuteBinding` and remaining temporary helpers

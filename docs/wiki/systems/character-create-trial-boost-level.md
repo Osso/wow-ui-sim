@@ -8,7 +8,7 @@
 
 - **VERIFIED (R61):** the integer selector starts at `2`; its host setter always stores the supplied value and emits no event.
 - **VERIFIED (R61):** the model stores `{ServiceType, BoostType, BoostLevel}` rows and the getter returns the first match in table iteration order: `ServiceType == 1` and `BoostType == selector`, or a `ServiceType == 0`, `BoostType == 0` row for selector `0`. No match returns `0`. The simulator preserves supplied vector order.
-- **VERIFIED (local export):** Retail state uses the generated rows in `src/c_api/c_character_creation_trial_boost_data.rs`; the selector-2 row has level `100`.
+- **VERIFIED (local export):** Retail state uses the generated rows in `crates/sim-base/src/c_api/c_character_creation_trial_boost_data.rs`; the selector-2 row has level `100`.
 - WowForever starts with an empty row table. **VERIFIED:** the checked local Forever payload is encrypted and its key is missing. Native Forever row values remain **UNKNOWN**; the getter's no-match result is `0`.
 
 ### Registration

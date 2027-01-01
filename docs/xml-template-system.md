@@ -385,7 +385,7 @@ When `CreateFrame("type", "name", parent, "template")` is called from Lua:
 5. If template specified, call `apply_templates_from_registry(lua, name, template)`
 
 ### Template Application
-**File:** `src/lua_api/globals/template/mod.rs:67-85`
+**File:** `crates/sim-frames/src/lua_api/globals/template/mod.rs:67-85`
 
 ```rust
 pub fn apply_templates_from_registry(lua: &Lua, frame_name: &str, template_names: &str) {
@@ -405,7 +405,7 @@ pub fn apply_templates_from_registry(lua: &Lua, frame_name: &str, template_names
 OnLoad firing is deferred until after the entire template chain is applied because child OnLoad handlers may depend on KeyValues or mixins from later templates in the chain.
 
 ### Single Template Application
-**File:** `src/lua_api/globals/template/mod.rs:88-142`
+**File:** `crates/sim-frames/src/lua_api/globals/template/mod.rs:88-142`
 
 `apply_single_template()` processes a template entry in this order:
 
@@ -502,7 +502,7 @@ After a frame is fully configured from XML, lifecycle scripts fire:
 1. **OnLoad**: Checks `GetScript("OnLoad")` first (set via `SetScript`), then `frame.OnLoad` (set via mixin). Wrapped in `pcall()` to catch errors without propagating.
 2. **OnShow**: Only fires if `frame:IsVisible()` is true. Same check pattern as OnLoad.
 
-The same pattern is used in the template module's `fire_on_load()` (`src/lua_api/globals/template/mod.rs:310-332`), but only fires OnLoad (not OnShow) for template-created children.
+The same pattern is used in the template module's `fire_on_load()` (`crates/sim-frames/src/lua_api/globals/template/mod.rs:310-332`), but only fires OnLoad (not OnShow) for template-created children.
 
 ---
 
@@ -539,7 +539,7 @@ Texture XML source `480b9f934` normalizes only an immediately published direct s
 When a frame has no `name` attribute:
 - **Top-level in XML** (no parent override): Returns `None`, treated as virtual/template (`src/loader/xml_frame.rs:90`)
 - **Child frame** (has parent override): Generates `__anon_{counter}` name (`src/loader/xml_frame.rs:88`)
-- **Template child frame**: Generates `__tpl_{counter}` name (`src/lua_api/globals/template/mod.rs:359`)
+- **Template child frame**: Generates `__tpl_{counter}` name (`crates/sim-frames/src/lua_api/globals/template/mod.rs:359`)
 - **Template texture**: Generates `__tex_{counter}` (`src/loader/xml_layer_batch.rs`, `src/lua_api/globals/create_frame/template_chain/runtime.rs`)
 - **Template fontstring**: Generates `__fs_{counter}` (the same files)
 

@@ -116,10 +116,10 @@ Item numbers are those of clean room answer 147.
   that each file in `data/spell_recovery/` and `data/spell_power/` names
   (`tools/gen_spell_recovery.py`).
 - The base mana: the tables that `data/base_mana/provenance.json` names
-  (`tools/gen_base_mana.py`), read by `src/base_mana.rs`.
+  (`tools/gen_base_mana.py`), read by `crates/sim-base/src/base_mana.rs`.
 - The generator compares the recovery table with the CSV files and stops if a spell with a cooldown,
   a category, charges or the global cooldown is absent. The table is binary; its layout is in the
-  generator, and `src/spell_recovery/table.rs` reads it.
+  generator, and `crates/sim-base/src/spell_recovery/table.rs` reads it.
 - `SpellPowerDifficulty` (Wrath, Mists, Retail, PTR) names the costs of other difficulties. INFERRED:
   they are not the cost of the player, so the tables leave them out.
 - The Wrath values are from build 3.4.3.53788; a difference from 3.3.5a (12340) is UNVERIFIED.

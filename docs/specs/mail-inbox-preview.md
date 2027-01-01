@@ -14,7 +14,7 @@ The original Retail and Forever Inbox reads `GetInboxHeaderInfo` when it display
 
 ## Implementation inventory
 
-- `src/lua_api/globals/mail_probes.rs`: Inbox header projection from stored mail attachments.
+- `crates/sim-items/src/lua_api/globals/mail_probes.rs`: Inbox header projection from stored mail attachments.
 
 ## Tests asserting this spec
 

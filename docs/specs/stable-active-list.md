@@ -34,7 +34,7 @@ The original consumer previously fails at Standard/Blizzard_StableUI.lua:11 befo
 - `src/c_api/c_stable_info/active_list.rs`: supplied list, validation, admin mutations and projection.
 - `src/c_api/c_stable_info.rs`: profile-scoped getter registration.
 - `src/c_api/c_stable_info/ptr_constants.rs`: declaration-backed PTR selected-consumer prerequisites.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-local observation storage.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-local observation storage.
 - `src/lua_api/globals/admin.rs`: admin registration.
 
 ## Tests asserting this spec

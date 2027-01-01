@@ -21,7 +21,7 @@ The Mists legacy backpack-currency globals share watched flags with the currency
 
 - `src/c_api/item_spell/c_currency.rs` — Mists watch-flag mutation, list projection and four-value legacy getter.
 - `src/lua_api/state_types/collections.rs` — per-currency `is_show_in_backpack` state projected by the currency API.
-- `src/c_api/currency_list.rs` — closed headers, watched and unused currencies.
+- `crates/sim-base/src/c_api/currency_list.rs` — closed headers, watched and unused currencies.
 - `src/lua_api/env_init/mod.rs` — registers the Mists legacy globals after profile bootstrap.
 
 ## Tests asserting this spec

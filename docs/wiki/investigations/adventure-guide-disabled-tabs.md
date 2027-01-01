@@ -21,7 +21,7 @@ Regression coverage lives in `tests/methods_texture.rs`:
 
 - [Blizzard_EncounterJournal.lua](../../../../../../../../World%20of%20Warcraft/_retail_/BlizzardInterfaceCode/Interface/AddOns/Blizzard_EncounterJournal/Mainline/Blizzard_EncounterJournal.lua) — `EncounterJournal_DisplayInstance` disables boss/model tabs and `EncounterJournal_SetTabEnabled` desaturates tab textures.
 - [model.rs](../../../src/lua_api/frame/methods/widgets/model.rs) — model method registration collision.
-- [texture/color.rs](../../../src/lua_api/frame/methods/widgets/texture/color.rs) — generic desaturation setters.
+- [texture/color.rs](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/texture/color.rs) — generic desaturation setters.
 
 ## See Also
 

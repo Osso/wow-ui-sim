@@ -20,8 +20,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/mod.rs`: independent supplied input/default.
-- `src/c_api/c_voice_chat_activity.rs`: query-only shared registration; Retail/PTR retain `retail-12-0-5`, Mists/WoW Forever expose the documented query, other profiles remain unchanged.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: independent supplied input/default.
+- `crates/sim-social/src/c_api/c_voice_chat_activity.rs`: query-only shared registration; Retail/PTR retain `retail-12-0-5`, Mists/WoW Forever expose the documented query, other profiles remain unchanged.
 - `src/c_api/c_voice_chat_channels.rs`: existing transcription/channel selectors retain their original gate.
 - `tests/voice_speak_for_me_active_input.rs`: two behavioral cases under `retail-12-0-5`.
 - `tests/voice_speak_for_me_consumer.rs`: one GUI/capability-gated real cached edit-box consumer case.

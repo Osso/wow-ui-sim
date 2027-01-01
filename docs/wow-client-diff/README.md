@@ -246,7 +246,7 @@ empty by regression tests.
 **Missing constants**: 164 total. The `diff_constants_missing.txt` file has them with their WoW values.
 The large `LE_GAME_*`, `LE_AUTOCOMPLETE_*`, and `LE_LFG_*` families are no longer tracked there because
 [`constants_api.rs`](../../src/lua_api/globals/constants_api.rs) already loads
-[`missing_constants.lua`](../../src/lua_api/globals/enum_data/missing_constants.lua) at startup, and
+[`missing_constants.lua`](../../crates/sim-system/src/lua_api/globals/enum_data/missing_constants.lua) at startup, and
 runtime coverage now proves those values resolve with the expected numbers. The remaining entries are
 the still-unreconciled constants such as item quality color codes, `LE_CHARACTER_UNDELETE_RESULT_*`,
 `LE_CHARACTER_UPGRADE_RESULT_*`, and other smaller families.

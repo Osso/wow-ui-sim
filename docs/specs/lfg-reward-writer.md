@@ -17,7 +17,7 @@ Tests use two distinguishable updates and an empty update through the host write
 ## Sources
 
 - Tracker lt-3146 comment 1213, R88n.4/.4a/.4b.
-- `src/c_api/lfg_reward_writer.rs` and `src/lua_api/state_types/lfg_rewards.rs`.
+- `src/c_api/lfg_reward_writer.rs` and `crates/sim-base/src/lua_api/state_types/lfg_rewards.rs`.
 - `tests/tooltip_lfg_rewards.rs` and original pinned Retail UI files above.
 
 ## Proof boundary

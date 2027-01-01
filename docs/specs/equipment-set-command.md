@@ -17,8 +17,8 @@ Retail 12.0.5 prose rows `prose-2026-03-25-121` and `prose-2026-03-31-178` in [s
 
 ## Implementation inventory
 
-- `src/c_api/equipment_set_command.rs` — lookup stored set names and invoke the shared equipment transition.
-- Edits in `src/c_api/mod.rs`, `src/c_api/item_spell/mod.rs`, `src/c_api/item_spell/c_equipment_set.rs` and `src/lua_api/globals/spell_macro_verbs.rs`.
+- `crates/sim-items/src/c_api/equipment_set_command.rs` — lookup stored set names and invoke the shared equipment transition.
+- Edits in `src/c_api/mod.rs`, `src/c_api/item_spell/mod.rs`, `crates/sim-items/src/c_api/item_spell/c_equipment_set.rs` and `src/lua_api/globals/spell_macro_verbs.rs`.
 
 ## Tests asserting this spec
 

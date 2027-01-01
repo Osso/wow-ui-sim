@@ -18,7 +18,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_gossip_dialog/option_actions.rs`: option selection, confirmation, refresh replies and host requests.
-- `src/lua_api/sim_substates/mod.rs`: dialog owns the option action state.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: dialog owns the option action state.
 
 ## Tests asserting this spec
 

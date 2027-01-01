@@ -137,7 +137,7 @@ The following observations come from isolated 1600x1200 or 3840x2160 simulator r
 - [Input API contract](../../specs/is-using-gamepad.md) — VERIFIED timestamp facts and the separate INFERRED CVar window.
 - [Asset API contract](../../specs/patch-12-0-7-vehicle-sound-assets.md) — G1c facts and UNKNOWN native addon-file catalog membership.
 - [Input interface registration](../../../src/lua_api/globals/real/mod.rs) — Retail/PTR and Forever profile gates.
-- [C_UIFileAsset implementation](../../../src/c_api/c_ui_file_asset.rs), [loader registration](../../../src/loader/addon.rs), and [state fields](../../../src/lua_api/state/sim_state.rs) — current shipped/loose lookup inputs.
+- [C_UIFileAsset implementation](../../../src/c_api/c_ui_file_asset.rs), [loader registration](../../../src/loader/addon.rs), and [state fields](../../../crates/sim-base/src/lua_api/state/sim_state.rs) — current shipped/loose lookup inputs.
 - `/syncthing/World of Warcraft/_retail_/Interface/AddOns/EllesmereUI/EllesmereUI_UICore.lua`, `EllesmereUI_Profiles.lua`, and `Libs/LibSharedMedia-3.0/LibSharedMedia-3.0.lua` — installed read-only addon sources.
 - `/home/osso/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/InputDocumentation.lua` and `UIFileAssetAPIDocumentation.lua` — pinned Retail declarations.
 - `/var/tmp/osso/ellesmere-core-enabled-baseline-dump.log`, `/var/tmp/osso/ellesmere-core-input-only-baseline.log`, and `/var/tmp/osso/ellesmere-core-unlock-1600-dumptree.log` — local diagnostic outputs.

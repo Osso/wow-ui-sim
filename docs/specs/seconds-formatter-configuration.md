@@ -48,7 +48,7 @@ The pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json) 
 - `src/c_api/seconds_formatter.rs` — opaque formatter factory, private configuration, validation, configuration/evaluation methods, and native-duration rendering hookup.
 - `src/c_api/seconds_formatter/{configuration.lua,format.lua,render.rs,units.rs}` and `src/c_api/native_icu.rs` — private handle behavior and shared ICU duration rendering.
 - `src/lua_api/env_init/mod.rs` — formatter bootstrap wiring.
-- `src/c_api/c_string_util.rs` — namespace and formatter-owned enum registration; it does not own the formatter factory.
+- `crates/sim-system/src/c_api/c_string_util.rs` — namespace and formatter-owned enum registration; it does not own the formatter factory.
 
 ## Tests asserting this spec
 

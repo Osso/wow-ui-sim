@@ -1,6 +1,6 @@
 # Forever Shared Enums
 
-Forever publishes three existing enum contracts through `src/lua_api/globals/enum_data/forever_shared.rs`; see [client profiles](../wiki/systems/client-profiles.md).
+Forever publishes three existing enum contracts through `crates/sim-system/src/lua_api/globals/enum_data/forever_shared.rs`; see [client profiles](../wiki/systems/client-profiles.md).
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Forever publishes three existing enum contracts through `src/lua_api/globals/enu
 
 ## Implementation inventory
 
-- `src/lua_api/globals/enum_data/forever_shared.rs` — existing values grouped behind one profile decision.
+- `crates/sim-system/src/lua_api/globals/enum_data/forever_shared.rs` — existing values grouped behind one profile decision.
 - `src/lua_api/globals/enum_data/mod.rs` — exports the group alongside base arrays.
 - `src/lua_api/env_init/enums.rs` — registers both groups.
 

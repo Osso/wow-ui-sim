@@ -1,6 +1,6 @@
 # Wrath autocomplete results
 
-Wrath's native FrameXML autocomplete consumes global `GetAutoCompleteResults` as separate name strings, unlike the modern `C_AutoComplete` array of name/priority records. The native consumer is loaded through the active profile's committed FrameXML order. The modeled surface belongs to C API; its existing social-state implementation is `src/c_api/c_auto_complete.rs`.
+Wrath's native FrameXML autocomplete consumes global `GetAutoCompleteResults` as separate name strings, unlike the modern `C_AutoComplete` array of name/priority records. The native consumer is loaded through the active profile's committed FrameXML order. The modeled surface belongs to C API; its existing social-state implementation is `crates/sim-social/src/c_api/c_auto_complete.rs`.
 
 Authority: laptop relay `autocomplete-results-12340.md`, 2026-10-21, static reconstruction of build 12340, not native execution. Other behavior remains INFERRED unless explicitly identified as cached FrameXML behavior.
 
@@ -26,9 +26,9 @@ Cached native FrameXML behavior differs from modern tests: selection starts at z
 
 ## Implementation inventory
 
-- `src/c_api/c_auto_complete.rs` — unchanged modern completion model and Wrath model module declaration.
-- `src/c_api/c_auto_complete/wrath.rs` — GUID-backed candidate projection and native matching/filter/limit behavior.
-- `src/lua_api/globals/real/wrath_autocomplete.rs` — legacy scalar coercion and vararg string boundary.
+- `crates/sim-social/src/c_api/c_auto_complete.rs` — unchanged modern completion model and Wrath model module declaration.
+- `crates/sim-social/src/c_api/c_auto_complete/wrath.rs` — GUID-backed candidate projection and native matching/filter/limit behavior.
+- `crates/sim-social/src/lua_api/globals/real/wrath_autocomplete.rs` — legacy scalar coercion and vararg string boundary.
 - `src/lua_api/globals/real/wrath_startup_queries.rs` — Wrath-only registration.
 - `tests/common/wrath_autocomplete.rs` — loads native FrameXML and supplies six explicit social names without replacing vendor functions.
 

@@ -315,7 +315,7 @@ Independent saved-capture verification PASS: all 256 marker pixels are green, th
 
 ## Frame Strata and Draw Layer Sorting
 
-### FrameStrata (src/widget/frame.rs:559-602)
+### FrameStrata (crates/sim-base/src/widget/frame.rs:559-602)
 
 ```
 WORLD < BACKGROUND < LOW < MEDIUM < HIGH < DIALOG < FULLSCREEN < FULLSCREEN_DIALOG < TOOLTIP
@@ -371,7 +371,7 @@ sublevel. For the order at fully equal keys see [draw order at one draw key](spe
 
 ### Hit-Test Building (`frame_collect.rs` lines 156-190)
 
-`collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit order is the rank in `SimState::mouse_order()`, a second sorted list next to the draw buckets (`src/lua_api/state_render_order.rs`): the same group keys without draw layers, so grouped descendants cannot take input through an independent panel. At a full tie the deeper frame wins (simulator choice), then the earlier `Frame::mouse_entry`. Both lists are cached and invalidated together.
+`collect_hittable_frames()` filters visible, mouse-enabled, non-excluded frames. Hit order is the rank in `SimState::mouse_order()`, a second sorted list next to the draw buckets (`crates/sim-base/src/lua_api/state_render_order.rs`): the same group keys without draw layers, so grouped descendants cannot take input through an independent panel. At a full tie the deeper frame wins (simulator choice), then the earlier `Frame::mouse_entry`. Both lists are cached and invalidated together.
 
 ### Query (`view/hit_testing.rs`)
 

@@ -22,7 +22,7 @@ The original Forever Skills pane shows glancing outcomes. The original Friends f
 
 - `src/lua_api/globals/real/global_observations.rs` — Forever query publication.
 - `src/lua_api/globals/real/glancing.rs` — chance and penalty formulas from R88h202.
-- `src/lua_api/state_types/character_world.rs` — host glancing observations and social tooltip policy.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — host glancing observations and social tooltip policy.
 
 ## Tests asserting this spec
 

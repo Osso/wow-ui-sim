@@ -32,9 +32,9 @@ INFERRED: all other clients use the same query.
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`: public `party_ai_guids: HashSet<String>` fixture field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: public `party_ai_guids: HashSet<String>` fixture field.
 - `src/lua_api/state.rs`: independent empty initialization.
-- `src/lua_api/globals/real/party_ai.rs`: modeled producer of all clients.
+- `crates/sim-social/src/lua_api/globals/real/party_ai.rs`: modeled producer of all clients.
 - `src/lua_api/globals/group_queries_relationships.rs`: re-export consumed by the unchanged group-query registration helper.
 
 ## Tests asserting this spec

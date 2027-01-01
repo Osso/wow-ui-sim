@@ -16,7 +16,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/missing_surface/tooltip_info/item_level_line.rs`: the rule and the row.
+- `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/item_level_line.rs`: the rule and the row.
 
 ## Tests
 

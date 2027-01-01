@@ -24,8 +24,8 @@ VERIFIED: Forever 1.60.1.70707 and pinned Retail both declare `GetContainerItemP
 ## Implementation inventory
 
 - `src/c_api/container_purchase.rs`, `container_purchase/{parts,refund}.rs`: identity, live cost summary, detail projection and refund.
-- `src/lua_api/globals/real/wrath_globals/world_trade/merchant.rs`: the Wrath globals.
-- `src/c_api/c_merchant_frame/junk.rs`: shared stack selection and bulk sale.
+- `crates/sim-items/src/lua_api/globals/real/wrath_globals/world_trade/merchant.rs`: the Wrath globals.
+- `crates/sim-items/src/c_api/c_merchant_frame/junk.rs`: shared stack selection and bulk sale.
 - `src/c_api/container_item_queries.rs`: Hearthstone lookup and its use ([item use](item-use.md)).
 - `src/lua_api/globals/real/merchant_purchases.rs`: purchase and payment.
 

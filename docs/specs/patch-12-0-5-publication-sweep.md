@@ -16,7 +16,7 @@ Five rows are superseded: `lastLockedDelvesCompanionAbilities` (removed again in
 - `tests/common/publication_sweep.rs`: shared classifier, supersession, results output and exact known-gap comparison.
 - `tests/patch_12_0_5_publication_sweep.rs`: 12.0.5 inputs (`P1205_SWEEP_REGISTER` / `P1205_SWEEP_OUT`).
 - `src/c_api/patch_retired_members.rs`: 12.0.5 and 12.0.7 removed namespace members, plus removed whole namespaces, marked at registration (`retail-12-0-5` / `retail-12-0-7`).
-- `src/cvars.rs` (`PATCH_12_0_5_CVARS`, `PATCH_12_0_5_REMOVED_CVARS`) and `src/event/valid_events.rs` (12.0.5 added/removed registerable event), gated `retail-12-0-5`.
+- `crates/sim-base/src/cvars.rs` (`PATCH_12_0_5_CVARS`, `PATCH_12_0_5_REMOVED_CVARS`) and `src/event/valid_events.rs` (12.0.5 added/removed registerable event), gated `retail-12-0-5`.
 
 ### Added object-kind factories
 

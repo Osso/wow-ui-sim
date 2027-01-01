@@ -39,12 +39,12 @@ These errors of `CreateFrame` come with both names and have the position of the 
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — `set_forbidden`; the gate is active on all clients.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs` — `set_forbidden`; the gate is active on all clients.
 - `src/lua_api/globals/real/protected_globals.rs` — `refuse_tainted_set_forbidden`: the gate and the event of each client.
 - `src/lua_api/frame/methods/text_attribute_event/mod.rs` — unconditional `SetForbidden`/`IsForbidden` registration.
 - `src/lua_api/globals/create_frame/mod.rs` — `create_forbidden_frame`, `parse_create_frame_args` (order of the tests).
-- `src/lua_api/globals/create_frame/template_scope.rs` — `with_forbidden_creation`: the state until the call returns.
-- `src/widget/registry/mod.rs` — `inherit_creation_state`: the one place that gives the state to a new object.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_scope.rs` — `with_forbidden_creation`: the state until the call returns.
+- `crates/sim-base/src/widget/registry/mod.rs` — `inherit_creation_state`: the one place that gives the state to a new object.
 
 ## Tests asserting this spec
 

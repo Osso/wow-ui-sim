@@ -11,7 +11,7 @@ The stock window shows its orders tab if `C_CraftingOrders.ShouldShowCraftingOrd
 
 ## Implementation inventory
 
-- `src/c_api/crafting_order_lines.rs` — the two queries.
+- `crates/sim-items/src/c_api/crafting_order_lines.rs` — the two queries.
 - `src/lua_api/globals/profession_data/skill_lines.rs` — the lines.
 
 ## Tests asserting this spec

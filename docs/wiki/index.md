@@ -5062,6 +5062,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | Page | Summary |
 |------|---------|
 | [[architecture-overview]] | Project goals, Lua+Rust dual system, module layout, design decisions, phase summary |
+| [[core-leaf-crates]] | The ten crates of the simulator core: contents, direction, where new code goes, compile effect |
 | [[api-domain-crates]] | Game rules, inventory, input, Edit Mode and addon source operations, host Lua adapters and standalone tests |
 | [[track-3-global-slot-abi]] | Global-slot fast path: default root-table coherence, optional frozen shadow mode, slot numbering, cache-version contract, and parity proofs |
 | [[scaling-coordinates]] | WoW bottom-left Y-up coordinate system, canvas sizing, projection matrix, known issues |

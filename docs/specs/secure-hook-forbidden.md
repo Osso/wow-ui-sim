@@ -18,8 +18,8 @@ Native code marks some API functions itself; which ones is UNKNOWN, so the simul
 
 ## How it works
 
-- `src/lua_api/globals/security/hook_forbidden.rs` sets the mark.
-- `src/lua_api/env_init/shared_bootstrap.lua` has the weak set of marks and `hooksecurefunc`. See also [hook taint](hook-taint.md).
+- `crates/sim-system/src/lua_api/globals/security/hook_forbidden.rs` sets the mark.
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` has the weak set of marks and `hooksecurefunc`. See also [hook taint](hook-taint.md).
 
 ## Tests
 

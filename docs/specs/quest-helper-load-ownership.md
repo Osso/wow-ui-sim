@@ -62,7 +62,7 @@ The proposed differing quest flags are not existing supplied inputs:
 `src/lua_api/globals/quest_surface/info_fields.rs:35-36,41` currently writes
 isTask/isBounty/isAutoComplete as false for C_QuestLog.GetInfo, independently of
 which QuestCache implementation is loaded. `QuestLogEntry` in
-src/lua_api/sim_substates/quest_log.rs:17-61 has no supplied fields for these three.
+crates/sim-base/src/lua_api/sim_substates/quest_log.rs:17-61 has no supplied fields for these three.
 A fake true flag would manufacture a producer. Original Quest.lua:25-38 copies
 that result; tracker Lua:371-376 reads task/bounty and :63-69 reads autocomplete.
 Replacing only QuestCache would not establish native flag behavior.

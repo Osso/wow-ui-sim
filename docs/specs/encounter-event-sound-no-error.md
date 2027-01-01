@@ -62,7 +62,7 @@ Arguments =
 
 ## Implementation inventory
 
-- `src/lua_api/globals/missing_surface/encounter_events.rs` — existing Rust `get_event_sound` / `set_event_sound`, left unchanged.
+- `crates/sim-social/src/lua_api/globals/missing_surface/encounter_events.rs` — existing Rust `get_event_sound` / `set_event_sound`, left unchanged.
 
 ## Tests asserting this spec
 

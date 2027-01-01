@@ -11,7 +11,7 @@ INFERRED: `A_Admin.SetSpellItemConditionMatch(spellID, itemLocation, matches)` s
 
 ## Implementation and tests
 
-- `src/c_api/item_spell/spell_item_condition.rs` validates the Lua-facing query and simulator input.
+- `crates/sim-items/src/c_api/item_spell/spell_item_condition.rs` validates the Lua-facing query and simulator input.
 - `src/c_api/item_overlay/owned_context.rs` stores the condition with the other owned-item observations and matches the pending spell.
 - `tests/retail_visible_ui_audit6.rs` drives the original Blizzard consumer.
 

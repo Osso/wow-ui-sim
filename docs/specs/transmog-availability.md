@@ -20,9 +20,9 @@ Retail, PTR and Mists use one supplied environment-local availability observatio
 ## Implementation inventory
 
 - `src/c_api/transmog_availability.rs`: supplied input, named error, profile-gated query and the boolean-validated `A_Admin.SetTransmogAvailability(enabled)` host input ([admin API](../admin-api/collections.md)).
-- `src/c_api/c_transmog_outfit_info/pending.rs`: pending-record and current apply guards.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info/pending.rs`: pending-record and current apply guards.
 - `src/c_api/registration.rs`: shared registration, without ungating the outfit module.
-- `src/lua_api/state/sim_state.rs` and `state.rs`: per-environment input with a stock value on Mists.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs`: per-environment input with a stock value on Mists.
 - `tests/retail_transmog_enabled.rs`: selected original interactions and direct query contract.
 - `tests/mists_transmog_enabled.rs`: preserved original Mists control branches.
 - `tests/forever_camelot_spellbook.rs`: rule 109 with its CVar (`transmog_needs_rule_109_and_its_cvar`), selected original Forever constructor, query, refresh and sparse catalog consumers.

@@ -40,7 +40,7 @@ All clients expose a shared Rust-backed history model in `src/c_api/combat_log_h
 
 - `src/c_api/combat_log_history.rs`: Rust-owned history records, cursor, and C API publication. `apply_filter_settings` retains nothing; it dispatches `COMBAT_LOG_APPLY_FILTER_SETTINGS` with the supplied value.
 - `src/lua_api/globals/missing_surface.rs`: registers the model during the runtime-surface bootstrap.
-- `src/lua_api/state/sim_state.rs`: per-environment history ownership.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-environment history ownership.
 - `tests/combat_log_history.rs`: original processor test for empty and supplied history.
 
 ## Tests asserting this spec

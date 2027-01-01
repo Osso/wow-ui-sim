@@ -16,8 +16,8 @@ See [auction item buyout](auction-item-buyout.md), [auction buyout sorting](auct
 
 ## Implementation inventory
 
-- `src/lua_api/globals/admin_auction_house.rs`: supplied search result boundary.
-- `src/lua_api/state_types/auction_house.rs`: optional result fields.
+- `crates/sim-housing/src/lua_api/globals/admin_auction_house.rs`: supplied search result boundary.
+- `crates/sim-base/src/lua_api/state_types/auction_house.rs`: optional result fields.
 - `src/lua_api/globals/missing_surface/auction_house/`: item-key info, query result projection and purchase boundary.
 
 ## Tests asserting this spec

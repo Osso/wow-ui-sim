@@ -20,7 +20,7 @@ Regression coverage now asserts both the C API and the panel path:
 ## Sources
 
 - [src/lua_api/game_data.rs](../../../src/lua_api/game_data.rs) - default major-faction seed data
-- [src/c_api/c_major_factions.rs](../../../src/c_api/c_major_factions.rs) - expansion-filtered `GetMajorFactionIDs`
+- [src/c_api/c_major_factions.rs](../../../crates/sim-quests/src/c_api/c_major_factions.rs) - expansion-filtered `GetMajorFactionIDs`
 - [src/loader/xml_frame/setup.rs](../../../src/loader/xml_frame/setup.rs) - XML direct-property application order
 - [src/lua_api/globals/create_frame/template_chain/runtime.rs](../../../src/lua_api/globals/create_frame/template_chain/runtime.rs) - runtime template-child direct-property application order
 - [src/loader/tests/xml_basics.rs](../../../src/loader/tests/xml_basics.rs) - XML anchor precedence regression coverage

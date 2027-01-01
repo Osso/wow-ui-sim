@@ -18,7 +18,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/targeting_verbs.rs` — unit resolution, aligned targeting snapshot GUIDs, icon query/mutation, and synchronous notification.
-- `src/lua_api/state/sim_state.rs` — GUID-keyed icon assignments.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — GUID-keyed icon assignments.
 - `src/lua_api/state.rs` — empty initial assignments.
 
 ## Tests asserting this spec

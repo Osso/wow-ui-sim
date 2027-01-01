@@ -1,6 +1,6 @@
 # ColorSelect RGB callback
 
-The simulator's existing `ColorSelect:SetColorRGB` publishes changed color state through `OnColorSelect`. Source: `src/lua_api/frame/methods/widgets/slider/colorselect.rs`; see [widget system](../widget-system.md). Blizzard Lua/XML remains unchanged.
+The simulator's existing `ColorSelect:SetColorRGB` publishes changed color state through `OnColorSelect`. Source: `crates/sim-frames/src/lua_api/frame/methods/widgets/slider/colorselect.rs`; see [widget system](../widget-system.md). Blizzard Lua/XML remains unchanged.
 
 ## What it must do
 
@@ -19,7 +19,7 @@ Same-value RGB calls retain their previous no-notification behavior. Handler fai
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/slider/colorselect.rs`: RGB state commitment and callback delivery.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/slider/colorselect.rs`: RGB state commitment and callback delivery.
 - `src/loader/xml_frame_extras.rs`: ColorSelect slot declaration resolution and shared texture property application.
 - `src/loader/xml_frame/finalize.rs` and `src/lua_api/globals/create_frame/template_chain/runtime_loader_effects.rs`: ordinary and runtime-template integration.
 

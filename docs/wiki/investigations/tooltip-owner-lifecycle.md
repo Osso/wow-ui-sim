@@ -36,8 +36,8 @@ The proof ledger records normal `gui,client-wrath` grouped integration at `1e967
 - [Visibility transition](../../../src/lua_api/frame/methods/core_state/visibility.rs) — direct explicit-hide owner release at `1e9674bcd`.
 - [Tooltip owner methods](../../../src/lua_api/frame/methods/widgets/tooltip/owner.rs) — owner retention across internal `SetOwner` hiding and `FadeOut` delegation at `1e9674bcd`.
 - [Text methods](../../../src/lua_api/frame/methods/text_attribute_event/text.rs) and [tooltip content](../../../src/lua_api/frame/methods/widgets/tooltip/content.rs) — replacement-text and payload visibility at `1e9674bcd`.
-- [Tooltip line data](../../../src/lua_api/frame/methods/widgets/tooltip/line_data.rs) — append behavior and Forever active-row ClearLines reset.
-- [Tooltip line frames](../../../src/lua_api/frame/methods/widgets/tooltip/line_frames.rs) — find and record existing XML line FontStrings for active-row clearing.
+- [Tooltip line data](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_data.rs) — append behavior and Forever active-row ClearLines reset.
+- [Tooltip line frames](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_frames.rs) — find and record existing XML line FontStrings for active-row clearing.
 - [Tooltip attachment spec](../../specs/tooltip-attachments.md) and [owner-anchor spec](../../specs/tooltip-owner-anchors.md) — Retail contract and PTR applicability labels.
 - [Tooltip owner-clear tests](../../../tests/tooltip_owner_clear_consumer.rs) — optional Forever API and original-consumer proof.
 - [Tooltip tests](../../../tests/tooltip_basic.rs) — grouped `tooltip_basic::` source proof at `1e9674bcd`.

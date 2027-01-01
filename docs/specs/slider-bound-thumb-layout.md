@@ -1,7 +1,7 @@
 # Bound Slider thumb layout
 
 Sized unanchored Textures bound to a parent Slider's `ThumbTexture` receive
-engine geometry in `src/layout_slider_thumb.rs`. See [layout](../layout-system.md)
+engine geometry in `crates/sim-base/src/layout_slider_thumb.rs`. See [layout](../layout-system.md)
 for the shared layout pipeline. Contained travel is simulator policy, not a claim
 of native endpoint parity.
 
@@ -41,9 +41,9 @@ increasing percentage. All paths are within cached `Blizzard_SharedXML`.
 
 ## Implementation inventory
 
-- `src/layout_slider_thumb.rs`: thumb geometry and resolved-rectangle eligibility.
+- `crates/sim-base/src/layout_slider_thumb.rs`: thumb geometry and resolved-rectangle eligibility.
 - `src/layout.rs`: anchorless thumb layout producer.
-- `src/layout_render_eligibility.rs`, `src/iced_app/strata_emit.rs`: shared admission.
+- `crates/sim-base/src/layout_render_eligibility.rs`, `src/iced_app/strata_emit.rs`: shared admission.
 - `src/lua_api/rect_geometry.rs`: resolve layout before query admission.
 - `src/lua_api/frame/methods/widgets/slider.rs` and `slider/thumb_texture.rs`:
   mark Slider layout dirty after modeled mutations.

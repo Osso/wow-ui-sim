@@ -1,6 +1,6 @@
 # Secure aura headers and ClassTalentHelper delegation
 
-Retail 12.0.5 helper commands must drive the cached Blizzard UI without tainting fields they actually change. Simulator producers live in `src/c_api/class_talent_commands.rs`; shared timed completion lives in `src/lua_api/cast_completion.rs`. Aura ordering remains vendor-owned. See [event architecture](../event-system.md).
+Retail 12.0.5 helper commands must drive the cached Blizzard UI without tainting fields they actually change. Simulator producers live in `crates/sim-combat/src/c_api/class_talent_commands.rs`; shared timed completion lives in `src/lua_api/cast_completion.rs`. Aura ordering remains vendor-owned. See [event architecture](../event-system.md).
 
 ## What it must do
 
@@ -18,8 +18,8 @@ Retail 12.0.5 helper commands must drive the cached Blizzard UI without tainting
 
 ## Implementation inventory
 
-- `src/c_api/class_talent_commands.rs`: four retail command-event producers.
-- `src/lua_api/globals/missing_surface/traits/class_talents.rs`: epoch-selected registration; existing LoadConfig provider retained.
+- `crates/sim-combat/src/c_api/class_talent_commands.rs`: four retail command-event producers.
+- `crates/sim-combat/src/lua_api/globals/missing_surface/traits/class_talents.rs`: epoch-selected registration; existing LoadConfig provider retained.
 - `src/lua_api/cast_completion.rs`: existing timed lifecycle shared with headless callers; retail talent-state synchronization and active-player specialization refresh.
 - `src/iced_app/update.rs`: GUI calls shared lifecycle, not a second completion implementation.
 

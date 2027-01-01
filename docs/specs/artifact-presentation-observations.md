@@ -19,7 +19,7 @@ The Retail and Forever Legion and Remix artifact models expose supplied presenta
 ## Implementation inventory
 
 - `src/c_api/c_artifact_ui/supplement.rs`: artifact observations, host input, query and selection clearing.
-- `src/c_api/c_artifact_ui/mod.rs`: existing namespace registration.
+- `crates/sim-items/src/c_api/c_artifact_ui/mod.rs`: existing namespace registration.
 - `src/c_api/scenario_observations.rs`: observation storage and Admin registration.
 
 ## Tests asserting this spec

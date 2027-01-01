@@ -16,9 +16,9 @@ The original PvP panel submits arena and battleground requests to the battlefiel
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp/rated_queues.rs` — rated queues, requeue and the empty battlefield manager calls.
-- `src/c_api/c_pvp/skirmish.rs` — supplied records and skirmish submission.
-- `src/lua_api/globals/battlefield_verbs.rs` — visible queue producer.
+- `crates/sim-social/src/c_api/c_pvp/rated_queues.rs` — rated queues, requeue and the empty battlefield manager calls.
+- `crates/sim-social/src/c_api/c_pvp/skirmish.rs` — supplied records and skirmish submission.
+- `crates/sim-social/src/lua_api/globals/battlefield_verbs.rs` — visible queue producer.
 
 ## Evidence
 

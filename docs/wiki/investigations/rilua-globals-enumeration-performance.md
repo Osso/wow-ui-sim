@@ -19,7 +19,7 @@ Lane `rilua-next-perf` measured full-semantics `pairs(_G)` enumeration with `k:s
 ## Sources
 
 - [Globals workload test](../../../tests/wowless_globals.rs) — full enumeration contract and markers.
-- [Compat next/string overrides](../../../src/lua_api/globals/compat_overrides.rs) and [fast string.sub](../../../src/lua_api/globals/real/fast_string_sub.rs) — generic simulator hot paths.
+- [Compat next/string overrides](../../../src/lua_api/globals/compat_overrides.rs) and [fast string.sub](../../../crates/sim-system/src/lua_api/globals/real/fast_string_sub.rs) — generic simulator hot paths.
 - Untracked handoff `~/.local/state/wow-ui-sim/handoff/rilua-next-perf/REPORT.md` — manifests, test counts, warning checks, and conditions.
 
 ## See Also

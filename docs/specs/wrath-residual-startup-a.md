@@ -2,7 +2,7 @@
 
 Bounded simulator contracts for six source-established Wrath startup failures.
 Modeled legacy globals live in `src/lua_api/globals/real/wrath_startup_queries.rs`;
-unmodeled values remain in `src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`.
+unmodeled values remain in `crates/sim-loading/src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`.
 Wrath-profile execution on 2026-10-16: six behavioral RED failures, then six
 passing consumer regressions plus seventeen preserved panel/unitpopup/cursor tests.
 
@@ -34,10 +34,10 @@ passing consumer regressions plus seventeen preserved panel/unitpopup/cursor tes
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_startup_queries.rs` — existing-state legacy readers and persistent trainer filter endpoints.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — passive Wrath trainer filter input and initial simulator policy.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — passive Wrath trainer filter input and initial simulator policy.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs` — Wrath-only registration after existing group registration.
 - `src/lua_api/globals/auras.rs` — profile-scoped tuple projection; no C_* model relocated.
-- `src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`, `src/lua_api/workarounds/temporary/mod.rs` — named missing-domain defaults and retirement conditions.
+- `crates/sim-loading/src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`, `src/lua_api/workarounds/temporary/mod.rs` — named missing-domain defaults and retirement conditions.
 - `src/wrath/compat_bootstrap.lua` — removes replaced one-nil quest timer definition; this shared directory does not imply enabling the new registration for Mists/Era/Anniversary.
 
 ## Tests asserting this spec

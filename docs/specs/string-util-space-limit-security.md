@@ -29,7 +29,7 @@ Cached later Retail documentation at `~/.cache/wow-ui-sim/blizzard-ui/retail/Add
 
 ## Implementation inventory
 
-- `src/c_api/c_string_util.rs`: existing Retail 12.0.0+ registration, strict limit validation and ASCII-byte run truncation; unchanged by this slice.
+- `crates/sim-system/src/c_api/c_string_util.rs`: existing Retail 12.0.0+ registration, strict limit validation and ASCII-byte run truncation; unchanged by this slice.
 - `tests/string_util_space_limit_security.rs`: eight Retail 12.0.5-feature fixtures, automatically grouped by the existing integration harness; no new Cargo target.
 
 ## Tests asserting this spec

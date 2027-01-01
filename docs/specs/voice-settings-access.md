@@ -29,8 +29,8 @@ Paths are relative to the active profile's `AddOns/Blizzard_APIDocumentationGene
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/mod.rs`: optional host-supplied observation, initially false on every profile that publishes the query (PTR/Retail/Forever VERIFIED, Mists/Era/Anniversary UNVERIFIED); Wrath does not publish the query.
-- `src/c_api/c_voice_chat_settings.rs`: profile-gated namespace query and named unset error.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: optional host-supplied observation, initially false on every profile that publishes the query (PTR/Retail/Forever VERIFIED, Mists/Era/Anniversary UNVERIFIED); Wrath does not publish the query.
+- `crates/sim-social/src/c_api/c_voice_chat_settings.rs`: profile-gated namespace query and named unset error.
 - `src/c_api/registration.rs`, `src/c_api/mod.rs`: namespace registration wiring.
 
 ## Tests asserting this spec

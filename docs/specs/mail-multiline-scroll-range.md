@@ -15,7 +15,7 @@ The original Send Mail body uses a multiline EditBox inside a scroll child. The 
 
 ## Implementation inventory
 
-- `crates/sim-xml/src/types.rs` and `src/lua_api/globals/template/direct/editbox.rs` carry the XML `multiLine` value into the editor.
+- `crates/sim-xml/src/types.rs` and `crates/sim-frames/src/lua_api/globals/template/direct/editbox.rs` carry the XML `multiLine` value into the editor.
 - `src/render/editbox_layout.rs` measures shaped multiline content.
 - `src/lua_api/editbox_update.rs` publishes an intrinsic extent and invalidates scroll and layout caches.
 - `src/layout.rs` uses the larger of the declared height and the intrinsic extent for the EditBox.

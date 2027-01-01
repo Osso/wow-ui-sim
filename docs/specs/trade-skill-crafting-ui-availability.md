@@ -16,7 +16,7 @@
 
 - `src/c_api/c_trade_skill_crafting_ui.rs` — PTR API registration, host input, and predicate.
 - `src/c_api/mod.rs` and `src/c_api/registration.rs` — module and API registration.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment host input storage and default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment host input storage and default.
 - `src/bin/wow_cli/gen_spells.rs` — narrow generated effect-0 projection.
 - `crates/sim-data/src/lib.rs` and `crates/sim-data/data/spell_effects.rs` — required-spell effect-0 data.
 

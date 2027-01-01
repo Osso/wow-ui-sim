@@ -1,6 +1,6 @@
 # Wrath S49 companion projection
 
-Legacy companion queries project explicit host inputs through the original cached PetPaperDollFrame consumer. Source: `src/lua_api/globals/real/wrath_legacy/companions.rs`. See [legacy fixture architecture](../wiki/reference/blizzard-ui-test-lanes.md).
+Legacy companion queries project explicit host inputs through the original cached PetPaperDollFrame consumer. Source: `crates/sim-system/src/lua_api/globals/real/wrath_legacy/companions.rs`. See [legacy fixture architecture](../wiki/reference/blizzard-ui-test-lanes.md).
 
 ## What it must do
 
@@ -17,9 +17,9 @@ Legacy companion queries project explicit host inputs through the original cache
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_legacy/companions.rs`: selected owned/eligible mount/critter lists, count/info projection and runtime-profile registration.
-- `src/lua_api/globals/real/wrath_legacy_state.rs`: explicit metadata, critter spell joins, category flags and ordered CompanionRecovery history; empty defaults.
-- `src/lua_api/globals/real/wrath_legacy/companions/recovery.rs`: req-13 endpoint arbitration and ordered own/category/GCD branches.
+- `crates/sim-system/src/lua_api/globals/real/wrath_legacy/companions.rs`: selected owned/eligible mount/critter lists, count/info projection and runtime-profile registration.
+- `crates/sim-base/src/lua_api/globals/real/wrath_legacy_state.rs`: explicit metadata, critter spell joins, category flags and ordered CompanionRecovery history; empty defaults.
+- `crates/sim-system/src/lua_api/globals/real/wrath_legacy/companions/recovery.rs`: req-13 endpoint arbitration and ordered own/category/GCD branches.
 - `src/lua_api/globals/real/wrath_legacy.rs`: delegates companion registration before shared compat bootstrap.
 
 ## Seeded mount spell backing

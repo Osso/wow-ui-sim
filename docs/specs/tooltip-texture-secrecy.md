@@ -32,13 +32,13 @@ The oracle is actual `GetText` success/content or secret-origin rejection under 
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/tooltip.rs` — registers tooltip methods.
-- `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` — appends texture/atlas lines and synchronizes cached FontStrings.
-- `src/lua_api/frame/methods/widgets/tooltip/line_data.rs` — appends text lines and clears tooltip content.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` — updates geometry without changing secrecy flags.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` — appends texture/atlas lines and synchronizes cached FontStrings.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_data.rs` — appends text lines and clears tooltip content.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs` — updates geometry without changing secrecy flags.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs` — tracks secret-origin SetText input and gates GetText; public replacement resets the origin.
-- `src/lua_api/frame/methods/secret_origin.rs` — authenticates wrapper inputs and denies tainted secret-origin readouts.
+- `crates/sim-frames/src/lua_api/frame/methods/secret_origin.rs` — authenticates wrapper inputs and denies tainted secret-origin readouts.
 - `src/lua_api/frame/methods/misc/secret.rs` — queries explicit/prevention flags, not content-secret text.
-- `src/lua_api/tooltip.rs` — tooltip/line payloads currently have no content-secrecy fields.
+- `crates/sim-base/src/lua_api/tooltip.rs` — tooltip/line payloads currently have no content-secrecy fields.
 
 ## Tests asserting this spec
 

@@ -20,8 +20,8 @@ VERIFIED items come from clean-room answer 495 (Retail, PTR, Forever, Mists). Th
 
 ## Implementation inventory
 
-- `src/widget/registry/edge_fade.rs`: the vectors by frame and the lookup.
-- `src/lua_api/frame/methods/misc/alpha_gradient.rs`: the methods.
+- `crates/sim-base/src/widget/registry/edge_fade.rs`: the vectors by frame and the lookup.
+- `crates/sim-frames/src/lua_api/frame/methods/misc/alpha_gradient.rs`: the methods.
 - `crates/sim-gui/src/iced_app/quad_builders_edge_fade.rs`: cuts at the ends of a fade and vertex alpha.
 
 ## Tests asserting this spec

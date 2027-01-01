@@ -17,9 +17,9 @@ Wrath build-12340 manual watch calls project current rich quest-log rows into th
 
 ## Implementation inventory
 
-- `src/lua_api/globals/quest_surface/wrath_quest_watch.rs` — five Wrath-only manual bindings; C numeric-string conversion matches the Lua numeric input boundary.
+- `crates/sim-quests/src/lua_api/globals/quest_surface/wrath_quest_watch.rs` — five Wrath-only manual bindings; C numeric-string conversion matches the Lua numeric input boundary.
 - `src/lua_api/globals/quest_surface/register.rs` — overrides only those five legacy Wrath globals.
-- `src/lua_api/sim_substates/quest_log.rs` — ordered manual IDs and refresh-time missing-ID pruning.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs` — ordered manual IDs and refresh-time missing-ID pruning.
 - `src/lua_api/env_events.rs` — prune before original deferred log-refresh listeners; existing abandon notifier remains unchanged.
 
 ## Tests asserting this spec

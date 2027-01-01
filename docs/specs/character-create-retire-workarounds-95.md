@@ -3,7 +3,7 @@
 Lane `retire-workarounds-95` replaced part of the temporary Lua defaults
 (`character_create_defaults.rs`, since deleted) with Rust
 modelled state in `src/c_api/c_character_creation.rs` /
-`src/c_api/c_character_creation/race_catalog.rs` for Retail and WowForever.
+`crates/sim-housing/src/c_api/c_character_creation/race_catalog.rs` for Retail and WowForever.
 Consistent with [selection state](character-create-selection-state.md),
 [blocked races](character-create-blocked-races.md), and
 [allied race achievements](character-create-allied-race-achievements.md):

@@ -22,7 +22,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Implementation inventory
 
-- `src/lua_api/globals/missing_surface/auction_house/purchases.rs`
+- `crates/sim-housing/src/lua_api/globals/missing_surface/auction_house/purchases.rs`
 
 ## Tests asserting this spec
 

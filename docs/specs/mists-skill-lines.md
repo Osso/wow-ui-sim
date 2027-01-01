@@ -11,7 +11,7 @@ Mists has the skill functions of the older clients (`GetNumSkillLines`, `GetSkil
 ## Implementation inventory
 
 - `src/lua_api/globals/real/legacy_skills.rs`: the list and its functions.
-- `src/lua_api/state/shipped_scenario/skills.rs`: the rows of the shipped character.
+- `crates/sim-base/src/lua_api/state/shipped_scenario/skills.rs`: the rows of the shipped character.
 
 ## Tests asserting this spec
 

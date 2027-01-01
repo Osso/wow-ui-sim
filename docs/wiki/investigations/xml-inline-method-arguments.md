@@ -24,8 +24,8 @@ The coordinator approved a separate master-assertion correction after the nil ca
 
 ## Sources
 
-- [Parser](../../../src/lua_api/globals/create_frame/template_chain/parser.rs)
-- [Fast handler installation](../../../src/lua_api/globals/create_frame/template_chain/builders.rs)
+- [Parser](../../../crates/sim-frames/src/lua_api/globals/create_frame/template_chain/parser.rs)
+- [Fast handler installation](../../../crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs)
 - [Regression tests](../../../tests/xml_templates/inline_flow/tooltip_sequences.rs)
 - [XML callback parameters](../../../src/loader/helpers.rs)
 

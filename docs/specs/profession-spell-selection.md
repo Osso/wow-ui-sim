@@ -21,15 +21,15 @@ Forever has the same function for add-ons; its own profession page shows no high
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/profession_spell_selection.rs` — slot lookup and represented effect/skill-line comparisons.
+- `crates/sim-items/src/lua_api/globals/real/profession_spell_selection.rs` — slot lookup and represented effect/skill-line comparisons.
 - `src/lua_api/globals/real/classic_spellbook.rs` — the Era and Anniversary slot rule.
 - `src/lua_api/globals/real/classic_profession_values.rs` — window close.
-- `src/lua_api/state_types/crafting.rs` — active base skill line and supplied secondary selection inputs.
+- `crates/sim-base/src/lua_api/state_types/crafting.rs` — active base skill line and supplied secondary selection inputs.
 
 ## Tests asserting this spec
 
 - `tests/professions_spellbook.rs` — the unchanged Retail profession button checks Blacksmithing for its active skill line, but not for Mining.
-- `src/lua_api/globals/real/profession_spell_selection.rs` — the secondary branch, context switch, and effect exclusion.
+- `crates/sim-items/src/lua_api/globals/real/profession_spell_selection.rs` — the secondary branch, context switch, and effect exclusion.
 
 - `tests/classic_profession_panels.rs` — Era and Anniversary: only the Blacksmithing slot is checked while its window is open.
 

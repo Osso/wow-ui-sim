@@ -30,10 +30,10 @@ CF-2 slice 4 covers the original cached Blizzard match-results event condition, 
 
 - `tests/cf2_pvpmap.rs`: Retail/PTR original match event subscription fixtures; no producer changes.
 - `tests/cf2_group_map_icons.rs`: Era/Anniversary original group-pin visibility fixtures, independently registered.
-- `src/c_api/c_pvp.rs`: existing `IsMatchActive` projection of `SimState.pvp_match_active`; completion getter remains missing.
+- `crates/sim-social/src/c_api/c_pvp.rs`: existing `IsMatchActive` projection of `SimState.pvp_match_active`; completion getter remains missing.
 - `src/c_api/c_pvp/catalog.rs`: existing `PvpCatalog.match_completed` supplied snapshot. `SimState.pvp_catalog` exists only under `retail-12-0-0`, enabled by the current Retail/PTR profile bundles. Forever has no such epoch and no alternative live completion input was found; its match cases are excluded from applicability until a normal backing path exists. Era/Anniversary map tests never reference this field.
 - `src/c_api/c_map.rs`: existing map display projection, currently excluded from Era/Anniversary by its epoch gate.
-- `src/lua_api/state/sim_state.rs`: existing per-map `map_display_hide_icons` input; no battlefield vehicle catalog found.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: existing per-map `map_display_hide_icons` input; no battlefield vehicle catalog found.
 
 ## Tests asserting this spec
 

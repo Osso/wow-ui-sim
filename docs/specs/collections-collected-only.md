@@ -51,10 +51,10 @@ is tracked in the wiki.
 ## Implementation inventory
 
 - `src/c_api/journal_collected.rs` — the three predicates and the PTR/WowForever publication gate.
-- `src/cvars.rs` — `onlyShowCollectedItemsInJournal` default registration.
+- `crates/sim-base/src/cvars.rs` — `onlyShowCollectedItemsInJournal` default registration.
 - `src/lua_api/globals/font_strings_collection/mount_journal.rs` — publishes `HasDisplayableMount` on `C_MountJournal`.
 - `src/lua_api/globals/font_strings_collection/toy_box.rs` — publishes `HasAnyToy` on `C_ToyBoxInfo`.
-- `src/lua_api/globals/missing_surface/transmog_collection.rs` — publishes `HasAnyAppearance` on `C_TransmogCollection`.
+- `crates/sim-housing/src/lua_api/globals/missing_surface/transmog_collection.rs` — publishes `HasAnyAppearance` on `C_TransmogCollection`.
 
 ## Tests asserting this spec
 

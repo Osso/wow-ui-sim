@@ -1,6 +1,6 @@
 # Quest accept confirmation
 
-Bounded Retail 12.0.5 `QUEST_ACCEPT_CONFIRM` input tied to the existing pending quest offer. Producer lives beside `A_Admin.OpenQuestNpc` in `src/lua_api/globals/admin_quests.rs`; bounded independent acceptance is recorded below. See [event dispatch](../event-system.md) and [Lua API](../wiki/systems/lua-api.md).
+Bounded Retail 12.0.5 `QUEST_ACCEPT_CONFIRM` input tied to the existing pending quest offer. Producer lives beside `A_Admin.OpenQuestNpc` in `crates/sim-quests/src/lua_api/globals/admin_quests.rs`; bounded independent acceptance is recorded below. See [event dispatch](../event-system.md) and [Lua API](../wiki/systems/lua-api.md).
 
 ## What it must do
 
@@ -32,7 +32,7 @@ Inspected profile cache on 2026-10-01 under `~/.cache/wow-ui-sim/blizzard-ui/ret
 - `Blizzard_APIDocumentationGenerated/QuestOfferDocumentation.lua:64-74` declares `SynchronousEvent = true`; payload names/types are `name:cstring`, `questTitle:cstring`, `questID:number`, all nonnil. This is cached source evidence for the added third argument, not a live native probe.
 - `Blizzard_Game/Mainline/EventRouting.lua:83` forwards the event to `GameEvent.HandleQuestAcceptConfirm`. `Mainline/EventImplementation.lua:331-338` consumes only the first two arguments, queries `C_QuestLog.GetNumQuestLogEntries()`, then shows `QUEST_ACCEPT` or `QUEST_ACCEPT_LOG_FULL`. No third-argument query/validation behavior is established by this consumer.
 - `Blizzard_StaticPopup_Game/GameDialogDefs.lua:1582-1605` defines YES callbacks invoking `ConfirmAcceptQuest()`. Neither confirmation popup defines `OnCancel`; a native decline transition or pending-state effect cannot be inferred from the NO button alone. Fixtures cover the separate established simulator close action, not popup cancellation.
-- `src/lua_api/globals/missing_surface/gossip_info.rs:101-121` selects an existing available row, sets `pending_quest_offer` and `selected_quest_log_id`, and dispatches `QUEST_DETAIL`. `src/lua_api/globals/quest_verbs.rs:67-97` establishes acceptance, deduplication, absent-offer no-op and close behavior in the current simulator.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/gossip_info.rs:101-121` selects an existing available row, sets `pending_quest_offer` and `selected_quest_log_id`, and dispatches `QUEST_DETAIL`. `src/lua_api/globals/quest_verbs.rs:67-97` establishes acceptance, deduplication, absent-offer no-op and close behavior in the current simulator.
 
 The new admin name/signature and absent-offer policy are explicit simulator design choices. Two string inputs avoid a redundant caller-supplied quest ID and any invented mismatch-validation contract. Existing pending ID is the only association; this scope does not introduce a second confirmation record, acceptance gating, or payload defaults. Malformed-input/native validation semantics remain unspecified.
 
@@ -44,8 +44,8 @@ The new admin name/signature and absent-offer policy are explicit simulator desi
 ## Implementation inventory
 
 - `tests/quest_accept_confirmation.rs`: five grouped fixtures, gated by Retail profile and 12.0.5 epoch; no separate Cargo target.
-- `src/lua_api/globals/admin_quests.rs`: gated explicit confirmation input; decodes two strings through `FromStack`, reads only the pending offer ID, releases the state borrow, and roots event strings across synchronous listeners. No offer is a no-op; no new storage or transition.
-- `src/lua_api/globals/missing_surface/gossip_info.rs`: available-quest selection now retains a full selected snapshot under the [rich-log coherence contract](quest-offer-rich-log-coherence.md).
+- `crates/sim-quests/src/lua_api/globals/admin_quests.rs`: gated explicit confirmation input; decodes two strings through `FromStack`, reads only the pending offer ID, releases the state borrow, and roots event strings across synchronous listeners. No offer is a no-op; no new storage or transition.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/gossip_info.rs`: available-quest selection now retains a full selected snapshot under the [rich-log coherence contract](quest-offer-rich-log-coherence.md).
 - `src/lua_api/globals/quest_verbs.rs`: acceptance now publishes absent rich membership in addition to the existing lightweight ID/event; confirmation and close semantics remain as specified here.
 
 Shared payload change `ccd9e2d01` replaces the pending numeric ID with an existing `QuestLogEntry`; the prompt extracts its ID before synchronous dispatch. Historical October1 proof below predates this change. Current source `a56e11267` Retail pending-payload preservation is independently accepted at the bounded fixtures below; separate Forever43/43 evidence at source53cf is not Retail prompt proof.

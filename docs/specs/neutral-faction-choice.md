@@ -13,8 +13,8 @@ A Pandaren starts without a faction and joins one in the window `DestinyFrame`.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/neutral_faction.rs`
-- `src/lua_api/state_types/character_world.rs`: `PlayerState::faction`
+- `crates/sim-quests/src/lua_api/globals/real/neutral_faction.rs`
+- `crates/sim-base/src/lua_api/state_types/character_world.rs`: `PlayerState::faction`
 
 ## Tests asserting this spec
 

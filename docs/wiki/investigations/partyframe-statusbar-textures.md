@@ -80,6 +80,6 @@ setting the atlas on that child, then calling `parent:SetStatusBarTexture(bar)`.
 - [PartyFrameTemplates.xml](../../../Interface/BlizzardUI/Blizzard_UnitFrame/Mainline/PartyFrameTemplates.xml)
 - [PartyMemberFrame.lua](../../../Interface/BlizzardUI/Blizzard_UnitFrame/Mainline/PartyMemberFrame.lua)
 - [xml_frame_extras.rs](../../../src/loader/xml_frame_extras.rs)
-- [statusbar.rs](../../../src/lua_api/frame/methods/widgets/statusbar.rs)
+- [statusbar.rs](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/statusbar.rs)
 - [methods.rs](../../../src/lua_api/methods.rs)
 - [atlas.rs](../../../data/atlas.rs)

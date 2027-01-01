@@ -58,8 +58,8 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 ## Implementation inventory
 
 - `src/c_api/item_spell/item_cast.rs`: checks of the item, times, query, stack.
-- `src/c_api/item_spell/item_charges.rs`: the charges of owned items.
-- `src/item_use_data.rs`, `src/peaceful_spells.rs`: the tables.
+- `crates/sim-base/src/c_api/item_spell/item_charges.rs`: the charges of owned items.
+- `crates/sim-base/src/item_use_data.rs`, `crates/sim-combat/src/peaceful_spells.rs`: the tables.
 - `src/lua_api/globals/combat_verbs.rs`: the common cast and its refusals; `combat_verbs/recovery.rs`: the cooldowns and events.
 
 ## Tests asserting this spec

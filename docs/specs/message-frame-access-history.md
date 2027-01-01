@@ -29,11 +29,11 @@ Queue/Clear/GetRect/layer scheduling is not changed by this access-ID repair. Th
 ## Implementation inventory
 
 - `src/lua_api/message_frame.rs`: stored message text, colors, identifiers and history state.
-- `src/lua_api/frame/methods/widgets/message_frame/add.rs`: message ingestion; unconditional native Wrath scrolling argument positions, preserving plain-frame and Retail input shapes.
+- `crates/sim-base/src/lua_api/frame/methods/widgets/message_frame/add.rs`: message ingestion; unconditional native Wrath scrolling argument positions, preserving plain-frame and Retail input shapes.
 - `src/lua_api/frame/methods/widgets/message_frame/getters.rs`: total/filtered count and indexed retrieval.
-- `src/lua_api/frame/methods/widgets/message_frame/transform.rs`: access-ID removal and metadata preservation across existing transforms.
+- `crates/sim-base/src/lua_api/frame/methods/widgets/message_frame/transform.rs`: access-ID removal and metadata preservation across existing transforms.
 - `src/lua_api/frame/methods/widgets/message_frame/mod.rs`: method registration and distinction between shared message methods and scrolling-only entries.
-- `src/lua_api/methods/frame_metatable.rs`: distinct Wrath plain/scrolling cached indices; XML intrinsic promotion reattaches the scrolling index.
+- `crates/sim-base/src/lua_api/methods/frame_metatable.rs`: distinct Wrath plain/scrolling cached indices; XML intrinsic promotion reattaches the scrolling index.
 
 ## Tests asserting this spec
 

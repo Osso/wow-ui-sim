@@ -21,7 +21,7 @@ Bounded Classic Era source audit from the [immutable pin](https://github.com/Oss
 
 - `data/patch-api/evidence/1.13.2-session-2026-10-09/audit.py`: page-local literal accounting and validator; copied historical tools unchanged.
 - Same evidence directory: immutable inputs, current-state review, ledger and separated epochs.
-- Existing `src/cvars.rs` and `src/lua_api/globals/set_cvar_verb.rs`: generic mutable storage/read model; no runtime change.
+- Existing `crates/sim-base/src/cvars.rs` and `src/lua_api/globals/set_cvar_verb.rs`: generic mutable storage/read model; no runtime change.
 
 ## Tests asserting this spec
 

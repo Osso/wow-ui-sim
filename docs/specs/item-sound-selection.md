@@ -14,7 +14,7 @@ The original Professions customer-order flyout requests an item drop sound befor
 ## Implementation inventory
 
 - `src/c_api/c_sound.rs` resolves the item and submits the kit.
-- `src/lua_api/state/sim_state.rs` owns the supplied ordinary item sound kits.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` owns the supplied ordinary item sound kits.
 
 ## Tests asserting this spec
 

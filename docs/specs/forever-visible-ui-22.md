@@ -12,7 +12,7 @@ The original Forever 70707 Blizzard consumers invoke these modeled producers; na
 
 - `src/lua_api/globals/targeting_verbs.rs`: existing raid cycle.
 - `src/lua_api/globals/font_strings_collection/toy_box.rs`: shared name lookup and request.
-- `src/c_api/container_socketing.rs`: shared socket selection panel.
+- `crates/sim-items/src/c_api/container_socketing.rs`: shared socket selection panel.
 
 ## Tests asserting this spec
 

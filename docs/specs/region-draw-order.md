@@ -32,9 +32,9 @@ Marks: VERIFIED and INFERRED are the marks of clean-room answers 438 (regions) a
 
 ## Implementation
 
-- `src/widget/frame.rs`: `region_order` is the place in the child list of the parent. `show_order` is the moment when a frame became visible or a region was shown. Both use one counter.
-- `src/widget/registry/mod.rs`: `note_region_shown`, `note_frames_visible` (one walk for each show, which skips hidden subtrees), `note_attached`.
-- `src/lua_api/state_render_order.rs`: `region_draw_place` for the regions of a frame, `compare_frames` for two frames; the mask count in `Rank`.
+- `crates/sim-base/src/widget/frame.rs`: `region_order` is the place in the child list of the parent. `show_order` is the moment when a frame became visible or a region was shown. Both use one counter.
+- `crates/sim-base/src/widget/registry/mod.rs`: `note_region_shown`, `note_frames_visible` (one walk for each show, which skips hidden subtrees), `note_attached`.
+- `crates/sim-base/src/lua_api/state_render_order.rs`: `region_draw_place` for the regions of a frame, `compare_frames` for two frames; the mask count in `Rank`.
 - `src/lua_api/state_render.rs`: `change_mask_textures`.
 
 ## Tests

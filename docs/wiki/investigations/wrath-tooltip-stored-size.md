@@ -30,8 +30,8 @@ Replacing `Frame.anchors` also requires updating the registry's reverse anchor i
 
 - [Wrath widget contracts](../../specs/wrath-widget-labels.md) — clean-room report identities, scope and proof limits
 - [Texture loader](../../../src/loader/xml_texture.rs) — XML anchor generation
-- [Resolved-size queries](../../../src/widget/registry/size_changes.rs) — stored versus resolved-size projection
-- [Wrath attachment producer](../../../src/lua_api/frame/methods/widgets/tooltip/wrath.rs) — slot state and anchor dependencies
+- [Resolved-size queries](../../../crates/sim-base/src/widget/registry/size_changes.rs) — stored versus resolved-size projection
+- [Wrath attachment producer](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/wrath.rs) — slot state and anchor dependencies
 - [Behavioral fixtures](../../../tests/widgets_b6_u1.rs) — original LFR continuation, stored size and cached movement
 
 ## See Also

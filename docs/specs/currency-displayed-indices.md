@@ -23,9 +23,9 @@ Authority: 2026-10-16 B5 receipt; collapse/expand first. Watched and unused are 
 
 ## Implementation inventory
 
-- `src/c_api/currency_list.rs` — Retail display projection/expansion state.
+- `crates/sim-base/src/c_api/currency_list.rs` — Retail display projection/expansion state.
 - `src/c_api/item_spell/c_currency.rs` — list readers and expansion mutator.
-- `src/c_api/mod.rs`, `src/lua_api/state.rs`, `src/lua_api/state/sim_state.rs` — Retail state wiring.
+- `src/c_api/mod.rs`, `src/lua_api/state.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` — Retail state wiring.
 
 ## Tests asserting this spec
 

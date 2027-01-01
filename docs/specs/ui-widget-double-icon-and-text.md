@@ -18,11 +18,11 @@ The active Retail generated `UIWidgetManagerDocumentation.lua` declares the requ
 
 ## Implementation inventory
 
-- `src/c_api/ui_widget_manager/double_icon_and_text_record.rs`: complete explicit supplied record, without defaults or demo seeds.
+- `crates/sim-base/src/c_api/ui_widget_manager/double_icon_and_text_record.rs`: complete explicit supplied record, without defaults or demo seeds.
 - `src/c_api/ui_widget_manager/{inputs,feed}.rs`: environment-owned initially empty map and typed type5 host feed through existing membership/event ordering.
-- `src/c_api/ui_widget_manager.rs`: public record export.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`: public record export.
 
-- `src/c_api/ui_widget_manager/double_icon_and_text.rs`: uses shared required-number/secret handling, clones the supplied record before Lua allocation, roots and fills a fresh result table, and returns exactly one nil for absent IDs.
+- `crates/sim-quests/src/c_api/ui_widget_manager/double_icon_and_text.rs`: uses shared required-number/secret handling, clones the supplied record before Lua allocation, roots and fills a fresh result table, and returns exactly one nil for absent IDs.
 - `src/c_api/ui_widget_manager/queries.rs`: registers the modeled getter.
 
 The passive scaffold and fixtures compiled at source1571253e9; getter source `c3096cd6b` subsequently compiled and executed in the saved source `5dfa94330` Retail artifact below. Source inspection shows all 19 explicit fields (10 numbers, eight strings, one boolean), shared `read_numeric_id`, record cloning before allocation, and a rooted fresh Lua result; this is not behavioral acceptance. No default records, demo seeds or vendor modifications are introduced.

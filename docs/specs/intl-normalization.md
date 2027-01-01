@@ -1,6 +1,6 @@
 # PTR Unicode normalization
 
-`src/c_api/c_intl/normalization.rs` provides Unicode normalization through the existing PTR C_Intl namespace. See [Lua API architecture](../lua-api.md).
+`crates/sim-system/src/c_api/c_intl/normalization.rs` provides Unicode normalization through the existing PTR C_Intl namespace. See [Lua API architecture](../lua-api.md).
 
 ## What it must do
 
@@ -17,7 +17,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/normalization.rs` — validated UTF-8 normalization and predicate.
+- `crates/sim-system/src/c_api/c_intl/normalization.rs` — validated UTF-8 normalization and predicate.
 - `src/c_api/c_intl.rs` — PTR namespace registration; existing context API unchanged.
 - `Cargo.toml` / `Cargo.lock` — direct `icu_normalizer = =2.1.1`, matching the already locked version. Default features disabled; only `compiled_data` requested. ICU supplies normalization algorithms and data instead of a partial handwritten Unicode implementation. No dependency upgrades intended; updates require deliberate review.
 

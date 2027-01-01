@@ -34,7 +34,7 @@ Raw Mists stock stays at **12 keys / 18 occurrences**: the two corpse-query keys
 
 - Pinned Mists `Blizzard_APIDocumentationGenerated/DeathInfoDocumentation.lua:5,11–22` — namespace, numeric map argument and nilable vector2 result.
 - Pinned Mists WorldMap and SharedMapDataProviders files identified above — original consumer and XML selection.
-- [Supplied state](../../../src/lua_api/state/sim_state.rs), [death predicate](../../../src/lua_api/globals/group_queries_relationships.rs), [corpse retrieval](../../../src/lua_api/globals/offer_verbs.rs).
+- [Supplied state](../../../crates/sim-base/src/lua_api/state/sim_state.rs), [death predicate](../../../src/lua_api/globals/group_queries_relationships.rs), [corpse retrieval](../../../src/lua_api/globals/offer_verbs.rs).
 - [Original-consumer test](../../../tests/mists_corpse_position.rs).
 
 ## See Also

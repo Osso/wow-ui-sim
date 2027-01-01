@@ -17,8 +17,8 @@ Build 12340 authority is the 2026-10-21 laptop relay `autocomplete-results-12340
 ## Sources
 
 - [Contract and test inventory](../../specs/wrath-autocomplete-results.md)
-- [C API query projection](../../../src/c_api/c_auto_complete/wrath.rs)
-- [Real legacy global](../../../src/lua_api/globals/real/wrath_autocomplete.rs)
+- [C API query projection](../../../crates/sim-social/src/c_api/c_auto_complete/wrath.rs)
+- [Real legacy global](../../../crates/sim-social/src/lua_api/globals/real/wrath_autocomplete.rs)
 - [Native fixture](../../../tests/common/wrath_autocomplete.rs)
 
 ## See Also

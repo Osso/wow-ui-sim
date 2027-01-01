@@ -78,12 +78,12 @@ The [historical failing Wrath startup inventory](../baselines/README.md#wrath-lu
 - `src/toc/mod.rs` — maps `OnlyBetaAndPTR` to the active PTR build classification.
 - `src/asset_resolver_config.rs` — profile-to-CASC-product mapping (`client-ptr` uses `wowxptr`; Forever uses `wowf`).
 - `data/blizzard-ui-files/wowforever.txt` — Forever manifest generated from `/home/osso/.cache/wow-ui-sim/wow-ui-source/forever`; source branch `forever` and runtime cache profile `wowforever` are intentionally distinct.
-- `src/blizzard_ui_sync/pinned.rs` — reads the pinned PTR version/build identity.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned.rs` — reads the pinned PTR version/build identity.
 - `src/lua_api/globals/real/build_info.rs` — exposes the modeled `GetBuildInfo()` identity.
 - `src/ptr/strict_removals.lua` — PTR-only post-startup removals, including `C_RecruitAFriend.IsEnabled`.
 - `src/lua_api/globals/strings/mod.rs` — epoch-gated retail string registration.
-- `src/lua_api/globals/enum_data/addon_system.rs` and `src/lua_api/env_init/enums.rs` — CurioRarity values and profile-specific metadata.
-- `src/lua_api/globals/strings/string_data/more_strings.rs` — probe-backed retail 12.1 values.
+- `crates/sim-system/src/lua_api/globals/enum_data/addon_system.rs` and `src/lua_api/env_init/enums.rs` — CurioRarity values and profile-specific metadata.
+- `crates/sim-system/src/lua_api/globals/strings/string_data/more_strings.rs` — probe-backed retail 12.1 values.
 
 ## Tests asserting this spec
 
@@ -91,7 +91,7 @@ The [historical failing Wrath startup inventory](../baselines/README.md#wrath-lu
 - `src/lua_api/globals/real/build_info.rs` — `get_build_info_returns_this_clients_identity` (world), `login_screen_returns_the_glue_build_strings`.
 - `tests/wowforever_profile.rs` — Forever identity, manifest/cache isolation, game-type and PTR-only filters, source TOC substitution, and Carbonite-shaped provider/dependent loading through the interface gate.
 - `tests/blizzard_ptr_feedback_loads.rs` and `tests/blizzard_ptr_feedback_glue_loads.rs` — PTR/normal build filtering for the original Reporter TOCs.
-- `src/loader/tests/toc_discovery.rs` — separator/case priority, foreign/unknown exclusion, folder identity, retained family aliases, and named Mists compatibility variants.
+- `crates/sim-loading/src/loader/tests/toc_discovery.rs` — separator/case priority, foreign/unknown exclusion, folder identity, retained family aliases, and named Mists compatibility variants.
 - `src/paths.rs` and `src/asset_resolver_config.rs` — Forever install-root and CASC product selection.
 - `src/loader/tests/wow_api_globals/startup_globals.rs` — post-startup strict-removal contract, including PTR-only `C_RecruitAFriend.IsEnabled` removal.
 - `tests/blizzard_recruit_a_friend_loads.rs` — retail `C_RecruitAFriend.IsEnabled` availability and behavior.

@@ -29,7 +29,7 @@ A template can reach itself through `inherits`, or a script can create a frame f
 
 - `crates/sim-xml/src/template.rs` — `walk_templates` (loop and log line), `get_open_templates`, `list_without_open_templates` (a list that starts with templates that are being applied).
 - `src/lua_api/globals/create_frame/template_use.rs` — the templates in use, the refusal, and the list for a frame that must skip them.
-- `src/lua_api/globals/create_frame/template_scope.rs` — `creation_error`, the error form of each client.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_scope.rs` — `creation_error`, the error form of each client.
 
 ## Tests asserting this spec
 

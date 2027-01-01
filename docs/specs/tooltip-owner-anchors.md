@@ -78,12 +78,12 @@ owner.
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/tooltip/owner.rs` — `SetOwner` /
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/owner.rs` — `SetOwner` /
   `SetAnchorType` argument parsing, mode defaulting, owner point pairs, cursor
   dispatch and `ANCHOR_NONE`/`ANCHOR_PRESERVE` handling.
-- `src/lua_api/tooltip.rs` — `build_cursor_anchor`, the cursor-mode anchor
+- `crates/sim-base/src/lua_api/tooltip.rs` — `build_cursor_anchor`, the cursor-mode anchor
   relative to the coordinate root.
-- `src/lua_api/state/cursor_tooltips.rs` — recomputes cursor anchors for
+- `crates/sim-base/src/lua_api/state/cursor_tooltips.rs` — recomputes cursor anchors for
   visible cursor-mode tooltips when the mouse moves.
 
 ## Tests asserting this spec

@@ -19,7 +19,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/admin_encounter.rs`: simulator input and ordered event dispatch.
-- `src/lua_api/globals/admin_encounter/unit_status.rs`: validation and snapshot copying.
+- `crates/sim-social/src/lua_api/globals/admin_encounter/unit_status.rs`: validation and snapshot copying.
 
 ## Tests asserting this spec
 

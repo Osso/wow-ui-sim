@@ -14,8 +14,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/loot_specialization.rs` — Retail getter and setter argument boundary; server transport is not modeled.
-- `src/lua_api/state/sim_state.rs` — stores the current loot-specialization value.
+- `crates/sim-items/src/lua_api/globals/real/loot_specialization.rs` — Retail getter and setter argument boundary; server transport is not modeled.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — stores the current loot-specialization value.
 
 ## Tests asserting this spec
 

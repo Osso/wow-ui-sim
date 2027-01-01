@@ -22,7 +22,7 @@ Seven full-feature all-target checks have zero compiler warnings. All 98 protect
 
 - [Contract and declaration citations](../../specs/voice-settings-access.md)
 - [Behavioral tests](../../../tests/voice_settings_access.rs)
-- [C API query](../../../src/c_api/c_voice_chat_settings.rs)
+- [C API query](../../../crates/sim-social/src/c_api/c_voice_chat_settings.rs)
 
 ## See Also
 

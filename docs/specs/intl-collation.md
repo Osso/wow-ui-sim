@@ -1,6 +1,6 @@
 # Intl collation
 
-PTR global and locale-context comparison/sort-key APIs use ICU collation. Source: `src/c_api/c_intl/collation.rs`. See [locale context storage](../wiki/systems/locale-context-storage.md) for the surrounding context model.
+PTR global and locale-context comparison/sort-key APIs use ICU collation. Source: `crates/sim-system/src/c_api/c_intl/collation.rs`. See [locale context storage](../wiki/systems/locale-context-storage.md) for the surrounding context model.
 
 ## What it must do
 
@@ -24,9 +24,9 @@ Comparison signs, raw unterminated ICU key bytes, locale translation, and error 
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/collation.rs`: strength mapping, comparisons, binary key publication.
+- `crates/sim-system/src/c_api/c_intl/collation.rs`: strength mapping, comparisons, binary key publication.
 - `src/c_api/c_intl.rs`: registration, shared current/context locale and locale parsing.
-- `src/c_api/c_intl/text.rs`: strict UTF-8 input handling.
+- `crates/sim-system/src/c_api/c_intl/text.rs`: strict UTF-8 input handling.
 - `Cargo.toml`, `Cargo.lock`: pinned collation dependency and data.
 
 ## Tests asserting this spec

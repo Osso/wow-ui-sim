@@ -16,10 +16,10 @@ This spec covers `Enum.CombatAudioAlertSpecSetting` and its metadata table. It r
 
 ## Implementation inventory
 
-- `src/c_api/combat_audio_spec_setting_enum.rs` — publication for profiles with cached enum declarations.
+- `crates/sim-combat/src/c_api/combat_audio_spec_setting_enum.rs` — publication for profiles with cached enum declarations.
 - `src/c_api/mists_r88ai.rs` — Mists enum publication with the Mists API.
 - `src/c_api/registration.rs` — registers the profile-backed enum before the Blizzard add-on load.
-- `src/lua_api/globals/enum_data/missing_enums.lua` — no guessed Combat Audio Alerts fallback.
+- `crates/sim-system/src/lua_api/globals/enum_data/missing_enums.lua` — no guessed Combat Audio Alerts fallback.
 
 ## Tests asserting this spec
 

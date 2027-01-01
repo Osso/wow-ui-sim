@@ -16,7 +16,7 @@ Mists `C_PartyInfo.GetMinLevel()` returns an environment-local supplied number. 
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — optional supplied input and unset initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — optional supplied input and unset initialization.
 - `src/c_api/c_party_info.rs` — Mists-only publication and explicit query boundaries.
 
 ## Tests asserting this spec

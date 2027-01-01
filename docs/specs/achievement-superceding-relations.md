@@ -16,9 +16,9 @@
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` — explicit `HashMap<i32, Vec<i32>>` relation input alongside existing achievement state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — explicit `HashMap<i32, Vec<i32>>` relation input alongside existing achievement state.
 - `src/lua_api/state.rs` — empty relation-map initialization, no native defaults.
-- `src/c_api/c_achievement_info_relations.rs` — real namespace query, registered by the canonical C API utility bootstrap; legacy achievement registrar stays unchanged. Producer follows authenticated expanded runtime RED; bounded default Retail GREEN/preservation is recorded below.
+- `crates/sim-quests/src/c_api/c_achievement_info_relations.rs` — real namespace query, registered by the canonical C API utility bootstrap; legacy achievement registrar stays unchanged. Producer follows authenticated expanded runtime RED; bounded default Retail GREEN/preservation is recorded below.
 - `tests/c_achievement_info_probes/superceding.rs` — absent/populated/update/removal/isolation/type/security behavior.
 
 ## Tests asserting this spec

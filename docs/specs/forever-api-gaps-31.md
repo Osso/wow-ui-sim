@@ -68,11 +68,11 @@ remain UNKNOWN. Pinned references below are under
 
 - `src/lua_api/globals/missing_surface.rs` — register the lobby producer
   on Forever too.
-- `src/lua_api/globals/real/performance_observations.rs` — movie controls
+- `crates/sim-system/src/lua_api/globals/real/performance_observations.rs` — movie controls
   on Retail and Forever.
 - `src/c_api/c_minimap_tracking.rs` — minimap inset on Retail and Forever.
-- `src/c_api/c_artifact_ui/mod.rs` — relic-pair queries on Retail and Forever.
-- `src/lua_api/globals/real/combat_probes.rs` — `IsInsane` on Retail and Forever.
+- `crates/sim-items/src/c_api/c_artifact_ui/mod.rs` — relic-pair queries on Retail and Forever.
+- `crates/sim-combat/src/lua_api/globals/real/combat_probes.rs` — `IsInsane` on Retail and Forever.
 
 ## Tests asserting this spec
 

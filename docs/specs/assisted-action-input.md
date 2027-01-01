@@ -21,9 +21,9 @@ Contract grounding: cached `Blizzard_APIDocumentationGenerated/ActionBarFrameDoc
 | Path | Role |
 |---|---|
 | `src/lua_api/state/support_types.rs` | Independent optional action input; derived default is absent. |
-| `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` | Existing environment-owned assisted state and default initialization. |
-| `src/c_api/c_assisted_combat_action.rs`, `src/lua_api/globals/missing_surface/small_namespaces.rs` | Modeled action getter registered through the existing namespace; old nil stub removed, next-cast getter unchanged. |
-| `src/c_api/c_action_bar_spell_slots.rs` | Direct and assisted queries share effective spell-slot filtering and ascending projection; assisted misses return nil. |
+| `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` | Existing environment-owned assisted state and default initialization. |
+| `crates/sim-combat/src/c_api/c_assisted_combat_action.rs`, `src/lua_api/globals/missing_surface/small_namespaces.rs` | Modeled action getter registered through the existing namespace; old nil stub removed, next-cast getter unchanged. |
+| `crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs` | Direct and assisted queries share effective spell-slot filtering and ascending projection; assisted misses return nil. |
 | `tests/assisted_action_input.rs` | Six behavioral tests, for `retail-12-0-0`, Mists, Era and Anniversary. |
 
 ## Tests asserting this spec

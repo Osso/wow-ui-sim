@@ -1,6 +1,6 @@
 # ScrollFrame child ownership
 
-`SetScrollChild` replaces (on Wrath also clears) the designated content frame using the shared hierarchy model in `src/lua_api/frame/methods/widget_scroll.rs`. See [widget system](../widget-system.md).
+`SetScrollChild` replaces (on Wrath also clears) the designated content frame using the shared hierarchy model in `crates/sim-frames/src/lua_api/frame/methods/widget_scroll.rs`. See [widget system](../widget-system.md).
 
 ## What it must do
 
@@ -24,7 +24,7 @@ These are bounded simulator requirements corroborated by local Wowless `data/uio
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/slider.rs`: public setter and getter.
-- `src/lua_api/frame/methods/widget_scroll.rs`: shared assignment, clearing and cache invalidation.
+- `crates/sim-frames/src/lua_api/frame/methods/widget_scroll.rs`: shared assignment, clearing and cache invalidation.
 - `src/lua_api/frame/methods/methods_hierarchy.rs`: parent links and inherited properties.
 
 ## Tests asserting this spec

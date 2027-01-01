@@ -43,8 +43,8 @@ This spec records the Retail `GameTooltip:GetMinimumWidth`, `SetMinimumWidth`, a
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/tooltip/line_data.rs` — profile-preserved getter, Retail getter, and argument conversion.
-- `src/lua_api/frame/methods/widgets/tooltip/owner.rs` — profile-preserved legacy behavior and Retail `AddFontStrings` checks/storage.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_data.rs` — profile-preserved getter, Retail getter, and argument conversion.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/owner.rs` — profile-preserved legacy behavior and Retail `AddFontStrings` checks/storage.
 - `src/lua_api/frame/methods/forbidden_aspects.rs` — the Retail `AddFontStrings` parent-change aspect check.
-- `src/lua_api/tooltip.rs` — width fields, pair IDs, and count-aligned mutation state.
+- `crates/sim-base/src/lua_api/tooltip.rs` — width fields, pair IDs, and count-aligned mutation state.
 - `tests/tooltip_minimum_width.rs` — optional Retail-only API and preservation probes.

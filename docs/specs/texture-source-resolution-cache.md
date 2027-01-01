@@ -21,7 +21,7 @@ Environment-owned source lookup reduces repeated filesystem enumeration in `SetT
 
 - `src/texture{.rs,/resolve.rs,/source_index.rs}` — source enumeration, metadata freshness and CPU load retries.
 - `src/lua_api/state{.rs,/sim_state.rs}` — per-environment manager and root synchronization.
-- `src/lua_api/frame/methods/widgets/texture/atlas.rs` — setter existence checks; assignment logic unchanged.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs` — setter existence checks; assignment logic unchanged.
 - `src/iced_app/` and `src/bin/wow_sim/gui_commands.rs` — environment-associated renderers share the manager.
 - `src/lua_api/globals/state_backed_queries.rs` — Lua reload invalidation.
 - `src/dump/display.rs` — standalone diagnostics retain no global source cache.

@@ -32,7 +32,7 @@ The Glue character-select screen reads the selected superdistrict through `C_Log
 - `src/c_api/c_login.rs`: registers the selected-ID query on Glue and resets the host selection on login-screen start.
 - `src/c_api/c_district_utils.rs`: stores the host district record shape and registers its profile-specific Game/Glue lookup.
 - `src/c_api/helpers.rs`: formats the standard argument errors for district IDs.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: store and initialize selected-ID and district-record inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: store and initialize selected-ID and district-record inputs.
 - `src/lua_api/env_runtime.rs`: updates the screen-specific API surfaces.
 - `src/lua_api/workarounds/temporary/forever_glue_display_defaults.rs`: keeps the separate empty `GetAvailableSuperDistricts` default.
 

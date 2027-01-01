@@ -16,10 +16,10 @@ M5 restores individually required startup inputs after [factory removal](c-names
 
 ## Implementation inventory
 
-- `src/c_api/c_pet_battles.rs` — species/catalog icon projection.
+- `crates/sim-housing/src/c_api/c_pet_battles.rs` — species/catalog icon projection.
 - `src/c_api/c_transmog_sets{.rs,/catalog.rs}` — Forever valid-set query and existing catalog.
 - `src/c_api/{mod.rs,registration.rs}` and `src/lua_api/{state.rs,state/sim_state.rs}` — share catalog storage without publishing unrelated profile members.
-- `src/c_api/c_housing/owned_houses.rs` — Retail and PTR supplied owned-house records and queued responses.
+- `crates/sim-housing/src/c_api/c_housing/owned_houses.rs` — Retail and PTR supplied owned-house records and queued responses.
 - `src/lua_api/workarounds/temporary/{pet_battle_action_legality_defaults,forever_bank_capability_defaults}.rs` — missing battle-legality and bank metadata/capability systems.
 
 ## Tests asserting this spec

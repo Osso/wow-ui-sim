@@ -13,7 +13,7 @@ Wrath gives a running script its values in global variables, beside the function
 
 ## Implementation inventory
 
-- `src/lua_api/script_helpers/script_globals.rs` — set and put back.
+- `crates/sim-base/src/lua_api/script_helpers/script_globals.rs` — set and put back.
 - `src/lua_api/script_helpers.rs` — `call_as_running_script`, the one place that every dispatched script passes.
 
 ## Tests asserting this spec

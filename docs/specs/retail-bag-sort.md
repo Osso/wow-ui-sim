@@ -15,7 +15,7 @@ Retail `ContainerDocumentation.lua:554–556` declares `C_Container.SortBags`; `
 
 ## Implementation inventory
 
-- `src/c_api/item_spell/c_container/sort.rs`: carried and bank bag sorting.
+- `crates/sim-items/src/c_api/item_spell/c_container/sort.rs`: carried and bank bag sorting.
 
 ## Tests asserting this spec
 

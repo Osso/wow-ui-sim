@@ -1,6 +1,6 @@
 # Pet-battle identity
 
-CF-2 slice 2 covers populated `C_PetBattles.GetName(owner, petIndex)` identities consumed by the original cached `Blizzard_PetBattleUI/Shared/Blizzard_PetBattleUI.lua`. The existing battle roster supplies the displayed name and species ID; populated journal fixtures supply species names. The intended producer belongs in `src/c_api/c_pet_battles.rs`. See [Lua API architecture](../lua-api.md) for environment and state access.
+CF-2 slice 2 covers populated `C_PetBattles.GetName(owner, petIndex)` identities consumed by the original cached `Blizzard_PetBattleUI/Shared/Blizzard_PetBattleUI.lua`. The existing battle roster supplies the displayed name and species ID; populated journal fixtures supply species names. The intended producer belongs in `crates/sim-housing/src/c_api/c_pet_battles.rs`. See [Lua API architecture](../lua-api.md) for environment and state access.
 
 ## What it must do
 
@@ -19,8 +19,8 @@ These are populated-fixture compatibility requirements, not evidence of native i
 
 ## Implementation inventory
 
-- `src/c_api/c_pet_battles.rs` — existing identity registration and species/icon lookup; intended home of `GetName`.
-- `src/lua_api/sim_substates/mod.rs` — existing `PetBattlePet.name`, `species_id` and two owner rosters.
+- `crates/sim-housing/src/c_api/c_pet_battles.rs` — existing identity registration and species/icon lookup; intended home of `GetName`.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs` — existing `PetBattlePet.name`, `species_id` and two owner rosters.
 - `src/lua_api/state_types/collections.rs` — existing journal `PetData` species-name records.
 - `tests/cf2_petbattle_identity.rs` — loads the original addon dependency closure from the active profile cache, verifies consumer provenance, seeds populated state, and observes real output widgets. No consumer replacement or copied function body.
 

@@ -18,7 +18,7 @@ for Retail. No decomp answer covers error publication.
       (INFERRED: base Lua producer contract preserved; native
       publication UNKNOWN.)
 - [x] Publication is every profile: the Rust global registers from
-      `src/lua_api/globals/real/debug_environment.rs`
+      `crates/sim-system/src/lua_api/globals/real/debug_environment.rs`
       (`register_run_script`) in `register_runtime_game_services`. It
       replaces the temporary Lua block in `debug_environment_defaults.rs`,
       which is deleted. Compilation always uses the global `loadstring`

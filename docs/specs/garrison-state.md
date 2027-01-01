@@ -48,7 +48,7 @@ Evidence: answer 523-A. The rows are VERIFIED unless a line says INFERRED or UNK
 
 ## Missions
 
-Evidence: answer 523-B. The rows are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `src/c_api/c_garrison_missions/`; host input: `A_Admin.SetGarrisonMissions`.
+Evidence: answer 523-B. The rows are VERIFIED unless a line says INFERRED or UNKNOWN. Code: `crates/sim-quests/src/c_api/c_garrison_missions/`; host input: `A_Admin.SetGarrisonMissions`.
 
 - [ ] The host supplies the missions of the player. The mission row adds cost, type, position, environment and enemies. Supplied enemies win over the ones of the row. A read of a mission that the player does not have gives nothing, except `GetMissionSuccessChance`, which gives 0.
 - [ ] INFERRED: an encounter set gives its first member.

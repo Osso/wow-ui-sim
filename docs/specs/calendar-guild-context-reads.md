@@ -17,9 +17,9 @@ These decisions derive from Retail 70688 recovered local behavior; protected pub
 
 ## Implementation inventory
 
-- `src/c_api/c_calendar/context_reads.rs`: guild rematch and context reads.
-- `src/c_api/c_calendar/selection.rs`: shared date/identity resolution.
-- `src/lua_api/state/sim_state.rs`: supplied guild and clipboard records.
+- `crates/sim-social/src/c_api/c_calendar/context_reads.rs`: guild rematch and context reads.
+- `crates/sim-social/src/c_api/c_calendar/selection.rs`: shared date/identity resolution.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: supplied guild and clipboard records.
 
 ## Tests asserting this spec
 

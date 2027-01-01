@@ -26,7 +26,7 @@ The follow-up hit-order capture from `2026-06-10T16:52:38` kept mouse focus on t
 
 - [CoreBehaviorProbe](../../../docs/addons/CoreBehaviorProbe) - live-client addon and install/readback notes
 - [events.rs](../../../src/lua_api/frame/methods/text_attribute_event/events.rs) - `RegisterUnitEvent` implementation
-- [attributes.rs](../../../src/lua_api/frame/methods/text_attribute_event/attributes.rs) - `SetForbidden` / `IsForbidden` implementation
+- [attributes.rs](../../../crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs) - `SetForbidden` / `IsForbidden` implementation
 - [admin_event_api.rs](../../../tests/admin_event_api.rs) - invalid unit-filter regression coverage
 - [protected_frame_enforcement.rs](../../../tests/protected_frame_enforcement.rs) - Retail, PTR and WowForever `SetForbidden` no-op regression coverage
 - [frame_level.rs](../../../tests/frame_level.rs) - `GetRaisedFrameLevel()` Raise/Lower regression coverage

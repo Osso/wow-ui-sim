@@ -1,6 +1,6 @@
 # Player chat languages
 
-Every client exposes the player's chat languages through the legacy language globals. The implementation lives in [`player_languages.rs`](../../src/lua_api/globals/real/player_languages.rs).
+Every client exposes the player's chat languages through the legacy language globals. The implementation lives in [`player_languages.rs`](../../crates/sim-system/src/lua_api/globals/real/player_languages.rs).
 
 ## What it must do
 
@@ -73,7 +73,7 @@ Source: the same tables, builds 12.1.5.70448 (Retail), 12.1.7.70493 (PTR) and 1.
 
 ## Implementation inventory
 
-- [`src/lua_api/globals/real/player_languages.rs`](../../src/lua_api/globals/real/player_languages.rs) — derives the language queries from the race of the player.
+- [`crates/sim-system/src/lua_api/globals/real/player_languages.rs`](../../crates/sim-system/src/lua_api/globals/real/player_languages.rs) — derives the language queries from the race of the player.
 - [`src/lua_api/globals/real/mod.rs`](../../src/lua_api/globals/real/mod.rs) — declares the modeled global module.
 - [`src/lua_api/globals/register.rs`](../../src/lua_api/globals/register.rs) — registers the globals for supported profiles.
 

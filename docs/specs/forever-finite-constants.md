@@ -28,7 +28,7 @@ Selected `VoiceChatDocumentation.lua:1476–1485` and `GameRulesDocumentation.lu
 - [x] Execute unchanged cached transcription initialization/provider-change branches and Camelot NPC-name defaults using explicit test inputs.
 - [ ] Preserve other-profile runtime publication; current source gating alone is not runtime proof.
 
-`src/c_api/forever_finite_constants.rs` now publishes the values. Three authored cases in `tests/wowforever_finite_constants.rs` compare raw values/scalar metadata with selected generated documentation, exercise the whole cached transcription file with Legacy/Discord/Legacy inputs, and execute the whole Camelot nameplate file with Classic/Modern/nil inputs. Fixtures supply getter/dependency inputs, not production shims; these do not establish real provider/preset state or native events.
+`crates/sim-system/src/c_api/forever_finite_constants.rs` now publishes the values. Three authored cases in `tests/wowforever_finite_constants.rs` compare raw values/scalar metadata with selected generated documentation, exercise the whole cached transcription file with Legacy/Discord/Legacy inputs, and execute the whole Camelot nameplate file with Classic/Modern/nil inputs. Fixtures supply getter/dependency inputs, not production shims; these do not establish real provider/preset state or native events.
 
 Before the canonical producer change, a sealed normal binary failed the raw-namespace Lua regression with both `VoiceProviderID raw namespace absent` and `ForeverExperiencePreset raw namespace absent`; process exit0 did not make the failed exec-Lua assertion PASS. Evidence: `provider-experience-raw-red/` under the [current receipt](../baselines/README.md#current-importevents-execution--2026-10-15). This is executed Lua RED plus actual failing vendor startup, not execution of the three new Rust tests. At runtime source `70459ec5a`, all three new Rust tests and the unchanged raw-enum normal regression PASS; actual normal startup also initializes `VOICE_WINDOW_ID=ChatFrame3:GetID()=3`. Actual provider/preset getters still return nil, so no state-model credit is claimed. The complete21-case finite group is **19 PASS / 2 FAIL**, not GREEN: older talent-fixture and stance-fixture failures reproduce identically on the original c2bf sealed binary. [Current receipt](../baselines/README.md#current-providerquest-execution--2026-10-15) owns exact attribution and remaining12-record/16-occurrence startup FAIL.
 
@@ -52,7 +52,7 @@ Forever alone publishes `Enum.ItemContainerSubclass` (`Bag=0` through `Reagent=1
 
 The original consumer is cached `Blizzard_AuctionHouseUI/Camelot/Blizzard_AuctionData.lua:128-146`, which builds container and reagent auction filters from both enums at load. Without the publication, `C_AddOns.LoadAddOn("Blizzard_AuctionHouseUI")` aborts at line 128 and the dependency load reports a Lua error.
 
-Implementation: `src/c_api/forever_finite_constants.rs`, registered only for `client-wowforever`. Tests: `forever_item_subclass_enums_match_raw_documented_scalars` compares both enums field by field against the cached declaration; `blizzard_auction_house_dependencies::auction_house_load_addon_loads_toc_dependencies_before_root` loads the original addon and requires zero errors. This is enum-publication coverage, not auction-filter selection behavior.
+Implementation: `crates/sim-system/src/c_api/forever_finite_constants.rs`, registered only for `client-wowforever`. Tests: `forever_item_subclass_enums_match_raw_documented_scalars` compares both enums field by field against the cached declaration; `blizzard_auction_house_dependencies::auction_house_load_addon_loads_toc_dependencies_before_root` loads the original addon and requires zero errors. This is enum-publication coverage, not auction-filter selection behavior.
 
 ## Bag indices
 
@@ -60,7 +60,7 @@ Forever alone publishes nine character-bank tabs (`CharacterBankTab_1..9 = 6..14
 
 Authoritative evidence: `Blizzard_APIDocumentationGenerated/BagIndexConstantsDocumentation.lua` in the Forever 1.60.1.69913 cache, sourced from Gethe/wow-ui-source revision `70ef1b2fd78061a73f886c4a1e79dc5b5cff6d5e`, lines 18–51. BetterBags [Forever introduction `411a6f6ee1ea40eca8ac96927ccdd49a6aab3941`](https://github.com/Cidan/BetterBags/commit/411a6f6ee1ea40eca8ac96927ccdd49a6aab3941), `core/constants.lua`, motivated the audit: its `enumerateBagIndices` consumer walks contiguous named members. The regression uses that exact loop, asserting exact values, disjoint IDs, termination, all non-bank-tab values, member count, and metadata through `WowLuaEnv`.
 
-Implementation: `src/c_api/forever_finite_constants.rs`, registered only for `client-wowforever`. Tests: `forever_bag_index_enumerates_disjoint_bank_tabs` and `forever_bag_index_preserves_non_bank_values_and_exact_metadata` in the existing grouped `tests/wowforever_finite_constants.rs` module. This is enum-publication coverage, not a full BetterBags load or proof of account-bank availability, purchased tabs, bank events, or money-display lifecycle.
+Implementation: `crates/sim-system/src/c_api/forever_finite_constants.rs`, registered only for `client-wowforever`. Tests: `forever_bag_index_enumerates_disjoint_bank_tabs` and `forever_bag_index_preserves_non_bank_values_and_exact_metadata` in the existing grouped `tests/wowforever_finite_constants.rs` module. This is enum-publication coverage, not a full BetterBags load or proof of account-bank availability, purchased tabs, bank events, or money-display lifecycle.
 
 ## LFG voice mode enum
 
@@ -69,7 +69,7 @@ Forever `LFGConstantsDocumentation.lua:34–45` declares `LFGEntryVoiceMode` (`N
 - [x] Publish the documented values and metadata only for Forever.
 - [x] Execute the original voice module with fixture labels and verify all four enum-keyed entries.
 
-Implementation: `src/c_api/forever_finite_constants.rs`. Test: `forever_lfg_voice_mode_enum_drives_original_voice_chat_labels` in `tests/wowforever_finite_constants.rs`.
+Implementation: `crates/sim-system/src/c_api/forever_finite_constants.rs`. Test: `forever_lfg_voice_mode_enum_drives_original_voice_chat_labels` in `tests/wowforever_finite_constants.rs`.
 
 ## Finite event registration
 

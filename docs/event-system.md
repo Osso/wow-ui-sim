@@ -242,7 +242,7 @@ Frames must explicitly register for game events to receive them via OnEvent.
 
 ### RegisterEvent / UnregisterEvent
 
-Registration adds registerable names; [state-based removal](specs/frame-event-removal.md#current-source-checkpoint--2026-10-13) removes existing membership without catalog validation (selected model policy; post-fix execution pending). Registration uses `frame.registered_events` (`HashSet<String>` on the Rust `Frame` struct, line 126 of `src/widget/frame.rs`). Retail/PTR validate names against generated and epoch-specific strict tables; `EXTERNAL_EVENT_LAUNCH_URL_FAILED` is registerable at retail 12.1 for current `Blizzard_GameMenu` loading. Classic profiles accept any non-empty name. Registration does not model an event producer, payload, or `C_ExternalEventURL` behavior.
+Registration adds registerable names; [state-based removal](specs/frame-event-removal.md#current-source-checkpoint--2026-10-13) removes existing membership without catalog validation (selected model policy; post-fix execution pending). Registration uses `frame.registered_events` (`HashSet<String>` on the Rust `Frame` struct, line 126 of `crates/sim-base/src/widget/frame.rs`). Retail/PTR validate names against generated and epoch-specific strict tables; `EXTERNAL_EVENT_LAUNCH_URL_FAILED` is registerable at retail 12.1 for current `Blizzard_GameMenu` loading. Classic profiles accept any non-empty name. Registration does not model an event producer, payload, or `C_ExternalEventURL` behavior.
 
 ### Forever finite startup additions — source checkpoint 2026-10-15
 
@@ -254,7 +254,7 @@ Separate commit `012df1e45` registers Forever `import` through the existing comp
 
 ### RegisterAllEvents
 
-Sets `frame.register_all_events = true` (line 243 of `src/widget/frame.rs`), which causes `is_registered_for_event()` to return true for all event names.
+Sets `frame.register_all_events = true` (line 243 of `crates/sim-base/src/widget/frame.rs`), which causes `is_registered_for_event()` to return true for all event names.
 
 ### IsEventRegistered
 
@@ -419,7 +419,7 @@ Key dispatch follows WoW's priority chain:
 
 ### OnLoad
 
-**File:** `src/loader/xml_frame.rs:585-608` and `src/lua_api/globals/template/mod.rs:306-330`
+**File:** `src/loader/xml_frame.rs:585-608` and `crates/sim-frames/src/lua_api/globals/template/mod.rs:306-330`
 
 Fired at the end of frame creation from XML or template application. The handler lookup checks two sources:
 

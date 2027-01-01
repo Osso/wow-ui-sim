@@ -26,10 +26,10 @@ See [client profiles](../wiki/systems/client-profiles.md).
 ## Implementation inventory
 
 - `src/lua_api/globals/real/legacy_skills.rs`: shared skill type/projection.
-- `src/lua_api/globals/real/wrath_legacy_state.rs`: existing explicit storage;
+- `crates/sim-base/src/lua_api/globals/real/wrath_legacy_state.rs`: existing explicit storage;
   other Wrath projections remain registered only in Wrath.
 - `src/era/compat_bootstrap.rs`: Era/Anniversary publication.
-- `src/lua_api/globals/real/legacy_quest_log.rs`: quest timers and watch order, also of Wrath.
+- `crates/sim-quests/src/lua_api/globals/real/legacy_quest_log.rs`: quest timers and watch order, also of Wrath.
 - `src/c_api/c_quest_log/quest_timer.rs`: the supplied countdowns.
 
 ## Tests asserting this spec

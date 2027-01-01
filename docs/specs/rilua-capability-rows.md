@@ -18,7 +18,7 @@ Bounded Retail 12.0.0/12.0.5 contracts unlocked by rilua `842e4d3`. Source decla
 ## Implementation inventory
 
 - `src/lua_api/globals/security/retail_secret_helpers.rs` — VM-backed global predicates/revocation.
-- `src/lua_api/globals/real/ambiguate.rs` — public and opaque secret name transform; older epochs retain prior Lua body.
+- `crates/sim-social/src/lua_api/globals/real/ambiguate.rs` — public and opaque secret name transform; older epochs retain prior Lua body.
 - `src/c_api/chat_expressions.rs`, `c_chat_info.rs` — host vocabulary and real C API transformation; `SimState::chat_expression_inputs` holds per-environment maps.
 - `src/lua_api/execution_budget.rs` — per-invocation watchdog timeout selection, owner scope, and diagnostic formatting for loader and frame dispatch.
 

@@ -4,7 +4,7 @@ The [contract](../../specs/equipment-set-locks.md) derives the lock of each save
 
 ## Derived state
 
-`src/c_api/equipment_set_locks.rs` finds the saved set and asks for each stored item outside the ignored slots:
+`crates/sim-items/src/c_api/equipment_set_locks.rs` finds the saved set and asks for each stored item outside the ignored slots:
 
 1. An observation in `EquipmentManagerState.item_lock_observations` decides, if one exists.
 2. The item is locked while the cursor (from a bag or an equipment slot), the mail draft or the trade offer holds it.

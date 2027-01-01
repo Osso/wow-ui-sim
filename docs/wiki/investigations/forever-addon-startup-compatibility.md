@@ -121,7 +121,7 @@ because Blizzard can report the same error twice. [Runtime inputs](../../runtime
 - [Map open and update test](../../../tests/blizzard_map_canvas_loads.rs),
   [map filter and PvP tests](../../../tests/blizzard_world_map_loads.rs), and
   [quest title test](../../../tests/wowforever_quest_difficulty.rs).
-- [Name constants](../../../src/c_api/forever_finite_constants.rs) and
+- [Name constants](../../../crates/sim-system/src/c_api/forever_finite_constants.rs) and
   [caster GUID tests](../../../tests/forever_aura_caster_guid.rs).
 - [Pet-order tests](../../../tests/forever_pet_move_order.rs),
   [channel tests](../../../tests/forever_permanent_channels.rs), and

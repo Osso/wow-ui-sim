@@ -17,7 +17,7 @@ Retail 12.1.5 build 70688 evidence verifies false when a required native housing
 
 ## Implementation inventory
 
-- `src/c_api/c_housing/charter.rs`: state-backed Retail query.
+- `crates/sim-housing/src/c_api/c_housing/charter.rs`: state-backed Retail query.
 - `src/c_api/c_housing.rs`: Retail registration.
 - `src/lua_api/state/support_types.rs`: supplied housing capability.
 

@@ -10,7 +10,7 @@ VERIFIED on Mists, Retail and Forever (clean room answer 345, part 7); INFERRED 
 
 ## Implementation inventory
 
-- `src/c_api/c_wow_token_public.rs`
+- `crates/sim-social/src/c_api/c_wow_token_public.rs`
 - `src/c_api/c_wowtoken_secure.rs`
 
 ## Tests asserting this spec

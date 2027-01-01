@@ -1,6 +1,6 @@
 # Unit cast duration queries
 
-Modeled player cast and channel duration queries live in `src/lua_api/channeling/durations.rs`. See [channel lifecycle](channel-empower-lifecycles.md) for simulator input contracts.
+Modeled player cast and channel duration queries live in `crates/sim-combat/src/lua_api/channeling/durations.rs`. See [channel lifecycle](channel-empower-lifecycles.md) for simulator input contracts.
 
 ## What it must do
 
@@ -20,7 +20,7 @@ Modeled player cast and channel duration queries live in `src/lua_api/channeling
 
 ## Implementation inventory
 
-- `src/lua_api/channeling/durations.rs`: duration snapshots and empowered stage fractions over authoritative cast state.
+- `crates/sim-combat/src/lua_api/channeling/durations.rs`: duration snapshots and empowered stage fractions over authoritative cast state.
 - `src/lua_api/channeling.rs`: shared channel lifecycle and query registration.
 - `Cargo.toml`: `player-cast-durations` capability shared by Retail 12.1 and Forever.
 - `src/lua_api/{mod.rs,on_update.rs,spellcast_events.rs}`: lifecycle availability and event identity.

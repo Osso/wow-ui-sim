@@ -34,8 +34,8 @@ Cached retail `PlayerScriptDocumentation.lua` declares each as a no-argument fun
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — nine `CharacterStats` inputs.
-- `src/lua_api/sim_substates/mod.rs` — `PetState.spell_bonus_damage`.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — nine `CharacterStats` inputs.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs` — `PetState.spell_bonus_damage`.
 - `src/lua_api/globals/real/combat_stats.rs`, `src/lua_api/globals/unit_stats.rs`, `src/lua_api/globals/real/pet_stats.rs` — producers.
 
 ## Tests asserting this spec

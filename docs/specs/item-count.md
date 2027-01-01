@@ -29,7 +29,7 @@ VERIFIED: the argument list, the `false` defaults and the single `count` return 
 
 - `src/c_api/item_count.rs`: places, flags and the sum.
 - `crates/sim-inventory/src/lib.rs`: `modern_bank_type`.
-- `src/c_api/item_spell/item_charges.rs`: the charges of an owned item.
+- `crates/sim-base/src/c_api/item_spell/item_charges.rs`: the charges of an owned item.
 
 ## Tests
 

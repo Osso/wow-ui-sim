@@ -22,11 +22,11 @@ Contract for supplied type-15 row inputs and `C_UIWidgetManager.GetTextureAndTex
 - [Event system](../event-system.md)
 
 ## Implementation inventory
-- `src/c_api/ui_widget_manager/texture_and_text_row_record.rs`: complete outer/entry DTOs, no Default record.
-- `src/c_api/ui_widget_manager.rs`: row module declaration and DTO exports.
-- `src/c_api/ui_widget_manager/inputs.rs`: initially empty texture_and_text_row map.
+- `crates/sim-base/src/c_api/ui_widget_manager/texture_and_text_row_record.rs`: complete outer/entry DTOs, no Default record.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`: row module declaration and DTO exports.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs`: initially empty texture_and_text_row map.
 - `src/c_api/ui_widget_manager/feed.rs`: row variant, type 15 and normal supply arm.
-- `src/c_api/ui_widget_manager/texture_and_text_row.rs`: complete fresh outer/array/entry projection; nullable width omitted only when absent.
+- `crates/sim-quests/src/c_api/ui_widget_manager/texture_and_text_row.rs`: complete fresh outer/array/entry projection; nullable width omitted only when absent.
 - `src/c_api/ui_widget_manager/queries.rs`: shared required-number/secret selector policy and namespace registration.
 
 ## Tests asserting this spec

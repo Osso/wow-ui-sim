@@ -19,7 +19,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_cooldown_viewer.rs`: owned availability input, default and live two-value query provider.
-- `src/lua_api/state/sim_state.rs`: environment-local input field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: environment-local input field.
 - `src/lua_api/state.rs`: default initialization.
 
 ## Tests asserting this spec

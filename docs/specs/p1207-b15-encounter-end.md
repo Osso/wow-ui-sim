@@ -15,7 +15,7 @@ Proposed bounded contract for `prose-undated-009`, `events-ENCOUNTER_END-163`. S
 ## Implementation inventory
 
 - src/lua_api/globals/admin_encounter.rs:20–57 — synchronous dispatch and snapshot rooting.
-- src/lua_api/globals/admin_encounter/unit_status.rs — dense list validation and copying.
+- crates/sim-social/src/lua_api/globals/admin_encounter/unit_status.rs — dense list validation and copying.
 
 ## Tests asserting this spec
 

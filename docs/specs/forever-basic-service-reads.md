@@ -18,7 +18,7 @@ The Forever 70707 simulator projects supplied raid-list and warning data, conver
 ## Implementation inventory
 
 - `src/c_api/c_party_info/raid_list.rs` — raid-list status and event.
-- `src/c_api/forever_tutorial_and_names.rs` — player link names and tutorial choice submissions.
+- `crates/sim-system/src/c_api/forever_tutorial_and_names.rs` — player link names and tutorial choice submissions.
 - `src/c_api/c_spell_deadly_debuff.rs` — spell warning records and query.
 
 ## Tests asserting this spec

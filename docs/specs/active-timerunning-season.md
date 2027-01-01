@@ -18,8 +18,8 @@ Native evidence for retail 12.1.5 build 70688 identifies a dedicated cached sign
 
 ## Implementation inventory
 
-- `src/c_api/c_timerunning_ui.rs`: Retail and Forever namespace and query; Forever admin input.
-- `src/lua_api/state/sim_state.rs`: supplied active-season state.
+- `crates/sim-quests/src/c_api/c_timerunning_ui.rs`: Retail and Forever namespace and query; Forever admin input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: supplied active-season state.
 - `src/lua_api/state.rs`: initial no-season scenario.
 
 ## Tests asserting this spec

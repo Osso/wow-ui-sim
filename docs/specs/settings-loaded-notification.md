@@ -11,7 +11,7 @@ Retail `Blizzard_APIDocumentationGenerated/SettingsUtilDocumentation.lua:11` dec
 
 ## Implementation inventory
 
-- `src/c_api/c_settings_util.rs`: Retail and Forever registration and event dispatch.
+- `crates/sim-system/src/c_api/c_settings_util.rs`: Retail and Forever registration and event dispatch.
 - `src/lua_api/globals/state_backed_queries.rs`: synchronous event dispatcher.
 
 ## Tests asserting this spec

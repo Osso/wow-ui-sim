@@ -28,7 +28,7 @@ WoW Forever publishes `C_Garrison.IsAtGarrisonMissionNPC` (its `GarrisonInfoDocu
 ## Implementation inventory
 
 - `src/c_api/c_garrison_mission_lists.rs` — mission records, query functions, and `A_Admin.SetGarrisonMissions`.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment mission state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment mission state.
 - `src/lua_api/globals/admin.rs` — profile-scoped setter registration.
 - `src/lua_api/workarounds/mod.rs` — install the Rust queries after the unchanged legacy bootstrap.
 - `tests/blizzard_garrison_ui_loads.rs` — selected original Covenant consumer test.

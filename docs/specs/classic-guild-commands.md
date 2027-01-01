@@ -31,10 +31,10 @@ Mists, Era and Anniversary `GuildInfoDocumentation.lua:47, 56, 310, 329`. Retail
 
 ## Implementation inventory
 
-- `src/c_api/c_guild_info/roster_commands.rs`, `src/c_api/c_guild_info/recipes.rs`
-- `src/lua_api/globals/real/legacy_guild_roster.rs`, `src/lua_api/globals/guild_verbs.rs`
+- `crates/sim-social/src/c_api/c_guild_info/roster_commands.rs`, `src/c_api/c_guild_info/recipes.rs`
+- `crates/sim-social/src/lua_api/globals/real/legacy_guild_roster.rs`, `src/lua_api/globals/guild_verbs.rs`
 - `src/lua_api/globals/guild_probes.rs`, `src/lua_api/globals/real/guild_rewards.rs`
-- `src/c_api/guild_charter.rs`, `src/c_api/guild_achievements.rs`
+- `src/c_api/guild_charter.rs`, `crates/sim-quests/src/c_api/guild_achievements.rs`
 
 ## Tests asserting this spec
 

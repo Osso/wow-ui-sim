@@ -31,7 +31,7 @@ VERIFIED: Retail `TradeSkillUIDocumentation.lua:1073,1242` declares `C_TradeSkil
 
 ## Implementation inventory
 
-- `src/c_api/c_trade_skill_profession_info.rs` resolves the lines, starts the data source change, publishes the response and completes the change on later ticks (`src/lua_api/on_update.rs`).
+- `crates/sim-items/src/c_api/c_trade_skill_profession_info.rs` resolves the lines, starts the data source change, publishes the response and completes the change on later ticks (`src/lua_api/on_update.rs`).
 - `src/lua_api/globals/missing_surface/professions.rs` and `professions/professions_tables.rs`: the line selection, the saved line and the `ProfessionInfo` tables.
 
 ## Tests asserting this spec

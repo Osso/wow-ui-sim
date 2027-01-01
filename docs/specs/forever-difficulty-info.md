@@ -35,7 +35,7 @@ VERIFIED: both pinned `Blizzard_APIDocumentationGenerated/InstanceDocumentation.
 ## Implementation inventory
 
 - `src/lua_api/globals/real/forever_difficulty_info.rs` — validated Forever catalog and query.
-- `src/lua_api/globals/real/difficulty_info.rs` — unchanged Retail DB2 query.
+- `crates/sim-quests/src/lua_api/globals/real/difficulty_info.rs` — unchanged Retail DB2 query.
 - `src/lua_api/globals/real/instance_legacy.rs` — local difficulty selection shared with Retail.
 
 ## Tests asserting this spec

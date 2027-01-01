@@ -18,7 +18,7 @@ The record and its owning provider live in `src/c_api/c_area_poi_info.rs`. Exist
 
 - `src/c_api/c_area_poi_info.rs`: `AreaPoiInfo` with explicit `is_suppressible: bool` / `is_locked: bool`, and the three existing registered operations. Only table serialization adds behavior, under `all(retail-12-0-5, any(profile-retail, client-ptr))`.
 - `src/lua_api/state_types/collections.rs`: public record reexport, preserving `lua_api::state::AreaPoiInfo`.
-- `src/lua_api/state/defaults/area_pois.rs`: all five existing seeded rows initialize both inputs false; no invented locked or suppressible production records.
+- `crates/sim-base/src/lua_api/state/defaults/area_pois.rs`: all five existing seeded rows initialize both inputs false; no invented locked or suppressible production records.
 - `tests/c_area_poi_probes.rs`: existing constructor supplies false inputs; unrelated behavior unchanged.
 
 ## Tests asserting this spec

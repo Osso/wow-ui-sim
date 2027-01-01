@@ -46,7 +46,7 @@ VERIFIED on Retail and Mists (answer 173).
 ## How it works
 
 - `src/lua_api/key_dispatch/recipients.rs`: the list, the offers and the EditBox keys.
-- `src/lua_api/sim_substates/chords.rs`: the chord of a press and the lookup order.
+- `crates/sim-base/src/lua_api/sim_substates/chords.rs`: the chord of a press and the lookup order.
 - `src/lua_api/globals/keybindings.rs`: `dispatch_key_binding_release` delivers the release from `PendingRelease`.
 
 ## Tests asserting this spec

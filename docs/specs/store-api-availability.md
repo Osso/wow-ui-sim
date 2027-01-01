@@ -23,9 +23,9 @@
 
 ## Implementation inventory
 
-- `src/cvars.rs`: hidden per-environment server-mirror values and PTR/Retail defaults.
+- `crates/sim-base/src/cvars.rs`: hidden per-environment server-mirror values and PTR/Retail defaults.
 - `src/c_api/store_public_eligibility.rs`: `C_StorePublic.IsEnabled()` registration and query.
-- `src/c_api/c_catalog_shop.rs`: `C_CatalogShop.IsShop2Enabled()` registration and query.
+- `crates/sim-housing/src/c_api/c_catalog_shop.rs`: `C_CatalogShop.IsShop2Enabled()` registration and query.
 - `src/lua_api/env_events.rs`: host input updates and `STORE_STATUS_CHANGED` delivery.
 - `src/c_api/ptr_i4_game_rules.rs`: PTR RewardsShop gate reads the same `bpayStoreEnable` input.
 

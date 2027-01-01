@@ -1,6 +1,6 @@
 # PTR Unicode titlecasing
 
-`src/c_api/c_intl/casing.rs` provides per-word `ToTitle` for C_Intl and locale-context userdata. Shared locale selection and UTF-8 validation follow [Unicode casing](intl-casing.md).
+`crates/sim-system/src/c_api/c_intl/casing.rs` provides per-word `ToTitle` for C_Intl and locale-context userdata. Shared locale selection and UTF-8 validation follow [Unicode casing](intl-casing.md).
 
 ## What it must do
 
@@ -18,7 +18,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/casing.rs` — shared registration/locale handling plus per-word titlecasing.
+- `crates/sim-system/src/c_api/c_intl/casing.rs` — shared registration/locale handling plus per-word titlecasing.
 - `src/loader/tests/wow_api_globals/patch_12_1_5_intl_titlecase.rs` — focused behavior and profile coverage.
 - `Cargo.toml` / `Cargo.lock` — direct `icu_segmenter = "=2.1.1"`, defaults disabled, `compiled_data` and `auto` enabled. Word segmentation is required because ICU's titlecase mapper handles one segment, not all words. `auto` supplies complex-script segmentation; compiled data avoids runtime data downloads. Existing `icu_casemap = "=2.1.1"` supplies titlecase mappings. Upgrade versions deliberately; no unrelated dependency upgrades.
 

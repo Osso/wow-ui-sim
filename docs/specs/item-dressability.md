@@ -11,7 +11,7 @@ VERIFIED declaration: `C_Item.IsDressableItem(itemInfo) -> bool`, `ItemDocumenta
 - [x] UNKNOWN on Era, Anniversary and Wrath (simulator rule): the result comes from the inventory type of the item row of that client. Head, shoulder, shirt, chest, robe, waist, legs, feet, wrist, hands, back, tabard, weapons, shield, held in off-hand and ranged are dressable. Neck, finger, trinket, bag, ammo, quiver, relic, items without a type and unknown items are not.
 - [x] `DressUpItemLink` opens the dressing room only for a dressable item.
 
-Source: `src/c_api/item_spell/dressable_item.rs`. Tests: `tests/classic_dress_up.rs` and the unit test in the source file.
+Source: `crates/sim-items/src/c_api/item_spell/dressable_item.rs`. Tests: `tests/classic_dress_up.rs` and the unit test in the source file.
 
 ## What it must do
 
@@ -42,7 +42,7 @@ Source: `src/c_api/item_spell/dressable_item.rs`. Tests: `tests/classic_dress_up
 
 - `src/c_api/item_spell/c_item.rs` — Retail/PTR-only native predicate publication, original-VM-secret authentication, required numeric/string input validation, existing identity parser and explicit map lookup with false miss.
 - `src/c_api/item_spell/helpers.rs` — existing metadata projections; not authoritative dressability inputs.
-- `src/lua_api/state/sim_state.rs` / `src/lua_api/state.rs` — uniform empty `item_dressability: HashMap<u32, bool>` storage; query publication is decided once at C_Item registration for Retail/PTR. Uniform storage avoids repeated profile cfg lists; it does not publish or seed an earlier-profile API.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` / `src/lua_api/state.rs` — uniform empty `item_dressability: HashMap<u32, bool>` storage; query publication is decided once at C_Item registration for Retail/PTR. Uniform storage avoids repeated profile cfg lists; it does not publish or seed an earlier-profile API.
 - `tests/item_dressability.rs` — five authored API/input cases; initial two-case RED checkpoint below. Public lookup, not raw registration-table shape, is the contract.
 - `tests/mount_item_player_choice.rs` — unchanged whole cached consumer helper plus authored supplied false/true/false and independent mount contrast; execution pending.
 

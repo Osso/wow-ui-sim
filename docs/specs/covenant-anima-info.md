@@ -18,7 +18,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/state/support_types/adventure_map.rs` — default anima conductor.
+- `crates/sim-base/src/lua_api/state/support_types/adventure_map.rs` — default anima conductor.
 - `src/c_api/scenario_observations/anima_display.rs` — Retail and Forever display observation.
 - `src/c_api/scenario_observations/content_availability.rs` — supplied eligibility and deposit request.
 - `tests/c_campaign_covenant_defaults_probes.rs` — empty state of the sanctum calls.

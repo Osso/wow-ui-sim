@@ -18,8 +18,8 @@ Mists `C_LFGInfo.CanPlayerUseScenarioFinder()` consumes an explicit environment-
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — optional environment-local tuple and unset initialization.
-- `src/c_api/scenario_finder_availability.rs` — supplied bool/string query and scenario default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — optional environment-local tuple and unset initialization.
+- `crates/sim-social/src/c_api/scenario_finder_availability.rs` — supplied bool/string query and scenario default.
 - `src/c_api/c_lfg_info.rs`, `src/c_api/mod.rs` — Mists-only namespace registration and module wiring.
 
 ## Tests asserting this spec

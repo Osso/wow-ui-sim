@@ -21,7 +21,7 @@ Game rule 177 (`EnableAmmoSystem`) turns the ammo system on. Evidence: clean roo
 - `src/c_api/ammo_slot.rs`: rule 177, slot 0 and `AmmoNeeded`.
 - `src/lua_api/globals/inventory_probes.rs`: the three item queries.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: the tooltip.
-- `src/lua_api/globals/admin_equipment.rs`: the host input.
+- `crates/sim-items/src/lua_api/globals/admin_equipment.rs`: the host input.
 
 ## Tests asserting this spec
 

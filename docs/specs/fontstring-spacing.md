@@ -50,7 +50,7 @@ See [rendering pipeline](../rendering-pipeline.md) and [Lua API](../lua-api.md).
 
 ## Implementation inventory
 
-- `src/widget/frame.rs` — per-frame spacing state.
+- `crates/sim-base/src/widget/frame.rs` — per-frame spacing state.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs` — reads explicit FontObject spacing into the construction/assignment snapshot and detects changes.
 - `src/lua_api/frame/methods/widgets/editbox.rs` — setter, getter, auto-height refresh.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs` — FontString height and line-count queries.

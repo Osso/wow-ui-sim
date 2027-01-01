@@ -27,20 +27,20 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 ## Implementation inventory
 
 - `tools/gen_forever_seed_rows.py`: writes `data/db2/wowforever-1.60.1.70707/{MountRows,BattlePetSpeciesRows,CharTitlesRows}.tsv` from the client tables.
-- `src/lua_api/state_defaults/forever_seeds.rs`: mounts, companions and titles.
-- `src/lua_api/game_data/seeded_auras.rs`: auras of all clients.
-- `src/lua_api/start_pools.rs`: `start_health`, `start_power`; `src/lua_api/game_data.rs`: the members, with a unit test.
+- `crates/sim-base/src/lua_api/state_defaults/forever_seeds.rs`: mounts, companions and titles.
+- `crates/sim-base/src/lua_api/game_data/seeded_auras.rs`: auras of all clients.
+- `crates/sim-base/src/lua_api/start_pools.rs`: `start_health`, `start_power`; `src/lua_api/game_data.rs`: the members, with a unit test.
 - `src/lua_api/game_data.rs`, `src/c_api/c_event_scheduler.rs`: empty factions and events.
 - `tools/gen_wardrobe.py`: the wardrobe catalog with armor looks for WoW Forever.
-- `src/lua_api/state_defaults.rs`: `default_transmog_appearances`.
-- `src/c_api/c_encounter_journal_difficulty.rs`: map difficulties.
+- `crates/sim-base/src/lua_api/state_defaults.rs`: `default_transmog_appearances`.
+- `crates/sim-quests/src/c_api/c_encounter_journal_difficulty.rs`: map difficulties.
 - `src/c_api/c_customer_order_favorites/customer_browse.rs`: order recipes and categories, with a unit test.
-- `src/lua_api/state/defaults/area_pois.rs`: map points, with a unit test.
-- `src/c_api/mount_filters.rs`: source type -1.
+- `crates/sim-base/src/lua_api/state/defaults/area_pois.rs`: map points, with a unit test.
+- `crates/sim-base/src/c_api/mount_filters.rs`: source type -1.
 
 ## Tests asserting this spec
 
-- `src/lua_api/state_defaults/forever_seeds.rs`, `src/lua_api/game_data/seeded_auras.rs`: unit tests
+- `crates/sim-base/src/lua_api/state_defaults/forever_seeds.rs`, `crates/sim-base/src/lua_api/game_data/seeded_auras.rs`: unit tests
 - `tests/test_collections.rs`, `tests/forever_visible_ui_15.rs`, `tests/forever_ui64.rs`, `tests/unit_exists_state.rs`, `tests/aura_spell_identifier.rs`
 - `tests/c_major_factions_globals.rs`: `forever_starts_with_its_legacy_track_only`
 - `tests/c_transmog_heirloom_api.rs`: `forever_starts_with_armor_looks_of_its_own_tables`

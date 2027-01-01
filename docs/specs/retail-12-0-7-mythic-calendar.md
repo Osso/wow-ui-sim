@@ -17,9 +17,9 @@
 ## Implementation inventory
 
 - `src/c_api/c_mythic_plus_calendar.rs` — host DTOs, rooted fresh encoders and three producers.
-- `src/c_api/patch_12_0_7_inputs.rs` — shared all-argument authentication and selector parsing.
+- `crates/sim-base/src/c_api/patch_12_0_7_inputs.rs` — shared all-argument authentication and selector parsing.
 - `src/c_api/mod.rs` — feature-gated module.
-- `src/lua_api/state_types/mythic_plus_scenario.rs` — optional dates, affixes/members, independent season-best sides.
+- `crates/sim-base/src/lua_api/state_types/mythic_plus_scenario.rs` — optional dates, affixes/members, independent season-best sides.
 - `src/c_api/c_mythic_plus.rs` — registration routes retail to the C API producers; existing older-profile producers remain unchanged.
 
 ## Tests asserting this spec

@@ -20,7 +20,7 @@ The committed regression covers caller values, captured locals, later callbacks,
 
 ## Sources
 
-- [attribute dispatch](../../../src/lua_api/frame/methods/text_attribute_event/attributes.rs) — both protected callback paths
+- [attribute dispatch](../../../crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs) — both protected callback paths
 - [Lua error reporting spec](../../specs/lua-error-reporting.md) — verified attribute-callback recovery contract
 - [lua-call-frame-restoration](lua-call-frame-restoration.md) — prior call-state recovery boundary
 

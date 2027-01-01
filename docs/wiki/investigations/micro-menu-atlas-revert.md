@@ -23,7 +23,7 @@ Fix:
 
 ## Sources
 
-- [textures.rs](../../src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs) — active button atlas setter path
+- [textures.rs](../../crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs) — active button atlas setter path
 - [methods_button_texture.rs](../../src/lua_api/frame/methods/methods_button_texture.rs) — legacy button atlas setter path
 - [render.rs](../../src/iced_app/render.rs) — regression test for hover leave and restored normal texture crop requests
 

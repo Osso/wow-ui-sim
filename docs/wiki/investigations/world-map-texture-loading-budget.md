@@ -306,7 +306,7 @@ After wiring `RequestPreloadMap()`, the base map and explored overlays no longer
 - [src/texture.rs](../../../src/texture.rs) — `bc_cache`, `TextureManager::is_cached()`, and BC-cache regression coverage
 - [src/lua_api/globals/c_map_api.rs](../../../src/lua_api/globals/c_map_api.rs) — `C_Map.RequestPreloadMap()` queueing
 - [src/lua_api/state.rs](../../../src/lua_api/state.rs) — API-side queued texture preload storage
-- [src/texture/preload.rs](../../../src/texture/preload.rs) — map-art / exploration-overlay path collection
+- [src/texture/preload.rs](../../../crates/sim-base/src/texture/preload.rs) — map-art / exploration-overlay path collection
 - [Interface/BlizzardUI/Blizzard_WorldMap/MapTexturePreloader.lua](../../../Interface/BlizzardUI/Blizzard_WorldMap/MapTexturePreloader.lua) — Blizzard-side preload request entrypoint
 - [Interface/BlizzardUI/Blizzard_SharedMapDataProviders/MapExplorationDataProvider.lua](../../../Interface/BlizzardUI/Blizzard_SharedMapDataProviders/MapExplorationDataProvider.lua) — explored-overlay visibility waits on detail/background load
 - [tests/render_order.rs](../../../tests/render_order.rs) — isolated world-map integration coverage used as regression proof

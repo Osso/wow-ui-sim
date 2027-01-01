@@ -124,21 +124,21 @@ Verification at `96dee83ff`:
 ## Sources
 
 - [Temporary fog refresh](../../../src/lua_api/workarounds/temporary/fog_of_war_pin.rs) — exact template scope and remaining refresh substitute
-- [Active map-frame methods](../../../src/lua_api/frame/methods/map_frames.rs) — map ID storage without native callback dispatch
+- [Active map-frame methods](../../../crates/sim-frames/src/lua_api/frame/methods/map_frames.rs) — map ID storage without native callback dispatch
 - [Original WorldMap regression cases](../../../tests/fog_of_war_pin_scope.rs) — non-fog callback preservation and Retail fog cleanup
 
 - [data/db2/UiMapFogOfWar.csv](../../../data/db2/UiMapFogOfWar.csv) — local fog
   presence data used by `C_FogOfWar`
 - [src/c_api/c_fog_of_war.rs](../../../src/c_api/c_fog_of_war.rs) +
-  [src/c_api/permanent_shims/c_map_api.rs](../../../src/c_api/permanent_shims/c_map_api.rs)
+  [src/c_api/permanent_shims/c_map_api.rs](../../../crates/sim-loading/src/c_api/permanent_shims/c_map_api.rs)
   — DB-backed fog lookup and info table assembly
 - [src/iced_app/quad_builders.rs](../../../src/iced_app/quad_builders.rs) —
   removal of synthetic fog geometry
-- [src/map_exploration.rs](../../../src/map_exploration.rs) — exploration
+- [src/map_exploration.rs](../../../crates/sim-base/src/map_exploration.rs) — exploration
   overlays still come from real irregular chunk data
-- [src/c_api/c_map_exploration_info.rs](../../../src/c_api/c_map_exploration_info.rs) —
+- [src/c_api/c_map_exploration_info.rs](../../../crates/sim-quests/src/c_api/c_map_exploration_info.rs) —
   DB2-backed `C_MapExplorationInfo` surface for texture + area lookup
-- [src/lua_api/env_init/runtime_surface_bootstrap.lua](../../../src/lua_api/env_init/runtime_surface_bootstrap.lua) —
+- [src/lua_api/env_init/runtime_surface_bootstrap.lua](../../../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua) —
   fallback-only map exploration stubs
 - [tests/c_map_api.rs](../../../tests/c_map_api.rs) — fog API regression
 - [tests/c_map_exploration_info.rs](../../../tests/c_map_exploration_info.rs) —

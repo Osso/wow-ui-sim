@@ -1,6 +1,6 @@
 # Action spell slot identifiers
 
-Batch51 covers exactly 12.0.5 source rows **229 FindSpellActionButtons** and **243 HasSpellActionButtons**, each changing argument 1 from `number` to `SpellIdentifier`. This is an **INFERRED bounded simulator model**, not native parity. Producer: [`src/c_api/c_action_bar_spell_slots.rs`](../../src/c_api/c_action_bar_spell_slots.rs), using existing assignments and the shared public identifier boundary. Implementation is committed separately from parent-owned GREEN and acceptance; requirements remain unchecked. [Lua API architecture](../lua-api.md) describes the runtime surface.
+Batch51 covers exactly 12.0.5 source rows **229 FindSpellActionButtons** and **243 HasSpellActionButtons**, each changing argument 1 from `number` to `SpellIdentifier`. This is an **INFERRED bounded simulator model**, not native parity. Producer: [`crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs`](../../crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs), using existing assignments and the shared public identifier boundary. Implementation is committed separately from parent-owned GREEN and acceptance; requirements remain unchecked. [Lua API architecture](../lua-api.md) describes the runtime surface.
 
 ## What it must do
 
@@ -35,12 +35,12 @@ Batch51 covers exactly 12.0.5 source rows **229 FindSpellActionButtons** and **2
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`: existing bars/macros/outfits/UI tuples/aliases and known spell membership; no new state planned.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: existing bars/macros/outfits/UI tuples/aliases and known spell membership; no new state planned.
 - `src/lua_api/globals/inventory_verbs.rs`: existing `GetActionInfo` outfit → macro → spell effective-kind priority.
 - [`src/lua_api/globals/action_bar_api.rs`](../../src/lua_api/globals/action_bar_api.rs): existing public slot move and UI registration; old empty Find provider compiled only without `retail-12-0-5`.
 - [`src/lua_api/globals/action_bar_api/registration.rs`](../../src/lua_api/globals/action_bar_api/registration.rs): creates the namespace, then publishes the pair through the C API producer after existing registrations under cumulative `retail-12-0-5`; old Find entry gated out for that epoch.
 - `src/c_api/c_spell.rs`: existing strict public identifier boundary and alias-first resolver.
-- [`src/c_api/c_action_bar_spell_slots.rs`](../../src/c_api/c_action_bar_spell_slots.rs): sole epoch-owned pair producer, shared effective-slot iterator excluding zero/macro/outfit slots; strict shared identifier boundary, fresh dense ascending table (empty on miss) and boolean. Read-only, no new state/catalog.
+- [`crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs`](../../crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs): sole epoch-owned pair producer, shared effective-slot iterator excluding zero/macro/outfit slots; strict shared identifier boundary, fresh dense ascending table (empty on miss) and boolean. Read-only, no new state/catalog.
 - [`src/c_api/mod.rs`](../../src/c_api/mod.rs): producer module compiled only under cumulative `retail-12-0-5`; earlier profiles retain their previous publication.
 
 Cached evidence (declarations/consumer, not native execution):

@@ -20,7 +20,7 @@ Button text selects a configured FontObject and projects its supplied fields int
 
 - `src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs`: font slots and button font projection; C7 producer committed in `3b4dc7c99`. Current saved execution and historical failures are separated below.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs`: existing FontString reference and snapshot helpers.
-- `src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`: public FontString FontObject reference/snapshot behavior.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`: public FontString FontObject reference/snapshot behavior.
 - `src/iced_app/mouse.rs`: actual GUI hover transition; `A_Admin.SetMouseOverFrame` supplies separate simulated hover.
 
 [Bounded PTR C7 execution](../baselines/README.md#ptr-shared-controls--2026-10-16) covers bare font-slot/state/ownership fixtures, not physical pointer input or all button controls.

@@ -333,7 +333,7 @@ For each remaining miss:
   `data/listfile-overrides.csv`, then rerun step 3. Use an override as well when
   the generated entry must retain a canonical path casing.
 - **Stale content-usability guard**: some entries have a content check in
-  `src/blizzard_ui_sync/profile_cache.rs` (`retail_cache_entry_is_usable`, the
+  `crates/sim-loading/src/blizzard_ui_sync/profile_cache.rs` (`retail_cache_entry_is_usable`, the
   Mists variants) and in `scripts/test-retail-casc-isolation.py`
   (`RETAIL_CONTENT_REQUIREMENTS`). If a patch legitimately changes a guarded
   file, update the guard's marker to a string present in the new file. (Example:
@@ -345,7 +345,7 @@ For each remaining miss:
 ### 6. Update the profile-specific required/hardcoded lists
 
 If a patch renames files referenced by the hardcoded lists or profile filters in
-`src/blizzard_ui_sync/profile_cache.rs`, update them to the new paths and verify
+`crates/sim-loading/src/blizzard_ui_sync/profile_cache.rs`, update them to the new paths and verify
 that every file referenced by an active profile's manifest or TOC is included by
 that profile's sync filter and required-entry set. Do not retain a stale
 profile-only exclusion: retail 12.1's `Blizzard_CooldownBroadcaster_Bootstrap.lua`

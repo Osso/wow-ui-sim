@@ -1,6 +1,6 @@
 # Classic minimap tracking
 
-Minimap tracking on Wrath, Mists, Era and Anniversary. Source: `src/c_api/classic_tracking.rs`, `src/lua_api/frame/methods/widgets/tooltip/tracking.rs`.
+Minimap tracking on Wrath, Mists, Era and Anniversary. Source: `src/c_api/classic_tracking.rs`, `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/tracking.rs`.
 
 ## What it must do
 

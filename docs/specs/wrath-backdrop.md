@@ -9,7 +9,7 @@
 
 ## Implementation inventory
 
-- `src/wrath/backdrop.rs`, `crates/sim-xml/src/types_support.rs`, `crates/sim-widget/src/widget/frame_types.rs`
+- `crates/sim-loading/src/wrath/backdrop.rs`, `crates/sim-xml/src/types_support.rs`, `crates/sim-widget/src/widget/frame_types.rs`
 
 ## Tests asserting this spec
 

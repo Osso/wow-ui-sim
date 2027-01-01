@@ -21,8 +21,8 @@ VERIFIED (Retail TOC and source): This spec covers the spell-passive query and i
 
 ## Implementation inventory
 
-- `src/c_api/c_spell.rs` — registration and mask query; `src/lua_api/globals/real/legacy_spell_class.rs` — the old global.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — empty-default host mask input.
+- `src/c_api/c_spell.rs` — registration and mask query; `crates/sim-combat/src/lua_api/globals/real/legacy_spell_class.rs` — the old global.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — empty-default host mask input.
 - `src/spell_lookup.rs` — `has_flag`, the attributes of the client table.
 
 ## Tests asserting this spec

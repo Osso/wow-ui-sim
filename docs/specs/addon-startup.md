@@ -19,7 +19,7 @@ What an addon finds while it loads and logs in. No addon has a rule of its own: 
 - `src/lua_api/globals/create_frame/template_chain/` — the prepared forms of inline scripts. None reads a global before the script runs.
 - `src/c_api/helpers.rs::new_vector2` — the one constructor of a position.
 - `src/render/font.rs::select_addon_font_roots` — the font folders.
-- `src/c_api/c_seasons.rs`, `src/c_api/classic_secrets.rs`, `src/c_api/addon_messages.rs`.
+- `crates/sim-system/src/c_api/c_seasons.rs`, `crates/sim-combat/src/c_api/classic_secrets.rs`, `src/c_api/addon_messages.rs`.
 
 ## Tests asserting this spec
 

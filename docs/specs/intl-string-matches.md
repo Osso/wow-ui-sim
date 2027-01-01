@@ -1,6 +1,6 @@
 # Intl collation search
 
-PTR `C_Intl.FindStringMatches` and `LuaLocaleContext:FindStringMatches` search through ICU4C collation. The [pinned register](../../data/patch-api/sources/12.1.5-register.json) requires `text: cstring`, `pattern: cstring`, and `strength: CollationStrength`, returning a table of numeric `byteOffsets` with `MayReturnNothing`. Source lives in `src/c_api/c_intl/string_matches.rs` and the existing native bridge.
+PTR `C_Intl.FindStringMatches` and `LuaLocaleContext:FindStringMatches` search through ICU4C collation. The [pinned register](../../data/patch-api/sources/12.1.5-register.json) requires `text: cstring`, `pattern: cstring`, and `strength: CollationStrength`, returning a table of numeric `byteOffsets` with `MayReturnNothing`. Source lives in `crates/sim-system/src/c_api/c_intl/string_matches.rs` and the existing native bridge.
 
 ## What it must do
 
@@ -29,17 +29,17 @@ Search uses installed ICU4C data. `CompareStrings` and `GetSortKey` still use IC
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/string_matches.rs`: global/context registration, strict argument decoding, and Lua array construction.
-- `src/c_api/intl_native/search.rs`: safe native call, range-allocation ownership, and linear offset translation.
+- `crates/sim-system/src/c_api/c_intl/string_matches.rs`: global/context registration, strict argument decoding, and Lua array construction.
+- `crates/sim-system/src/c_api/intl_native/search.rs`: safe native call, range-allocation ownership, and linear offset translation.
 - `native/intl/string_search.c`: owned collator/search resources, normalization/strength selection, bounded forward iteration, and range buffer growth.
 - `native/intl/bridge.h`: fixed-width range ABI and deallocation declaration.
 - `build/intl_native.rs`: compiles the separate search C source using existing ICU provisioning.
-- `src/c_api/intl_native/ffi.rs`: shared native diagnostic conversion; no new dependency or provisioning path.
+- `crates/sim-system/src/c_api/intl_native/ffi.rs`: shared native diagnostic conversion; no new dependency or provisioning path.
 
 ## Tests asserting this spec
 
 - `tests/intl_string_matches.rs`: strengths, canonical forms, expansion, locale changes, non-overlap, multibyte/NUL offsets, 2,048 matches, validation, and profile absence.
-- `src/c_api/intl_native/search_tests.rs`: direct native expansion/canonical ranges, supplementary matches, empty/ignorable patterns, invalid locales, and repeated allocations.
+- `crates/sim-system/src/c_api/intl_native/search_tests.rs`: direct native expansion/canonical ranges, supplementary matches, empty/ignorable patterns, invalid locales, and repeated allocations.
 
 ## Known gaps (current cycle)
 

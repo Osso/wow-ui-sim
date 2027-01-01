@@ -20,9 +20,9 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/group_role_counts.rs` — Retail/PTR roster count projection and the existing Classic/Forever simulator projection.
-- `src/lua_api/state_types/group_member_counts.rs` — host-supplied Retail roster input. `resolved_player_class_id` is set only after the host matches the supported player identity kind.
-- `src/lua_api/state/sim_state.rs` — stores that input on `SimState`.
+- `crates/sim-social/src/lua_api/globals/real/group_role_counts.rs` — Retail/PTR roster count projection and the existing Classic/Forever simulator projection.
+- `crates/sim-base/src/lua_api/state_types/group_member_counts.rs` — host-supplied Retail roster input. `resolved_player_class_id` is set only after the host matches the supported player identity kind.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — stores that input on `SimState`.
 
 ## Tests asserting this spec
 

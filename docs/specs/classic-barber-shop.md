@@ -13,9 +13,9 @@
 ## Implementation inventory
 
 - `src/c_api/c_addons.rs`
-- `src/c_api/c_barber_shop.rs`, `src/c_api/c_barber_shop/classic_styles.rs`
-- `src/lua_api/globals/real/wrath_barber_shop.rs`
-- `src/lua_api/state_types/barber_shop.rs`
+- `crates/sim-housing/src/c_api/c_barber_shop.rs`, `crates/sim-housing/src/c_api/c_barber_shop/classic_styles.rs`
+- `crates/sim-housing/src/lua_api/globals/real/wrath_barber_shop.rs`
+- `crates/sim-base/src/lua_api/state_types/barber_shop.rs`
 
 ## Tests asserting this spec
 

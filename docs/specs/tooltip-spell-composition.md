@@ -88,10 +88,10 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - `src/lua_api/globals/missing_surface/tooltip_info/spell_cast_row.rs`: the cast row; `src/spell_cast_rows.rs` and `tools/gen_spell_cast_rows.py`: its rules by client.
 - `src/c_api/spell_tooltip_cooldown.rs`: the full cooldown and the time that is left; the result of `SetAction` for a macro uses it too.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell_cooldown_lines.rs`: the full cooldown text and the rows below the cast row.
-- `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
+- `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: units and rounding.
 - `src/c_api/c_tooltip_info_spell_mount.rs`: direct spell options and unchanged secret-input policy.
 - `src/lua_api/globals/missing_surface/tooltip_info/probes.rs`: generic option routing and action lookup.
-- `src/spell_amounts/talent_points.rs`: the change of an amount by a rank. `learned_talent` in `src/lua_api/globals/missing_surface/traits.rs`: the committed ranks.
+- `crates/sim-base/src/spell_amounts/talent_points.rs`: the change of an amount by a rank. `learned_talent` in `src/lua_api/globals/missing_surface/traits.rs`: the committed ranks.
 - `tools/talent_points.py` (test `tools/test_talent_points.py`): the amounts of a talent by rank.
 - `src/lua_api/globals/missing_surface/tooltip_info/trait_entry.rs` and `src/c_api/talent_spell.rs`: the tooltip and the spell of a trait.
 
@@ -102,7 +102,7 @@ Clean room answers 440 and 441. Retail, PTR and Forever; the other clients have 
 - `tests/tooltip_spell_cooldown_lines.rs`: cast, cooldown and charge rows on all clients; unit tests in `cooldown_text.rs`.
 - `tests/tooltip_item_spell.rs`: host-supplied presentation, colors and omission.
 - `src/c_api/spell_tooltip_cost_tests.rs`: cost eligibility.
-- `src/spell_amounts/talent_points/tests.rs`, `src/spell_description_resolver/talent_tests.rs`: the curves and the texts by rank.
+- `crates/sim-base/src/spell_amounts/talent_points/tests.rs`, `crates/sim-combat/src/spell_description_resolver/talent_tests.rs`: the curves and the texts by rank.
 - `tests/trait_entry_tooltip.rs`: the data and the description of a trait; `tests/ui_fix_73.rs`: the hover of a talent button with its next rank.
 
 ## Known gaps (current cycle)

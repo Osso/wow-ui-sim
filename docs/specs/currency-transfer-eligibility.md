@@ -19,10 +19,10 @@
 
 ## Implementation inventory
 
-- `src/c_api/currency_list.rs` stores account-source rows, transfer rules and readiness state.
+- `crates/sim-base/src/c_api/currency_list.rs` stores account-source rows, transfer rules and readiness state.
 - `src/c_api/item_spell/c_currency.rs` registers the C_CurrencyInfo queries and calculates Retail eligibility and transfer amounts.
-- `src/lua_api/globals/admin_currency_transfer.rs` reads simulator-admin inputs.
-- `src/lua_api/state/sim_state.rs` owns the profile-gated currency-list state.
+- `crates/sim-items/src/lua_api/globals/admin_currency_transfer.rs` reads simulator-admin inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` owns the profile-gated currency-list state.
 
 ## Tests asserting this spec
 

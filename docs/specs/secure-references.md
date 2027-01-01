@@ -18,7 +18,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/real/secure_references.rs` — the table and the function.
-- `src/lua_api/globals/template/direct/editbox.rs` — the attribute.
+- `crates/sim-frames/src/lua_api/globals/template/direct/editbox.rs` — the attribute.
 - `src/c_api/c_lfg_list_creation.rs`, `src/c_api/c_lfg_list_search.rs` — the readers.
 
 ## Tests asserting this spec

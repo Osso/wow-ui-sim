@@ -1,6 +1,6 @@
 # Numeric-secret aura caster identity
 
-Retail/PTR 12.1.5 caster-selector compatibility in `src/c_api/c_unit_auras.rs`; [aura runtime](../wiki/systems/lua-api.md).
+Retail/PTR 12.1.5 caster-selector compatibility in `crates/sim-combat/src/c_api/c_unit_auras.rs`; [aura runtime](../wiki/systems/lua-api.md).
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Retail/PTR 12.1.5 caster-selector compatibility in `src/c_api/c_unit_auras.rs`; 
 
 ## Implementation inventory
 
-- `src/c_api/c_unit_auras.rs`: endpoint-local host-only instance inspection and secret identity publication.
+- `crates/sim-combat/src/c_api/c_unit_auras.rs`: endpoint-local host-only instance inspection and secret identity publication.
 
 ## Tests asserting this spec
 

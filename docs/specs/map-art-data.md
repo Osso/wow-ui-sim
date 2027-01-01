@@ -39,17 +39,17 @@
 ## Implementation inventory
 
 - `src/c_api/c_map.rs` — map-art API lookups.
-- `src/client_map_tables.rs` — table exports of Era (also Anniversary) and Forever, the Mists map list and rectangles, and the grids of these clients and Retail; `src/map_art.rs` and `src/map_exploration.rs` read them.
-- `src/c_api/c_map/map_rects.rs` — the rules of map rectangles and child choice, for all clients.
-- `src/c_api/c_map/zone_grid.rs` — zone position grid of all clients except Wrath: UI to world, world to cell, area to map.
+- `crates/sim-base/src/client_map_tables.rs` — table exports of Era (also Anniversary) and Forever, the Mists map list and rectangles, and the grids of these clients and Retail; `crates/sim-base/src/map_art.rs` and `crates/sim-base/src/map_exploration.rs` read them.
+- `crates/sim-quests/src/c_api/c_map/map_rects.rs` — the rules of map rectangles and child choice, for all clients.
+- `crates/sim-quests/src/c_api/c_map/zone_grid.rs` — zone position grid of all clients except Wrath: UI to world, world to cell, area to map.
 - `src/c_api/c_map/assignment_choice.rs` — the choice between the assignment rows of an area.
 - `tools/gen_zone_position_grid.py` — generates `ZonePositionRuns.csv` and `ZonePositionAreas.csv` in `data/db2/<build>/`, and `UiMapSystem.csv` for Retail.
 - `src/c_api/c_map/assignments.rs` — world regions of the maps.
 - `src/c_api/c_map/assignment_rects.rs` — rectangle in the parent, for all clients except Wrath.
 - `src/c_api/c_map/player_position.rs` — player position of Era, Anniversary and Forever.
-- `src/c_api/c_map/seeded_rects.rs` — supplied rectangles of Wrath.
-- `src/lua_api/state/defaults/maps_client.rs` — map list of Era, Anniversary, Forever and Mists.
-- `src/lua_api/state/defaults/maps.rs` — map ID list of Retail, PTR and Wrath; art IDs are not stored here.
+- `crates/sim-quests/src/c_api/c_map/seeded_rects.rs` — supplied rectangles of Wrath.
+- `crates/sim-base/src/lua_api/state/defaults/maps_client.rs` — map list of Era, Anniversary, Forever and Mists.
+- `crates/sim-base/src/lua_api/state/defaults/maps.rs` — map ID list of Retail, PTR and Wrath; art IDs are not stored here.
 - `src/lua_api/state_types/collections.rs` — `MapData` fields other than generated art data.
 - `crates/sim-data/src/lib.rs` — shared generated map-art module.
 - `crates/sim-data/data/map_art.rs` — generated map-to-art, layer, and tile records.

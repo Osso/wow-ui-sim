@@ -1,6 +1,6 @@
 # Contiguous ASCII spaces
 
-`C_StringUtil.RemoveContiguousSpaces(text, maxAllowedSpaces)` caps consecutive ASCII spaces. Implementation: `src/c_api/c_string_util.rs`; [audit context](../wiki/investigations/patch-12-0-0-api-audit.md).
+`C_StringUtil.RemoveContiguousSpaces(text, maxAllowedSpaces)` caps consecutive ASCII spaces. Implementation: `crates/sim-system/src/c_api/c_string_util.rs`; [audit context](../wiki/investigations/patch-12-0-0-api-audit.md).
 
 ## What it must do
 
@@ -14,7 +14,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_string_util.rs`: namespace registration and byte-preserving transformation.
+- `crates/sim-system/src/c_api/c_string_util.rs`: namespace registration and byte-preserving transformation.
 
 ## Tests asserting this spec
 

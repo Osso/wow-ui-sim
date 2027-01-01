@@ -19,4 +19,4 @@ The 12340 character pane shows two columns of six stat rows (`FrameXML/PaperDoll
 
 - `tests/wrath_character_stats.rs`
 - `tests/unit_attack_both_hands.rs`
-- `src/cvars.rs`: `wrath_vendor_cvars_have_defaults`
+- `crates/sim-base/src/cvars.rs`: `wrath_vendor_cvars_have_defaults`

@@ -546,11 +546,11 @@ Registration does not change outbound logging or deliver incoming events.
 
 ### Retail 12.0.5 aura slot enumeration arguments
 
-[`c_api::c_unit_aura_slot_enumeration`](../../../src/c_api/c_unit_aura_slot_enumeration.rs) owns sole epoch-gated `GetAuraSlots`; earlier epochs retain their original provider without fallback. All four positions pass VM `unwrap_secret` before strict UTF-8 strings/nullable finite f64 validation, store access or token termination, including unused maxSlots. Stack-rooted original wrappers and caller taint are preserved. Existing visible collector/filter and nil-plus-all-instance-IDs output remain unchanged; any valid nonnil token returns zero values. [Row382 contract](../../specs/unit-aura-slot-enumeration-arguments.md) owns historical RED4PASS/8FAIL from the first-attempt color compilation (no extra RED build), [saved combined GREEN](../../specs/unit-aura-slot-enumeration-arguments.md#reconciled-combined-batch4546-parent-green--2026-10-02) with all12 enumeration fixtures PASS, concrete capability matrix and inference/native/pagination gaps; independent acceptance pending. No accounting credit.
+[`c_api::c_unit_aura_slot_enumeration`](../../../crates/sim-combat/src/c_api/c_unit_aura_slot_enumeration.rs) owns sole epoch-gated `GetAuraSlots`; earlier epochs retain their original provider without fallback. All four positions pass VM `unwrap_secret` before strict UTF-8 strings/nullable finite f64 validation, store access or token termination, including unused maxSlots. Stack-rooted original wrappers and caller taint are preserved. Existing visible collector/filter and nil-plus-all-instance-IDs output remain unchanged; any valid nonnil token returns zero values. [Row382 contract](../../specs/unit-aura-slot-enumeration-arguments.md) owns historical RED4PASS/8FAIL from the first-attempt color compilation (no extra RED build), [saved combined GREEN](../../specs/unit-aura-slot-enumeration-arguments.md#reconciled-combined-batch4546-parent-green--2026-10-02) with all12 enumeration fixtures PASS, concrete capability matrix and inference/native/pagination gaps; independent acceptance pending. No accounting credit.
 
 ### Retail 12.0.5 aura slot arguments
 
-[`c_api::c_unit_aura_slot_query`](../../../src/c_api/c_unit_aura_slot_query.rs) owns the sole `GetAuraDataBySlot` producer under `unit-aura-queries` (Retail, PTR, Forever), registered after existing aura namespace/state initialization. Earlier epochs retain the cfg-separated original provider, not a fallback. Unit retains NeverSecret: VM `is_secret_value` rejects authentic secret wrappers even for secure callers, then strict UTF-8 STRING decoding rejects defaults/coercion. Slot passes VM `unwrap_secret` then finite integral signed-i32 validation before lookup; caller taint and original secret input remain unchanged. Signed representation/no-positive-cap policy is inferred. The existing `push_aura_by_instance_id` gains only crate visibility: blocked-inclusive lookup, helpful-then-harmful order, DTO serialization, store and provider behavior are unchanged. [Slot contract](../../specs/unit-aura-slot-secret-arguments.md) owns exact row376, twelve unchanged fixtures and saved parent RED5PASS/7FAIL; [reconciled batch44 parent GREEN](../../specs/unit-aura-slot-secret-arguments.md#reconciled-batch44-parent-green--2026-10-02) records compile0/270.583s, twelve slot fixtures plus94 controls =106 unique PASS/all exit0 and startup0 `[]`/13.061s on October 2, 2026. Exact commands/hashes/artifacts live in the contract; proof binds producer plus preserved unowned dirty duration diff, not clean revision. Independent verifier/gates and parent acceptance remain pending; row376 pending and totals242 pending/106 bounded/14 partial unchanged. Native access permissions, restricted-output secrecy, validation ordering/errors and all-profile execution remain unproved; no accounting credit.
+[`c_api::c_unit_aura_slot_query`](../../../crates/sim-combat/src/c_api/c_unit_aura_slot_query.rs) owns the sole `GetAuraDataBySlot` producer under `unit-aura-queries` (Retail, PTR, Forever), registered after existing aura namespace/state initialization. Earlier epochs retain the cfg-separated original provider, not a fallback. Unit retains NeverSecret: VM `is_secret_value` rejects authentic secret wrappers even for secure callers, then strict UTF-8 STRING decoding rejects defaults/coercion. Slot passes VM `unwrap_secret` then finite integral signed-i32 validation before lookup; caller taint and original secret input remain unchanged. Signed representation/no-positive-cap policy is inferred. The existing `push_aura_by_instance_id` gains only crate visibility: blocked-inclusive lookup, helpful-then-harmful order, DTO serialization, store and provider behavior are unchanged. [Slot contract](../../specs/unit-aura-slot-secret-arguments.md) owns exact row376, twelve unchanged fixtures and saved parent RED5PASS/7FAIL; [reconciled batch44 parent GREEN](../../specs/unit-aura-slot-secret-arguments.md#reconciled-batch44-parent-green--2026-10-02) records compile0/270.583s, twelve slot fixtures plus94 controls =106 unique PASS/all exit0 and startup0 `[]`/13.061s on October 2, 2026. Exact commands/hashes/artifacts live in the contract; proof binds producer plus preserved unowned dirty duration diff, not clean revision. Independent verifier/gates and parent acceptance remain pending; row376 pending and totals242 pending/106 bounded/14 partial unchanged. Native access permissions, restricted-output secrecy, validation ordering/errors and all-profile execution remain unproved; no accounting credit.
 
 ### Retail 12.0.5 aura instance filter query
 
@@ -797,7 +797,7 @@ The [item 48 contract](../../specs/vertex-color-animation.md) supersedes the his
 
 At `7ec9c049a`, `SetStartColor`, `SetEndColor`, `GetStartColor`, and `GetEndColor` are attached as raw methods only to the actual `VertexColor` Lua table during [CreateAnimation](../../../src/lua_api/frame/methods/button_anchor_hierarchy/animations/creation.rs), before template application; XML uses that factory. Their shared widget-index registration is removed. Absence on ordinary Frame/Texture receivers, animation groups and other animation types is intended. Main reports seven receiver-stage PASS; later `a2a9606f9` extracts attachment into a helper, with current bounded 7/7 runtime PASS. Animation/group frames still use `WidgetType::Frame` plus `object_type_name`, not a new widget category. Endpoint state, XML configuration and texture-target tick application remain unchanged. [Contract and evidence SSOT](../../specs/vertex-color-animation.md) owns the literal patch 10.2.5 RGBA-linear/two-second BOUNCE Lua/XML requirement and native limits; the implementation is not native proof.
 
-[Endpoint/application implementation](../../../src/lua_api/frame/methods/button_anchor_hierarchy/animations/vertex_color.rs) snapshots channels, returns independent color objects, and smooths time progress. Opaque-white defaults, snapshot/validation policy and smoothing curves remain modeled inferences. [Animation state](../../../src/lua_api/animation.rs), [tick runtime](../../../src/lua_api/frame/methods/button_anchor_hierarchy/animations/runtime.rs), [XML endpoint types](../../../src/xml/types_animation.rs) and [XML endpoint application](../../../src/loader/helpers_anim.rs) locate the remaining paths.
+[Endpoint/application implementation](../../../crates/sim-base/src/lua_api/frame/methods/button_anchor_hierarchy/animations/vertex_color.rs) snapshots channels, returns independent color objects, and smooths time progress. Opaque-white defaults, snapshot/validation policy and smoothing curves remain modeled inferences. [Animation state](../../../crates/sim-base/src/lua_api/animation.rs), [tick runtime](../../../crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/animations/runtime.rs), [XML endpoint types](../../../src/xml/types_animation.rs) and [XML endpoint application](../../../crates/sim-loading/src/loader/helpers_anim.rs) locate the remaining paths.
 
 Historical six-test RED reached missing `SetStartColor`; downstream assertions were not reached then. Historical bounded **6/6 GREEN**, exit0, at `080833f1d`, including actual addon XML loading, is unchanged and does not verify the receiver repair. The separate receiver-leak RED at that revision remains **64 extras** (four endpoints × 16 ordinary widget types); its missing-method snapshot passed. Native discovery captures remain untouched. Main reports seven receiver-stage PASS; the separate method comparison still fails on 32 file-getter extra rows. `b003ec183` adds only two intended Texture rows to the default comparison fixture, not a native capture. Current bounded VertexColor7/Texture7/method2 PASS; [current checkpoint](../investigations/integrated-source-and-factory-proof-2026-10-09.md#five-producer-and-receiver-source-checkpoint--2026-10-12) owns the stage boundary. [The spec](../../specs/vertex-color-animation.md#tests-asserting-this-spec) owns that evidence boundary; public packet retention, current-suite acceptance, full compatibility and native parity remain unclaimed.
 
@@ -823,7 +823,7 @@ Historical `e4caa4899` adds empty-default `SimState.item_cooldowns: HashMap<u32,
 
 ## Wrath legacy currency display state
 
-`SimState.wrath_currency` stores supplied `CurrencyCategory` rows and their `CurrencyToken` children. Display indices are recomputed from expansion flags; watch enumeration scans category storage independently of expansion. The [legacy global module](../../../src/lua_api/globals/real/wrath_currency.rs) owns this model, with Wrath-only registration at the currency namespace initialization boundary. `C_CurrencyInfo` continues reading its existing independent state.
+`SimState.wrath_currency` stores supplied `CurrencyCategory` rows and their `CurrencyToken` children. Display indices are recomputed from expansion flags; watch enumeration scans category storage independently of expansion. The [legacy global module](../../../crates/sim-base/src/lua_api/globals/real/wrath_currency.rs) owns this model, with Wrath-only registration at the currency namespace initialization boundary. `C_CurrencyInfo` continues reading its existing independent state.
 
 The [TokenUI contract](../../specs/wrath-legacy-currency-tokenui.md) owns positional tuples, original-consumer tests and unresolved unused-category ordering. No native currency catalog is inferred. The [minimap/XML contract](../../specs/wrath-minimap-xml-labels.md) separately owns local-ping publication, template trust selection and explicit temporary coordinate/attack policies.
 
@@ -860,7 +860,7 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [c_tooltip_info_currency.rs](../../../src/c_api/c_tooltip_info_currency.rs) — shared Retail currency producer; text-row type restoration keeps verified type-0 rows after color remapping.
 - [tooltip_info/builders.rs](../../../src/lua_api/globals/missing_surface/tooltip_info/builders.rs) — shared line builder and color-based type remapping.
 - [Round 7 tooltip contract](../../specs/tooltip-r7-getters.md) — native signatures, getter behavior and explicit unknowns.
-- [Azerite selector](../../../src/c_api/azerite_essence_spell_selector.rs) — isolated inferred spell-column mapping.
+- [Azerite selector](../../../crates/sim-items/src/c_api/azerite_essence_spell_selector.rs) — isolated inferred spell-column mapping.
 - [Azerite catalog provenance](../../../data/db2/retail-12.1.5.70391/tooltip-azerite-catalog-provenance.json) — exact-build DB2 hashes and row counts.
 
 - [Wrath action callback queries](../../specs/wrath-action-callback-queries.md) — native projections, shared snapshot boundary and bounded proof
@@ -901,10 +901,10 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [c_unit_aura_cooldown_spells.rs](../../../src/c_api/c_unit_aura_cooldown_spells.rs) — explicit association input and sole bounded getter
 - [Cooldown aura spell identifiers](../../specs/cooldown-aura-spell-identifiers.md) — row387 contract, corrected RED, saved parent GREEN and native limits
 
-- [c_unit_aura_slot_enumeration.rs](../../../src/c_api/c_unit_aura_slot_enumeration.rs) — authenticated enumeration boundary, unchanged collector/output
+- [c_unit_aura_slot_enumeration.rs](../../../crates/sim-combat/src/c_api/c_unit_aura_slot_enumeration.rs) — authenticated enumeration boundary, unchanged collector/output
 - [Unit aura slot enumeration arguments](../../specs/unit-aura-slot-enumeration-arguments.md) — row382 contract, saved RED and proof limits
 
-- [c_unit_aura_slot_query.rs](../../../src/c_api/c_unit_aura_slot_query.rs) — epoch-owned slot argument boundary over unchanged aura lookup/DTO
+- [c_unit_aura_slot_query.rs](../../../crates/sim-combat/src/c_api/c_unit_aura_slot_query.rs) — epoch-owned slot argument boundary over unchanged aura lookup/DTO
 - [Unit aura slot secret arguments](../../specs/unit-aura-slot-secret-arguments.md) — NeverSecret unit, authenticated slot, inference and parent proof limits
 
 - [spell-confirmation-prompts.md](../../specs/spell-confirmation-prompts.md) — explicit pending model, event mapping and proof boundary
@@ -922,37 +922,37 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [spell_description_resolver.rs](../../../src/spell_description_resolver.rs) — shared spell-description token resolver
 - [container_portrait_texture.rs](../../../src/lua_api/workarounds/temporary/container_portrait_texture.rs) — retail texture fileDataID proof
 - [item_button_helper_defaults.rs](../../../src/lua_api/workarounds/temporary/item_button_helper_defaults.rs) — item-button texture fileDataID proof
-- [owned_houses.rs](../../../src/c_api/c_housing/owned_houses.rs) and [house_finder.rs](../../../src/c_api/c_housing/house_finder.rs) — supplied owned-house and House Finder models of Retail, PTR and Forever
-- [c_settings_util.rs](../../../src/c_api/c_settings_util.rs) — `C_SettingsUtil.OpenSettingsPanel` forwarding boundary
-- [c_string_util.rs](../../../src/c_api/c_string_util.rs) — C_StringUtil helper implementation
+- [owned_houses.rs](../../../crates/sim-housing/src/c_api/c_housing/owned_houses.rs) and [house_finder.rs](../../../src/c_api/c_housing/house_finder.rs) — supplied owned-house and House Finder models of Retail, PTR and Forever
+- [c_settings_util.rs](../../../crates/sim-system/src/c_api/c_settings_util.rs) — `C_SettingsUtil.OpenSettingsPanel` forwarding boundary
+- [c_string_util.rs](../../../crates/sim-system/src/c_api/c_string_util.rs) — C_StringUtil helper implementation
 - [math_extensions.rs](../../../src/lua_api/globals/real/math_extensions.rs) — PTR 12.1.5 native math registration
 - [Lua math extensions](../../specs/lua-math-extensions.md) — owning contract and profile-scoped declaration limits
 - [c_chromie_time.rs](../../../src/c_api/c_chromie_time.rs) — retail/PTR empty-state C_ChromieTime surface
 - [c_container.rs](../../../src/c_api/item_spell/c_container.rs) — state-backed bag-slot flags and backpack queries
-- [guild_control.rs](../../../src/lua_api/globals/guild_control.rs) — selected-rank table and native Wrath positional projections
+- [guild_control.rs](../../../crates/sim-social/src/lua_api/globals/guild_control.rs) — selected-rank table and native Wrath positional projections
 - [wrath_guild_rank_flags.rs](../../../tests/wrath_guild_rank_flags.rs) — original native checkbox consumer and exact positional-value assertions
-- [guild_info.rs](../../../src/lua_api/globals/guild_info.rs) — C_GuildInfo namespace registration and state-backed management methods
+- [guild_info.rs](../../../crates/sim-social/src/lua_api/globals/guild_info.rs) — C_GuildInfo namespace registration and state-backed management methods
 - [pet_battle_runtime_state.rs](../../../src/lua_api/workarounds/temporary/pet_battle_runtime_state.rs) — temporary seeded pet-battle breed-quality compatibility state
 - [c_pet_battles_probes.rs](../../../tests/c_pet_battles_probes.rs) — seeded and absent-pet GetBreedQuality behavior proof
 - [test_showuipanel_lod.rs](../../../tests/test_showuipanel_lod.rs) — explicit unsupported Professions path/tree integration boundary
 - [guild_verbs.rs](../../../src/lua_api/globals/guild_verbs.rs) — shared guild management handlers
 - [blizzard_deprecated_guild_script_loads.rs](../../../tests/blizzard_deprecated_guild_script_loads.rs) — deprecated-global/C_GuildInfo identity and behavior proof
-- [voice_chat.rs](../../../src/lua_api/globals/missing_surface/voice_chat.rs) — state-backed active voice-channel queries
+- [voice_chat.rs](../../../crates/sim-social/src/lua_api/globals/missing_surface/voice_chat.rs) — state-backed active voice-channel queries
 - [c_voice_chat_probes.rs](../../../tests/c_voice_chat_probes.rs) — active voice-channel type behavior proofs
 - [loader_env.rs](../../../src/lua_api/loader_env.rs) — secure versus public dynamic loader execution
 - [c_addons_runtime.rs](../../../src/c_api/c_addons_runtime.rs) — scoped `Blizzard_TransmogShared` loading and environment restoration
-- [inventory_slot.rs](../../../src/lua_api/globals/inventory_slot.rs) — retained internal inventory-slot registration
+- [inventory_slot.rs](../../../crates/sim-items/src/lua_api/globals/inventory_slot.rs) — retained internal inventory-slot registration
 - [blizzard_transmog_shared_loads.rs](../../../tests/blizzard_transmog_shared_loads.rs) — retail public-nil and TransmogUtil regression proof
 - [secure_env.rs](../../../src/lua_api/globals/security/secure_env.rs) — isolated secure globals and secure publication tracking
-- [precompiled.rs](../../../src/loader/precompiled.rs) — raw `_G.self` lifecycle receiver handling
+- [precompiled.rs](../../../crates/sim-loading/src/loader/precompiled.rs) — raw `_G.self` lifecycle receiver handling
 - rilua commits `1a7c9de` and `3630419` — VM-scoped syntactic-global lookup provenance and `debug.isglobalindex()`
 - [enums.rs](../../../src/lua_api/env_init/enums.rs) — enum-table reseeding that preserves existing Blizzard extensions
 - [strings/mod.rs](../../../src/lua_api/globals/strings/mod.rs) — generated and versioned UI-string registration
-- [more_strings.rs](../../../src/lua_api/globals/strings/string_data/more_strings.rs) — live retail 12.1 string data table
+- [more_strings.rs](../../../crates/sim-system/src/lua_api/globals/strings/string_data/more_strings.rs) — live retail 12.1 string data table
 - [register.rs](../../../src/lua_api/globals/register.rs) — exact live GlobalStrings contract test
-- [timerunning.rs](../../../src/lua_api/globals/real/timerunning.rs) — state-backed legacy Timerunning globals
-- [bank_storage_verbs.rs](../../../src/lua_api/globals/bank_storage_verbs.rs) — retail guild-tabard lookup registration
-- [c_string_util_decimal.rs](../../../src/c_api/c_string_util_decimal.rs) — decimal escaping for control and invalid UTF-8 bytes
+- [timerunning.rs](../../../crates/sim-quests/src/lua_api/globals/real/timerunning.rs) — state-backed legacy Timerunning globals
+- [bank_storage_verbs.rs](../../../crates/sim-items/src/lua_api/globals/bank_storage_verbs.rs) — retail guild-tabard lookup registration
+- [c_string_util_decimal.rs](../../../crates/sim-system/src/c_api/c_string_util_decimal.rs) — decimal escaping for control and invalid UTF-8 bytes
 - [font_strings.rs](../../../src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs) — canonical Font object field precedence and FontString snapshots
 - [buttons.rs](../../../src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs) — public Button click and enabled-state callback dispatch
 - [Scripted Button clicks](../../specs/button-script-click.md) — public click contract and pending verification
@@ -966,13 +966,13 @@ The [owning contract](../../specs/wrath-friends-legacy.md) records static12340 p
 - [click_bindings_defaults.rs](../../../src/lua_api/workarounds/temporary/click_bindings_defaults.rs) — inert `ExecuteBinding` and temporary helpers
 - [loot.rs](../../../src/lua_api/globals/missing_surface/encounter_journal/loot.rs) — local Encounter Journal filter coercion
 - [chat_init.rs](../../../src/lua_api/chat_init.rs) — default chat-frame initialization
-- [browser.rs](../../../src/lua_api/frame/methods/widgets/browser.rs) — no-result Browser navigation methods
+- [browser.rs](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/browser.rs) — no-result Browser navigation methods
 - [model.rs](../../../src/lua_api/frame/methods/widgets/model.rs) — model-family Lua surface and intentional 3D visual no-ops
 - [widget_methods_model.rs](../../../tests/widget_methods_model.rs) — `ClearFog` publication and no-op behavior proof
-- [simple_window.rs](../../../src/lua_api/globals/create_frame/simple_window.rs) — frame-backed `CreateWindow` compatibility contract
-- [render_layers.rs](../../../src/lua_api/frame/methods/misc/render_layers.rs) — `SetWindow`/`GetWindow` owner attachment
+- [simple_window.rs](../../../crates/sim-frames/src/lua_api/globals/create_frame/simple_window.rs) — frame-backed `CreateWindow` compatibility contract
+- [render_layers.rs](../../../crates/sim-frames/src/lua_api/frame/methods/misc/render_layers.rs) — `SetWindow`/`GetWindow` owner attachment
 - [targeting_verbs.rs](../../../src/lua_api/globals/targeting_verbs.rs) — state-backed targeting globals, including `ClearTarget()`'s boolean result
-- [panel_toggle_verbs.rs](../../../src/lua_api/globals/panel_toggle_verbs.rs) — profile-scoped panel toggles, including retail `ToggleGuildFrame()` ownership
+- [panel_toggle_verbs.rs](../../../crates/sim-system/src/lua_api/globals/panel_toggle_verbs.rs) — profile-scoped panel toggles, including retail `ToggleGuildFrame()` ownership
 - [math_extensions.rs](../../../src/lua_api/globals/real/math_extensions.rs) — PTR 12.1.5 native `math` extensions
 - [env_runtime.rs](../../../src/lua_api/env_runtime.rs) — `GetBuildInfo()` runtime identity registration
 - [client_profile.rs](../../../src/client_profile.rs) — active PTR interface and pinned build metadata

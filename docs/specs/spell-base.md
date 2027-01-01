@@ -20,7 +20,7 @@ Forever and Retail 12.0.5+ `C_Spell.GetBaseSpell` resolve public identifiers aga
 - `src/c_api/spell_base.rs` — unchanged relationship state, public argument validation and lookup; Retail 12.0.5-only arg2 VM authentication precedes arg1 handling. Forever keeps its prior validation order and secret errors.
 - `src/c_api/c_spell.rs` — existing query entry publishes the provider under `base-spell-relationships` for Forever and Retail 12.0.5+; other profiles/earlier Retail remain default-unpublished (static feature evidence only).
 - `Cargo.toml`, `src/c_api/mod.rs` — shared `base-spell-relationships` model capability enabled by Retail 12.0.5+ and Forever, not an optional extensibility layer.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — capability-gated per-environment relationship storage, initially empty.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — capability-gated per-environment relationship storage, initially empty.
 
 ## Tests asserting this spec
 

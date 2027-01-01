@@ -20,7 +20,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_paper_doll_info.rs`: equipped item classification.
-- `src/lua_api/globals/admin_equipment.rs`: optional scenario input for the independent block percentage consumed by the original stat row.
+- `crates/sim-items/src/lua_api/globals/admin_equipment.rs`: optional scenario input for the independent block percentage consumed by the original stat row.
 
 ## Tests asserting this spec
 

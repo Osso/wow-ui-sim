@@ -16,7 +16,7 @@
 
 - `src/c_api/c_reputation.rs` — **INFERRED** host mapping: a supplied paragon record or reward establishes capability. The host supplies the result of the linked player query separately. A major faction entry represents the major link, independent of unlock state.
 - `src/c_api/reputation_model.rs`, `reputation_admin.rs` — **INFERRED** list replacement leaves classification and qualification intact.
-- `src/lua_api/globals/faction_probes.rs` — namespace registration.
+- `crates/sim-quests/src/lua_api/globals/faction_probes.rs` — namespace registration.
 
 ## Tests asserting this spec
 

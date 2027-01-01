@@ -1,6 +1,6 @@
 # Achievement criteria ID lookup
 
-Retail's `GetAchievementCriteriaInfoByID(achievementID, criteriaID)` queries the existing achievement criteria model by criterion ID, rather than by ordinal index. The modeled criteria and legacy query live in `src/lua_api/globals/missing_surface/achievement_info/`.
+Retail's `GetAchievementCriteriaInfoByID(achievementID, criteriaID)` queries the existing achievement criteria model by criterion ID, rather than by ordinal index. The modeled criteria and legacy query live in `crates/sim-quests/src/lua_api/globals/missing_surface/achievement_info/`.
 
 ## What it must do
 
@@ -14,9 +14,9 @@ Retail's `GetAchievementCriteriaInfoByID(achievementID, criteriaID)` queries the
 
 ## Implementation inventory
 
-- `src/lua_api/globals/missing_surface/achievement_info/categories.rs` — stored criterion IDs and lookups.
-- `src/lua_api/globals/missing_surface/achievement_info.rs` — shared criteria tuple and missing-result behavior.
-- `src/lua_api/globals/missing_surface/achievement_info/registration.rs` — legacy global registration.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/achievement_info/categories.rs` — stored criterion IDs and lookups.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/achievement_info.rs` — shared criteria tuple and missing-result behavior.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/achievement_info/registration.rs` — legacy global registration.
 
 ## Tests asserting this spec
 

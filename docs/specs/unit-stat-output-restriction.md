@@ -17,7 +17,7 @@ The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.tx
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — explicit input and default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — explicit input and default.
 - `src/c_api/{mod.rs,c_secrets.rs}` — feature-scoped predicate, namespace registration, and trusted numeric output producer.
 - `src/lua_api/globals/unit_stats.rs` — eight unit queries and seven player queries.
 - `src/lua_api/globals/real/combat_stats.rs` — 21 player queries, including aliases; unrelated zero-return queries stay plain.

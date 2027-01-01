@@ -24,9 +24,9 @@ The original Retail Pet Collection consumes owned-pet GUIDs and state from `C_Pe
 ## Implementation inventory
 
 - `src/c_api/c_pet_journal/mutations.rs` — owned-pet mutations, loadout and filter selections.
-- `src/c_api/c_pet_journal/abilities.rs` — catalog abilities for new loadout assignments.
+- `crates/sim-housing/src/c_api/c_pet_journal/abilities.rs` — catalog abilities for new loadout assignments.
 - `src/c_api/c_pet_journal.rs` — shared filtered journal projection.
-- `src/lua_api/globals/real/cursor_model.rs` — battle-pet cursor mode and clear notification.
+- `crates/sim-base/src/lua_api/globals/real/cursor_model.rs` — battle-pet cursor mode and clear notification.
 
 ## Tests asserting this spec
 

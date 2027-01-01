@@ -1,6 +1,6 @@
 # StatusBar fill-style state
 
-`StatusBar:SetFillStyle` and `GetFillStyle` expose numeric `Enum.StatusBarFillStyle` state. Pinned `SimpleStatusBarAPIDocumentation.lua` and `SimpleStatusBarConstantsDocumentation.lua` describe the method signatures and enum. Source lives in `src/lua_api/frame/methods/widgets/statusbar.rs`; see the [12.0.0 audit](../wiki/investigations/patch-12-0-0-api-audit.md).
+`StatusBar:SetFillStyle` and `GetFillStyle` expose numeric `Enum.StatusBarFillStyle` state. Pinned `SimpleStatusBarAPIDocumentation.lua` and `SimpleStatusBarConstantsDocumentation.lua` describe the method signatures and enum. Source lives in `crates/sim-frames/src/lua_api/frame/methods/widgets/statusbar.rs`; see the [12.0.0 audit](../wiki/investigations/patch-12-0-0-api-audit.md).
 
 ## What it must do
 
@@ -15,10 +15,10 @@
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/statusbar.rs`: numeric state setter/getter.
-- `src/widget/frame.rs`: numeric fill-style field.
-- `src/widget/frame_defaults.rs`: initializes modeled Standard state.
-- `src/widget/frame_size.rs`: accounts for dynamic allocations; numeric state needs no string allocation.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/statusbar.rs`: numeric state setter/getter.
+- `crates/sim-base/src/widget/frame.rs`: numeric fill-style field.
+- `crates/sim-base/src/widget/frame_defaults.rs`: initializes modeled Standard state.
+- `crates/sim-base/src/widget/frame_size.rs`: accounts for dynamic allocations; numeric state needs no string allocation.
 
 ## Tests asserting this spec
 

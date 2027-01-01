@@ -4,7 +4,7 @@
 
 Integration checkpoint (2026-10-16): corrected user-selected geometry oracle reached Retail RED → GREEN; [bounded proof](../baselines/approved-batch-2026-10-16.md). No native-parity claim.
 
-Bounded simulator contract for the original cached Retail `SocialUIUtil.AddSeparatorToTooltip` consumer. Source: `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` and `src/iced_app/tooltip.rs`. Implemented simulator contract; numeric behavior is preserved. Geometry below is an explicit simulator policy, not established native semantics.
+Bounded simulator contract for the original cached Retail `SocialUIUtil.AddSeparatorToTooltip` consumer. Source: `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` and `src/iced_app/tooltip.rs`. Implemented simulator contract; numeric behavior is preserved. Geometry below is an explicit simulator policy, not established native semantics.
 
 ## What it must do
 
@@ -20,9 +20,9 @@ Bounded simulator contract for the original cached Retail `SocialUIUtil.AddSepar
 
 ## Implementation inventory
 
-- `src/lua_api/tooltip.rs`: attached path and height/margin data; one geometry function governs both row reservation and image offset.
-- `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs`: bounded path/options decoding and existing-row attachment.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs`: immediate Lua-visible row sizing.
+- `crates/sim-base/src/lua_api/tooltip.rs`: attached path and height/margin data; one geometry function governs both row reservation and image offset.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_frames.rs`: bounded path/options decoding and existing-row attachment.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs`: immediate Lua-visible row sizing.
 - `src/iced_app/tooltip.rs`: measured sizing, render collection and deferred path quad emission.
 
 ## Tests asserting this spec

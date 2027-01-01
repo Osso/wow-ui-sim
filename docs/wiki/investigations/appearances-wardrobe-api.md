@@ -52,8 +52,8 @@ INFERRED: wardrobe favorites mutate the same supplied visual-ID set that the col
 - [Blizzard_Wardrobe.lua](../../../vendor/wow-ui-source/Interface/AddOns/Blizzard_Collections/Mainline/Blizzard_Wardrobe.lua) — Collections Journal Wardrobe call sites
 - [Blizzard_Transmog.lua](../../../vendor/wow-ui-source/Interface/AddOns/Blizzard_Transmog/Blizzard_Transmog.lua) — in-world transmog call sites
 - [Blizzard_TransmogShared.lua](../../../vendor/wow-ui-source/Interface/AddOns/Blizzard_TransmogShared/Blizzard_TransmogShared.lua) — shared tooltip/favorite/source helpers
-- [transmog_collection.rs](../../../src/lua_api/globals/missing_surface/transmog_collection.rs) — current Rust `C_TransmogCollection` surface
-- [transmog.rs](../../../src/lua_api/globals/missing_surface/transmog.rs) — current Rust `C_Transmog` surface
+- [transmog_collection.rs](../../../crates/sim-housing/src/lua_api/globals/missing_surface/transmog_collection.rs) — current Rust `C_TransmogCollection` surface
+- [transmog.rs](../../../crates/sim-housing/src/lua_api/globals/missing_surface/transmog.rs) — current Rust `C_Transmog` surface
 - [transmog-set-relations](../../specs/transmog-set-relations.md) — Retail/Forever relation contract and pending native evidence.
 - [transmog_sets_defaults.rs](../../../src/lua_api/workarounds/temporary/transmog_sets_defaults.rs) — unchanged empty/default `C_TransmogSets` surface for profiles outside the modeled scope
 - `~/.cache/wow-ui-sim/blizzard-ui/{retail,wowforever}/AddOns/Blizzard_TransmogShared/Blizzard_TransmogShared.lua` — runtime-selected provider call sites at 970, 994, 1068 and 1094; `Blizzard_Transmog.toc` allows Game loading and depends on `Blizzard_TransmogShared`.

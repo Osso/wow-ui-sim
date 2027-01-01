@@ -9,7 +9,7 @@ VERIFIED (R88h151, Retail 70688 and Forever 70707): `GetGuildRenameRequired()` r
 ## Sources
 
 - [Contract](../../specs/guild-rename-requirement.md)
-- [Producer](../../../src/c_api/c_guild_info/rename.rs)
+- [Producer](../../../crates/sim-social/src/c_api/c_guild_info/rename.rs)
 - [Original consumer test](../../../tests/social_restriction_consumers.rs)
 
 ## See Also

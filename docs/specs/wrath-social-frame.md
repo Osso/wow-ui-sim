@@ -30,7 +30,7 @@ The Wrath social frame and the chat commands read and change the shared friend, 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_globals/{social.rs,social_guild.rs,social_quest.rs}`.
-- `src/c_api/c_friend_list_edit.rs`: shared list edits.
+- `crates/sim-social/src/c_api/c_friend_list_edit.rs`: shared list edits.
 - `src/lua_api/globals/real/display_channels.rs`: channel rows and roster (`local_channel_api`).
 - `src/wrath/compat_bootstrap.lua`: defaults for unmodeled queries.
 

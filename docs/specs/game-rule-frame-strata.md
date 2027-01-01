@@ -16,7 +16,7 @@ The return selection is based on Retail 70688 post-lookup emulation; other docum
 
 ## Implementation inventory
 
-- `src/c_api/game_rules_strata.rs`: supplied-state projection.
+- `crates/sim-system/src/c_api/game_rules_strata.rs`: supplied-state projection.
 - `src/c_api/c_game_rules.rs`: argument validation and live rule ID lookup.
 - `src/c_api/c_game_rules/register.rs`: profile-gated registration.
 

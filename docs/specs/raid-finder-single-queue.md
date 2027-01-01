@@ -14,7 +14,7 @@ Retail's original `Blizzard_GroupFinder/Shared/RaidFinder.lua:300–319` selects
 ## Implementation inventory
 
 - `src/c_api/c_lfg_info.rs`: single queue selection against the dungeon catalog.
-- `src/lua_api/globals/battlefield_lfg_probes/queue.rs`: existing queue lifecycle and notifications.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes/queue.rs`: existing queue lifecycle and notifications.
 
 ## Tests asserting this spec
 

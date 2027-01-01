@@ -45,7 +45,7 @@ Final retained [`prose-2026-03-31-169`](../../data/patch-api/sources/12.0.5-regi
 - `src/c_api/c_party_info.rs` — epoch-gated namespace registration owner.
 - `src/c_api/c_party_info/countdown.rs` — C API-owned `CountdownRequest` stores requested seconds and modeled initiator snapshot. Validation precedes mutation; positive replacement commits the new record, cancellation clears it, and idle cancellation does neither. GUID/name payloads are stack-rooted during existing synchronous dispatch; state is committed and the mutable borrow released before callbacks. Source ordering permits nested requests to observe committed state; dedicated reentrancy behavior is untested.
 - `src/lua_api/globals/real/protected_globals.rs` — the rule that refuses the call.
-- `src/lua_api/state/sim_state.rs` and `state.rs` — `party_countdown_request: Option<CountdownRequest>`, initialized to `None`, independently owned by each environment. Start/replacement snapshots current modeled player identity; cancel snapshots the current requester, not stale initiator metadata. No new identity constants or clock origin are introduced.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs` — `party_countdown_request: Option<CountdownRequest>`, initialized to `None`, independently owned by each environment. Start/replacement snapshots current modeled player identity; cancel snapshots the current requester, not stale initiator metadata. No new identity constants or clock origin are introduced.
 
 ## Tests asserting this spec
 

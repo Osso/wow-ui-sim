@@ -4,7 +4,7 @@ The 12340 vendor code reads CVars that the shared simulator table does not have.
 
 ## What it must do
 
-- [ ] Each CVar in `WRATH_VENDOR_CVAR_DEFAULTS` (`src/cvars.rs`) has its default on Wrath only.
+- [ ] Each CVar in `WRATH_VENDOR_CVAR_DEFAULTS` (`crates/sim-base/src/cvars.rs`) has its default on Wrath only.
 - [ ] After startup the Lua settings of the options panels have their default values.
 - [ ] The CVar `breakUpLargeNumbers` and the function `BreakUpLargeNumbers` do not exist (INFERRED: patch 6.0.2 added the function, `data/patch-api/sources/6.0.2-wikitext-register.json`, and no 12340 file of the client uses either). [Amounts](tooltip-item-use-line.md#amounts) have plain digits, also when an addon registers a CVar with this name.
 - [ ] `enableCombatText` "1" loads `Blizzard_CombatText` at startup without Lua errors. `CombatTextSetActiveUnit(unit)` stores the unit that the add-on selects (`Blizzard_CombatText.lua:114,120,537`).

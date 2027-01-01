@@ -1,6 +1,6 @@
 # Intl plural selection
 
-PTR `C_Intl.SelectPlural` and `LuaLocaleContext:SelectPlural` select CLDR plural categories. Source contracts are pinned in `data/patch-api/sources/12.1.5-register.json`; implementation lives in `src/c_api/c_intl/plurals.rs`.
+PTR `C_Intl.SelectPlural` and `LuaLocaleContext:SelectPlural` select CLDR plural categories. Source contracts are pinned in `data/patch-api/sources/12.1.5-register.json`; implementation lives in `crates/sim-system/src/c_api/c_intl/plurals.rs`.
 
 ## What it must do
 
@@ -29,7 +29,7 @@ Use exact `icu_plurals =2.1.1` with compiled CLDR data, matching the existing IC
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/plurals.rs`: CLDR selection, numeric validation and category publication.
+- `crates/sim-system/src/c_api/c_intl/plurals.rs`: CLDR selection, numeric validation and category publication.
 - `src/c_api/c_intl.rs`: global/context registration and locale access.
 - `Cargo.toml`, `Cargo.lock`: explicit ICU plural and decimal dependencies.
 

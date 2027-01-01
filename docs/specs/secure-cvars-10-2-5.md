@@ -19,9 +19,9 @@ Accepted draft grounding: [local 10.2.5 publication source](../../data/patch-api
 ## Implementation inventory
 
 - `tests/patch_10_2_5_secure_cvars.rs`: three tests, 84 matrix cases, preserved pre-construction executable-location storage guard.
-- `src/c_api/cvar_write_policy.rs`: case-insensitive, by the captured flags of each client.
+- `crates/sim-system/src/c_api/cvar_write_policy.rs`: case-insensitive, by the captured flags of each client.
 - `src/lua_api/globals/set_cvar_verb.rs`: existing permission/storage/event path; unchanged.
-- `src/cvars.rs`: existing temporary-store selection and persistence; unchanged.
+- `crates/sim-base/src/cvars.rs`: existing temporary-store selection and persistence; unchanged.
 
 ## Tests asserting this spec
 

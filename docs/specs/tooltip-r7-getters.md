@@ -91,31 +91,31 @@ The Round 7 `C_TooltipInfo` getters use native argument readers and tooltip buil
 
 - `src/c_api/c_tooltip_info_round7.rs` — Round 7 publication, arguments, missing-state decisions, owned-item runeforge path and Retail keystone rows.
 - `src/c_api/c_tooltip_info_possession.rs` — Retail host/admin input and verified local possession selection, write and event rules.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — empty-by-default possession object and shared spell ID.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — empty-by-default possession object and shared spell ID.
 - `src/lua_api/globals/admin.rs` — Retail-only registration for host/admin possession entry points.
 - `src/c_api/c_tooltip_info_azerite_essence.rs` — Retail essence/slot rank selection, type-8 composition, and the bounded next-rank source stage.
-- `src/c_api/azerite_essence_spell_selector.rs` — isolated INFERRED spell-role-to-column mapping.
-- `src/c_api/tooltip_azerite_catalog_data.rs` — generated essence, rank, spell and raw source-column data from the 12.1.5.70391 DB2 CSV inputs.
+- `crates/sim-items/src/c_api/azerite_essence_spell_selector.rs` — isolated INFERRED spell-role-to-column mapping.
+- `crates/sim-items/src/c_api/tooltip_azerite_catalog_data.rs` — generated essence, rank, spell and raw source-column data from the 12.1.5.70391 DB2 CSV inputs.
 - `tools/gen_tooltip_azerite_catalog.py` and `data/db2/retail-12.1.5.70391/` — catalog generator, source tables and provenance.
 - `src/c_api/recipe_rank_tooltip.rs` and `src/lua_api/globals/missing_surface/tooltip_info/recipe_rank.rs` — empty-by-default recipe display-cache input and shared rank tooltip composition.
-- `src/lua_api/state/sim_state.rs` — host-supplied recipe rank cache storage.
-- `src/c_api/quest_party_progress.rs` — host-supplied party-progress snapshot input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — host-supplied recipe rank cache storage.
+- `crates/sim-base/src/c_api/quest_party_progress.rs` — host-supplied party-progress snapshot input.
 - `src/c_api/quest_special_item.rs` — separate host inputs for index-to-quest context, cache item IDs, selected object and callback lifecycle.
 - `src/lua_api/on_update.rs` — applies explicit host quest-cache arrival and destruction inputs.
-- `src/lua_api/sim_substates/quest_log.rs` — empty-by-default party snapshots and quest special-item inputs.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs` — empty-by-default party snapshots and quest special-item inputs.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs` — shared tooltip-row and D56 publication path for supplied Retail party-progress data.
 - `src/c_api/c_item_interaction.rs` — pending-item lifecycle API and same-object selection state updates.
-- `src/c_api/c_tooltip_info_round7.rs` and `src/lua_api/state/sim_state.rs` — the shared empty-by-default item-interaction object, host acceptance observations, and producer values.
+- `src/c_api/c_tooltip_info_round7.rs` and `crates/sim-base/src/lua_api/state/sim_state.rs` — the shared empty-by-default item-interaction object, host acceptance observations, and producer values.
 - `src/c_api/tooltip_getter_args.rs` — shared native-style argument checks.
 - `src/c_api/item_upgrade_eligibility.rs` — strict bag/equipment `ItemLocation` parsing and slot-to-item resolution used by the setter.
 - `src/c_api/item_spell/item_equip.rs` — owned-item identity and effective lock transitions reused by pending selection.
 - `src/c_api/c_player_interaction_manager.rs` and `src/lua_api/globals/inventory_verbs.rs` — generic interaction close and the existing cursor-clear operation.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs` — modern tooltip registration and Round 7 builder bridges.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs` — shared cleansing-preview and unresolved-item tooltip serialization.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — empty-by-default Round 7 host inputs.
-- `src/c_api/c_challenge_mode.rs` and `src/c_api/c_challenge_mode/inferred.rs` — Retail selected-GUID predicate, `GetSlottedKeystoneInfo`, supplied power-level modifiers, modeled `SlotKeystone`/`RemoveKeystone` state writers, the keystone item-info admin input, empty-default tooltip input, and isolated inferred cursor projections.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — empty-by-default Round 7 host inputs.
+- `src/c_api/c_challenge_mode.rs` and `crates/sim-social/src/c_api/c_challenge_mode/inferred.rs` — Retail selected-GUID predicate, `GetSlottedKeystoneInfo`, supplied power-level modifiers, modeled `SlotKeystone`/`RemoveKeystone` state writers, the keystone item-info admin input, empty-default tooltip input, and isolated inferred cursor projections.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs` — shared TooltipData row appender and item-quality color mapping.
-- `src/lua_api/state_types/lfg_rewards.rs` and `src/lua_api/state/sim_state.rs` — empty-by-default host input for Retail, PTR and Forever LFG reward groups.
+- `crates/sim-base/src/lua_api/state_types/lfg_rewards.rs` and `crates/sim-base/src/lua_api/state/sim_state.rs` — empty-by-default host input for Retail, PTR and Forever LFG reward groups.
 
 ## Tests asserting this spec
 

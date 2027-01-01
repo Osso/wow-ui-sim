@@ -36,7 +36,7 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 ## Implementation inventory
 
 - `src/lua_api/globals/missing_surface/tooltip_info/item_detail_lines.rs`: the rows.
-- `src/c_api/item_spell/item_limits.rs`: the unique rules.
+- `crates/sim-items/src/c_api/item_spell/item_limits.rs`: the unique rules.
 - `src/c_api/item_spell/item_bound.rs`: the bound state.
 - `crates/sim-data-profile/src/item_detail_table.rs`: the reader.
 

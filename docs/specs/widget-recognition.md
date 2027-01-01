@@ -44,6 +44,6 @@ directory to exercise the selected consumer.
 
 ## Sources
 
-- [Shared recognizer](../../src/c_api/c_widget.rs) — profile publication and slot-zero Region classification.
+- [Shared recognizer](../../crates/sim-system/src/c_api/c_widget.rs) — profile publication and slot-zero Region classification.
 - [Captured Forever API surface](https://github.com/wowless/wowless/blob/69a3654e08305de6fd5ce3533faf7e5597135109/data/products/wow_classic_beta/apis.yaml#L34382-L34388) and [snapshot build](https://github.com/wowless/wowless/blob/69a3654e08305de6fd5ce3533faf7e5597135109/data/products/wow_classic_beta/build.yaml) — input/output shape and older Forever build identity.
 - [Pinned Forever table inspector](https://github.com/Gethe/wow-ui-source/blob/aff0d8cd53bf4d9ef1c1dd2786b94461a276fb16/Interface/AddOns/Blizzard_DebugTools/Blizzard_TableInspectorAttributeDataProvider.lua#L46-L57) — broad-value use of the native query on UI build 70707.

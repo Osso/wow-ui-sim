@@ -23,7 +23,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_auth_challenge.rs`: functions, state and host inputs
-- `src/c_api/c_auth_challenge/dialog.rs`: frame check, texts and screens
+- `crates/sim-social/src/c_api/c_auth_challenge/dialog.rs`: frame check, texts and screens
 
 ## Tests asserting this spec
 

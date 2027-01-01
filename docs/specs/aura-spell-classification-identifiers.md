@@ -40,7 +40,7 @@ All model, representation, miss and security policies below are **INFERRED simul
 - `src/c_api/c_unit_aura_classification.rs`: unchanged independent bool record/empty explicit map; sole two getters read a copied resolved-ID record or default and push the corresponding public boolean.
 - `src/lua_api/globals/register.rs`: shared capability registration after existing aura namespace/state initialization; `AuraIsPrivate` publication remains Retail12.0.5+ only.
 - `src/c_api/mod.rs`: public `aura-spell-classifications` module declaration.
-- `src/lua_api/state/sim_state.rs`: public feature-gated classification input next to cooldown associations.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: public feature-gated classification input next to cooldown associations.
 - `src/lua_api/state.rs`: empty default initializer next to cooldown associations.
 - `src/c_api/c_spell.rs`: `read_public_spell_identifier_at` shares strict public validation/conservative actual-VM secret rejection across both classification getters and the cooldown getter, then calls the unchanged alias-first `read_spell_identifier_at` resolver.
 - `src/c_api/c_unit_aura_cooldown_spells.rs`: existing getter now calls the shared validator; public number/nil results and API-specific errors preserved.

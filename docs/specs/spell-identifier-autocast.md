@@ -10,7 +10,7 @@ Retail `SpellDocumentation.lua:198,949,1012` and Forever `:239,1023,1086` declar
 
 ## Implementation inventory
 
-- `src/c_api/c_spell/autocast.rs`: spell identifier queries and mutations.
+- `crates/sim-combat/src/c_api/c_spell/autocast.rs`: spell identifier queries and mutations.
 - `src/c_api/c_spell_book.rs`: shared player spellbook autocast operations.
 
 ## Tests asserting this spec

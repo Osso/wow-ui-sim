@@ -17,7 +17,7 @@ BarTexture and ButtonText regions are created with their name. The model has no 
 - `src/lua_api/frame/methods/button_anchor_hierarchy/shared.rs` — `name_slot_region`, used by both creation paths.
 - `src/lua_api/globals/create_frame/template_chain/runtime.rs` — slots of a template chain.
 - `src/loader/button.rs`, `src/loader/xml_frame_extras.rs` — slots of a frame in an XML file.
-- `src/widget/registry/mod.rs` — `set_name` keeps an existing entry.
+- `crates/sim-base/src/widget/registry/mod.rs` — `set_name` keeps an existing entry.
 
 ## Tests asserting this spec
 

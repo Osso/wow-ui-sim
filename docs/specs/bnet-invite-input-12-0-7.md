@@ -18,9 +18,9 @@ B02, `prose-undated-021` and `global api-C_BattleNet-InviteFriend-027` in the [r
 
 ## Implementation inventory
 
-- `src/c_api/c_battle_net_invite.rs` — authenticated numeric request capture.
+- `crates/sim-social/src/c_api/c_battle_net_invite.rs` — authenticated numeric request capture.
 - `src/c_api/c_battle_net.rs` — gated producer delegation; older-feature string simulation retained.
-- `src/lua_api/state/sim_state.rs, src/lua_api/state.rs` — None-default request field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs, src/lua_api/state.rs` — None-default request field.
 
 ## Tests asserting this spec
 

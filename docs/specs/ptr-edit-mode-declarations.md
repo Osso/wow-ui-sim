@@ -1,6 +1,6 @@
 # PTR Edit Mode declaration families
 
-PTR publishes declaration-backed Edit Mode enums through `src/c_api/ptr_edit_mode_enums.rs`. The [investigation](../wiki/investigations/ptr-edit-mode-declarations.md) explains the original consumer boundaries and initialization limits.
+PTR publishes declaration-backed Edit Mode enums through `crates/sim-system/src/c_api/ptr_edit_mode_enums.rs`. The [investigation](../wiki/investigations/ptr-edit-mode-declarations.md) explains the original consumer boundaries and initialization limits.
 
 ## What it must do
 
@@ -57,7 +57,7 @@ Retail retains its 0–22 metadata and unchanged buff identifier.
 
 ## Implementation inventory
 
-- `src/c_api/ptr_edit_mode_enums.rs`: declaration-backed tables and metadata.
+- `crates/sim-system/src/c_api/ptr_edit_mode_enums.rs`: declaration-backed tables and metadata.
 - `src/c_api/mod.rs`: unconditional module declaration, compiled on every profile.
 - `src/lua_api/env_init/enums.rs`: unconditional hook after generated and compatibility enum initialization; the module returns without changes unless `ACTIVE == ClientProfile::Ptr`.
 

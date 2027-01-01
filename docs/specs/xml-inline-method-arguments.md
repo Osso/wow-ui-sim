@@ -16,8 +16,8 @@ Inline XML method calls must preserve Lua operand values, order, identity, and a
 
 ## Implementation inventory
 
-- `src/lua_api/globals/create_frame/template_chain/parser.rs` — distinguishes parameter prefixes from unrelated identifiers.
-- `src/lua_api/globals/create_frame/template_chain/builders.rs` — installs source-faithful prefix handlers.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/parser.rs` — distinguishes parameter prefixes from unrelated identifiers.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs` — installs source-faithful prefix handlers.
 - `src/loader/helpers.rs` — owns XML callback parameter names and implicit local bindings.
 
 ## Tests asserting this spec

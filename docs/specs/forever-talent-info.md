@@ -19,7 +19,7 @@ separate verified WM90 behavior from EMULATED scenario inputs.
 ## Implementation inventory
 
 - `src/c_api/forever_talents.rs`: supplied character state and provider rows.
-- `src/c_api/forever_talents/query.rs`: parsing, selection and publication.
+- `crates/sim-combat/src/c_api/forever_talents/query.rs`: parsing, selection and publication.
 - `src/c_api/c_spec.rs`: Forever-only query registration and active group.
 - `src/lua_api/talent_state.rs`: per-character state owner.
 

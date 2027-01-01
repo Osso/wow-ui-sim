@@ -2,7 +2,7 @@
 
 A region with `collapsesLayout="true"` (XML) or `SetCollapsesLayout(true)` gives up its
 place in the layout while it is not visible: the regions anchored to it move to the place
-that it is anchored to. Code: `src/widget/registry/collapse.rs`. Evidence: clean-room
+that it is anchored to. Code: `crates/sim-base/src/widget/registry/collapse.rs`. Evidence: clean-room
 answer 634, VERIFIED for Retail, Forever and Mists; INFERRED for the other clients. Stock
 Wrath files do not use the flag.
 

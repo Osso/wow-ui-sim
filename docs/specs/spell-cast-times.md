@@ -1,6 +1,6 @@
 # Spell cast times
 
-One lookup (`src/spell_cast_times.rs`) gives the cast time of a spell to the
+One lookup (`crates/sim-combat/src/spell_cast_times.rs`) gives the cast time of a spell to the
 cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 
 ## What it must do
@@ -213,7 +213,7 @@ events.
 
 ## Channels on Classic: data and consumers
 
-`src/spell_channel_times.rs` reads `data/channel_times/`. The events and values are VERIFIED on
+`crates/sim-combat/src/spell_channel_times.rs` reads `data/channel_times/`. The events and values are VERIFIED on
 Mists (clean room request 106) unless this spec says INFERRED, and INFERRED on Wrath, Era and
 Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 
@@ -242,6 +242,6 @@ Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 
 ## Tests asserting this spec
 
-- `src/spell_cast_times.rs`, `tools/test_gen_cast_times.py` (the files)
+- `crates/sim-combat/src/spell_cast_times.rs`, `tools/test_gen_cast_times.py` (the files)
 - `tests/combat_verbs.rs`, `tests/classic_cast_times.rs`, `tests/classic_channels.rs`,
   `tests/mainline_cast_times.rs`, `tests/c_spell_probes.rs`, `tests/ranked_spell_names.rs`

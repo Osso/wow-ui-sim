@@ -1,6 +1,6 @@
 # Player facing
 
-Forever `GetPlayerFacing()` exposes nullable player orientation from simulator state, independently of widget/model transforms. Source: `src/lua_api/globals/real/player_facing.rs`; see [Lua API architecture](../lua-api.md).
+Forever `GetPlayerFacing()` exposes nullable player orientation from simulator state, independently of widget/model transforms. Source: `crates/sim-system/src/lua_api/globals/real/player_facing.rs`; see [Lua API architecture](../lua-api.md).
 
 ## What it must do
 
@@ -16,8 +16,8 @@ Forever `GetPlayerFacing()` exposes nullable player orientation from simulator s
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — nullable Forever player-facing field; derived default is unknown.
-- `src/lua_api/globals/real/player_facing.rs` — modeled getter and validated admin input.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — nullable Forever player-facing field; derived default is unknown.
+- `crates/sim-system/src/lua_api/globals/real/player_facing.rs` — modeled getter and validated admin input.
 - `src/lua_api/globals/real/mod.rs`, `globals/register.rs`, `globals/admin.rs` — Forever-only publication.
 - `tests/player_facing.rs` — grouped state, validation and texture-consumer regressions.
 

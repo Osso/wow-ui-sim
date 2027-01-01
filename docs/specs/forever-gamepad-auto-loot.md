@@ -13,7 +13,7 @@ VERIFIED: Forever `LootFrameDocumentation.lua:11` declares `C_LootFrame.TryAutoL
 
 ## Implementation inventory
 
-- `src/c_api/c_loot.rs`: Shared slot transaction and Forever auto-loot request.
+- `crates/sim-items/src/c_api/c_loot.rs`: Shared slot transaction and Forever auto-loot request.
 
 ## Tests asserting this spec
 

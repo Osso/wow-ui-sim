@@ -1,6 +1,6 @@
 # Era and Anniversary engraving availability
 
-Era and Anniversary expose engraving availability through `src/c_api/c_engraving.rs`. The user decided that the default stock non-season scenario is disabled; native behavior remains unverified. See [the investigation](../wiki/investigations/era-engraving-availability.md) for original consumer selection and proof limits.
+Era and Anniversary expose engraving availability through `crates/sim-items/src/c_api/c_engraving.rs`. The user decided that the default stock non-season scenario is disabled; native behavior remains unverified. See [the investigation](../wiki/investigations/era-engraving-availability.md) for original consumer selection and proof limits.
 
 ## What it must do
 
@@ -19,7 +19,7 @@ Era and Anniversary expose engraving availability through `src/c_api/c_engraving
 
 ## Implementation inventory
 
-- `src/c_api/c_engraving.rs` — shared publication, availability, mode, current cast and bag slot inputs.
+- `crates/sim-items/src/c_api/c_engraving.rs` — shared publication, availability, mode, current cast and bag slot inputs.
 - `src/c_api/engraving_inputs.rs` — existing environment-local `enabled: Option<bool>` input.
 
 ## Tests asserting this spec

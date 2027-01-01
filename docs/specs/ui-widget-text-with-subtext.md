@@ -17,12 +17,12 @@ The contract requires `C_UIWidgetManager.GetTextWithSubtextWidgetVisualizationIn
 
 ## Implementation inventory
 
-- `src/c_api/ui_widget_manager/text_with_subtext_record.rs`: complete `TextWithSubtextRecord` (enum `u32`, numeric `f64`, strings `String`, timer `bool`).
-- `src/c_api/ui_widget_manager/inputs.rs`: `UiWidgetInputs.text_with_subtext` keyed by `WidgetId`.
+- `crates/sim-base/src/c_api/ui_widget_manager/text_with_subtext_record.rs`: complete `TextWithSubtextRecord` (enum `u32`, numeric `f64`, strings `String`, timer `bool`).
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs`: `UiWidgetInputs.text_with_subtext` keyed by `WidgetId`.
 - `src/c_api/ui_widget_manager/feed.rs`: `WidgetVisualization::TextWithSubtext` normal type25 update feed.
-- `src/c_api/ui_widget_manager/text_with_subtext.rs`: fresh complete projection and shared selector-policy getter.
+- `crates/sim-quests/src/c_api/ui_widget_manager/text_with_subtext.rs`: fresh complete projection and shared selector-policy getter.
 - `src/c_api/ui_widget_manager/queries.rs`: shared namespace registration.
-- `src/c_api/ui_widget_manager.rs`: record exports and namespace subsystem.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`: record exports and namespace subsystem.
 
 ## Tests asserting this spec
 

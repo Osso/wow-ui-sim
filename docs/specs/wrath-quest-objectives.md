@@ -21,9 +21,9 @@ Wrath ordinary active quests project supplied identity-keyed objective snapshots
 ## Implementation inventory
 
 - `src/c_api/quest_objectives.rs`: existing supplied snapshot types and mutation boundary; Retail/Forever capability gate remains unchanged.
-- `src/lua_api/sim_substates/quest_log.rs`: existing rich membership, identity-keyed snapshots and abandon/turn-in cleanup.
-- `src/lua_api/globals/quest_surface/wrath_objectives.rs`: supplied legacy count/row/summary adapters and 12340 argument/tuple conversion.
-- `src/lua_api/globals/quest_surface/wrath_quest_log.rs`: Wrath-only registration overrides; no shared registration-order change.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: existing rich membership, identity-keyed snapshots and abandon/turn-in cleanup.
+- `crates/sim-quests/src/lua_api/globals/quest_surface/wrath_objectives.rs`: supplied legacy count/row/summary adapters and 12340 argument/tuple conversion.
+- `crates/sim-quests/src/lua_api/globals/quest_surface/wrath_quest_log.rs`: Wrath-only registration overrides; no shared registration-order change.
 
 ## Combined lifecycle contract
 

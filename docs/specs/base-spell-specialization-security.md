@@ -31,7 +31,7 @@ Exact source row295 (`global api-C_Spell-GetBaseSpell-295`) adds **arg2 NeverSec
 
 - `Cargo.toml` — small named `base-spell-relationships=[]` capability selected by `retail-12-0-5` and `client-wowforever`. Shares the current model between these existing consumers without repeated profile lists; not optional extensibility.
 - `src/c_api/mod.rs` — model module compiled under that capability.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — same capability gates the existing per-environment field/default, empty initially.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — same capability gates the existing per-environment field/default, empty initially.
 - `src/c_api/spell_base.rs` — unchanged explicit model, identifier resolver and public validation. A `retail-12-0-5`-only early guard calls `rilua::table_security::is_secret_value(state, stack_val(state, 2))` before reading arg1 or consulting simulator state. It rejects even secure callers with `C_Spell.GetBaseSpell argument 2 is NeverSecret`; no payload interpolation, unwrap, callback clearing or fabricated metadata.
 - `src/c_api/c_spell.rs` — existing `SPELL_QUERY_METHODS` entry now uses `base-spell-relationships`, publishing the real handler through the existing rooted namespace registration. No namespace replacement, new fallback or stub.
 

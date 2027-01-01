@@ -35,7 +35,7 @@ Bounded 12.0.5 audit slice `structures-RecentAllyStateData-669`: replace `hasFri
 - `src/c_api/c_recent_allies.rs`: explicit input, all nested rows, and bounded `GetRecentAllies` snapshot producer; implemented; four bounded actual-query fixtures GREEN at `3666902bf`.
 - `src/c_api/mod.rs`: gated public input module.
 - `src/c_api/registration.rs`: query registration under `retail-12-0-5` and mainline retail/PTR gates; other profiles unchanged.
-- `src/lua_api/state/sim_state.rs`: per-environment input storage.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-environment input storage.
 - `src/lua_api/state.rs`: disabled, empty input initialization.
 - `tests/recent_allies_state_data.rs`: four actual-query cases in the existing generated integration harness; no new Cargo target.
 

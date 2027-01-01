@@ -2,8 +2,8 @@
 
 On all clients but Wrath, tooltip row heights come from the row's own left FontString, not from a
 fixed font-size pair or a universal line-height multiplier. Source:
-`src/tooltip_measure.rs` (`measure_native_tooltip`, `native_line_font`) and
-`src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` (row FontString
+`crates/sim-frames/src/tooltip_measure.rs` (`measure_native_tooltip`, `native_line_font`) and
+`crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` (row FontString
 creation and row fonts). Native evidence: WM63-L23 section 3, Retail
 12.1.5.70688.
 
@@ -53,10 +53,10 @@ creation and row fonts). Native evidence: WM63-L23 section 3, Retail
 - `src/iced_app/tooltip.rs` — `measure_native_tooltip` (row measurement, frame
   height, FontString height publication) and `native_line_font` (per-row font
   state).
-- `src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` —
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_frames.rs` —
   `copy_font_object_of_last_row`, which gives a new row the Font object of the last
   row on its side.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` — glyph measurement when
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs` — glyph measurement when
   the client sizes the tooltip, with and without the `gui` feature; the estimator
   sets the size on content changes before that.
 

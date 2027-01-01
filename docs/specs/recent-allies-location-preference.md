@@ -1,6 +1,6 @@
 # Recent allies location preference
 
-Forever exposes a per-environment location preference through two real Lua globals in `src/lua_api/globals/real/recent_allies_location.rs`. See [event dispatch](../event-system.md) for delivery infrastructure.
+Forever exposes a per-environment location preference through two real Lua globals in `crates/sim-social/src/lua_api/globals/real/recent_allies_location.rs`. See [event dispatch](../event-system.md) for delivery infrastructure.
 
 ## What it must do
 
@@ -19,9 +19,9 @@ Cached Forever `PlayerScriptDocumentation.lua` documents the getter and required
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/recent_allies_location.rs`: getter, validation, setter and synchronous notification.
+- `crates/sim-social/src/lua_api/globals/real/recent_allies_location.rs`: getter, validation, setter and synchronous notification.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs`: Forever-only module and registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment boolean and initial value.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment boolean and initial value.
 
 ## Tests asserting this spec
 

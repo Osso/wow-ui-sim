@@ -87,10 +87,10 @@ Not modeled: `"CRITTER"` for a companion spell, `"pet"` and `"assistedcombat"`, 
 ## Implementation inventory
 
 - `src/c_api/action_macros.rs`: slot association operations, recognition and profile publication.
-- `src/c_api/action_macros/resolved.rs`: the resolved result of macros and plain spell and item slots.
-- `src/c_api/action_macros/known_spell.rs`: the name lookup of Retail, PTR and Forever.
-- `src/c_api/action_macros/mount_spells.rs`: the names of the collected mounts' spells, all clients.
-- `src/c_api/action_macros/action_info.rs`: the `GetActionInfo` values of a macro on Retail, PTR and Forever.
+- `crates/sim-base/src/c_api/action_macros/resolved.rs`: the resolved result of macros and plain spell and item slots.
+- `crates/sim-base/src/c_api/action_macros/known_spell.rs`: the name lookup of Retail, PTR and Forever.
+- `crates/sim-base/src/c_api/action_macros/mount_spells.rs`: the names of the collected mounts' spells, all clients.
+- `crates/sim-combat/src/c_api/action_macros/action_info.rs`: the `GetActionInfo` values of a macro on Retail, PTR and Forever.
 - `src/lua_api/globals/missing_surface/tooltip_info/resolved_action.rs`: the action tooltip of macros, and of plain slots on the original clients.
 - `src/lua_api/frame/methods/widgets/tooltip/{content,line_data,shown_item}.rs`: `SetAction`, `GetSpell`, `GetItem`.
 - `src/lua_api/state{.rs,/sim_state.rs}`: existing spell/outfit maps plus macro associations.

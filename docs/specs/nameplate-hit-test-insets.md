@@ -22,7 +22,7 @@ The Retail `C_NamePlateManager` API stores four hit-test inset values for each `
 
 - `src/c_api/c_nameplate_manager.rs`: per-type inset values, setter parsing, namespace registration, plate size, simplified units and the supplied behind-camera units.
 - `src/c_api/mod.rs`, `src/c_api/registration.rs`: feature-gated API registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment inset state and inferred zero default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment inset state and inferred zero default.
 
 ## Tests asserting this spec
 

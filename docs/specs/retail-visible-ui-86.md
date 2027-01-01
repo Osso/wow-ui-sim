@@ -42,7 +42,7 @@ follow that answer.
   `UnitDocumentation.lua:3711`). VERIFIED: retained text proves only that
   a native update helper runs; the refresh predicate is UNKNOWN.
 - [x] Permanent-workaround placeholder (classified in
-  `src/lua_api/workarounds/permanent/` scope; kept inline under the
+  `crates/sim-loading/src/lua_api/workarounds/permanent/` scope; kept inline under the
   Retail-gated surface with a comment reference in
   `transmog_collection.rs`): `C_TransmogCollection.GetAppearanceCameraIDBySource(sourceID, variation?)`
   publishes integer 0 for every source, the same as the existing plain

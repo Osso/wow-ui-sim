@@ -16,7 +16,7 @@ The Retail Role Check popup and Queue Status panel read supplied role and queue 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/lfg_role_check.rs`: read supplied role and queue state.
-- `src/lua_api/globals/battlefield_lfg_probes/queue.rs`: suspended server-info flags and queue cleanup.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes/queue.rs`: suspended server-info flags and queue cleanup.
 
 ## Tests asserting this spec
 

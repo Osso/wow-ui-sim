@@ -89,8 +89,8 @@ The next slot must replace that provenance from fresh receipts, not relabel it.
 ## Sources
 
 - [Companion spec](../../specs/wrath-s49-companion-producer-design.md) — scope and acceptance boundaries
-- [Companion producer](../../../src/lua_api/globals/real/wrath_legacy/companions.rs) — runtime selection and timer projection
-- [Recovery arbitration](../../../src/lua_api/globals/real/wrath_legacy/companions/recovery.rs) — req-13 ordered candidates and signed endpoint selection
+- [Companion producer](../../../crates/sim-system/src/lua_api/globals/real/wrath_legacy/companions.rs) — runtime selection and timer projection
+- [Recovery arbitration](../../../crates/sim-system/src/lua_api/globals/real/wrath_legacy/companions/recovery.rs) — req-13 ordered candidates and signed endpoint selection
 - Accepted `laptop-answers-req-13.md` — accepted clean-room arbitration evidence, no decompiled source read
 - [Spell generator](../../../src/bin/wow_cli/gen_spells.rs) — retained source fields
 - [Generated spell schema](../../../data/spells.rs) — no effect-misc field

@@ -27,7 +27,7 @@
 | File | Role |
 |---|---|
 | `src/c_api/c_map.rs` | `C_Map.GetMapArtHelpTextPosition` registration and lookup. |
-| `src/lua_api/globals/real/taxi_map.rs` | Retail `GetTaxiMapID` projection of the stored taxi map ID. |
+| `crates/sim-quests/src/lua_api/globals/real/taxi_map.rs` | Retail `GetTaxiMapID` projection of the stored taxi map ID. |
 | `src/c_api/c_taxi_map.rs` | Taxi map ID input and taxi-node model. |
 | `src/bin/wow_cli/gen_ui_maps.rs` | Generates the Retail and Forever help-position tables from the pinned UiMap CSVs. |
 | `crates/sim-data/data/ui_map_help_text_positions.rs` | Generated Retail map-ID-to-position table. |
@@ -36,7 +36,7 @@
 | `data/db2/retail-12.1.5.70961/UiMap.provenance.json` | Build, source, schema, and hash evidence for the export. |
 | `data/db2/wowforever-1.60.1.70707/UiMap.csv` | Exact-build Forever source export. |
 | `data/db2/wowforever-1.60.1.70707/UiMap.provenance.json` | Forever export source, hash, row count, and value counts. |
-| `src/client_map_tables.rs` | The `UiMap` export of Mists, Era and Anniversary. |
+| `crates/sim-base/src/client_map_tables.rs` | The `UiMap` export of Mists, Era and Anniversary. |
 
 ## Tests asserting this spec
 

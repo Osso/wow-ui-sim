@@ -24,7 +24,7 @@ This simulator scenario supplies the booleans read by `C_SpectatingUI.IsSpectati
 
 - `src/c_api/c_spectating_ui.rs`: `C_SpectatingUI`, its state and host inputs.
 - `src/c_api/c_commentator.rs`: `C_Commentator.IsSpectating` query and `A_Admin.SetSpectating` input.
-- `src/lua_api/state/sim_state.rs`: scenario fixture input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: scenario fixture input.
 - `src/lua_api/state.rs`: scenario default.
 
 ## Tests asserting this spec

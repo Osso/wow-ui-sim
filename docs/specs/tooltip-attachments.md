@@ -1,6 +1,6 @@
 # Tooltip texture and atlas attachments
 
-`GameTooltip:AddTexture` and `AddAtlas` attach images to the last existing text row and reserve layout space for them. This contract is **VERIFIED for Retail 12.1.5 / 70688** by WM63 S8L and WM84. The implementation shares the path with PTR, but PTR shares the argument flow, limit and default size (**VERIFIED**, clean room answer 337); its anchors and reservations are **INFERRED**. Forever uses the Retail code (**VERIFIED**, answer 337). Mists, Era and Anniversary have [their own rules](#mists-era-and-anniversary); Wrath has [its own contract](wrath-tooltip-attachment.md). Source: `src/lua_api/frame/methods/widgets/tooltip/attachments.rs`, with layout in `src/iced_app/tooltip.rs` and `src/lua_api/frame/methods/widgets/tooltip/sizing.rs`. This supersedes the U1 policy in [tooltip-path-separator](tooltip-path-separator.md).
+`GameTooltip:AddTexture` and `AddAtlas` attach images to the last existing text row and reserve layout space for them. This contract is **VERIFIED for Retail 12.1.5 / 70688** by WM63 S8L and WM84. The implementation shares the path with PTR, but PTR shares the argument flow, limit and default size (**VERIFIED**, clean room answer 337); its anchors and reservations are **INFERRED**. Forever uses the Retail code (**VERIFIED**, answer 337). Mists, Era and Anniversary have [their own rules](#mists-era-and-anniversary); Wrath has [its own contract](wrath-tooltip-attachment.md). Source: `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/attachments.rs`, with layout in `src/iced_app/tooltip.rs` and `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs`. This supersedes the U1 policy in [tooltip-path-separator](tooltip-path-separator.md).
 
 ## What it must do
 
@@ -55,11 +55,11 @@ Clean room answer 337: **VERIFIED** on Mists, **INFERRED** on Era and Anniversar
 
 ## Implementation inventory
 
-- `src/lua_api/tooltip.rs`: attachment record, width groups, overflow, row inset and the extra-inset seam.
-- `src/lua_api/frame/methods/widgets/tooltip/attachments.rs`: settings parsing, texture pool, anchors and release.
-- `src/lua_api/frame/methods/widgets/tooltip/template_textures.rs`: `AddTexture` of Mists, Era and Anniversary.
-- `src/lua_api/frame/methods/widgets/tooltip/line_data.rs`: explicit inset arguments; ClearLines reset.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs`: row anchors and the estimated size on content changes before the glyph measurement.
+- `crates/sim-base/src/lua_api/tooltip.rs`: attachment record, width groups, overflow, row inset and the extra-inset seam.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/attachments.rs`: settings parsing, texture pool, anchors and release.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/template_textures.rs`: `AddTexture` of Mists, Era and Anniversary.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_data.rs`: explicit inset arguments; ClearLines reset.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs`: row anchors and the estimated size on content changes before the glyph measurement.
 - `src/iced_app/tooltip.rs`: measured width, wrap width, overflow and row heights; assigned wrap width for drawing.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs`, `owner.rs`, `content.rs`: release attachments when rows are replaced.
 

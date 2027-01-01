@@ -28,10 +28,10 @@ The client files that were checked have no table of these values: they come from
 
 ## Files
 
-- `src/base_attributes.rs`
-- `src/lua_api/state_types/character_world.rs`: `CharacterStats::set_attributes`
+- `crates/sim-base/src/base_attributes.rs`
+- `crates/sim-base/src/lua_api/state_types/character_world.rs`: `CharacterStats::set_attributes`
 
 ## Tests
 
-- `src/base_attributes_tests.rs`
+- `crates/sim-base/src/base_attributes_tests.rs`
 - `tests/character_stats.rs`: `the_base_stats_follow_the_race_the_class_and_the_level`

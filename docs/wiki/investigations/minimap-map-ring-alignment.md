@@ -32,7 +32,7 @@ The former claim that this path required RGB-intensity coverage is superseded by
 
 - [PLAN.md](../../../PLAN.md) — active task explicitly states this is not the SimCommands minimap button.
 - [quad_builders_textures.rs](../../../src/iced_app/quad_builders_textures.rs) — current minimap renderer uses synthetic circle clipping.
-- [map_frames.rs](../../../src/lua_api/frame/methods/map_frames.rs) — `SetMaskTexture` stores minimap mask state.
+- [map_frames.rs](../../../crates/sim-frames/src/lua_api/frame/methods/map_frames.rs) — `SetMaskTexture` stores minimap mask state.
 - [quad.wgsl](../../../src/render/shader/quad.wgsl) — alpha-only mask sampling.
 
 ## See Also

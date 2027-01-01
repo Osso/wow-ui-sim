@@ -19,7 +19,7 @@ Texture support is inferred from unchanged Datamine `MapController.lua` and its 
 ## Implementation inventory
 
 - `src/xml/template.rs`: reads registered texture templates and resolves metadata.
-- `src/c_api/c_xml_util.rs`: serializes existing metadata structure into Lua results.
+- `crates/sim-system/src/c_api/c_xml_util.rs`: serializes existing metadata structure into Lua results.
 
 ## Tests asserting this spec
 

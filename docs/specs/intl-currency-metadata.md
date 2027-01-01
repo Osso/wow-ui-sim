@@ -32,15 +32,15 @@ Invalid-code errors and unknown-code zero results are selected simulator policie
 - `native/intl/bridge.h`: fixed-width currency metadata ABI.
 - `build/intl_native.rs`: compiles the new C source under the existing PTR gate.
 - `src/c_api/intl_native.rs`: typed safe wrappers and reused currency validation.
-- `src/c_api/intl_native/ffi.rs`: native status conversion and output ownership.
+- `crates/sim-system/src/c_api/intl_native/ffi.rs`: native status conversion and output ownership.
 - `src/c_api/c_intl/currency_metadata.rs`: Lua arguments, result arity, and global/context metadata registration.
 - `src/c_api/c_intl.rs`: existing PTR registration path.
-- `src/c_api/c_intl/number_formatting.rs`: shared locale/error/text helpers used without changing formatting semantics.
+- `crates/sim-system/src/c_api/c_intl/number_formatting.rs`: shared locale/error/text helpers used without changing formatting semantics.
 
 ## Tests asserting this spec
 
 - `tests/intl_currency_metadata.rs`: all name styles, localized names, global/context locale selection, known/miss catalogue behavior, precision, and profile absence.
-- `src/c_api/intl_native/currency_metadata_tests.rs`: direct style/locale, catalogue, and fraction-precision behavior.
+- `crates/sim-system/src/c_api/intl_native/currency_metadata_tests.rs`: direct style/locale, catalogue, and fraction-precision behavior.
 - Existing `intl_number_formatting` integration and `intl_` library tests are regression context, not metadata audit credit.
 
 ## Focused development proof

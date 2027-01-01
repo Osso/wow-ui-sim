@@ -20,7 +20,7 @@ The 12.0.5 [source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 2
 
 - `src/client_profile.rs` — runtime predicate `uses_secret_values()`.
 - `src/lua_api/globals/security/secret_values.rs` — marker production and closure classification consult it.
-- `src/c_api/classic_secrets.rs` — `C_Secrets`.
+- `crates/sim-combat/src/c_api/classic_secrets.rs` — `C_Secrets`.
 
 ## Tests asserting this spec
 

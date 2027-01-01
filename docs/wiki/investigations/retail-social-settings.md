@@ -22,8 +22,8 @@ Both selectors check original function source provenance after dependency-closur
 
 ## Sources
 
-- [Role query](../../../src/lua_api/globals/real/set_role_button.rs)
-- [Friends restriction query](../../../src/c_api/c_social_restrictions.rs)
+- [Role query](../../../crates/sim-system/src/lua_api/globals/real/set_role_button.rs)
+- [Friends restriction query](../../../crates/sim-social/src/c_api/c_social_restrictions.rs)
 - [Consumer tests](../../../tests/social_settings.rs)
 - `pr46-49-decomp-answers.md`, R88ap part A §3–4 (untracked native handoff, summarized in tracker lt-6234)
 

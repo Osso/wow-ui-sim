@@ -14,7 +14,7 @@ The Retail Group Finder ready popup and reward buttons read the supplied [reward
 
 ## Implementation inventory
 
-- `src/lua_api/globals/battlefield_lfg_probes/reward_links.rs`: legacy link and shortage display projections.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes/reward_links.rs`: legacy link and shortage display projections.
 
 ## Tests asserting this spec
 

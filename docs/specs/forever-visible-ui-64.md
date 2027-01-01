@@ -64,7 +64,7 @@ title state:
 
 - `src/c_api/c_skill_info.rs` — `register_admin` / `read_skill_row`
   validating `SkillLineAttributes` rows into `SkillLine`.
-- `src/lua_api/globals/social_probes.rs` — `register_titles_admin`,
+- `crates/sim-social/src/lua_api/globals/social_probes.rs` — `register_titles_admin`,
   `set_player_titles`, `read_title_names` (Forever-gated).
 - `src/lua_api/globals/admin.rs` — registered in the Forever
   supplied-queries chain.

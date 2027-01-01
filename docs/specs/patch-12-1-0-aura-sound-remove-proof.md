@@ -14,7 +14,7 @@ Bounded simulator proof for [prose-2026-07-21-181](../../data/patch-api/sources/
 
 ## Implementation inventory
 
-- `src/c_api/private_aura_sounds.rs — native registration removal`
+- `crates/sim-combat/src/c_api/private_aura_sounds.rs — native registration removal`
 - `cached Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua — legacy wrapper`
 
 ## Tests asserting this spec

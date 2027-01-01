@@ -16,8 +16,8 @@
 
 ## Implementation inventory
 
-- `src/widget/frame.rs`, `src/widget/frame_defaults.rs`: per-instance subtitle preference and simulator default.
-- `src/lua_api/frame/methods/widgets/movie.rs`, `src/lua_api/frame/methods/widgets/mod.rs`: documented setter and shared frame-metatable registration with MovieFrame receiver validation.
+- `crates/sim-base/src/widget/frame.rs`, `crates/sim-base/src/widget/frame_defaults.rs`: per-instance subtitle preference and simulator default.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/movie.rs`, `src/lua_api/frame/methods/widgets/mod.rs`: documented setter and shared frame-metatable registration with MovieFrame receiver validation.
 
 ## Tests asserting this spec
 

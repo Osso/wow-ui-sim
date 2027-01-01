@@ -35,7 +35,7 @@ The PTR number-formatting bridge uses ICU4C's stable C `UNumberFormat` API behin
 - `native/intl/text.c`: checked allocation, UTF conversion, locale conversion, diagnostics, version query.
 - `native/intl/number_format.c`: ICU formatter lifetime, formatting, complete-input parsing.
 - `src/c_api/intl_native.rs`: safe public wrapper and input policy.
-- `src/c_api/intl_native/ffi.rs`: private unsafe calls and output-buffer ownership.
+- `crates/sim-system/src/c_api/intl_native/ffi.rs`: private unsafe calls and output-buffer ownership.
 - `src/c_api/mod.rs`: feature-gated native module, no Lua registration.
 - `build/intl_native.rs`: feature-scoped Unix/MSVC discovery and C compilation.
 - `build.rs`: invokes the native build helper only for the PTR epoch.
@@ -43,7 +43,7 @@ The PTR number-formatting bridge uses ICU4C's stable C `UNumberFormat` API behin
 
 ## Tests asserting this spec
 
-- `src/c_api/intl_native/tests.rs`: grouped library tests for locale grouping, integer rounding, percent/currency formatting, parsing/full consumption, multibyte input, BCP-47 extensions, validation, and linked version.
+- `crates/sim-system/src/c_api/intl_native/tests.rs`: grouped library tests for locale grouping, integer rounding, percent/currency formatting, parsing/full consumption, multibyte input, BCP-47 extensions, validation, and linked version.
 
 ## Known gaps (current cycle)
 

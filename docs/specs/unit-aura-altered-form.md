@@ -1,6 +1,6 @@
 # Unit aura altered-form query
 
-`C_UnitAuras.WantsAlteredForm(unit: string) -> wantsAlteredForm: bool` reads explicit player input. Cached retail `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua` declares one unit token, one boolean and `SecretArguments = "AllowedWhenUntainted"`. Patch source `data/patch-api/sources/12.0.5-api-changes.txt:407` changes `AllowedWhenTainted` to `AllowedWhenUntainted` (exact row `global api-C_UnitAuras-WantsAlteredForm-407`). Input lives in `src/lua_api/state_types/character_world.rs`; `src/c_api/c_unit_aura_altered_form.rs` owns the `retail-12-0-5` producer. See [query implementation](../wiki/systems/lua-api.md#retail-1205-altered-form-query).
+`C_UnitAuras.WantsAlteredForm(unit: string) -> wantsAlteredForm: bool` reads explicit player input. Cached retail `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua` declares one unit token, one boolean and `SecretArguments = "AllowedWhenUntainted"`. Patch source `data/patch-api/sources/12.0.5-api-changes.txt:407` changes `AllowedWhenTainted` to `AllowedWhenUntainted` (exact row `global api-C_UnitAuras-WantsAlteredForm-407`). Input lives in `crates/sim-base/src/lua_api/state_types/character_world.rs`; `crates/sim-combat/src/c_api/c_unit_aura_altered_form.rs` owns the `retail-12-0-5` producer. See [query implementation](../wiki/systems/lua-api.md#retail-1205-altered-form-query).
 
 Mists, Era and Anniversary have this function and the global `WantsAlteredForm(unit)`. INFERRED: without a unit the global answers for the player (`Blizzard_MountCollection.lua:435`).
 
@@ -34,8 +34,8 @@ Mists, Era and Anniversary have this function and the global `WantsAlteredForm(u
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs`: explicit player boolean; derived Default supplies false, seeded initialization inherits it.
-- `src/c_api/c_unit_aura_altered_form.rs`: authenticates the unit argument, strictly decodes a string, compares resolved identity with the actual player GUID and reads the explicit bool; one public boolean result.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs`: explicit player boolean; derived Default supplies false, seeded initialization inherits it.
+- `crates/sim-combat/src/c_api/c_unit_aura_altered_form.rs`: authenticates the unit argument, strictly decodes a string, compares resolved identity with the actual player GUID and reads the explicit bool; one public boolean result.
 - `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`: epoch-gated module and registration into the existing shared namespace after aura setup.
 - `src/lua_api/globals/unit_misc.rs`: unchanged identity resolver reused for both supplied unit and player.
 - `tests/unit_aura_altered_form.rs`: ten tests in existing autodiscovered integration target, gated by `retail-12-0-5`.

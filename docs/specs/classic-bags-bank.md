@@ -37,7 +37,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 ## Implementation inventory
 
 - `crates/sim-inventory/src/lib.rs`: carried bag inventory slots.
-- `src/lua_api/state/classic_bag_layout.rs`: numbers and prices per client.
+- `crates/sim-base/src/lua_api/state/classic_bag_layout.rs`: numbers and prices per client.
 - `src/c_api/classic_bag_slots.rs`: bag slots of all clients (`take_bag` is the one way out), bank and keyring mirrors, bank transfers, events.
 - `src/lua_api/globals/real/classic_bank.rs`, `classic_keyring.rs`, `wrath_containers.rs`: globals.
 

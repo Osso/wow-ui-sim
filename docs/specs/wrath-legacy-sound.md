@@ -45,11 +45,11 @@ The bounded mapping is not a general import of the public sound catalog.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/legacy_sound.rs`: Wrath-only named-global adapter.
+- `crates/sim-system/src/lua_api/globals/real/legacy_sound.rs`: Wrath-only named-global adapter.
 - `src/lua_api/globals/missing_surface.rs`: profile-specific global registration.
 - `src/c_api/c_sound.rs`: shared sound request model; namespace validation unchanged.
 - `src/lua_api/globals/real/mod.rs`: Wrath-only module gate.
-- `src/lua_api/state.rs`, `src/lua_api/state/sim_state.rs`: initially absent
+- `src/lua_api/state.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs`: initially absent
   last requested name bytes, alongside the existing optional requested kit.
 
 ## Tests asserting this spec

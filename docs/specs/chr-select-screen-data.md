@@ -1,6 +1,6 @@
 # Character select screen data
 
-This contract defines profile-selected class and race FileDataID lookups in `src/c_api/chr_select_screen_data.rs`. Generated rows come from local `ChrClasses` and `ChrRaces` DB2 files; source builds and hashes are recorded beside each data set. Lane `lt-a667` owns the native `C_CharacterSelect.GetSelectBackgroundModel` API and supplies its class/race maps; these accessors feed those maps after that PR merges.
+This contract defines profile-selected class and race FileDataID lookups in `crates/sim-system/src/c_api/chr_select_screen_data.rs`. Generated rows come from local `ChrClasses` and `ChrRaces` DB2 files; source builds and hashes are recorded beside each data set. Lane `lt-a667` owns the native `C_CharacterSelect.GetSelectBackgroundModel` API and supplies its class/race maps; these accessors feed those maps after that PR merges.
 
 ## What it must do
 
@@ -19,12 +19,12 @@ This contract defines profile-selected class and race FileDataID lookups in `src
 - `data/chr-select-screen/definitions/`: the two pinned WoWDBDefs schemas used by the exporter.
 - `data/chr-select-screen/retail-12.1.5.70783/`: generated Retail rows and provenance.
 - `data/chr-select-screen/forever-1.60.1.70888/`: generated Forever rows and provenance.
-- `src/c_api/chr_select_screen_data.rs`: profile-selected lookups and row tests.
+- `crates/sim-system/src/c_api/chr_select_screen_data.rs`: profile-selected lookups and row tests.
 - `src/c_api/mod.rs`: registers the data module.
 
 ## Tests asserting this spec
 
-- `src/c_api/chr_select_screen_data.rs`: exact Retail and Forever rows, present-zero values, absent IDs, and unsupported-profile behavior.
+- `crates/sim-system/src/c_api/chr_select_screen_data.rs`: exact Retail and Forever rows, present-zero values, absent IDs, and unsupported-profile behavior.
 
 ## Known gaps (current cycle)
 

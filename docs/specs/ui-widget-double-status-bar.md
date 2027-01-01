@@ -55,7 +55,7 @@ Scaffolds `2b13a7c57` and `bd48d6ce8` add explicit 26-field `DoubleStatusBarReco
 
 Source inspection: `src/lua_api/env_init/runtime_surface_bootstrap.lua:64–79` defines a generic namespace `__index` that logs missing keys, creates a function returning nil and caches it with `rawset`; lines112–129 attach that namespace metatable. That historical inspection predates modeled registration at `a62c81768`; `double_status_bar.rs` now supplies the producer. Callable absent-ID behavior therefore does not establish a modeled getter or native API availability.
 
-- `src/c_api/ui_widget_manager/inputs.rs` — existing `WidgetSetEntry` and `WidgetSetRecord`, independent supplied membership.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs` — existing `WidgetSetEntry` and `WidgetSetRecord`, independent supplied membership.
 - `src/c_api/ui_widget_manager/feed.rs` — existing `replace_ui_widget_set` publishes normal full reconciliation after storing membership.
 - `src/c_api/ui_widget_manager/queries.rs` — existing set queries; missing modeled backing does not imply an absent runtime getter. Initial retail execution proves callable absent-record behavior only.
 - Profile cache `Blizzard_UIWidgets/Blizzard_UIWidgetTemplateDoubleStatusBar.lua` — actual provider calls the exact getter and filters missing/hidden records; not repo-owned code.

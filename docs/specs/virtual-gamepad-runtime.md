@@ -36,7 +36,7 @@ VERIFIED: Forever `Blizzard_SharedXML/Blizzard_SharedXML.toc:67` selects `Shared
 - `src/c_api/scenario_observations/gamepad_runtime/config.rs`: documented configuration records and argument decoding.
 - `src/c_api/scenario_observations/gamepad_configuration.rs`: configuration ID enumeration.
 - `src/c_api/c_game_pad.rs`: integration with the existing Forever mapped-state projection.
-- `src/c_api/c_game_pad_retail.rs`: Retail mapped identity with empty input sample arrays.
+- `crates/sim-system/src/c_api/c_game_pad_retail.rs`: Retail mapped identity with empty input sample arrays.
 
 ## Tests asserting this spec
 

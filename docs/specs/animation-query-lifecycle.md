@@ -48,9 +48,9 @@ Requirements without a VERIFIED label are simulator-model requirements, not nati
 
 - `src/lua_api/frame/methods/button_anchor_hierarchy/mod.rs`: shared FrameRef method registration; groups and animations share the names of the query methods.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations.rs`: state, elapsed and progress queries of a group or an animation.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/control.rs`: Play, Pause, Stop, Restart and Finish.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/animations/control.rs`: Play, Pause, Stop, Restart and Finish.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/step.rs`: the step of a playing group and its scripts.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/runtime.rs`: progress, orders and Alpha/FlipBook effects.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/animations/runtime.rs`: progress, orders and Alpha/FlipBook effects.
 
 ## Tests asserting this spec
 

@@ -11,8 +11,8 @@ Retail `Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua:1086` declar
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp/area_poi.rs`: explicit current-area and AreaTable flag inputs and query.
-- `src/c_api/c_pvp.rs`: registration.
+- `crates/sim-base/src/c_api/c_pvp/area_poi.rs`: explicit current-area and AreaTable flag inputs and query.
+- `crates/sim-social/src/c_api/c_pvp.rs`: registration.
 
 ## Tests asserting this spec
 

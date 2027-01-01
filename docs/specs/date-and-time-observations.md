@@ -21,7 +21,7 @@ VERIFIED declaration: both pinned `Blizzard_APIDocumentationGenerated/DateAndTim
 
 - `src/c_api/c_date_and_time.rs` — existing calendar comparison and reset schedule, registration by client.
 - `src/c_api/c_date_and_time/civil_arithmetic.rs` — civil arithmetic and host observation.
-- `src/lua_api/state/sim_state.rs` — per-session observation.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — per-session observation.
 
 ## Tests asserting this spec
 

@@ -44,7 +44,7 @@ runtime observation.
 ## Implementation inventory
 
 - `src/c_api/item_spell/c_currency.rs` — shared builder, both getters, registration per profile.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — the per-environment link buffer.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — the per-environment link buffer.
 
 ## Tests asserting this spec
 

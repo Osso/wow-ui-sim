@@ -1,6 +1,6 @@
 # Events of the owned items
 
-One owner, `src/c_api/owned_stock.rs`, sends the events that follow a change of what the player owns: use, loot, purchase, sale, trade, mail, auction, split, merge, delete, quest item, craft and the `A_Admin` functions.
+One owner, `crates/sim-base/src/c_api/owned_stock.rs`, sends the events that follow a change of what the player owns: use, loot, purchase, sale, trade, mail, auction, split, merge, delete, quest item, craft and the `A_Admin` functions.
 
 ## What it must do
 

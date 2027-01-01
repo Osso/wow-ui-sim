@@ -18,8 +18,8 @@ Retail dispatches the original `Blizzard_FrameXML/Bindings_Standard.xml` bodies.
 ## Implementation inventory
 
 - `src/loader/addon.rs` — load the selected Retail binding bodies.
-- `src/lua_api/globals/movement_verbs.rs` — input operations and movement transitions.
-- `src/lua_api/state_types/character_world.rs` — independent movement observations.
+- `crates/sim-quests/src/lua_api/globals/movement_verbs.rs` — input operations and movement transitions.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — independent movement observations.
 
 ## Tests asserting this spec
 

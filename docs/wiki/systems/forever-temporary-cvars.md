@@ -29,7 +29,7 @@ The historical nil shape test remains deferred. A laptop report examined 1.60.1.
 - [CF-2 contract](../../specs/c-factory-cf2-tts.md#forever-temporary-cvars)
 - [Integration inventory and unchanged mixed-file deferral](../investigations/cf2-tts-integration.md)
 - [Original-consumer fixture](../../../tests/cf2_gamepad_temp_cvars.rs)
-- [CVar storage](../../../src/cvars.rs) and [Forever endpoints](../../../src/c_api/forever_startup.rs)
+- [CVar storage](../../../crates/sim-base/src/cvars.rs) and [Forever endpoints](../../../src/c_api/forever_startup.rs)
 - [Normal/secure replay](../../../src/loader/addon.rs)
 
 ## See Also

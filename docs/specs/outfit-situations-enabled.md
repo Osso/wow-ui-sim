@@ -16,9 +16,9 @@ The simulator initializes the setting to `false`; this is an explicit simulator 
 
 ## Implementation inventory
 
-- `src/c_api/c_transmog_outfit_info.rs`: boolean getter/setter merged into the existing namespace.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info.rs`: boolean getter/setter merged into the existing namespace.
 - `src/c_api/mod.rs`, `src/c_api/registration.rs`: registration gated at `retail-12-0-0`.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-owned boolean and initial policy.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-owned boolean and initial policy.
 
 Existing lock functions and unrelated namespace defaults are unchanged.
 

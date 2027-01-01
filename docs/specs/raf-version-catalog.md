@@ -17,8 +17,8 @@
 ## Implementation inventory
 
 - `src/c_api/c_recruit_a_friend.rs` — version input model and query projection.
-- `src/lua_api/state/sim_state.rs` — environment-local version catalog.
-- `src/lua_api/globals/missing_surface/recruit_a_friend.rs` — existing registration, without invented rows.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — environment-local version catalog.
+- `crates/sim-social/src/lua_api/globals/missing_surface/recruit_a_friend.rs` — existing registration, without invented rows.
 - `src/lua_api/globals/admin.rs` — explicit fixture inputs.
 
 ## Tests asserting this spec

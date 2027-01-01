@@ -26,9 +26,9 @@ Retail, PTR, WowForever, Mists, Era and Anniversary expose `C_RestrictedActions`
 ## Implementation inventory
 
 - `src/c_api/restricted_actions.rs`: state queries, transitions and supplied input.
-- `src/lua_api/state/sim_state.rs`: per-environment state storage.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-environment state storage.
 - `src/lua_api/globals/admin.rs`: combat and supplied-state inputs.
-- `src/c_api/challenge_run/inputs.rs`: challenge-run transitions.
+- `crates/sim-social/src/c_api/challenge_run/inputs.rs`: challenge-run transitions.
 - `src/lua_api/globals/state_backed_queries.rs`, `src/lua_api/env_events.rs`, `src/lua_api/loader_env.rs`: host lifecycle event inputs.
 
 ## Tests asserting this spec

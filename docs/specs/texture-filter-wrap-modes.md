@@ -33,8 +33,8 @@ The tests of this spec were written without a build and have not run, so no item
 
 ## Implementation inventory
 
-- `src/widget/texture_filter.rs`: filter names.
-- `src/lua_api/frame/methods/widgets/texture/atlas.rs`: arguments and stored state.
+- `crates/sim-base/src/widget/texture_filter.rs`: filter names.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs`: arguments and stored state.
 - `crates/sim-xml/src/types_elements.rs`, `src/loader/xml_texture.rs`: XML wrap modes.
 - `crates/sim-gui/src/iced_app/quad_builders_clipping.rs`: split at wrapped UVs.
 - `crates/sim-gui/src/iced_app/quad_builders_sampling.rs`: sampling flags and distance to the file edge.

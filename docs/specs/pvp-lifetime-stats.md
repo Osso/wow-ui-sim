@@ -15,7 +15,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/pvp_probes.rs` — query registration of all clients and state read.
-- `src/lua_api/globals/admin_pvp_guild.rs` — validated host input for lifetime snapshot fields.
+- `crates/sim-social/src/lua_api/globals/admin_pvp_guild.rs` — validated host input for lifetime snapshot fields.
 
 ## Tests asserting this spec
 

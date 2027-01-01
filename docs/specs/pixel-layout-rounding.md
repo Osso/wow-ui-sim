@@ -19,8 +19,8 @@ PTR 12.1.5 native `SetRoundLayoutToNearestPixel` and `GetRoundLayoutToNearestPix
 
 ## Implementation inventory
 
-- `src/widget/frame.rs`, `frame_defaults.rs` — per-region flag, initially false.
-- `src/widget/registry/pixel_scale.rs`, `registry/mod.rs` — cached physical conversion for shared layout.
+- `crates/sim-base/src/widget/frame.rs`, `frame_defaults.rs` — per-region flag, initially false.
+- `crates/sim-base/src/widget/registry/pixel_scale.rs`, `registry/mod.rs` — cached physical conversion for shared layout.
 - `src/layout.rs` — applies the flag to requested sizes and offsets while retaining raw anchor state.
 - `src/lua_api/frame/methods/core_state/{round_layout,mod,helpers}.rs` — epoch-gated methods and size queries.
 - `src/lua_api/{state,env_runtime}.rs` — initialize/update physical conversion with display state.

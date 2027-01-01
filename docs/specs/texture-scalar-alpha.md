@@ -22,7 +22,7 @@ Applicability to PTR, Mists, Wrath, Era, and Anniversary is **INFERRED**.
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/core_state/alpha.rs`: ordinary scalar write and readback.
-- `src/lua_api/frame/methods/widgets/texture/{color,rotation_mask}.rs`: vertex color and gradient modes.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/{color,rotation_mask}.rs`: vertex color and gradient modes.
 - `crates/sim-widget/src/widget/frame_types.rs`: float32/byte conversion.
 - `crates/sim-gui/src/iced_app/quad_builders_textures.rs`: parent alpha and gradient vertices.
 - `crates/sim-gui/src/iced_app/{strata_emit.rs,render/rebuild.rs}`: shared alpha rule for render-list culling and GUI strata invalidation.

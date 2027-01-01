@@ -21,11 +21,11 @@ Retail 12.1.5 build 70688 evidence verifies comparison of the cached mode to Sta
 ## Implementation inventory
 
 - `crates/sim-game-rules/src/lib.rs`: mode values, predicates, state and defaults.
-- `src/c_api/game_mode.rs`: `IsStandard` Lua adapter.
+- `crates/sim-system/src/c_api/game_mode.rs`: `IsStandard` Lua adapter.
 - `src/lua_api/globals/enum_data/widget.rs`: Lua enum publication.
-- `src/c_api/c_game_rules/queries.rs`: active mode and Plunderstorm queries.
+- `crates/sim-system/src/c_api/c_game_rules/queries.rs`: active mode and Plunderstorm queries.
 - `src/c_api/c_game_rules/register.rs`: profile-specific registration.
-- `src/lua_api/globals/game_rules.rs`: supplied mode mutation.
+- `crates/sim-system/src/lua_api/globals/game_rules.rs`: supplied mode mutation.
 
 ## Tests asserting this spec
 

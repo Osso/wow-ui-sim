@@ -20,7 +20,7 @@ Wrath 12340 file-open/XML-parse diagnostics belong to the loader, not Lua's erro
 - `src/loader/xml_file.rs` — file-boundary classification and recursive XML execution.
 - `src/loader/addon.rs` — addon warning ownership and TOC continuation.
 - `src/loader/mod.rs` — finalized diagnostics.
-- `src/loader/file_diagnostics.rs` — Wrath policy and inferred virtual-path formatting.
+- `crates/sim-loading/src/loader/file_diagnostics.rs` — Wrath policy and inferred virtual-path formatting.
 
 ## Tests asserting this spec
 

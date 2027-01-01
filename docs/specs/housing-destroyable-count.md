@@ -25,7 +25,7 @@ The [variant spec's cached provenance](housing-catalog-variants.md#cached-declar
 
 - `src/c_api/c_housing/catalog.rs`: adds explicit count input on `HousingCatalogVariantRecord`; default catalog remains empty.
 - `tests/housing_catalog_variants.rs`: existing fixture explicitly supplies counts; nested `destroyable_count` module contains ten expectations in the existing grouped integration target.
-- `src/c_api/c_housing/catalog/queries.rs`: unconditional query registration consumes the explicit count through the exact full variant key. Shared selector/table-access and integer parsers reject secret fields without unwrapping or clearing caller taint; missing keys publish one ordinary zero (simulator inference).
+- `crates/sim-housing/src/c_api/c_housing/catalog/queries.rs`: unconditional query registration consumes the explicit count through the exact full variant key. Shared selector/table-access and integer parsers reject secret fields without unwrapping or clearing caller taint; missing keys publish one ordinary zero (simulator inference).
 
 ## Tests asserting this spec
 
@@ -47,7 +47,7 @@ Parent observed actual RED at input revision `6cd5e3812a922d4112bbfeffd0fe57e1e8
 | `rustfmt --edition 2024 --config skip_children=true src/c_api/c_housing/catalog.rs tests/housing_catalog_variants.rs` | Formatting only; exit recorded by task report | Later changes to either file invalidate formatting scope |
 | Parent `cargo test --test integration --no-run --message-format=json` at `6cd5e3812` | Exit 0, 135.19s; `/tmp/patch-12.0.5-batch19-red-build-result.json` | Pre-producer compile only |
 | Parent `timeout 90 <integration binary> housing_catalog_variants::destroyable_count:: --nocapture --test-threads=1` at `6cd5e3812` | Exit 101, 5 PASS / 5 FAIL, 1.49s; `/tmp/patch-12.0.5-batch19-red-run.log` and `.json`; binary SHA-256 `2c06f961f453f12aae334f8c27d9c17cf615c1efbed3662fe663e674a80a7f42` | Actual prerequisite RED, not producer GREEN |
-| Producer formatting: `rustfmt --edition 2024 --config skip_children=true src/c_api/c_housing/catalog/queries.rs` | Formatting only; result recorded in task report | Later query edits invalidate formatting scope |
+| Producer formatting: `rustfmt --edition 2024 --config skip_children=true crates/sim-housing/src/c_api/c_housing/catalog/queries.rs` | Formatting only; result recorded in task report | Later query edits invalidate formatting scope |
 
 ## Known gaps (current cycle)
 
@@ -69,7 +69,7 @@ Parent `batch19-green-startup-run.json`: exit 0, `[]`, zero errors, 4.192s; not 
 | File | SHA-256 |
 |---|---|
 | `src/c_api/c_housing/catalog.rs` | `4edb0088aca19484fc513c4dd6dee1b3844245203d1e6f2757d8fbd781c0484f` |
-| `src/c_api/c_housing/catalog/queries.rs` | `cccabbd099b8111aaa35dbde7a86b4cfa3195b82768db5ac56a108244816d4f2` |
+| `crates/sim-housing/src/c_api/c_housing/catalog/queries.rs` | `cccabbd099b8111aaa35dbde7a86b4cfa3195b82768db5ac56a108244816d4f2` |
 | `tests/housing_catalog_variants.rs` | `99a61a04d24ea19dbe543c9689384ce88ccba776e79cf4d3e16f9a70a9f6d2ad` |
 
 GREEN integration binary SHA-256 `6fa01bfe3c95c9c51a7b05fb9fea2ec13835df9a886d60c9535b220715b36170`. Historical RED binary hash remains in ledger above.

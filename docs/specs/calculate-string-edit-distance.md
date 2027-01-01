@@ -14,7 +14,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/string_edit_distance.rs` — the provider.
+- `crates/sim-system/src/lua_api/globals/real/string_edit_distance.rs` — the provider.
 
 ## Tests asserting this spec
 

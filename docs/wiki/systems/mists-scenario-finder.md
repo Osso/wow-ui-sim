@@ -28,7 +28,7 @@ All seven profiles have separate full-feature all-target checks with zero Cargo 
 
 - [Supplied eligibility contract](../../specs/mists-scenario-finder.md)
 - `tests/mists_scenario_finder.rs` — original-consumer transitions, tuple shape and isolation.
-- `src/c_api/scenario_finder_availability.rs` — supplied tuple query and scenario default.
+- `crates/sim-social/src/c_api/scenario_finder_availability.rs` — supplied tuple query and scenario default.
 - `src/c_api/c_lfg_info.rs` — profile publication boundary.
 
 ## Supplied active-party minimum

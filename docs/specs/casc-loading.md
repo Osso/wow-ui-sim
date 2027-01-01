@@ -111,13 +111,13 @@ Static implementation and fixture tests are staged; execution remains pending. T
 ## Implementation inventory
 
 - `src/blizzard_ui_sync.rs` — UI extraction routes and locale/content cache provenance.
-- `src/blizzard_ui_sync/locale.rs` — explicit enUS root selection for CDN FDID and path reads; local FDID extraction retains asset-resolver's TACT-aware decoder.
+- `crates/sim-loading/src/blizzard_ui_sync/locale.rs` — explicit enUS root selection for CDN FDID and path reads; local FDID extraction retains asset-resolver's TACT-aware decoder.
 - Asset-resolver is pinned to published `a626003dd4d3dbd1f157181f017694c648c84ce8` for its enUS root-block filter and resolution-schema migration. Its transitive cascette revision is `027a1ac34c81b4ec23a0bfa36ea298f6642abe19`; direct simulator cascette pins remain unchanged. That dependency also carries keyring loading and missing-key chunk zero-fill behavior; no full encrypted-content acceptance is claimed. Unrelated lockfile package identities and dependency edges are preserved.
 
 - `src/asset_resolver_config.rs` — `casc_source`: install, cached files only, or disabled, for textures and fonts; GUI resolution-cache and community-catalog preparation using the active install and product.
 - `src/bin/wow_sim/gui_commands.rs` — GUI startup preparation before `run_iced_ui`
 - `src/texture/resolve.rs` — CASC tier for textures (`casc_extract_root`, `try_casc_resolve`)
-- `src/texture/cached_extract.rs` — read-only extract-cache lookup without an install
+- `crates/sim-base/src/texture/cached_extract.rs` — read-only extract-cache lookup without an install
 - `src/render/font.rs` — CASC tier for fonts (`try_casc_font_bytes`) and known core-font encoding-key fallback for CASC cache misses
 - `examples/casc_smoke.rs` — verification harness for textures + fonts
 - `Cargo.toml` — `casc` feature gate (`dep:asset-resolver`, `dep:cascette-client-storage`, `dep:cascette-crypto`), default-on
@@ -125,7 +125,7 @@ Static implementation and fixture tests are staged; execution remains pending. T
 
 ## Tests asserting this spec
 
-- `src/blizzard_ui_sync/locale/tests.rs` — five selector cases: enUS before last ptPT, absent-enUS rejection, path/FDID agreement, explicit content filtering, V4/high-bit preservation.
+- `crates/sim-loading/src/blizzard_ui_sync/locale/tests.rs` — five selector cases: enUS before last ptPT, absent-enUS rejection, path/FDID agreement, explicit content filtering, V4/high-bit preservation.
 - `src/blizzard_ui_sync/tests.rs::locale_blind_provenance_invalidates_cached_ptpt_before_sync` — same-build stale-locale cache invalidation; focused integrated PASS, broader gates open.
 
 - `src/blizzard_ui_sync/tests.rs::build_identity_reads_forever_when_build_info_omits_the_product` — file-backed missing-row regression without metadata writes.
@@ -134,7 +134,7 @@ Static implementation and fixture tests are staged; execution remains pending. T
 - `src/asset_resolver_config.rs::tests::gui_resolution_cache_preparation` — isolated synthetic cold build, warm reuse, two FDID mappings, disabled CASC, missing index entry, corrupt content and invalid install; targeted Era test passes.
 - `src/asset_resolver_config.rs::tests::gui_resolution_cache_preparation_ignores_ambient_install` — verifies that an unindexed ambient install does not affect the synthetic regression; targeted Era test passes.
 - `src/asset_resolver_config.rs::tests::gui_resolution_cache_preparation_uses_live_install` — `optional-tests`-gated live smoke; its Era run reported the missing selected encoding index as a test failure. A valid-install pass remains unverified.
-- `src/texture/cached_extract.rs::tests` — cached hit, miss without writes, and version order without an install
+- `crates/sim-base/src/texture/cached_extract.rs::tests` — cached hit, miss without writes, and version order without an install
 - `tests/casc_loading.rs::extract_cache_serves_textures_without_an_install` — disabled, placeholder-install and no-install processes
 - `tests/casc_loading.rs::font_cache_serves_fonts_without_an_install` — disabled and no-install processes with a test-owned cache
 - `tests/casc_loading.rs` — integration tests for the CASC tier (skip when `/syncthing/World of Warcraft/Data` is missing or `WOW_SIM_CASC=0`)

@@ -1,6 +1,6 @@
 # Secure attribute delegation
 
-Registered `OnAttributeChanged` scripts on explicitly protected frames provide the dispatch boundary used by unchanged Blizzard `SecureHandlersUpdateFrame`. Implementation lives in `src/lua_api/frame/methods/text_attribute_event/attributes.rs`; see [protected-frame enforcement](../protected-frame-enforcement.md).
+Registered `OnAttributeChanged` scripts on explicitly protected frames provide the dispatch boundary used by unchanged Blizzard `SecureHandlersUpdateFrame`. Implementation lives in `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs`; see [protected-frame enforcement](../protected-frame-enforcement.md).
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Registered `OnAttributeChanged` scripts on explicitly protected frames provide t
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — registered-callback boundary and protected write gate.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs` — registered-callback boundary and protected write gate.
 - `src/lua_api/script_helpers.rs` — `run_script_entry` saves, replaces and restores the stack taint.
 
 ## State snippet ownership

@@ -19,7 +19,7 @@ Regression coverage:
 
 ## Sources
 
-- [runtime_surface_bootstrap.lua](../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — Store fallback state, enum restoration, and secure Store defaults
+- [runtime_surface_bootstrap.lua](../../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua) — Store fallback state, enum restoration, and secure Store defaults
 - [pool_constructor_defaults.rs](../../src/lua_api/workarounds/temporary/pool_constructor_defaults.rs) — fallback pool constructors for isolated partial loads
 - [store_tree.rs](../../tests/store_tree.rs) — Store regression coverage
 - [pool_api.rs](../../tests/pool_api.rs) — pool collection surface regression coverage

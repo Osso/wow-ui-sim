@@ -21,7 +21,7 @@ Audit Warcraft Wiki page 109654 revision 6471393 against current retail 12.1.0. 
 - `tools/gen_patch_wikitext_register.py` — opt-in prose headers, command-column kind and explicit late-build additions.
 - `tools/extract_patch_non_inventory.py` — opt-in inline reference retention.
 - `src/c_api/patch_retired_members.rs` — separate retail-only five-member 8.3.0 list.
-- `src/lua_api/globals/stubs/global_stubs.rs` — exclude removed deposit-rate global on retail only.
+- `crates/sim-loading/src/lua_api/globals/stubs/global_stubs.rs` — exclude removed deposit-rate global on retail only.
 - `data/patch-api/evidence/8.3.0-session-2026-10-08/validate.py` — dynamic source/ledger/fixture/results/proof validation.
 
 ## Tests asserting this spec

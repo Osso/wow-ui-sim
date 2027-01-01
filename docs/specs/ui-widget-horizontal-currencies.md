@@ -94,10 +94,10 @@ Ordered `UIWidgetCurrencyInfo` rows:
 
 Implemented on branch `horizcurr` (not merged into canonical):
 
-- `src/c_api/ui_widget_manager/horizontal_currencies_record.rs`: complete 15-field
+- `crates/sim-base/src/c_api/ui_widget_manager/horizontal_currencies_record.rs`: complete 15-field
   input, reusing existing `UiWidgetCurrencyRecord`.
-- `src/c_api/ui_widget_manager.rs`: passive module declaration and public export.
-- `src/c_api/ui_widget_manager/inputs.rs`: empty environment-owned record map.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`: passive module declaration and public export.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs`: empty environment-owned record map.
 - `src/c_api/ui_widget_manager/feed.rs`: variant, type9 validation and supply arm.
 
 Patch `00-tests.patch` contains only this passive wiring and tests. Existing

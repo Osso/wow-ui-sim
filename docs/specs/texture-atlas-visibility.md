@@ -16,7 +16,7 @@ Changing a texture's atlas must preserve its XML visibility except for standard 
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/texture/atlas.rs`: only `Button`/`CheckButton` children with recognized state-slot keys (`NormalTexture`, `PushedTexture`, `HighlightTexture`, `DisabledTexture`, `CheckedTexture`, `DisabledCheckedTexture`) synchronize atlas and visibility with their parent. Other children retain their own visibility.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs`: only `Button`/`CheckButton` children with recognized state-slot keys (`NormalTexture`, `PushedTexture`, `HighlightTexture`, `DisabledTexture`, `CheckedTexture`, `DisabledCheckedTexture`) synchronize atlas and visibility with their parent. Other children retain their own visibility.
 
 ## Tests asserting this spec
 

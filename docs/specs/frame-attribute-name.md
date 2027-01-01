@@ -23,8 +23,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/attributes.rs`: attribute lookup and name validation.
-- `src/widget/frame_attributes.rs`: the attribute map and the one function that makes its keys.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs`: attribute lookup and name validation.
+- `crates/sim-base/src/widget/frame_attributes.rs`: the attribute map and the one function that makes its keys.
 - `src/lua_api/taint.rs`: shared formatting for runtime errors with a taint suffix.
 
 ## Tests asserting this spec

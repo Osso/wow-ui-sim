@@ -63,11 +63,11 @@ Retail 12.1 removes public `GetInventorySlotInfo`. Current `Blizzard_TransmogSha
 
 ### Pet battles
 
-`src/c_api/c_pet_battles.rs` and its `pet_battle_*` modules publish all of `C_PetBattles` on every client but Wrath, which has no such namespace. They read `SimState.pet_battles`. No battle runs until a host supplies one: the rosters are empty, and a request (`StartPVPMatchmaking`, `StartPVPDuel`) records a host request without a reply. `GetBreedQuality(owner, petIndex)` returns the supplied quality, or `0` for an absent pet. There is no combat simulation. The ability effect data are Retail and PTR tables; Forever and the Classic clients publish neither `GetAbilityEffectInfo` nor `GetAbilityStateModification`.
+`crates/sim-housing/src/c_api/c_pet_battles.rs` and its `pet_battle_*` modules publish all of `C_PetBattles` on every client but Wrath, which has no such namespace. They read `SimState.pet_battles`. No battle runs until a host supplies one: the rosters are empty, and a request (`StartPVPMatchmaking`, `StartPVPDuel`) records a host request without a reply. `GetBreedQuality(owner, petIndex)` returns the supplied quality, or `0` for an absent pet. There is no combat simulation. The ability effect data are Retail and PTR tables; Forever and the Classic clients publish neither `GetAbilityEffectInfo` nor `GetAbilityStateModification`.
 
 ### Owned-house list service
 
-`src/c_api/c_housing/owned_houses.rs` exposes the supplied Retail owned-house list through `C_Housing.GetPlayerOwnedHouses`. Each request queues a `PLAYER_HOUSE_LIST_UPDATED` event for a later timer tick. The host supplies the list with `A_Admin.SetPlayerOwnedHouses`; the timing and request semantics are **INFERRED (R88fj; native evidence pending)**.
+`crates/sim-housing/src/c_api/c_housing/owned_houses.rs` exposes the supplied Retail owned-house list through `C_Housing.GetPlayerOwnedHouses`. Each request queues a `PLAYER_HOUSE_LIST_UPDATED` event for a later timer tick. The host supplies the list with `A_Admin.SetPlayerOwnedHouses`; the timing and request semantics are **INFERRED (R88fj; native evidence pending)**.
 
 ### Timer System (lines 382-506)
 
@@ -188,7 +188,7 @@ At `d6d7a9078`, `SetSpacing` writes per-frame `text_line_spacing`; `GetSpacing` 
 
 ## QuestPOI Blob Data
 
-Quest world-map blob polygons are already sourced in `src/quest_poi_blobs.rs`.
+Quest world-map blob polygons are already sourced in `crates/sim-base/src/quest_poi_blobs.rs`.
 The current simulator uses a small hand-maintained dataset rather than a
 generated import pipeline.
 
@@ -256,7 +256,7 @@ Source-inspected 2026-10-12: environment-owned `SimState.unit_roles` maps existi
 `UnitHealth`, `UnitHealthMax`, `UnitPower`, and `UnitPowerMax` register once with the shared vitals provider. Commit `19757e081` removed duplicate late maxima registrations from `unit_stats.rs`, because registration order had overridden the shared lookup with player/stat shortcuts. The provider reads modeled target/focus/group snapshots and returns zero numeric vitals for absent units; `UnitPowerMax` emits one maximum result. Local current and read-only Wrath 3.4.3 API documentation corroborate that one-result shape only; absent-unit, coercion, scaling, and secret/restriction semantics remain unverified.
 
 ### Profile-scoped guild panel toggle
-**File:** `src/lua_api/globals/panel_toggle_verbs.rs`
+**File:** `crates/sim-system/src/lua_api/globals/panel_toggle_verbs.rs`
 
 `ToggleGuildFrame()` is profile-scoped: non-retail profiles retain the simulator fallback, while retail does not register one and relies on the canonical Blizzard implementation supplied by `Blizzard_Communities` after that addon loads. A bare retail `WowLuaEnv` therefore reports `type(ToggleGuildFrame) == "nil"`; reduced fixtures must load `Blizzard_Communities` before invoking the toggle.
 
@@ -323,7 +323,7 @@ POIButtonMixin, TaggableObjectMixin, MapCanvasPinMixin, Menu (GetOpenMenu, Popup
 
 Producer `269ed6f17` stores supplied Translation/Scale/Rotation Lua/XML configuration and applies bounded Translation presentation motion through the existing lifecycle. [Transform contract](specs/animation-transforms.md) owns historical RED, post-GREEN receipts and simulator-only policies; [implementation notes](wiki/systems/lua-api.md#container-message-history-and-transform-producers--2026-10-16) describe the shared motion path. No Scale/Rotation visual or native parity claim.
 
-**State:** [animation.rs](../src/lua_api/animation.rs); **methods/lifecycle:** [animations.rs](../src/lua_api/frame/methods/button_anchor_hierarchy/animations.rs).
+**State:** [animation.rs](../crates/sim-base/src/lua_api/animation.rs); **methods/lifecycle:** [animations.rs](../src/lua_api/frame/methods/button_anchor_hierarchy/animations.rs).
 
 ### Types
 

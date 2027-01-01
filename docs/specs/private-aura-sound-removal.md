@@ -1,12 +1,12 @@
 # Private aura sound removal
 
-Batch49 covers only exact row `global api-C_UnitAuras-RemovePrivateAuraAppliedSound-403` (`- HasRestrictions`) in the [12.0.5 source register](../../data/patch-api/sources/12.0.5-register.json). C API-owned host inputs live in `src/c_api/private_aura_sounds.rs`; fixtures describe a bounded removal transition. The bounded producer registers one removal callback under legacy and epoch-gated modern names; saved combined parent GREEN is recorded below; independent389 verification and acceptance remain pending. Architecture reference: [C API boundary](../wiki/systems/lua-api.md).
+Batch49 covers only exact row `global api-C_UnitAuras-RemovePrivateAuraAppliedSound-403` (`- HasRestrictions`) in the [12.0.5 source register](../../data/patch-api/sources/12.0.5-register.json). C API-owned host inputs live in `crates/sim-combat/src/c_api/private_aura_sounds.rs`; fixtures describe a bounded removal transition. The bounded producer registers one removal callback under legacy and epoch-gated modern names; saved combined parent GREEN is recorded below; independent389 verification and acceptance remain pending. Architecture reference: [C API boundary](../wiki/systems/lua-api.md).
 
 ## Evidence and inference
 
 The source row removes restrictions from the legacy remover. March 31 source prose (line168) separately retains conditional restrictions on Add; this slice does not change Add. Later cached Retail `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua` names `RemoveAuraSound`, declares a required numeric `auraSoundID`, no returns, and `SecretArguments = "AllowedWhenUntainted"`. This is cached later-client evidence, **not native 12.0.5 verification**.
 
-Cached Retail `Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua` gates on `GetCVarBool("loadDeprecationFallbacks")` and assigns `C_UnitAuras.RemovePrivateAuraAppliedSound = C_UnitAuras.RemoveAuraSound`. The simulator [CVar defaults](../../src/cvars.yaml) set that CVar to `1`. Executing this actual file after bootstrap can erase legacy-only publication. Thus producer publication exposes legacy under `retail-12-0-5` and modern under `retail-12-1-0`, using the same canonical callback and live ID set. Modern publication is required solely for alias durability, not an expanded audio feature.
+Cached Retail `Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua` gates on `GetCVarBool("loadDeprecationFallbacks")` and assigns `C_UnitAuras.RemovePrivateAuraAppliedSound = C_UnitAuras.RemoveAuraSound`. The simulator [CVar defaults](../../crates/sim-base/src/cvars.yaml) set that CVar to `1`. Executing this actual file after bootstrap can erase legacy-only publication. Thus producer publication exposes legacy under `retail-12-0-5` and modern under `retail-12-1-0`, using the same canonical callback and live ID set. Modern publication is required solely for alias durability, not an expanded audio feature.
 
 The representation (`HashSet<u32>`), inclusive ID domain, missing/repeated-ID behavior, strict validation and conservative secret rejection are **INFERRED simulator policies**, not native semantics. Zero-result removal is supported by later cached documentation but remains unverified for native 12.0.5. Native secret acceptance/access permissions, native error wording, lifecycle and side effects are unknown. No native probe gate applies to this approved bounded model.
 
@@ -39,10 +39,10 @@ The representation (`HashSet<u32>`), inclusive ID domain, missing/repeated-ID be
 
 ## Implementation inventory
 
-- `src/c_api/private_aura_sounds.rs` — unchanged default-empty host input struct plus strict public ID reader, one canonical zero-result removal callback and legacy/modern registration.
+- `crates/sim-combat/src/c_api/private_aura_sounds.rs` — unchanged default-empty host input struct plus strict public ID reader, one canonical zero-result removal callback and legacy/modern registration.
 - `src/lua_api/globals/register.rs` — epoch-gated registration after existing aura surfaces.
 - `src/c_api/mod.rs` — public module gated by `retail-12-0-5`.
-- `src/lua_api/state/sim_state.rs` — per-environment gated field beside classification/cooldown inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — per-environment gated field beside classification/cooldown inputs.
 - `src/lua_api/state.rs` — gated empty default initializer.
 
 ## Tests asserting this spec

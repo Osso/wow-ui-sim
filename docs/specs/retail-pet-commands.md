@@ -19,9 +19,9 @@ The Classic clients use the same model with other stances: see [Classic command 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/pet_bar/commands.rs`: Retail-only command and capability implementations.
+- `crates/sim-combat/src/lua_api/globals/real/pet_bar/commands.rs`: Retail-only command and capability implementations.
 - `src/lua_api/globals/real/pet_bar.rs`: projects the cached command and reaction to the action buttons and registers the shared move-to endpoint by profile.
-- `src/lua_api/sim_substates/mod.rs`: supplied pet capabilities, order and dismissal request.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: supplied pet capabilities, order and dismissal request.
 
 ## Tests asserting this spec
 

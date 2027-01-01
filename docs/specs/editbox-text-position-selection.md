@@ -87,14 +87,14 @@ VERIFIED on Retail, PTR, Forever and Mists (clean-room answer 332) and on Wrath 
 ## Implementation inventory
 
 - `src/lua_api/editbox_update.rs` — the passes of the frame update, key-down and mouse-down with one dispatch, actual layout preparation, cursor notification followed by coalesced text notification; pending bits are consumed before callbacks so handler edits remain pending.
-- `src/widget/editbox.rs` — lazily retained presentation inputs, cursor geometry and pending-origin state; registry EditBox IDs avoid a full widget scan, and unchanged inputs avoid reshaping. Font-system replacement invalidates presentation inputs. The public `Frame.editbox_presentation` field holds an opaque `Default` cache (`000629293`, fixing existing Rust FRU callers). It holds `shaped_text: Option<cosmic_text::Buffer>`, raw text/font/settings input and cursor/pending bits. Duplicate `input.stripped_text` is gone: processed visible text lives inside Buffer, while immediate `Frame.text_stripped` remains the logical API cache. No Lua presentation API is added.
+- `crates/sim-base/src/widget/editbox.rs` — lazily retained presentation inputs, cursor geometry and pending-origin state; registry EditBox IDs avoid a full widget scan, and unchanged inputs avoid reshaping. Font-system replacement invalidates presentation inputs. The public `Frame.editbox_presentation` field holds an opaque `Default` cache (`000629293`, fixing existing Rust FRU callers). It holds `shaped_text: Option<cosmic_text::Buffer>`, raw text/font/settings input and cursor/pending bits. Duplicate `input.stripped_text` is gone: processed visible text lives inside Buffer, while immediate `Frame.text_stripped` remains the logical API cache. No Lua presentation API is added.
 - `src/render/editbox_layout.rs` — full-content configured-font shaping, line-local UTF-8 cursor mapping and library caret coordinates/run height. Editor borrows the SAME retained prepared full-content Buffer; `emit_prepared_buffer_text_quads` consumes it without reshaping a finite-viewport subset, clipping after alignment. Normal `emit_text_quads` API is unchanged; unavailable font/layout yields no invented geometry.
 - `src/iced_app/quad_builders_button.rs` — EditBox glyphs/caret consume flushed presentation, not newly assigned logical text; configured alignment and wrapping feed both shaping and rendering.
 - `src/lua_api/frame/methods/widgets/editbox.rs` — public cursor conversions, synchronous insertion `OnChar`, and deferred `Insert` notification.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs` — shared text mutation and changed EditBox callback lifecycle.
-- `src/lua_api/frame/methods/widgets/editbox/selection.rs` — highlighted byte endpoints and character-range storage.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/editbox/selection.rs` — highlighted byte endpoints and character-range storage.
 - `src/lua_api/key_dispatch.rs` — selected-range keyboard replacement/deletion, pre-mutation length validation, and input callbacks.
-- `src/widget/frame.rs` — selection consumption shared by public `Insert` and keyboard edits.
+- `crates/sim-base/src/widget/frame.rs` — selection consumption shared by public `Insert` and keyboard edits.
 - `src/xml/types.rs` — optional EditBox `letters` and `bytes` declarations.
 - `src/lua_api/globals/template/direct.rs` — shared independent `bytes`/`letters` resolution, invoked from ordinary XML setup and runtime-template property application before `OnLoad`.
 

@@ -38,9 +38,9 @@ These concrete host inputs are chosen fixtures, not native catalog/acquisition e
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — existing `CharacterStats.{avoidance_rating,leech_rating,speed_rating}` and snapshot computation; unchanged.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — existing `CharacterStats.{avoidance_rating,leech_rating,speed_rating}` and snapshot computation; unchanged.
 - `src/lua_api/globals/real/combat_stats.rs` — indices13/17/21 map to existing speed/leech/avoidance fields; raw bonus queries reuse that mapping and the explicit guessed180 ratio. One `cfg!(feature = "retail-12-0-5")` constant gates the new lookups/bonus branch. Existing getters and `push_stat_number`/taint behavior are unchanged; older profiles retain zero even with nonzero host fields.
-- `src/lua_api/globals/admin_equipment.rs` — existing equipment callbacks replace stats with `CharacterStats::compute`; unchanged.
+- `crates/sim-items/src/lua_api/globals/admin_equipment.rs` — existing equipment callbacks replace stats with `CharacterStats::compute`; unchanged.
 - `src/c_api/c_secrets.rs` — existing trusted number output wrapper; unchanged.
 
 Root cause before this fix: `combat_rating_for` omitted indices13/17/21 despite those fields already existing; its unknown arm returned zero. `GetCombatRatingBonus` separately omitted them. The three getters already route through the shared rating lookup and ratio helper. Adding downstream percentage state would duplicate existing inputs and conceal the upstream omission; that earlier proposal in `/tmp/patch-12.0.5-zero-stat-input-boundary.md` is rejected.

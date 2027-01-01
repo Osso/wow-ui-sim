@@ -15,9 +15,9 @@ Retail12.0.5 `C_Navigation.GetNearestPartyMemberToken` returns explicit host-sel
 
 ## Implementation inventory
 
-- `src/c_api/c_navigation.rs`: trusted query and caller authorization.
+- `crates/sim-quests/src/c_api/c_navigation.rs`: trusted query and caller authorization.
 - `src/c_api/mod.rs`: feature-scoped registration.
-- `src/lua_api/state/sim_state.rs`, `state.rs`: host input and absent initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `state.rs`: host input and absent initialization.
 
 ## Tests asserting this spec
 

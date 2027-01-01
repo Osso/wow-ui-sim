@@ -17,7 +17,7 @@ Retail, PTR and Forever expose `C_Garrison.GetCombatLogSpellInfo`, declared in p
 ## Implementation inventory
 
 - `tools/gen_garrison_auto_spell.py` — generated 70391 data and derived fields.
-- `src/c_api/c_garrison_combat_log_spell.rs` — C API publication.
+- `crates/sim-quests/src/c_api/c_garrison_combat_log_spell.rs` — C API publication.
 
 ## Tests asserting this spec
 

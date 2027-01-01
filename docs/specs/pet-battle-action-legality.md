@@ -10,7 +10,7 @@ Every client but Wrath models the turn permissions `C_PetBattles.CanPetSwapIn`, 
 
 ## Implementation inventory
 
-- `src/c_api/c_pet_battles.rs` — turn inputs and queries.
+- `crates/sim-housing/src/c_api/c_pet_battles.rs` — turn inputs and queries.
 - `src/lua_api/globals/admin.rs` — host registration.
 
 ## Tests asserting this spec

@@ -14,7 +14,7 @@ The original Camelot talent Apply button commits the staged class talent configu
 
 ## Implementation inventory
 
-- `src/c_api/class_talent_commit.rs` applies the staged configuration and publishes the update.
+- `crates/sim-combat/src/c_api/class_talent_commit.rs` applies the staged configuration and publishes the update.
 
 ## Tests asserting this spec
 

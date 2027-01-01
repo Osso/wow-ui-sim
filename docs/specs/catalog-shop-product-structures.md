@@ -29,7 +29,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_catalog_shop_products.rs` — typed record maps, getters, field-by-field stack-rooted snapshots and nested serializers.
-- Wired in `src/c_api/mod.rs`, `src/lua_api/globals/missing_surface.rs`, `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`.
+- Wired in `src/c_api/mod.rs`, `src/lua_api/globals/missing_surface.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`.
 
 ## Tests asserting this spec
 

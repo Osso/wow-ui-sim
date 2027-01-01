@@ -49,7 +49,7 @@ Per-ID outcomes and verification belong to the [closure contract](../../specs/pa
 ## Sources
 
 - [Closure contract and proof](../../specs/patch-12-0-0-publication-sweep.md#remaining-namespace-closure--2026-10-06).
-- [State fields](../../../src/lua_api/state/sim_state.rs) and [C API producers](../../../src/c_api/mod.rs).
+- [State fields](../../../crates/sim-base/src/lua_api/state/sim_state.rs) and [C API producers](../../../src/c_api/mod.rs).
 - Cached `Blizzard_APIDocumentationGenerated` declarations and Blizzard consumer paths captured in the per-ID evidence linked by the contract.
 - [Forever range regression](../../../tests/forever_action_range.rs) — original deprecated wrapper and supplied backing-state coverage.
 

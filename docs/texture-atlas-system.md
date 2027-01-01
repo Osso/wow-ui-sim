@@ -5,7 +5,7 @@
 Three interconnected layers:
 
 1. **Loading Layer** (`src/texture.rs`) - File I/O, BLP/PNG/WebP parsing, texture caching
-2. **Atlas Resolution** (`src/atlas.rs`) - WoW atlas name lookup, nine-slice kit detection, size fallback logic
+2. **Atlas Resolution** (`crates/sim-frames/src/atlas.rs`) - WoW atlas name lookup, nine-slice kit detection, size fallback logic
 3. **Rendering Layer** (`src/iced_app/render.rs`, `src/iced_app/nine_slice.rs`, `src/iced_app/tiling.rs`) - Quad batch generation, GPU submission
 
 ---
@@ -62,11 +62,11 @@ pub struct AtlasLookup {
 
 The atlas database is a **perfect hash map** (`phf_map!`) with ~50K entries, compiled at build time from WoW CSV exports.
 
-### Atlas Lookup (src/atlas.rs)
+### Atlas Lookup (crates/sim-frames/src/atlas.rs)
 
 `get_atlas_info(name)` finds element names only, ignoring letter case; the name of an atlas member finds nothing. The table has one entry for each element, and a `hires:<element>` entry where the element has other art for high resolution, which `get_render_atlas_info` can draw at the element size. The member selection is in the [Forever atlas data contract](specs/forever-atlas-data.md#member-selection). The Classic clients still use the Retail table and have a stand-in for the four `-2x` frame names of their `SharedUIPanelTemplates.lua`.
 
-### Nine-Slice Atlas Kits (src/atlas.rs:8-71)
+### Nine-Slice Atlas Kits (crates/sim-frames/src/atlas.rs:8-71)
 
 A nine-slice kit is a set of 9 atlas entries for borders: 4 corners + 4 edges + optional center.
 
@@ -121,7 +121,7 @@ WoW uses 8 texture coordinate values: **tlx, tly, blx, bly, trx, try, brx, bry**
 
 ## SetAtlas Lua API
 
-**Source:** [atlas methods](../src/lua_api/frame/methods/widgets/texture/atlas.rs).
+**Source:** [atlas methods](../crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs).
 
 `SetAtlas` validates the atlas argument, resolves names or supported numeric element IDs, clears texture/atlas state for blank names, and applies resolved atlas metadata through `apply_atlas()`. Unknown names change nothing. [Filter and wrap arguments](specs/texture-filter-wrap-modes.md). `useAtlasSize` applies resolved dimensions.
 
@@ -209,7 +209,7 @@ Both bounds and UV coordinates are clipped to the fill fraction. Normal: left po
 | System | File | Key Items |
 |--------|------|-----------|
 | Texture Loading | `src/texture.rs` | `TextureManager`, `load()`, `resolve_path()` |
-| Atlas Lookup | `src/atlas.rs` | `get_atlas_info()`, `get_nine_slice_atlas_info()` |
+| Atlas Lookup | `crates/sim-frames/src/atlas.rs` | `get_atlas_info()`, `get_nine_slice_atlas_info()` |
 | Atlas Data | `data/atlas.rs` (auto-gen) | `AtlasInfo`, `ATLAS_DB` |
 | Lua Texture API | `src/lua_api/frame/methods/methods_texture.rs` | `SetAtlas()`, `SetTexture()`, `SetTexCoord()` |
 | Quad Batching | `crates/sim-gui/src/render/shader/quad.rs` | `QuadBatch`, `QuadVertex` |

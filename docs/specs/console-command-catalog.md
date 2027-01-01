@@ -1,6 +1,6 @@
 # Console command catalog
 
-`ConsoleGetAllCommands` and `C_Console.GetAllCommands` expose the simulator's supported CVar names and epoch-scoped console commands through `src/c_api/c_console.rs`. This is a bounded modeled catalog, not the complete native console command list.
+`ConsoleGetAllCommands` and `C_Console.GetAllCommands` expose the simulator's supported CVar names and epoch-scoped console commands through `crates/sim-system/src/c_api/c_console.rs`. This is a bounded modeled catalog, not the complete native console command list.
 
 ## What it must do
 
@@ -29,8 +29,8 @@ The baseline empty-table test was stale since `2c78bff73` introduced state-backe
 
 ## Implementation inventory
 
-- `src/c_api/c_console.rs`: builds records from existing CVar storage plus epoch-scoped native command names.
-- `src/cvars.rs`: authoritative supported-name catalog, including profile removals.
+- `crates/sim-system/src/c_api/c_console.rs`: builds records from existing CVar storage plus epoch-scoped native command names.
+- `crates/sim-base/src/cvars.rs`: authoritative supported-name catalog, including profile removals.
 - `src/lua_api/globals/register.rs`: registers the legacy global.
 - `src/lua_api/globals/missing_surface/small_namespaces.rs`: connects the existing namespace method to the same implementation.
 

@@ -36,7 +36,7 @@ Evidence: clean room answer 540, items 1 and 2, VERIFIED on the three clients un
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/difficulty_selection.rs`: selection. `difficulty_info.rs`: rows, shared with Retail.
+- `crates/sim-quests/src/lua_api/globals/real/difficulty_selection.rs`: selection. `difficulty_info.rs`: rows, shared with Retail.
 - `data/db2/{mists-5.5.4.70268,era-1.15.9.70003}/Difficulty.csv` with `difficulty-provenance.json`.
 
 ## Tests

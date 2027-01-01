@@ -31,7 +31,7 @@ record and flag inputs as Retail; no camelot-specific abandon rule is inferred.
 ## Implementation inventory
 
 - `src/c_api/c_quest_log.rs` registers and evaluates the query on Retail and Forever.
-- `src/lua_api/sim_substates/quest_log.rs` stores supplied record and classification inputs.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs` stores supplied record and classification inputs.
 
 ## Tests asserting this spec
 

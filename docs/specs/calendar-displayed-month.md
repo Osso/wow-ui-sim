@@ -23,10 +23,10 @@ Retail 12.1.5 build 70688 evidence verifies local month calculation and club sta
 ## Implementation inventory
 
 - `src/c_api/c_calendar/civil.rs`: supplied current time and Gregorian displayed-month queries.
-- `src/c_api/c_calendar/club.rs`: optional next-club selection.
+- `crates/sim-social/src/c_api/c_calendar/club.rs`: optional next-club selection.
 - `src/c_api/c_date_and_time.rs`: current-time publication.
 - `src/lua_api/workarounds/temporary/date_and_time_defaults.rs`: remaining temporary date helpers.
-- `src/lua_api/state/sim_state.rs`: supplied civil and calendar state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: supplied civil and calendar state.
 
 ## Tests asserting this spec
 

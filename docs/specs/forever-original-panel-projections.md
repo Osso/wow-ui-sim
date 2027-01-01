@@ -38,10 +38,10 @@ All paths are relative to the pinned Forever 70707 `AddOns/` cache. Retail also 
 ## Implementation inventory
 
 - `src/c_api/c_skill_info.rs`: catalog, stable selection identity and visible indices.
-- `src/c_api/c_major_factions/progression.rs`: faction progression and supplied cumulative totals; `c_mythic_plus.rs` reads the supplied season deadline.
+- `crates/sim-quests/src/c_api/c_major_factions/progression.rs`: faction progression and supplied cumulative totals; `c_mythic_plus.rs` reads the supplied season deadline.
 - `src/c_api/item_spell/c_currency.rs`: per-ID description projection.
 - `src/c_api/forever_startup/bank_access.rs`: explicit maximum-tab observation, default derived from the Forever BagIndex ranges.
-- `src/lua_api/frame/methods/widgets/model/actor_transmog.rs`: actor-local item preview; `src/c_api/c_transmog_collection.rs`: eligibility distinct from source presence.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/model/actor_transmog.rs`: actor-local item preview; `src/c_api/c_transmog_collection.rs`: eligibility distinct from source presence.
 - `src/c_api/experience_preset.rs`: observed preset changes and synchronous header event.
 - `src/c_api/forever_startup.rs`: profile-specific event publication.
 

@@ -10,7 +10,7 @@ this page records how the simulator implements and proves it.
 
 ### CVar registration
 
-`src/cvars.rs` registers `onlyShowCollectedItemsInJournal` with the pinned dump
+`crates/sim-base/src/cvars.rs` registers `onlyShowCollectedItemsInJournal` with the pinned dump
 default `1` and account scope for PTR and WowForever only. The pinned CVar dumps
 are `data/patch-api/source-cache/legacy-2026-10-09/1.60.1-wikitext.txt:2046` and
 `data/patch-api/sources/12.1.7-inherited-1.60.1.wikitext:1986`; the Wowless
@@ -73,7 +73,7 @@ declared.
 
 - [Collections collected-only journal tabs](../../specs/collections-collected-only.md) — behavior contract and evidence citations.
 - `src/c_api/journal_collected.rs` — predicate implementations and publication gate.
-- `src/cvars.rs` — profile-gated CVar default registration.
+- `crates/sim-base/src/cvars.rs` — profile-gated CVar default registration.
 
 ## See Also
 

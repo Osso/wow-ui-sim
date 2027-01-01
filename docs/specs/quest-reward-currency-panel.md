@@ -2,7 +2,7 @@
 
 Retail/Forever C_QuestInfoSystem.GetQuestRewardCurrencies reads existing
 currency_rewards through the same serializer as C_QuestLog. Source:
-`src/c_api/quest_reward_currencies.rs`. [Architecture](../wiki/systems/lua-api.md#original-reward-currency-rows)
+`crates/sim-quests/src/c_api/quest_reward_currencies.rs`. [Architecture](../wiki/systems/lua-api.md#original-reward-currency-rows)
 and [execution receipt](../baselines/quest-lifecycle.md) own implementation/proof.
 
 PTR 70493 also publishes `C_QuestInfoSystem.GetQuestRewardCurrencies`.
@@ -41,7 +41,7 @@ metadata absent from the record are not invented. Native context/schema parity i
 
 ## Implementation inventory
 
-- `src/c_api/quest_reward_currencies.rs`: cross-profile wrapper and shared serializer.
+- `crates/sim-quests/src/c_api/quest_reward_currencies.rs`: cross-profile wrapper and shared serializer.
 - `src/lua_api/globals/register.rs`: Retail, Forever and PTR register the getter.
 - `globals/quest_surface/handlers.rs`: C_QuestLog delegates to that same projection.
 

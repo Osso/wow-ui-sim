@@ -1,6 +1,6 @@
 # Intl character properties
 
-PTR `C_Intl.GetCharacterProperties(text)` returns Unicode properties for the first scalar of valid UTF-8 text. The pinned contract is in `data/patch-api/sources/12.1.5-register.json`; implementation is in `src/c_api/c_intl/character_properties.rs`. Shared context: [locale context storage](../wiki/systems/locale-context-storage.md).
+PTR `C_Intl.GetCharacterProperties(text)` returns Unicode properties for the first scalar of valid UTF-8 text. The pinned contract is in `data/patch-api/sources/12.1.5-register.json`; implementation is in `crates/sim-system/src/c_api/c_intl/character_properties.rs`. Shared context: [locale context storage](../wiki/systems/locale-context-storage.md).
 
 ## What it must do
 
@@ -29,8 +29,8 @@ First-scalar selection, property-name conventions, empty-input behavior and vali
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/character_properties.rs`: first-scalar property query and result construction.
-- `src/c_api/c_intl/text.rs`: existing strict UTF-8 input validation.
+- `crates/sim-system/src/c_api/c_intl/character_properties.rs`: first-scalar property query and result construction.
+- `crates/sim-system/src/c_api/c_intl/text.rs`: existing strict UTF-8 input validation.
 - `src/c_api/c_intl.rs`: PTR registration; earlier-profile namespace exclusion.
 - `Cargo.toml`, `Cargo.lock`: explicit Unicode properties/block dependencies.
 

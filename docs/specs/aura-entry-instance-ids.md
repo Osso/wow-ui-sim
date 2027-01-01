@@ -18,7 +18,7 @@ Retail12.0.5 entry transitions invalidate prior host-modeled aura IDs while reta
 ## Implementation inventory
 
 - `src/c_api/aura_entry_ids.rs`: host batch and retired-ID state.
-- `src/c_api/aura_entry.rs`: shared validation and atomic rekey.
+- `crates/sim-base/src/c_api/aura_entry.rs`: shared validation and atomic rekey.
 - `src/c_api/mod.rs`, `src/lua_api/state.rs`, `state/sim_state.rs`: feature gate and state ownership.
 - `src/lua_api/env_events.rs`, `globals/state_backed_queries.rs`, `loader_env.rs`: entry dispatch boundaries.
 

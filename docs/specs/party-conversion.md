@@ -27,8 +27,8 @@ Evidence: clean-room answers 458, item 1, and 459 (Mists 70631, Retail 70688, Fo
 
 - `src/lua_api/globals/group_verbs.rs` — the conversion, its event and the global.
 - `src/c_api/c_party_info.rs` — registration of the namespace members.
-- `src/lua_api/state/sim_state.rs` — explicit group-kind input; `None` retains the roster-size inference.
-- `src/lua_api/globals/unit_api.rs` — shared raid-state query for `IsInRaid`, `UnitInRaid`, and related readers.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — explicit group-kind input; `None` retains the roster-size inference.
+- `crates/sim-base/src/lua_api/globals/unit_api.rs` — shared raid-state query for `IsInRaid`, `UnitInRaid`, and related readers.
 
 ## Tests asserting this spec
 

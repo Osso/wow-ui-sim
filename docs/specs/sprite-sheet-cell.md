@@ -17,8 +17,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/texture/rotation_mask.rs` — argument validation and bounded cell mapping.
-- `src/lua_api/frame/methods/widgets/texture/coords.rs` — shared rectangular coordinate mutation.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/rotation_mask.rs` — argument validation and bounded cell mapping.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/coords.rs` — shared rectangular coordinate mutation.
 
 ## Tests asserting this spec
 

@@ -40,10 +40,10 @@ One sort key per frame and region gives the draw order of a strata. A render gro
 ## Implementation inventory
 
 - `src/lua_api/state_render.rs` — listed IDs, buckets and visibility.
-- `src/lua_api/state_render_order.rs` — draw key, sort and merge.
-- `src/widget/registry/render_groups.rs` — which frames are groups; strata of the drawing bucket; which region draws a Cooldown part.
-- `src/lua_api/state_raise.rs` — raise operation and raised value; `widget/registry` copies it.
-- `src/lua_api/frame/methods/misc/frame_level.rs` — `GetRaisedFrameLevel`, `Raise`, `Lower`.
+- `crates/sim-base/src/lua_api/state_render_order.rs` — draw key, sort and merge.
+- `crates/sim-base/src/widget/registry/render_groups.rs` — which frames are groups; strata of the drawing bucket; which region draws a Cooldown part.
+- `crates/sim-base/src/lua_api/state_raise.rs` — raise operation and raised value; `widget/registry` copies it.
+- `crates/sim-frames/src/lua_api/frame/methods/misc/frame_level.rs` — `GetRaisedFrameLevel`, `Raise`, `Lower`.
 - `src/iced_app/frame_collect.rs`, `hit_grid.rs`, `update_helpers.rs`, `update_runtime.rs` — flattened render-bucket rank drives hit order.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs` — `SetParent` invalidates stale owner groups and hit eligibility.
 

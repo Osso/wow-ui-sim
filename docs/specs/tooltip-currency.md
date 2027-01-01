@@ -13,7 +13,7 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
 
 ### Mists
 
-`src/lua_api/globals/missing_surface/tooltip_info/mists_currency.rs`, for `SetCurrencyByID`, `SetCurrencyToken` and `SetBackpackToken`; tests in `tests/mists_currency_amounts.rs`.
+`crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/mists_currency.rs`, for `SetCurrencyByID`, `SetCurrencyToken` and `SetBackpackToken`; tests in `tests/mists_currency_amounts.rs`.
 
 - [ ] VERIFIED (clean room answer 110, Mists 5.5.4.70631): a currency with record flag 8 shows all amounts divided by 100, also the one earned this week. The lines use the divided amounts:
   - weekly maximum above 0: earned this week / weekly maximum;
@@ -71,7 +71,7 @@ VERIFIED: PTR 70493 `TooltipInfoDocumentation.lua:780–789` declares a string s
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs` — shared line and identity construction.
 - `src/lua_api/globals/missing_surface/tooltip_info/sources.rs` — Forever currency title payload plus the account-label row from Forever flag inputs.
 - `src/lua_api/globals/currency_data.rs` — `forever_currency_flags` reads Flags_0/Flags_1 from the pinned Forever CurrencyTypes.csv.
-- `src/lua_api/state.rs` and `src/lua_api/state/sim_state.rs` — initialize and store explicit currency and quest selector inputs.
+- `src/lua_api/state.rs` and `crates/sim-base/src/lua_api/state/sim_state.rs` — initialize and store explicit currency and quest selector inputs.
 
 ## Tests asserting this spec
 

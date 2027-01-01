@@ -20,7 +20,7 @@
 
 - `src/loader/addon.rs`, `src/loader/lua_file.rs`: actual shared namespace creation/chunk arguments.
 - `src/toc/mod.rs`: metadata and Blizzard classification.
-- `src/c_api/c_addons_local_table.rs`: VM-registry-rooted records retain the original namespace, TOC opt-in and actual `loads_as_blizzard_code()` classification. Namespace and record are stack-rooted during construction; no Lua GC handles live in `SimState`.
+- `crates/sim-loading/src/c_api/c_addons_local_table.rs`: VM-registry-rooted records retain the original namespace, TOC opt-in and actual `loads_as_blizzard_code()` classification. Namespace and record are stack-rooted during construction; no Lua GC handles live in `SimState`.
 - `src/loader/addon.rs`: retain the namespace before compiling/executing files; existing `AddonInfo.loaded` marks gate publication. No `SimState` borrow crosses registry allocation.
 - `src/c_api/c_addons.rs`, `c_addons_registration.rs`: direct registration and existing name/index parser. VM `unwrap_secret` authenticates the original selector before parsing, including revoked-secret-context denial; `state_is_secure` independently rejects tainted plain-name Blizzard queries. Neither changes caller taint.
 

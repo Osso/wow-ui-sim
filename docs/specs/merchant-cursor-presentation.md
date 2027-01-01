@@ -20,7 +20,7 @@ Forever's pinned `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:767` calls `
 ## Implementation inventory
 
 - `src/lua_api/globals/real/cursor_presentation.rs`: presentation operations and notification.
-- `src/lua_api/globals/real/cursor_model.rs`: held content and presentation storage.
+- `crates/sim-base/src/lua_api/globals/real/cursor_model.rs`: held content and presentation storage.
 
 ## Tests asserting this spec
 

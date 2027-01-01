@@ -13,9 +13,9 @@ A FontString keeps the properties that a script set on it when its linked Font c
 
 ## How it works
 
-- `src/widget/font_properties.rs` — the set of property groups.
+- `crates/sim-base/src/widget/font_properties.rs` — the set of property groups.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/font_strings.rs` — links, unlinks and applies Font values.
-- `src/lua_api/globals/font_strings_collection/fonts.rs` — Font setters pass their property group to linked FontStrings.
+- `crates/sim-frames/src/lua_api/globals/font_strings_collection/fonts.rs` — Font setters pass their property group to linked FontStrings.
 
 ## Tests asserting this spec
 

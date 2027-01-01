@@ -19,7 +19,7 @@ These decisions follow Retail 70688 recovered local code; complete wrapper execu
 
 ## Implementation inventory
 
-- `src/c_api/c_calendar/context_policy.rs`: indexed lookup and policy decisions.
+- `crates/sim-social/src/c_api/c_calendar/context_policy.rs`: indexed lookup and policy decisions.
 - `src/c_api/c_calendar/day_event_record.rs`: supplied role, category and target identity inputs.
 - `src/c_api/c_calendar.rs`: policy state.
 

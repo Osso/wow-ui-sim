@@ -17,7 +17,7 @@ Retail `FriendListDocumentation.lua:320–330,400–408` declares `C_FriendList.
 ## Implementation inventory
 
 - `src/c_api/who_routing.rs`: query routing, local roster matching, and sort state.
-- `src/lua_api/globals/missing_surface/friend_list.rs`: Who row projection.
+- `crates/sim-social/src/lua_api/globals/missing_surface/friend_list.rs`: Who row projection.
 
 ## Tests asserting this spec
 

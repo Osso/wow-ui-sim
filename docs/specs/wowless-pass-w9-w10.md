@@ -27,8 +27,8 @@ baseline entry intact. PTR and legacy profiles are unchanged.
 
 ## How it works
 
-- `src/c_api/c_end_of_match_ui.rs` — EndOfMatch query.
-- `src/c_api/c_wow_survey.rs`, `src/c_api/c_expansion_trial.rs` — existing
+- `crates/sim-system/src/c_api/c_end_of_match_ui.rs` — EndOfMatch query.
+- `crates/sim-system/src/c_api/c_wow_survey.rs`, `crates/sim-system/src/c_api/c_expansion_trial.rs` — existing
   receipt models, now also registered on Forever.
 - `src/c_api/c_wow_token_ui.rs` — `StartTokenSell` on all clients except Wrath; PTR and
   Forever publish `ShouldDisplayInAuctionHouse`.

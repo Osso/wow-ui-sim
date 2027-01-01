@@ -19,7 +19,7 @@ This bounded PTR 12.1.7.70493 packet exposes six GameRules queries/mutations fro
 - `crates/sim-game-rules/src/lib.rs`: supplied capabilities, SD origin and active mode.
 - `src/c_api/ptr_i4_game_rules.rs`: PTR declarations, queries and supplied SD mutation.
 - `src/c_api/mod.rs`: module declaration.
-- `src/c_api/c_game_rules/queries.rs`: `IsWoWHack` Lua adapter.
+- `crates/sim-system/src/c_api/c_game_rules/queries.rs`: `IsWoWHack` Lua adapter.
 - `src/c_api/c_game_rules/register.rs`: calls the PTR registration function.
 
 ## Tests asserting this spec

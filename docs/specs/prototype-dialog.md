@@ -9,7 +9,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_prototype_dialog.rs`
+- `crates/sim-system/src/c_api/c_prototype_dialog.rs`
 
 ## Tests asserting this spec
 

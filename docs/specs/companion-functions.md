@@ -20,7 +20,7 @@ Unless a line says otherwise: VERIFIED on Retail and Mists (clean room answer 31
 ## Implementation inventory
 
 - `src/lua_api/globals/real/companions.rs` — the functions and the lists.
-- `src/lua_api/globals/real/wrath_legacy/companions.rs` — the critters, the rows and the cooldown of Wrath.
+- `crates/sim-system/src/lua_api/globals/real/wrath_legacy/companions.rs` — the critters, the rows and the cooldown of Wrath.
 - `src/lua_api/globals/inventory_verbs.rs` — the values of the cursor and the action.
 
 ## Tests asserting this spec

@@ -49,9 +49,9 @@ The false default is supported by wowless's EditBox `altArrowKeyMode.init` and B
 - `src/lua_api/frame/methods/text_attribute_event/events.rs` — EditBox-only script support.
 - `src/lua_api/key_dispatch.rs` — mode-aware routing, direction argument and existing cursor editing.
 - `src/lua_api/frame/methods/widgets/editbox.rs` — existing alt-arrow mode setter/getter, unchanged.
-- `src/widget/frame_defaults.rs` — existing false default, unchanged.
+- `crates/sim-base/src/widget/frame_defaults.rs` — existing false default, unchanged.
 - `src/xml/types_support.rs`, `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain.rs` — existing XML script parsing/binding, unchanged.
-- `src/xml/types.rs`, `src/lua_api/globals/template/direct/editbox.rs` — Wrath ignoreArrows/historyLines attributes.
+- `src/xml/types.rs`, `crates/sim-frames/src/lua_api/globals/template/direct/editbox.rs` — Wrath ignoreArrows/historyLines attributes.
 - `src/lua_api/key_dispatch/arrows.rs` — Up, Down and the arrow script; `caret.rs` — Left, Right, Home and End.
 
 ## Tests asserting this spec

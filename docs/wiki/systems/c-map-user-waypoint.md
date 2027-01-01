@@ -26,7 +26,7 @@ The Retail `WaypointLocationDataProvider` calls `GetUserWaypointPositionForMap` 
 
 - [C_Map user-waypoint contract](../../specs/c-map-user-waypoint.md) — required API behavior and explicit UNKNOWN/INFERRED boundaries.
 - [C_Map registration](../../../src/c_api/c_map.rs) and [waypoint handlers](../../../src/c_api/c_map/user_waypoint.rs) — current Rust model.
-- [SimState](../../../src/lua_api/state/sim_state.rs) and [state initialization](../../../src/lua_api/state.rs) — session storage and empty default.
+- [SimState](../../../crates/sim-base/src/lua_api/state/sim_state.rs) and [state initialization](../../../src/lua_api/state.rs) — session storage and empty default.
 - [Original-consumer test](../../../tests/test_c_map_user_waypoint.rs) — Retail provider click, original pin tracking consumer, replacement and refresh behavior.
 - [SuperTrack state](super-track-state.md#user-waypoint-supertracking) — native flag behavior and evidence limits.
 - [Retail Blizzard UI manifest](../../../data/blizzard-ui-files/retail.txt) — selected profile file list.

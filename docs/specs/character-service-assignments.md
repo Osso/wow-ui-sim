@@ -13,7 +13,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_character_services/assignments.rs`
+- `crates/sim-social/src/c_api/c_character_services/assignments.rs`
 - `src/lua_api/globals/real/protected_globals.rs`
 
 ## Tests asserting this spec

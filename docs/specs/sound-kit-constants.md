@@ -31,7 +31,7 @@ the addon loader publishes it for the full UI (see
 
 ## Implementation inventory
 
-- `src/lua_api/env_init/shared_bootstrap.lua` — publishes the secure-environment
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — publishes the secure-environment
   ids with the pinned values and documents the snapshot constraint.
 - `src/iced_app/quad_builders_alpha_gradient_tests.rs` — `consumer` fixture loads
   the TOC-selected sound-kit file before running the original QuestFrame code.

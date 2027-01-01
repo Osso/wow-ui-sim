@@ -305,11 +305,11 @@ simulator proofs, not native parity.
 
 - [editmode-layout-fixes.md](../../editmode-layout-fixes.md) — historical investigation
 - [edit-mode-layout-selection.md](../../specs/edit-mode-layout-selection.md) — current selection contract and proof limits
-- [runtime_surface_bootstrap.lua](../../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — `C_EditMode` fallback state
+- [runtime_surface_bootstrap.lua](../../../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua) — `C_EditMode` fallback state
 - [saved_variables.rs](../../../src/saved_variables.rs) — WTF cache import bridge
-- [instance_info.rs](../../../src/lua_api/globals/instance_info.rs) — mirror-timer API and `MIRRORTIMER_NUMTIMERS`
+- [instance_info.rs](../../../crates/sim-quests/src/lua_api/globals/instance_info.rs) — mirror-timer API and `MIRRORTIMER_NUMTIMERS`
 - [loader/mod.rs](../../../src/loader/mod.rs) — Mists panel-manager TOC selection
-- [profile_cache.rs](../../../src/blizzard_ui_sync/profile_cache.rs) — Mists Blizzard UI cache requirements
+- [profile_cache.rs](../../../crates/sim-loading/src/blizzard_ui_sync/profile_cache.rs) — Mists Blizzard UI cache requirements
 
 ## See Also
 

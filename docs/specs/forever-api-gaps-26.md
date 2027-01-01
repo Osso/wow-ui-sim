@@ -19,10 +19,10 @@ These contracts apply to the Forever 1.60.1.70707 game screen. `src/c_api/` impl
 
 ## Implementation inventory
 
-- `src/c_api/item_spell/item_equip/dialogs.rs`: accepts or dismisses the selected owned-item request.
-- `src/c_api/container_purchase/refund.rs`: validates and settles the refund.
-- `src/c_api/c_loot.rs`: resolves the auto-loot choice and claims eligible supplied items.
-- `src/c_api/action_macros.rs`, `src/c_api/c_dungeon_score_rarity.rs`, `src/c_api/c_spell/auto_repeat.rs`: spell ping, score colors, and ranged repeat.
+- `crates/sim-items/src/c_api/item_spell/item_equip/dialogs.rs`: accepts or dismisses the selected owned-item request.
+- `crates/sim-items/src/c_api/container_purchase/refund.rs`: validates and settles the refund.
+- `crates/sim-items/src/c_api/c_loot.rs`: resolves the auto-loot choice and claims eligible supplied items.
+- `src/c_api/action_macros.rs`, `crates/sim-quests/src/c_api/c_dungeon_score_rarity.rs`, `src/c_api/c_spell/auto_repeat.rs`: spell ping, score colors, and ranged repeat.
 
 ## Tests asserting this spec
 

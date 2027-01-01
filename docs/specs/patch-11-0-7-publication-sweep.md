@@ -19,7 +19,7 @@ Probe retained Warcraft Wiki page 609319, revision 6726777, against unmodified c
 ## Implementation inventory
 
 - `src/c_api/patch_retired_members.rs` — suppress retired-member autostub fabrication on supported retail epochs, not classic profiles.
-- `src/lua_api/globals/real/raid_targets.rs` — remove modeled GUID raid markers and publish the global.
+- `crates/sim-social/src/lua_api/globals/real/raid_targets.rs` — remove modeled GUID raid markers and publish the global.
 - `src/lua_api/globals/{real/mod.rs,register.rs}` — compile/register modeled global for supported 12.x retail epochs.
 - `tools/extract_patch_non_inventory.py` — preserve non-inventory text, build transition and explicit unexpanded profiler-enum transclusion.
 - `data/patch-api/sources/11.0.7-*` — pinned source/register/extract/provenance and patch-page-coverage/v1 ledger.

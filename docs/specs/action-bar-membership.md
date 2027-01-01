@@ -1,6 +1,6 @@
 # Action-bar membership — row245 bounded public producer
 
-`C_ActionBar.IsOnBarOrSpecialBar(SpellIdentifier)` is exact Retail12.0.5 audit row245. This slice implements **INFERRED simulator public direct-spell membership only**, using existing assignments and explicit alias registry policy in `src/c_api/c_action_bar_spell_slots.rs`. The other clients use the same provider; see [other clients](#other-clients). Independent670 accepted bounded public model proof; source245 stays **PENDING**. See [Lua API architecture](../lua-api.md) and [existing slot-query contract](action-spell-slot-identifiers.md).
+`C_ActionBar.IsOnBarOrSpecialBar(SpellIdentifier)` is exact Retail12.0.5 audit row245. This slice implements **INFERRED simulator public direct-spell membership only**, using existing assignments and explicit alias registry policy in `crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs`. The other clients use the same provider; see [other clients](#other-clients). Independent670 accepted bounded public model proof; source245 stays **PENDING**. See [Lua API architecture](../lua-api.md) and [existing slot-query contract](action-spell-slot-identifiers.md).
 
 Cached declaration: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/ActionBarFrameDocumentation.lua`, lines826–837, declares `SpellIdentifier`, `SecretArguments = "AllowedWhenTainted"`, and one non-nil bool. It does not define special-bar membership, native alias grammar, or result secrecy. Declaration metadata is not native behavioral proof.
 
@@ -48,9 +48,9 @@ The producer reuses the existing public `SpellIdentifier` boundary: public UTF-8
 ## Implementation inventory
 
 - `src/lua_api/globals/action_bar_api/registration.rs`: calls the one registration of the provider.
-- `src/c_api/c_action_bar_spell_slots.rs`: the membership provider of all clients; named shared public read/query helper with per-API error context for membership and `HasSpellActionButtons`, reusing the positive effective-slot predicate excluding macro/outfit overrides. Existing `HasSpellActionButtons` results/errors and `FindSpellActionButtons` remain unchanged.
+- `crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs`: the membership provider of all clients; named shared public read/query helper with per-API error context for membership and `HasSpellActionButtons`, reusing the positive effective-slot predicate excluding macro/outfit overrides. Existing `HasSpellActionButtons` results/errors and `FindSpellActionButtons` remain unchanged.
 - `src/c_api/c_spell.rs`: untouched existing shared public validator and explicit alias registry resolution; no C_Spell companion changes.
-- `src/lua_api/state/sim_state.rs`: existing typed assignments and alias registry; tests mutate these actual fields, not new production records.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: existing typed assignments and alias registry; tests mutate these actual fields, not new production records.
 - `src/lua_api/globals/inventory_verbs.rs`: existing `GetActionInfo` effective-kind priority used for fixture preconditions.
 
 ## Tests asserting this spec

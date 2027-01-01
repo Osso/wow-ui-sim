@@ -38,7 +38,7 @@ This contract defines the session-scoped user waypoint consumed by Blizzard's Re
 
 - `src/c_api/c_map.rs` — C_Map registration and the shared waypoint record.
 - `src/c_api/c_map/user_waypoint.rs` — six handlers, validation, serialization and profile gate.
-- `src/lua_api/state/sim_state.rs` — session waypoint field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — session waypoint field.
 - `src/lua_api/state.rs` — empty-state initialization.
 
 ## Tests asserting this spec

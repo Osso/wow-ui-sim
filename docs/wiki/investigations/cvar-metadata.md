@@ -65,8 +65,8 @@ not establish current native parity or compatibility with every addon.
 
 ## Sources
 
-- [CVar query](../../../src/c_api/c_cvar_info.rs) and
-  [storage](../../../src/cvars.rs) — live values and metadata precedence.
+- [CVar query](../../../crates/sim-system/src/c_api/c_cvar_info.rs) and
+  [storage](../../../crates/sim-base/src/cvars.rs) — live values and metadata precedence.
 - [Generator](../../../tools/gen_cvar_info.py) and
   [provenance](../../../data/cvars-info/provenance.json) — immutable source pins,
   capture contract, profile counts and hashes.

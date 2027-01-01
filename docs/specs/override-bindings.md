@@ -40,5 +40,5 @@ A command is declared when a binding file declares it. `SPELL`, `ITEM`, `MACRO` 
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/mod.rs`: `OverrideBinding` and the winner rule.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: `OverrideBinding` and the winner rule.
 - `src/lua_api/globals/keybindings.rs`: the Lua functions.

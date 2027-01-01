@@ -10,8 +10,8 @@ The supplied action and recommendation are in [assisted action input](assisted-a
 
 ## Implementation inventory
 
-- `src/c_api/c_assisted_combat_action.rs`, `data/assisted_combat.tsv`, `tools/gen_assisted_combat.py`
-- `src/c_api/c_action_bar_spell_slots.rs`
+- `crates/sim-combat/src/c_api/c_assisted_combat_action.rs`, `data/assisted_combat.tsv`, `tools/gen_assisted_combat.py`
+- `crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs`
 
 ## Tests asserting this spec
 

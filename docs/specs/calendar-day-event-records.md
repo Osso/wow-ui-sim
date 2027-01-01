@@ -59,8 +59,8 @@ Time field inventory, independently required for each time:
 ## Implementation inventory
 
 - `src/c_api/c_calendar/day_event_record.rs`: passive owned DTOs.
-- `src/c_api/c_calendar/day_event_queries.rs`: strict numeric/secret arguments, exact host lookups, cloned results, and the pending-invite count query.
-- `src/c_api/c_calendar/day_event_projection.rs`: fresh rooted outer and independent time-table snapshots.
+- `crates/sim-social/src/c_api/c_calendar/day_event_queries.rs`: strict numeric/secret arguments, exact host lookups, cloned results, and the pending-invite count query.
+- `crates/sim-social/src/c_api/c_calendar/day_event_projection.rs`: fresh rooted outer and independent time-table snapshots.
 - `src/lua_api/env_events.rs`: replaces supplied day rows and emits the pending-invite update event on Retail/Forever count changes.
 - `SimState.calendar_day_events`: `HashMap<(i32,u32),Vec<CalendarDayEventRecord>>`, empty default.
 - `src/c_api/c_calendar.rs`: owns the Calendar namespace; registers day queries and the Retail/Forever pending-invite query without changing event-index lookup.

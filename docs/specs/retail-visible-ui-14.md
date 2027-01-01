@@ -22,11 +22,11 @@ VERIFIED: the selected Retail UI consumes the eight operations below. INFERRED: 
 ## Implementation inventory
 
 - `src/c_api/class_talent_configs/retail.rs` — saved loadout creation.
-- `src/c_api/c_mail.rs` — shared mail pending state.
+- `crates/sim-items/src/c_api/c_mail.rs` — shared mail pending state.
 - `src/c_api/c_lfg_info.rs` — selected queue cancellation.
-- `src/c_api/c_trade_skill_profession_info.rs` and `src/lua_api/globals/real/modifier_keys.rs` — profession catalog and button context.
-- `src/c_api/c_recruit_a_friend.rs` and `src/lua_api/globals/real/loot_specialization.rs` — popup visibility inputs.
-- `src/c_api/c_trade_info.rs` — local acceptance withdrawal.
+- `crates/sim-items/src/c_api/c_trade_skill_profession_info.rs` and `src/lua_api/globals/real/modifier_keys.rs` — profession catalog and button context.
+- `src/c_api/c_recruit_a_friend.rs` and `crates/sim-items/src/lua_api/globals/real/loot_specialization.rs` — popup visibility inputs.
+- `crates/sim-system/src/c_api/c_trade_info.rs` — local acceptance withdrawal.
 - `src/c_api/c_transmog_collection.rs` — inspected appearance input and list retrieval.
 
 ## Tests asserting this spec

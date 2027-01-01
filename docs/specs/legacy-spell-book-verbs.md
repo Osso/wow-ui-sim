@@ -12,7 +12,7 @@ A drag or a shift-click in the original spell book of these clients acts on the 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/legacy_spell_book_verbs.rs` — the globals.
+- `crates/sim-combat/src/lua_api/globals/real/legacy_spell_book_verbs.rs` — the globals.
 - `src/c_api/c_spell_book.rs` — `place_spell_on_cursor`.
 
 ## Tests asserting this spec

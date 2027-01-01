@@ -115,9 +115,9 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 
 - `src/lua_api/talent_state.rs` — Rust-side talent config state
 - `src/lua_api/globals/missing_surface/traits.rs` — surface gap tracking incl. talent APIs
-- `src/lua_api/globals/missing_surface/traits/ranks.rs` — rank limits of a node
+- `crates/sim-base/src/lua_api/globals/missing_surface/traits/ranks.rs` — rank limits of a node
 - `src/lua_api/globals/missing_surface/traits/conditions.rs` — the test of a condition
-- `src/lua_api/globals/missing_surface/traits/purchase.rs` — purchase, refund and choice changes
+- `crates/sim-combat/src/lua_api/globals/missing_surface/traits/purchase.rs` — purchase, refund and choice changes
 - `Interface/BlizzardUI/Blizzard_PlayerSpells/ClassTalents/` — Blizzard Lua (read-only, vendored)
 - `Interface/BlizzardUI/Blizzard_PlayerSpells/PvPTalents/` — PvP variant (read-only, vendored)
 

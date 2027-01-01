@@ -32,13 +32,13 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 
 ## How it works
 
-`src/render/letter_steps.rs` holds the one function that shapes text, `WowFontSystem::shape_text`. It gives cosmic-text the difference between the native step and the font advance as the letter spacing of each letter. Measuring, drawing, wrapping and the caret read its lines. Text in pieces passes the first letter of the next piece as `after`.
+`crates/sim-base/src/render/letter_steps.rs` holds the one function that shapes text, `WowFontSystem::shape_text`. It gives cosmic-text the difference between the native step and the font advance as the letter spacing of each letter. Measuring, drawing, wrapping and the caret read its lines. Text in pieces passes the first letter of the next piece as `after`.
 
-`crates/unicode-linebreak` is a patched copy of the crate of that name: cosmic-text takes its break points from it, and `src/render/inline_layout.rs` too. cosmic-text has no setting for the break rule and keeps its shaped words private, so this is the one place for it. It can go when cosmic-text accepts a break rule.
+`crates/unicode-linebreak` is a patched copy of the crate of that name: cosmic-text takes its break points from it, and `crates/sim-base/src/render/inline_layout.rs` too. cosmic-text has no setting for the break rule and keeps its shaped words private, so this is the one place for it. It can go when cosmic-text accepts a break rule.
 
-`src/render/known_faces.rs` remembers the face of each font family and style, so a text does not search the font database again. A new font clears it.
+`crates/sim-base/src/render/known_faces.rs` remembers the face of each font family and style, so a text does not search the font database again. A new font clears it.
 
-`src/render/known_shapes.rs` keeps the shaped texts, because the login shapes the same few texts again and again. The key holds the text, the letter after it and the whole `TextFace`; each text keeps one shape for each `ShapeLimits`. Other limits take the shaped letters of the text and only break its lines again. A new font clears it. It holds at most 2,048 shapes and 64 KiB of text and forgets the oldest ones one by one when it is full, because to free all of them stopped one call for 9 to 15 ms (measured 2026-12-31). The buffers are shared: a caller that changes one, as the caret of an EditBox does, takes its own copy. The shape cache of the glyph atlas stays beside it: it holds the placed glyphs of drawn texts for one raster scale, not the shaped lines.
+`crates/sim-base/src/render/known_shapes.rs` keeps the shaped texts, because the login shapes the same few texts again and again. The key holds the text, the letter after it and the whole `TextFace`; each text keeps one shape for each `ShapeLimits`. Other limits take the shaped letters of the text and only break its lines again. A new font clears it. It holds at most 2,048 shapes and 64 KiB of text and forgets the oldest ones one by one when it is full, because to free all of them stopped one call for 9 to 15 ms (measured 2026-12-31). The buffers are shared: a caller that changes one, as the caret of an EditBox does, takes its own copy. The shape cache of the glyph atlas stays beside it: it holds the placed glyphs of drawn texts for one raster scale, not the shaped lines.
 
 In the 17 cached UI fonts (Retail install, 2026-12-26) the glyphs of U+0020, U+00A0 and U+3000 that exist are empty and have a left bearing of 0 (**VERIFIED** from `glyf` and `hmtx`).
 

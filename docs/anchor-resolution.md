@@ -192,7 +192,7 @@ methods.add_method("SetPoint", |_, this, args: mlua::MultiValue| {
 });
 ```
 
-## Frame Struct Storage (`src/widget/frame.rs`)
+## Frame Struct Storage (`crates/sim-base/src/widget/frame.rs`)
 
 ```rust
 pub struct Frame {

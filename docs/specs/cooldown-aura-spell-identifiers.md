@@ -38,7 +38,7 @@ All chosen behavior below is **inferred simulator policy**, not native-client pa
 - `src/c_api/c_unit_aura_cooldown_spells.rs`: unchanged public empty-default input plus sole getter, shared public identifier validation and direct nullable numeric lookup; number/nil results and API-specific errors preserved.
 - `src/lua_api/globals/register.rs`: `retail-12-0-5` registration after existing aura namespace/state initialization.
 - `src/c_api/mod.rs`: public `retail-12-0-5`-gated module declaration.
-- `src/lua_api/state/sim_state.rs`: public feature-gated environment input field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: public feature-gated environment input field.
 - `src/lua_api/state.rs`: empty `Default::default()` initializer next to `spell_id_aliases`.
 - `src/c_api/c_spell.rs`: unchanged alias-first `read_spell_identifier_at` resolver; `read_public_spell_identifier_at` now owns the existing strict public validation/conservative VM-secret rejection shared by this getter and both classification getters. Extraction adds no native permission or acceptance proof.
 
@@ -149,7 +149,7 @@ All commands cwd repository unless noted. Full revision c6fe6093b4a77335d5f2bbcd
 | Saved run12 ok. 18 passed; 0 failed; 0 ignored; 0 measured; 9510 filtered out; finished in 3.76s | `timeout 90 /syncthing/Sync/Projects/wow/wow-ui-sim/target/debug/deps/integration-a11e89d240f9bd0c aura_refresh_duration:: --test-threads=1` | 0 | 3.778685806086287 | /tmp/patch-12.0.5-batch47-green-run-12.stdout; /tmp/patch-12.0.5-batch47-green-run-12.stderr; /tmp/patch-12.0.5-batch47-green-runs.json |
 | Saved run13 ok. 12 passed; 0 failed; 0 ignored; 0 measured; 9516 filtered out; finished in 2.84s | `timeout 90 /syncthing/Sync/Projects/wow/wow-ui-sim/target/debug/deps/integration-a11e89d240f9bd0c aura_spell_identifier:: --test-threads=1` | 0 | 2.8660488630412146 | /tmp/patch-12.0.5-batch47-green-run-13.stdout; /tmp/patch-12.0.5-batch47-green-run-13.stderr; /tmp/patch-12.0.5-batch47-green-runs.json |
 | Saved startup [] | `timeout 90 /syncthing/Sync/Projects/wow/wow-ui-sim/target/debug/wow-sim --no-addons --no-saved-vars lua-errors` | 0 | 6.032388805993833 | /tmp/patch-12.0.5-batch47-green-startup-run.json; /tmp/patch-12.0.5-batch47-green-startup.stdout; /tmp/patch-12.0.5-batch47-green-startup.stderr |
-| Independent gate | `rustfmt --check --config skip_children=true --edition 2024 src/c_api/c_unit_aura_cooldown_spells.rs src/c_api/mod.rs src/lua_api/state.rs src/lua_api/state/sim_state.rs src/lua_api/globals/register.rs tests/cooldown_aura_spell_identifiers.rs` | 0 | 0.042104011052288115 | /tmp/patch-12.0.5-batch47-independent-scoped-fmt.stdout; /tmp/patch-12.0.5-batch47-independent-scoped-fmt.stderr |
+| Independent gate | `rustfmt --check --config skip_children=true --edition 2024 src/c_api/c_unit_aura_cooldown_spells.rs src/c_api/mod.rs src/lua_api/state.rs crates/sim-base/src/lua_api/state/sim_state.rs src/lua_api/globals/register.rs tests/cooldown_aura_spell_identifiers.rs` | 0 | 0.042104011052288115 | /tmp/patch-12.0.5-batch47-independent-scoped-fmt.stdout; /tmp/patch-12.0.5-batch47-independent-scoped-fmt.stderr |
 | Independent gate | `cargo fmt --check` | 1 | 18.085063977050595 | /tmp/patch-12.0.5-batch47-independent-global-fmt.stdout; /tmp/patch-12.0.5-batch47-independent-global-fmt.stderr |
 | Independent gate | `cargo check` | 0 | 22.13509062002413 | /tmp/patch-12.0.5-batch47-independent-check.stdout; /tmp/patch-12.0.5-batch47-independent-check.stderr |
 
@@ -170,7 +170,7 @@ Compiler JSONL 738 records read/decoded; 0 compiler diagnostics. Derived exhaust
 - `src/c_api/c_unit_aura_cooldown_spells.rs`: `70d859613d18eab2042bde18c60224d122cfe316282829381ccd80b5a2e193b5`.
 - `src/c_api/mod.rs`: `442d81e4a1e6abe05ba4af6bf9be37c9fd1b423b80fa2846aafc0912ffa3726d`.
 - `src/lua_api/state.rs`: `140a1cc2737e3858d17486514031366000a9f0a6c3b1c88db435b8d8022e4af6`.
-- `src/lua_api/state/sim_state.rs`: `b685ca05ade8fbaf272e70f4a34da10e5a73977d7bcabf6ced54319b2ee68ebb`.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: `b685ca05ade8fbaf272e70f4a34da10e5a73977d7bcabf6ced54319b2ee68ebb`.
 - `src/lua_api/globals/register.rs`: `d6adaf0277a058c14b477ed877a18694b4c2abb1188a82ee7c5ac3b8d036ec61`.
 - `tests/cooldown_aura_spell_identifiers.rs`: `1d4c375269f4870c0ce412c0c0a497121817f11f19b7802be00ac50d2d711f90`.
 

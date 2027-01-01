@@ -1,6 +1,6 @@
 # Player unit speed
 
-`GetUnitSpeed(unit)` supplies modeled player speed on every client, including the cached Forever Camelot character panel and retail ExwindCore. Source: `src/lua_api/globals/real/unit_speed.rs`. Native Forever probes are unavailable; see [[forever-character-panel]] for the triggering cached-binary investigation.
+`GetUnitSpeed(unit)` supplies modeled player speed on every client, including the cached Forever Camelot character panel and retail ExwindCore. Source: `crates/sim-combat/src/lua_api/globals/real/unit_speed.rs`. Native Forever probes are unavailable; see [[forever-character-panel]] for the triggering cached-binary investigation.
 
 ## What it must do
 
@@ -24,8 +24,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/unit_speed.rs` — the global and player-speed selection.
-- `src/lua_api/state_types/character_world.rs` — retail/Forever player speed capabilities and inferred defaults.
+- `crates/sim-combat/src/lua_api/globals/real/unit_speed.rs` — the global and player-speed selection.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — retail/Forever player speed capabilities and inferred defaults.
 
 ## Tests asserting this spec
 

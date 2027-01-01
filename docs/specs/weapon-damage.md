@@ -1,7 +1,7 @@
 # Weapon damage of the player
 
 `UnitDamage`, `UnitRangedDamage` and the values `$mw`, `$ow` and `$rw` of spell texts read one model:
-`src/weapon_damage.rs`.
+`crates/sim-base/src/weapon_damage.rs`.
 
 - [ ] Each hand has the damage of its own weapon at the level of the owned item, from the
   [item values](item-values.md).

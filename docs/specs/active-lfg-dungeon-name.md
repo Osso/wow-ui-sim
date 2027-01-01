@@ -15,8 +15,8 @@ The instance-ID-only selection, empty inactive result, and unknown-ID error are 
 
 ## How it works
 
-- [Existing instance queries](../../src/lua_api/globals/instance_info.rs)
-- [LFD catalog defaults](../../src/lua_api/state/defaults/lfg.rs)
+- [Existing instance queries](../../crates/sim-quests/src/lua_api/globals/instance_info.rs)
+- [LFD catalog defaults](../../crates/sim-base/src/lua_api/state/defaults/lfg.rs)
 
 ## Implementation inventory
 

@@ -18,7 +18,7 @@ The `C_Secrets` queries of Retail, PTR and Forever describe the simulator's exis
 
 ## Implementation inventory
 
-- `src/c_api/secrets_queries.rs`: selectors, registration and current-policy queries.
+- `crates/sim-combat/src/c_api/secrets_queries.rs`: selectors, registration and current-policy queries.
 - `src/c_api/c_secrets.rs`: namespace registration and base aura classification.
 - `src/c_api/unit_aura_access.rs`: shared aura predicates and output/access policy.
 - `src/c_api/charge_state.rs`: cooldown restriction predicate.

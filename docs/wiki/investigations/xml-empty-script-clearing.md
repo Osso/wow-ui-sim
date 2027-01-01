@@ -29,7 +29,7 @@ The prior five FauxScrollFrame `attempt to call upvalue 'func' (a table value)` 
 - [XML empty script-function clearing](../../specs/xml-empty-script-clearing.md) — contract and proof boundary
 - [helpers.rs](../../../src/loader/helpers.rs) — shared classification and binding selection
 - [template_chain.rs](../../../src/lua_api/globals/create_frame/template_chain.rs) — optimized handler construction and installation
-- [builders.rs](../../../src/lua_api/globals/create_frame/template_chain/builders.rs) — selected-slot `NoOp` removal
+- [builders.rs](../../../crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs) — selected-slot `NoOp` removal
 - [empty_script_overrides.rs](../../../tests/xml_templates/inline_advanced/empty_script_overrides.rs) — RED and bounded GREEN coverage
 
 ## See Also

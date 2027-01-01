@@ -60,8 +60,8 @@ Native evidence WM73, retail 12.1.5 build 70688 (partial):
 
 - The former simulator environment-transfer hook projected direct frame values on ordinary secure/global Lua crossings. This was an emulated partition policy, not a verified native rule. It changed pool object identities on the TargetFrame consumer path; ordinary crossings now retain their supplied values.
 - `src/lua_api/script_object_transfer.rs` registers the explicit projection constructor after secure-environment creation. Canonical registry mappings identify partitions, not user-controlled backlink fields alone.
-- `src/lua_api/env_init/shared_bootstrap.lua` constructs and interns forbidden tables. Its XML delegate wrapper projects direct arguments at the forbidden secure-delegate boundary and direct results to the public target view, including AuraButton results.
-- `src/lua_api/env_init/bootstrap.rs` registers that helper before either environment can use the wrapper and passes the compile-time capability into the bootstrap chunk; older profiles retain receiver-only XML behavior without a missing-helper fallback.
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` constructs and interns forbidden tables. Its XML delegate wrapper projects direct arguments at the forbidden secure-delegate boundary and direct results to the public target view, including AuraButton results.
+- `crates/sim-system/src/lua_api/env_init/bootstrap.rs` registers that helper before either environment can use the wrapper and passes the compile-time capability into the bootstrap chunk; older profiles retain receiver-only XML behavior without a missing-helper fallback.
 
 ## Implementation inventory
 
@@ -69,7 +69,7 @@ Native evidence WM73, retail 12.1.5 build 70688 (partial):
 - `src/lua_api/methods.rs` — parentKey publication to public and scoped forbidden frame views.
 - `src/lua_api/env_init/mod.rs`, `src/lua_api/mod.rs` — installation under the shared `forbidden-aspects` capability.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs` — parent return projection under the same capability.
-- `src/lua_api/env_init/shared_bootstrap.lua` — partition identity and projection.
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — partition identity and projection.
 - `Cargo.toml`, `Cargo.lock` — published runtime dependency pin.
 
 ## Tests asserting this spec

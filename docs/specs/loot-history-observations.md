@@ -12,5 +12,5 @@ Retail Loot Rolls reads encounter and drop observations supplied by the simulato
 
 **VERIFIED:** `Blizzard_UIPanels_Game_Mainline.toc:43–44` selects the original `Mainline/GroupLootFrame.lua/xml` and routes its buttons to `RollOnLoot`. `Blizzard_FrameXML.toc:119–120` selects `Mainline/LootHistory.lua/xml`; Lua lines 314–331 and 496–524 read the encounter list and project drop rows. `LootHistoryDocumentation.lua:11–72,106–125,131–195` declares the getters, update payloads, enums, and record fields.
 
-- `src/c_api/c_loot_history.rs` and `src/c_api/c_loot_history/model.rs`: host observations and Lua projections.
+- `crates/sim-items/src/c_api/c_loot_history.rs` and `crates/sim-items/src/c_api/c_loot_history/model.rs`: host observations and Lua projections.
 - `tests/retail_visible_ui_42.rs::original_loot_history_retains_dungeon_greed_and_raid_pass`: original Greed and Pass controls, explicit replies, two distinct original history rows, and pending results.

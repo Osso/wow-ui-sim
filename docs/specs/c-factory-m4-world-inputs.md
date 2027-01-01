@@ -18,9 +18,9 @@ SuperTrack absent-target defaults are superseded by the edit-only [CF-2 model](s
 
 ## Implementation inventory
 
-- `src/c_api/combat_audio_throttle.rs`, `c_pvp.rs`, `quest_objectives/queries.rs`, `c_secrets.rs` — existing setting/snapshot projections and profile publication; the throttle setter retains its original Retail epoch gate.
+- `crates/sim-combat/src/c_api/combat_audio_throttle.rs`, `c_pvp.rs`, `quest_objectives/queries.rs`, `c_secrets.rs` — existing setting/snapshot projections and profile publication; the throttle setter retains its original Retail epoch gate.
 - `src/c_api/private_aura_callbacks.{rs,lua}` — rooted environment-local callback lifecycle and authored dispatch; replaces the temporary update-callback implementation.
-- `src/c_api/c_cvar_readiness.rs` — synchronous CVar initialization invariant, formerly published by the legacy CVar registrar.
+- `crates/sim-system/src/c_api/c_cvar_readiness.rs` — synchronous CVar initialization invariant, formerly published by the legacy CVar registrar.
 
 ## Tests asserting this spec
 

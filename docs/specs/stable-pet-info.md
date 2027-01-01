@@ -1,6 +1,6 @@
 # Supplied stable slot observations
 
-Retail/PTR `C_StableInfo.GetStablePetInfo(index)` reads explicit per-slot observations. Source: `src/c_api/c_stable_info/pet_info.rs`. See the [system page](../wiki/systems/stable-pet-info.md).
+Retail/PTR `C_StableInfo.GetStablePetInfo(index)` reads explicit per-slot observations. Source: `crates/sim-housing/src/c_api/c_stable_info/pet_info.rs`. See the [system page](../wiki/systems/stable-pet-info.md).
 
 ## What it must do
 
@@ -26,7 +26,7 @@ Simulator inputs: `A_Admin.SetStablePetInfo(slot, record_or_nil)` supplies a rec
 
 ## Implementation inventory
 
-- `src/c_api/c_stable_info/pet_info.rs`: supplied-state query and simulator inputs.
+- `crates/sim-housing/src/c_api/c_stable_info/pet_info.rs`: supplied-state query and simulator inputs.
 - `src/c_api/c_stable_info/active_list.rs`: existing PetInfo decoder/projector reused without policy refactor.
 - `src/c_api/c_stable_info.rs`, `src/lua_api/globals/admin.rs`: profile-gated registration wiring.
 - `src/lua_api/state.rs`, `state/sim_state.rs`: environment-local observations.

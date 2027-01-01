@@ -26,21 +26,21 @@ Before the 24705/30754 additions, build `1.60.1.70685` local CASC and CDN genera
 
 ## Implementation inventory
 
-- `src/blizzard_ui_sync/pinned_cdn.rs`: CDN discovery; HTTPS `us.version.battle.net` first, `us.patch.battle.net:1119` fallback.
-- `src/blizzard_ui_sync/pinned_download.rs`: pinned CDN transport and DB2 decoding.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned_cdn.rs`: CDN discovery; HTTPS `us.version.battle.net` first, `us.patch.battle.net:1119` fallback.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned_download.rs`: pinned CDN transport and DB2 decoding.
 - `src/forever_spell_data.rs`: selected-record cache generation and source-range validation.
-- `src/forever_db2.rs`: pinned WDC5 spell layouts.
+- `crates/sim-system/src/forever_db2.rs`: pinned WDC5 spell layouts.
 - `src/blizzard_ui_sync/forever_spells.rs`: pinned DB2 sources and cache population.
 - `src/forever_spell_runtime.rs`: cache validation and runtime catalog.
-- `src/spells.rs`, `src/spell_descriptions.rs`: profile-aware lookups.
+- `crates/sim-base/src/spells.rs`, `crates/sim-combat/src/spell_descriptions.rs`: profile-aware lookups.
 - `.github/workflows/release.yml`, `Dockerfile`: generate and bundle the data.
 
 ## Tests asserting this spec
 
-- `src/blizzard_ui_sync/pinned_cdn.rs`: discovery order and fallback after a failed source.
-- `src/blizzard_ui_sync/pinned_download.rs`: encrypted chunk decoding and corruption rejection.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned_cdn.rs`: discovery order and fallback after a failed source.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned_download.rs`: encrypted chunk decoding and corruption rejection.
 - `src/forever_spell_data.rs`: selection, deterministic output and zero-filled-range rejection.
-- `src/forever_db2.rs`: WDC5 name record and zero-fill rejection.
+- `crates/sim-system/src/forever_db2.rs`: WDC5 name record and zero-fill rejection.
 - `tests/issue13_spell_range.rs`: missing-file failure and reporter lookup.
 - `tests/c_spell_probes.rs`: Forever spell metadata and cost-free spell queries.
 

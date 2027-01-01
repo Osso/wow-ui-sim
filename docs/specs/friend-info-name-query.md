@@ -19,9 +19,9 @@ Forever, Mists, Era and Anniversary declare the same query and no `GetFriendInfo
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/social.rs`: existing supplied `SocialFriend` name/note and other represented fields.
+- `crates/sim-base/src/lua_api/state_types/social.rs`: existing supplied `SocialFriend` name/note and other represented fields.
 - `src/c_api/c_friend_list.rs`: exact current query, VM-authenticated string input and shared existing simulator projection.
-- `src/lua_api/globals/missing_surface/friend_list.rs`: indexed/earlier-provider registration; current alternate-name provider replaced.
+- `crates/sim-social/src/lua_api/globals/missing_surface/friend_list.rs`: indexed/earlier-provider registration; current alternate-name provider replaced.
 - `tests/friend_info_exact.rs`: focused current-profile behavioral and real public-popup fixtures.
 
 ## Tests asserting this spec

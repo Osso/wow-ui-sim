@@ -70,15 +70,15 @@ wowless does not list these two native types. The source of each label is clean 
 - `crates/sim-data-profile/data/widget_methods_<client>.rs` — the lists. Anniversary uses the Era list.
 - `crates/sim-data-profile/src/missing_methods.rs` — the known absent methods of each type, for the test and for `self-test`.
 - `crates/sim-data-profile/src/native_widget.rs` — lookup of a type and its inherited methods.
-- `src/lua_api/methods/frame_metatable.rs` — one method table for each native type.
-- `src/lua_api/methods/frame_metatable/wrath_filter.rs` — the Wrath exclusions.
+- `crates/sim-base/src/lua_api/methods/frame_metatable.rs` — one method table for each native type.
+- `crates/sim-base/src/lua_api/methods/frame_metatable/wrath_filter.rs` — the Wrath exclusions.
 
 ## Tests asserting this spec
 
 - `tests/frame_creation.rs` (`wrath_has_no_model_scene`) — Wrath rejects `ModelScene`.
 - `tests/method_diff_coverage.rs` — extra, missing and creatable types on the six clients with a list.
 - `tests/widget_type_methods.rs` — method tests of stock code, unknown type names, native types that wowless does not list, and the types that Era does not have.
-- `src/lua_api/methods/frame_metatable.rs` (unit test) — a type name without a list is an error.
+- `crates/sim-base/src/lua_api/methods/frame_metatable.rs` (unit test) — a type name without a list is an error.
 - `crates/sim-data-profile/src/native_widget_tests.rs` — inheritance and case of the names.
 - `src/self_test.rs` (unit test) — known, unknown and outdated absent methods.
 - `tests/animation_transforms.rs` — transform methods are on the type.

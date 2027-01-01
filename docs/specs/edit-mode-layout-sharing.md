@@ -13,7 +13,7 @@ VERIFIED: Retail and Forever `EditModeManagerDocumentation.lua:11–39` declare 
 
 ## Implementation inventory
 
-- `src/c_api/c_edit_mode_cache/share_codec.rs`: local printable compressed layout representation and inverse.
+- `crates/sim-system/src/c_api/c_edit_mode_cache/share_codec.rs`: local printable compressed layout representation and inverse.
 
 ## Tests asserting this spec
 

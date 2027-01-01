@@ -23,12 +23,12 @@ Forever 1.60.1.70707 uses the Camelot-specific trait, class, challenge, renown a
 - `src/c_api/forever_talents/` — Forever trait nodes, entries, definitions, spells, currency and class identity.
 - `src/lua_api/globals/missing_surface/traits*` — existing trait query projection over profile catalogs.
 - `crates/sim-data-profile/data/achievement_catalog_wowforever.rs` — Camelot challenge catalog.
-- `src/lua_api/globals/missing_surface/achievement_info*` — challenge membership, ordering and search.
-- `src/c_api/c_major_factions/legacy_track.rs` — reward levels and reward metadata.
-- `src/lua_api/state/shipped_scenario.rs`, `src/lua_api/state/defaults/maps*`, `src/lua_api/sim_substates/quest_log.rs`, `src/items.rs` — example character and map/quest/equipment catalogs.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/achievement_info*` — challenge membership, ordering and search.
+- `crates/sim-base/src/c_api/c_major_factions/legacy_track.rs` — reward levels and reward metadata.
+- `crates/sim-base/src/lua_api/state/shipped_scenario.rs`, `src/lua_api/state/defaults/maps*`, `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`, `src/items.rs` — example character and map/quest/equipment catalogs.
 
 - `src/lua_api/globals/currency_data.rs` — profile-selected currency list and seeded metadata.
-- `src/lua_api/state/defaults/lfg/forever.rs` — exact category, group and activity rows; `src/lua_api/state_defaults.rs` supplies corresponding example listings.
+- `crates/sim-base/src/lua_api/state/defaults/lfg/forever.rs` — exact category, group and activity rows; `crates/sim-base/src/lua_api/state_defaults.rs` supplies corresponding example listings.
 - `src/spell_lookup.rs` — the client rows of the recipe spells for the original asynchronous form loader.
 
 ## Tests asserting this spec

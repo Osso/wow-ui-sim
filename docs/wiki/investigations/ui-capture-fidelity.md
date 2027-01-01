@@ -46,7 +46,7 @@ These were part of the original branch and are left out, because current master 
 ## Sources
 
 - [main.rs](../../../src/bin/wow_sim/main.rs) and [gui_commands.rs](../../../src/bin/wow_sim/gui_commands.rs) — screenshot options `--quality`, `--ui-scale`, `--delay`
-- [atlas.rs](../../../src/atlas.rs) — `prefer_hires_atlases`, render lookup
+- [atlas.rs](../../../crates/sim-frames/src/atlas.rs) — `prefer_hires_atlases`, render lookup
 - [gen_atlas.rs](../../../src/bin/wow_cli/gen_atlas.rs) — `size_is_override` emission
 - [quad_builders.rs](../../../src/iced_app/quad_builders.rs) — text shadow offset
 - [xml_file.rs](../../../src/loader/xml_file.rs) — font `<Shadow>` and `<Color>`

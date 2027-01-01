@@ -18,7 +18,7 @@
 
 - Profile cache `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_GarrisonUI/Mainline/Blizzard_AdventuresCombatLog.lua`: authentic row-to-mask map and combat-event label consumer; not simulator-owned code.
 - Profile cache `Blizzard_APIDocumentationGenerated/GarrisonInfoDocumentation.lua`: declares the catalog query and row fields, not native catalog contents or ordering.
-- `src/c_api/c_garrison_damage_classes.rs`: immutable simulator enUS labels with fresh outer/row tables, registered by the canonical C API utility bootstrap. No native catalog claim.
+- `crates/sim-quests/src/c_api/c_garrison_damage_classes.rs`: immutable simulator enUS labels with fresh outer/row tables, registered by the canonical C API utility bootstrap. No native catalog claim.
 - `src/lua_api/globals/font_strings_collection/colors.rs`: four engine color globals required by the authentic combat-log UI, supplied by the normal named-color bootstrap. Shared simulator palette copies retained Mists5.5.4.70268 GlobalColor rows86–89: GREY0xffb9b9b9, BLUE0xff4eadd7, ORANGE0xffc6644b, YELLOW0xffffd200, interpreted literally as AARRGGBB. This is not current Retail-native RGB/RGBA parity or an addon Lua override.
 - `tests/garrison_damage_classes.rs`: simulator enUS catalog, result-isolation, concrete color-bootstrap RGB and authentic addon-path assertions.
 

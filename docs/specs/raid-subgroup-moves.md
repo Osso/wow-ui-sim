@@ -13,7 +13,7 @@ VERIFIED: selected Forever `Blizzard_RaidUI.toc:2,5–7` and Retail `Blizzard_Ra
 
 ## Implementation inventory
 
-- `src/c_api/raid_subgroups.rs`: shared subgroup mutation.
+- `crates/sim-social/src/c_api/raid_subgroups.rs`: shared subgroup mutation.
 - `src/lua_api/globals/group_queries.rs`: roster read projection.
 - `src/lua_api/game_data.rs`: member subgroup assignment.
 

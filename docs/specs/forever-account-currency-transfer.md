@@ -18,8 +18,8 @@ VERIFIED: Forever `CurrencyInfoDocumentation.lua:79–85,467–473,713–727` de
 
 ## Implementation inventory
 
-- `src/c_api/item_spell/c_currency/transfer.rs` validates, applies, and publishes local transfers.
-- `src/c_api/item_spell/c_currency/history.rs`: supplied transaction history shared with Retail.
+- `crates/sim-items/src/c_api/item_spell/c_currency/transfer.rs` validates, applies, and publishes local transfers.
+- `crates/sim-items/src/c_api/item_spell/c_currency/history.rs`: supplied transaction history shared with Retail.
 
 ## Tests asserting this spec
 

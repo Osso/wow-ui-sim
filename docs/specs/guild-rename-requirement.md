@@ -14,7 +14,7 @@ Each client but Wrath publishes the client's required-rename flag separately fro
 
 ## Implementation inventory
 
-- `src/c_api/c_guild_info/rename.rs` — supplied flag and the two globals.
+- `crates/sim-social/src/c_api/c_guild_info/rename.rs` — supplied flag and the two globals.
 
 ## Tests asserting this spec
 

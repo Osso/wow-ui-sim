@@ -31,9 +31,9 @@ Original existence/visibility regressions retain historical Retail/Forever GREEN
 
 - `src/lua_api/globals/group_queries.rs`: `UnitExists` and shared `unit_exists_in_state` predicate.
 - `src/lua_api/globals/auras.rs`: existence gate before aura-store reads; shared collection and instance lookup.
-- `src/c_api/c_unit_aura_display_count.rs`: empty missing-record display count.
-- `src/c_api/c_unit_aura_filter_query.rs`: missing records are filtered out.
-- `src/c_api/c_unit_aura_dispel_color.rs`: curve query's missing-instance error.
+- `crates/sim-combat/src/c_api/c_unit_aura_display_count.rs`: empty missing-record display count.
+- `crates/sim-combat/src/c_api/c_unit_aura_filter_query.rs`: missing records are filtered out.
+- `crates/sim-combat/src/c_api/c_unit_aura_dispel_color.rs`: curve query's missing-instance error.
 - `src/c_api/aura_duration.rs`: base/refresh nil results, expiration false and duration-object error on missing records.
 - `src/lua_api/globals/utility_system_spell/spell_api.rs`: unchanged pet/vehicle player-vitals shortcut.
 

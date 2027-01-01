@@ -1,6 +1,6 @@
 # Wrath temporary startup capability defaults
 
-Wrath-only legacy defaults live in `src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`, naming each missing backing system and retirement condition. The user explicitly approved the three boolean values on 2026-10-17. Empty counts apply the separately approved standing empty/zero/no-selection policy to the observed unsupplied domains. None is native-capability or hardware evidence. The former constant voice probe is now replaced by the state-backed reader in [Wrath loot/party support](wrath-initial-loot.md); only one registration remains.
+Wrath-only legacy defaults live in `crates/sim-loading/src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`, naming each missing backing system and retirement condition. The user explicitly approved the three boolean values on 2026-10-17. Empty counts apply the separately approved standing empty/zero/no-selection policy to the observed unsupplied domains. None is native-capability or hardware evidence. The former constant voice probe is now replaced by the state-backed reader in [Wrath loot/party support](wrath-initial-loot.md); only one registration remains.
 
 ## What it must do
 
@@ -22,7 +22,7 @@ Wrath-only legacy defaults live in `src/lua_api/workarounds/temporary/wrath_star
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`: two explicit capability producers and an empty debug-object count; no namespace/global catch-all.
+- `crates/sim-loading/src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`: two explicit capability producers and an empty debug-object count; no namespace/global catch-all.
 - `src/lua_api/workarounds/temporary/mod.rs` and `workarounds/mod.rs`: existing client-wrath-only module/export gates.
 - `src/lua_api/globals/real/wrath_startup_queries.rs`: existing Wrath initialization route.
 

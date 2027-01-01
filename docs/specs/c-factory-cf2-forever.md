@@ -27,10 +27,10 @@ Slice 6 covers six missing C API members consumed by the original WowForever Bli
 ## Implementation inventory
 
 - `tests/cf2_forever.rs` — original guild setup/generator, live CVar and roster seeds, concrete real-menu assertions; no producer implementation.
-- `src/c_api/c_discord.rs` — existing enablement implementation reads `SimState.cvars`; publication currently restricted by existing retail epoch gate. Not edited in this phase.
-- `src/c_api/c_account_services.rs` — account-save state only, not datacenter locality. Not edited.
+- `crates/sim-social/src/c_api/c_discord.rs` — existing enablement implementation reads `SimState.cvars`; publication currently restricted by existing retail epoch gate. Not edited in this phase.
+- `crates/sim-social/src/c_api/c_account_services.rs` — account-save state only, not datacenter locality. Not edited.
 - `src/c_api/item_spell/c_currency.rs` — existing bank tab-count constant, not an eligibility model. Not edited.
-- `src/lua_api/globals/bank_storage_verbs.rs` — legacy bank-bag slots, not tab eligibility. Not edited.
+- `crates/sim-items/src/lua_api/globals/bank_storage_verbs.rs` — legacy bank-bag slots, not tab eligibility. Not edited.
 - `src/lua_api/globals/combat_verbs.rs` — explicitly unmodeled targeting cursor. Not edited.
 - `src/lua_api/workarounds/temporary/forever_bank_capability_defaults.rs` — existing named missing bank-policy/tab-catalog defaults; not evidence of eligibility and not edited.
 - `src/lua_api/workarounds/temporary/forever_startup_capabilities.rs` — existing named targeting-condition default; not target spell identity and not edited.

@@ -23,9 +23,9 @@ PTR and WoWForever declare these queries in their pinned `SpellBookDocumentation
 ## Implementation inventory
 
 - `src/lua_api/globals/admin.rs` — scenario setters.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/talent_state.rs` — per-session inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/talent_state.rs` — per-session inputs.
 - `src/c_api/c_spell_book.rs`, `src/c_api/c_spec.rs` — query producers.
-- `src/c_api/c_spell_book/low_rank.rs` — low ranks of WoWForever.
+- `crates/sim-combat/src/c_api/c_spell_book/low_rank.rs` — low ranks of WoWForever.
 
 ## Tests asserting this spec
 

@@ -10,7 +10,7 @@ Contract for the original Retail panel consumer.
 
 ## Implementation inventory
 
-- `src/c_api/c_club.rs`, `src/c_api/club_model.rs`.
+- `src/c_api/c_club.rs`, `crates/sim-base/src/c_api/club_model.rs`.
 
 ## Tests asserting this spec
 

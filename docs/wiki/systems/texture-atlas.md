@@ -12,7 +12,7 @@ See [TextureManager storage](../../texture-atlas-system.md#structure) for decode
 
 **Formats**: BLP via `image_blp` crate; the `casc` feature gates the CASC tier (default-on). Set `WOW_SIM_CASC=0` to disable.
 
-## Atlas Lookup (`src/atlas.rs`)
+## Atlas Lookup (`crates/sim-frames/src/atlas.rs`)
 
 The atlas database is a compiled perfect hash map (`phf_map!`) with ~50K entries built from WoW CSV exports at compile time.
 
@@ -81,7 +81,7 @@ The live renderer keeps its GPU atlas in the pipeline across frames. For related
 - [Rotated tiled edge prefix](../../specs/rotated-tiled-edge-prefix.md) — partial-tail contract and bounded evidence
 
 - [texture-atlas-system.md](../../texture-atlas-system.md) — TextureManager, AtlasInfo, nine-slice kits, tex coord remapping, StatusBar fill
-- [atlas.rs](../../../src/lua_api/frame/methods/widgets/texture/atlas.rs) — `SetAtlas("")` clear semantics and recognized Button/CheckButton slot propagation
+- [atlas.rs](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs) — `SetAtlas("")` clear semantics and recognized Button/CheckButton slot propagation
 - [texture atlas visibility](../../specs/texture-atlas-visibility.md) — behavior contract and targeted proof
 
 ## See Also

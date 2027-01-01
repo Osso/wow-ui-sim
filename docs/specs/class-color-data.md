@@ -16,7 +16,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_class_color.rs`: selected data and Lua projection.
+- `crates/sim-combat/src/c_api/c_class_color.rs`: selected data and Lua projection.
 - Both `Blizzard_APIDocumentationGenerated/ClassColorDocumentation.lua:11-24` declarations specify optional tint and a possible empty result.
 - Both `Blizzard_SharedXML/ClassColors.lua:1-29` and `ColorUtil.lua:66-78` are stock cache consumers.
 

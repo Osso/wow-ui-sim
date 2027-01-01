@@ -9,8 +9,8 @@ VERIFIED (R88h209): The configured rank gold limit and the player's current with
 
 ## Implementation inventory
 
-- `src/lua_api/globals/bank_storage_verbs.rs`: current allowance read and withdrawal settlement.
-- `src/lua_api/globals/admin_actionbars_bags.rs`: [host permission input](../admin-api/guild.md#a_adminsetguildbankrankpermissionsrank-moneyperday-tabrights-tabstacksperday-canrepair) seeds both the rank limit and current allowance.
+- `crates/sim-items/src/lua_api/globals/bank_storage_verbs.rs`: current allowance read and withdrawal settlement.
+- `crates/sim-items/src/lua_api/globals/admin_actionbars_bags.rs`: [host permission input](../admin-api/guild.md#a_adminsetguildbankrankpermissionsrank-moneyperday-tabrights-tabstacksperday-canrepair) seeds both the rank limit and current allowance.
 
 ## Tests asserting this spec
 

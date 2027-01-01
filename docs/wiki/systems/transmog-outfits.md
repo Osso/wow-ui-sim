@@ -30,7 +30,7 @@ Native prices/caps, artifact/spec restrictions, binding/race/form eligibility, a
 
 - [Weapon sheathe contract](../../specs/outfit-weapon-sheathe.md)
 
-- [Outfit implementation](../../../src/c_api/c_transmog_outfit_info.rs)
+- [Outfit implementation](../../../crates/sim-housing/src/c_api/c_transmog_outfit_info.rs)
 - [Behavioral tests](../../../tests/transmog_outfit_lifecycle.rs)
 - [Publication contract](../../specs/patch-12-0-0-publication-sweep.md)
 

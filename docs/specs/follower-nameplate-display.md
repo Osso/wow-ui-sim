@@ -17,8 +17,8 @@ Bounded host-backed input for retail 12.0.5 prose row `prose-2026-03-31-174` in 
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment follower GUID input and empty initialization.
-- `src/lua_api/globals/real/nameplate_display.rs`: state-backed non-C global output and argument authentication.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment follower GUID input and empty initialization.
+- `crates/sim-base/src/lua_api/globals/real/nameplate_display.rs`: state-backed non-C global output and argument authentication.
 - `src/lua_api/globals/real/mod.rs`: retail feature module.
 - `src/lua_api/globals/group_queries.rs`: retail producer routing; prior behavior retained only for older feature sets.
 - `src/lua_api/globals/unit_probes.rs`: shares the existing player-identity resolver, without changing either identity API.

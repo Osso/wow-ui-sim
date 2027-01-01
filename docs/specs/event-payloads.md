@@ -24,9 +24,9 @@ Small contracts for events that the simulator sends from its own inputs.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/admin_collections.rs`: achievement inputs and their event.
+- `crates/sim-housing/src/lua_api/globals/admin_collections.rs`: achievement inputs and their event.
 - `src/lua_api/globals/lfg_list.rs::fire_event_with_args`: group finder, trading post and matchmaker events.
-- `src/lua_api/state_types/character_world.rs`: `DEFAULT_REALM_NAME`, `PlayerState::realm_or_default`.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs`: `DEFAULT_REALM_NAME`, `PlayerState::realm_or_default`.
 - `src/lua_api/globals/quest_surface/`: `QUEST_DATA_LOAD_RESULT`, `QUEST_DETAIL`, `QUEST_PROGRESS`, `QUEST_COMPLETE`.
 
 ## Tests asserting this spec

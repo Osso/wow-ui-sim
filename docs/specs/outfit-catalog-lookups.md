@@ -18,10 +18,10 @@ Focused default-retail GREEN: 5/5 tests, exit 0, on shared build revision `72220
 
 ## Implementation inventory
 
-- `src/c_api/c_transmog_outfit_info.rs`: existing namespace registration and public catalog type exports; existing situations-setting behavior preserved.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info.rs`: existing namespace registration and public catalog type exports; existing situations-setting behavior preserved.
 - `src/c_api/c_transmog_outfit_info/catalog.rs`: catalog entries, queries, secret validation, fresh entry serialization.
 - `src/c_api/mod.rs`: public module visibility for state fixtures.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: patch-gated empty catalog state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: patch-gated empty catalog state.
 
 ## Tests asserting this spec
 

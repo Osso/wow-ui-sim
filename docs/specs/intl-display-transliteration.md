@@ -25,15 +25,15 @@ ICU data/version, naming inheritance, exact display/transliteration output, erro
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/display_transliteration.rs`: three Lua API adapters and argument direction.
-- `src/c_api/intl_native.rs`, `src/c_api/intl_native/ffi.rs`: validated Rust interface and owned native output.
+- `crates/sim-system/src/c_api/c_intl/display_transliteration.rs`: three Lua API adapters and argument direction.
+- `src/c_api/intl_native.rs`, `crates/sim-system/src/c_api/intl_native/ffi.rs`: validated Rust interface and owned native output.
 - `native/intl/display_transliteration.c`, `native/intl/bridge.h`: ICU C calls, locale conversion, resource cleanup, and original-input retries.
 - `build/intl_native.rs`: compile the new shim using the existing feature-scoped ICU dependency.
 
 ## Tests asserting this spec
 
 - `tests/intl_display_transliteration.rs`: Lua naming direction, context mutation, growth, repeated calls, errors, and retail absence.
-- `src/c_api/intl_native/display_transliteration_tests.rs`: direct naming, expansion with supplementary characters, repeat/empty/NUL input, and error recovery.
+- `crates/sim-system/src/c_api/intl_native/display_transliteration_tests.rs`: direct naming, expansion with supplementary characters, repeat/empty/NUL input, and error recovery.
 
 ## Known gaps (current cycle)
 

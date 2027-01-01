@@ -17,7 +17,7 @@
 
 - `src/lua_api/globals/unit_misc.rs` — the queries.
 - `src/c_api/c_pvp_crowd_control.rs` — the crowd-control functions and the host inputs.
-- `src/lua_api/state/sim_state.rs` — `arena_opponents` and `arena_crowd_control*` state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — `arena_opponents` and `arena_crowd_control*` state.
 
 ## Tests asserting this spec
 

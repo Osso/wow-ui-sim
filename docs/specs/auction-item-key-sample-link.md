@@ -9,7 +9,7 @@ VERIFIED: Forever 70707 `AuctionHouseDocumentation.lua:358–370` declares `GetI
 
 ## Implementation inventory
 
-- `src/lua_api/globals/missing_surface/auction_house/item_search.rs` — sample result projection.
+- `crates/sim-housing/src/lua_api/globals/missing_surface/auction_house/item_search.rs` — sample result projection.
 
 ## Tests asserting this spec
 

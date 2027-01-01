@@ -16,7 +16,7 @@ INFERRED: "lives in the Forbidden Partition and execution is untainted" is model
 
 - `src/lua_api/frame/methods/forbidden_aspects.rs` — suppression mask, handler taint, hook gate.
 - `src/lua_api/script_helpers.rs` — dispatch lookups (`get_scripts_for_dispatch`, `ScriptHandlerLookup`, `get_dispatch_script`).
-- `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — gated hook chains.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — gated hook chains.
 - `src/lua_api/frame/methods/core_state/visibility.rs`, `widgets/editbox.rs` — auto-focus on show.
 
 ## Tests asserting this spec

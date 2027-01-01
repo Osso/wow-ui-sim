@@ -35,9 +35,9 @@ All registration, allocator, input-validation, error, secure-caller and context-
 
 ## Implementation inventory
 
-- `src/c_api/private_aura_sounds/inputs.rs` — empty host state plus owned registration payload.
-- `src/c_api/private_aura_sounds/add.rs` — authentication, validation, context restriction and registration producer.
-- `src/c_api/private_aura_sounds.rs` — publication and shared removal transition.
+- `crates/sim-base/src/c_api/private_aura_sounds/inputs.rs` — empty host state plus owned registration payload.
+- `crates/sim-combat/src/c_api/private_aura_sounds/add.rs` — authentication, validation, context restriction and registration producer.
+- `crates/sim-combat/src/c_api/private_aura_sounds.rs` — publication and shared removal transition.
 
 ## Tests asserting this spec
 

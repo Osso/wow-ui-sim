@@ -2,9 +2,9 @@
 
 Tooltip content width selected before outer padding, on each client but Wrath: the intrinsic
 cap, the unwrapped and explicit-minimum floors, shrink-to-fit, and the forced
-wrapped size. Source: `src/lua_api/tooltip.rs` (`TooltipData::select_content_width`,
-shared by all sizing paths), `src/tooltip_measure.rs` (glyph-measured layout)
-and `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (estimated geometry on
+wrapped size. Source: `crates/sim-base/src/lua_api/tooltip.rs` (`TooltipData::select_content_width`,
+shared by all sizing paths), `crates/sim-frames/src/tooltip_measure.rs` (glyph-measured layout)
+and `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (estimated geometry on
 content changes before the measurement). Native evidence: WM63-L23 section 2 and WM72, Retail
 12.1.5.70688; clean room answers 336 and 337, VERIFIED on Retail, PTR, Forever and Mists.
 Answer 337 corrects 336: the shrink can reduce the width. INFERRED for
@@ -66,11 +66,11 @@ Era and Anniversary: the rule of Mists. Wrath: see
 
 ## Implementation inventory
 
-- `src/lua_api/tooltip.rs` — `TooltipWidthRow`, `TooltipData::row_wraps` and
+- `crates/sim-base/src/lua_api/tooltip.rs` — `TooltipWidthRow`, `TooltipData::row_wraps` and
   `TooltipData::select_content_width`: the single width-selection policy.
-- `src/tooltip_measure.rs` — `measure_native_tooltip`: glyph measurement, fitted
+- `crates/sim-frames/src/tooltip_measure.rs` — `measure_native_tooltip`: glyph measurement, fitted
   re-measurement and the wrap-width assignment to the left FontString.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` —
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs` —
   `estimated_content_width`: the same policy with estimated text widths.
 
 ## Tests asserting this spec
@@ -79,7 +79,7 @@ Era and Anniversary: the rule of Mists. Wrath: see
   shrink; the shrink stops at the unwrapped floor.
 - `tests/tooltip_geometry_lane.rs` — custom value as cap; cap and
   `SetMinimumWidth(..., true)` assigned to the left FontString.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (`mod tests`) —
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs` (`mod tests`) —
   estimated geometry cap and cap-not-floor.
 - `tests/tooltip_row_source.rs` — column gap, wrapped row, longest line, minimum width, forced
   minimum width, `ClearLines`, offset and padding on each client but Wrath.

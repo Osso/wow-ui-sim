@@ -1,6 +1,6 @@
 # Intl break boundaries
 
-PTR `C_Intl.FindBreaks` and `LuaLocaleContext:FindBreaks` return Unicode break boundaries. Source: `src/c_api/c_intl/breaks.rs`; [Intl casing architecture](../wiki/systems/intl-casing.md).
+PTR `C_Intl.FindBreaks` and `LuaLocaleContext:FindBreaks` return Unicode break boundaries. Source: `crates/sim-system/src/c_api/c_intl/breaks.rs`; [Intl casing architecture](../wiki/systems/intl-casing.md).
 
 ## What it must do
 
@@ -20,9 +20,9 @@ Simulator assumptions, not native conformance: offsets are zero-based UTF-8 byte
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/breaks.rs` — default ICU segmentation and Lua result arrays.
+- `crates/sim-system/src/c_api/c_intl/breaks.rs` — default ICU segmentation and Lua result arrays.
 - `src/c_api/c_intl.rs` — global and userdata registration.
-- `src/c_api/c_intl/text.rs` — strict UTF-8 input validation.
+- `crates/sim-system/src/c_api/c_intl/text.rs` — strict UTF-8 input validation.
 
 ## Tests asserting this spec
 

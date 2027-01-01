@@ -18,13 +18,13 @@ VERIFIED R18 predicates distinguish ScriptObject full lockdown from ordinary for
 
 ## Implementation inventory
 
-- `src/widget/frame.rs` — full-lock predicate and per-object state.
-- `src/widget/registry/mod.rs` — creation-time parent inheritance.
+- `crates/sim-base/src/widget/frame.rs` — full-lock predicate and per-object state.
+- `crates/sim-base/src/widget/registry/mod.rs` — creation-time parent inheritance.
 - `src/loader/xml_file.rs` — scoped creation default.
 - `src/loader/xml_fontstring.rs` and `src/lua_api/loader_env.rs` — private XML FontString construction path.
 - `src/lua_api/methods.rs` — measured full-lock resolver gate.
 - `src/lua_api/frame/methods/` — `IsForbidden`, FontString and alpha-gradient consumers.
-- `src/c_api/duration_text_binding/state.rs` — FontString argument validation.
+- `crates/sim-combat/src/c_api/duration_text_binding/state.rs` — FontString argument validation.
 
 ## Tests asserting this spec
 

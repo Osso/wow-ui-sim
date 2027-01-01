@@ -17,7 +17,7 @@ The Retail WoW Token UI reads account observations and submits decisions about p
 ## Implementation inventory
 
 - `src/c_api/c_wowtoken_secure/retail.rs` — Retail secure publication, query projections and transaction decisions.
-- `src/lua_api/state_types/wow_token.rs` — auction quote, account observations and redemption request state.
+- `crates/sim-base/src/lua_api/state_types/wow_token.rs` — auction quote, account observations and redemption request state.
 
 ## Tests asserting this spec
 

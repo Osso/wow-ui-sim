@@ -32,7 +32,7 @@ The provider validates original secret wrappers, constructs a public request, th
 ## Implementation inventory
 
 - `src/c_api/c_voice_chat_speak.rs` — explicit namespace registration, argument boundary, public `SpeakTextRequest` and queue append.
-- Integration required in `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`; exact insertions live in the task handoff. Those files are outside this authoring slice.
+- Integration required in `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`; exact insertions live in the task handoff. Those files are outside this authoring slice.
 
 ## Tests asserting this spec
 

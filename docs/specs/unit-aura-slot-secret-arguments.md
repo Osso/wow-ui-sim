@@ -38,7 +38,7 @@ Actual retail cache: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_API
 
 Producer inventory over unchanged fixture commit `fc84ffc0203741b1db9961cbc53b24804aa97af4`:
 
-- [`src/c_api/c_unit_aura_slot_query.rs`](../../src/c_api/c_unit_aura_slot_query.rs): sole `unit-aura-queries` slot boundary (Retail, PTR, Forever); VM `is_secret_value` rejects NeverSecret unit before strict UTF-8 string decoding; VM `unwrap_secret` authenticates slot before strict finite integral signed-i32 validation. Both arguments validate before lookup, with no taint/input mutation.
+- [`crates/sim-combat/src/c_api/c_unit_aura_slot_query.rs`](../../crates/sim-combat/src/c_api/c_unit_aura_slot_query.rs): sole `unit-aura-queries` slot boundary (Retail, PTR, Forever); VM `is_secret_value` rejects NeverSecret unit before strict UTF-8 string decoding; VM `unwrap_secret` authenticates slot before strict finite integral signed-i32 validation. Both arguments validate before lookup, with no taint/input mutation.
 - `src/c_api/mod.rs` and `src/lua_api/globals/register.rs`: epoch-gated declaration and registration after aura namespace/state initialization, alongside indexed query registration.
 - `src/lua_api/globals/auras.rs`: original slot provider/registration now earlier-epoch-only, not a fallback. `push_aura_by_instance_id` gains only crate visibility; blocked-inclusive `find_aura_by_instance_id`, helpful-then-harmful collection and `build_aura_table` remain unchanged. `GetAuraSlots` uses visible collection; AuraUtil alone checks provider switch.
 - `tests/unit_aura_slot_secret_arguments.rs`: new epoch-gated fixtures, automatically discovered by existing grouped integration harness; no Cargo/build/registration edits.

@@ -1,6 +1,6 @@
 # Button atlas region lifetime
 
-Button atlas setters create their texture region independently of atlas-pixel availability. VERIFIED for Retail, INFERRED for PTR, Forever and Mists (clean-room answer 453, part C3). The active implementation is `src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs`.
+Button atlas setters create their texture region independently of atlas-pixel availability. VERIFIED for Retail, INFERRED for PTR, Forever and Mists (clean-room answer 453, part C3). The active implementation is `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs`.
 
 ## What it must do
 
@@ -30,8 +30,8 @@ Button atlas setters create their texture region independently of atlas-pixel av
 
 ## Implementation inventory
 
-- `src/lua_api/state/button_state.rs` — the state change and the shown flags.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs` — create/synchronize region before optional atlas lookup.
+- `crates/sim-base/src/lua_api/state/button_state.rs` — the state change and the shown flags.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs` — create/synchronize region before optional atlas lookup.
 
 ## Tests asserting this spec
 

@@ -21,7 +21,7 @@ Current `Blizzard_TransmogShared.lua` calls `C_PaperDollInfo.GetInventorySlotInf
 ## Sources
 
 - [retail.txt](../../../data/blizzard-ui-files/retail.txt) — refreshed retail UI manifest
-- [inventory_slot.rs](../../../src/lua_api/globals/inventory_slot.rs) — legacy global registration and namespaced backing function
+- [inventory_slot.rs](../../../crates/sim-items/src/lua_api/globals/inventory_slot.rs) — legacy global registration and namespaced backing function
 - [c_paper_doll_info.rs](../../../src/c_api/c_paper_doll_info.rs) — current namespaced API registration
 - [blizzard_transmog_shared_loads.rs](../../../tests/blizzard_transmog_shared_loads.rs) — public-removal and TransmogUtil behavior coverage
 - [updating-blizzard-ui-to-a-new-patch.md](../../../docs/updating-blizzard-ui-to-a-new-patch.md) — source refresh workflow

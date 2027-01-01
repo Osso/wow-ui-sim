@@ -18,7 +18,7 @@ The historical one-frame render-order investigation predates this operation-boun
 
 - [Timing and append contract](../../specs/tooltip-layout-timing.md)
 - [Visibility transitions](../../../src/lua_api/frame/methods/core_state/visibility.rs)
-- [Tooltip line methods](../../../src/lua_api/frame/methods/widgets/tooltip/line_data.rs)
+- [Tooltip line methods](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_data.rs)
 - [Glyph measurement](../../../src/iced_app/tooltip.rs)
 - [Original-consumer regression tests](../../../tests/tooltip_hover.rs)
 

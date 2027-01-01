@@ -16,7 +16,7 @@ evidence). No decomp answer covers the rows on Ptr.
 - [x] `C_UnitAuras.GetHiddenGroupBuffs()` returns a copy of the
       stored spell IDs; `SetHiddenGroupBuffs(ids)` stores a copy and
       dispatches `HIDDEN_GROUP_BUFFS_CHANGED` with the IDs.
-- [x] Registration stays in `src/c_api/c_unit_auras.rs` on Retail,
+- [x] Registration stays in `crates/sim-combat/src/c_api/c_unit_auras.rs` on Retail,
       PTR and Forever, backed by
       `SimState.group_buff_settings`.
 - [x] Mists, Wrath, Era and Anniversary register none of these

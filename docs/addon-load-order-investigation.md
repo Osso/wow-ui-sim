@@ -62,7 +62,7 @@ Our loader does the same (`loader/xml_lifecycle.rs` catches OnLoad errors and co
 
 ### Why it no longer fails: transitive LoadFirst
 
-Although `Blizzard_UIPanels_Game` is not itself `LoadFirst` on Mainline, the two-pass eager loader (`topological_sort_addons` → `emit_early_addons` in `src/loader/addon_order.rs`) pulls it into the early pass anyway:
+Although `Blizzard_UIPanels_Game` is not itself `LoadFirst` on Mainline, the two-pass eager loader (`topological_sort_addons` → `emit_early_addons` in `crates/sim-loading/src/loader/addon_order.rs`) pulls it into the early pass anyway:
 
 - `Blizzard_EnvironmentCleanup` is `## LoadFirst: 1` and lists `Blizzard_UIPanels_Game` in its `## Dependencies`.
 - `emit_addon_recursive` emits a LoadFirst addon's dependencies first, recursively, so `Blizzard_UIPanels_Game` (and thus `PaperDollItemSlotButton_OnLoad`) loads before any non-LoadFirst addon.

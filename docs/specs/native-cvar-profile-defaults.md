@@ -30,13 +30,13 @@ Source: wowless `10b4a6c1b19c`, product `wow`, build 12.1.5.70783: the last capt
 - [ ] PTR: `userFontScaleGlue` has the captured default `1.390000`, as Retail and Forever.
 - [ ] A stored user value stays, also when it equals the old default: the file does not tell a choice from a copy of the default.
 - Screen narration runs on the login and character screens only (`NarrationUtil.ShouldBeEnabled`). With the captured defaults the first login screen shows the stock question whether to keep it on. The simulator records the speech requests and plays no sound.
-- [ ] `src/cvars.yaml` has precedence over the captured defaults. `volumeFogUse16BitTexture` is not in the YAML and has the captured default `"1"`; the 11.2.0 page documents `0`.
+- [ ] `crates/sim-base/src/cvars.yaml` has precedence over the captured defaults. `volumeFogUse16BitTexture` is not in the YAML and has the captured default `"1"`; the 11.2.0 page documents `0`.
 
 ## Forever
 
 Source: the wowless capture `wowf` 1.60.1.71427.
 
-- [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. So enemy nameplates start hidden, whispers show inline, and the camera distance factor is `1.000000`.
+- [ ] Each captured default replaces the value of `crates/sim-base/src/cvars.yaml`, which holds Retail values. So enemy nameplates start hidden, whispers show inline, and the camera distance factor is `1.000000`.
 - [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` (captured: `"1"`).
 - [ ] `GamePadEnable` is `"1"` (VERIFIED, answer 648, 70707), so `C_GamePad.IsEnabled` is true. The interface stays the mouse and keyboard one: the stock files ask `C_InputInterfaceStyle.GetCurrentStyle` ([interface style](forever-input-interface-style.md)).
 - [ ] Seven `encounterTimeline*` CVars have the defaults that 70707 registers (VERIFIED, answer 648). The capture of the later build 71427 has no default for them.
@@ -46,10 +46,10 @@ Source: the wowless capture `wowf` 1.60.1.71427.
 
 Source: the wowless captures `wow_classic` 5.5.4.70268 (Mists) and `wow_classic_era` 1.15.9.70003 (Era and Anniversary), commit `3f355e4`: the builds of their UI files. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
 
-- [ ] Each captured default replaces the value of `src/cvars.yaml`, which holds Retail values. A CVar that the YAML lacks gets its captured default.
+- [ ] Each captured default replaces the value of `crates/sim-base/src/cvars.yaml`, which holds Retail values. A CVar that the YAML lacks gets its captured default.
 - [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` of all clients (captured: `"1"`). `lastCharacterGuid` keeps its YAML value: the captured `(null)` is a login value (INFERRED).
 - [ ] `C_CVar.GetCVarInfo` returns the captured account, character, locked, secure and readonly flags. It returns nothing for a CVar that is only in the simulator, and the console list omits such a CVar.
-- KNOWN DIFFERENCE from the native client, on all clients: `src/cvars.yaml` has names that no capture has (Retail 28, PTR 32, Forever 34, Mists 163, Era and Anniversary 169; most are Retail names on Classic). The simulator treats them as built-in CVars and gives their value. The native client gives `nil`. `C_CVar.GetCVarInfo` and the console list omit them.
+- KNOWN DIFFERENCE from the native client, on all clients: `crates/sim-base/src/cvars.yaml` has names that no capture has (Retail 28, PTR 32, Forever 34, Mists 163, Era and Anniversary 169; most are Retail names on Classic). The simulator treats them as built-in CVars and gives their value. The native client gives `nil`. `C_CVar.GetCVarInfo` and the console list omit them.
 - The captures have lowercase names. A CVar that the YAML lacks appears in lowercase in the console list.
 - The Anniversary profile runs the 1.15.9 UI, so it uses the Era capture. The capture `wow_anniversary` is from the 2.5.6 client and is not used.
 
@@ -59,8 +59,8 @@ Source: the wowless captures `wow_classic` 5.5.4.70268 (Mists) and `wow_classic_
 
 ## Implementation and tests
 
-- `src/cvars.rs`: profile defaults loaded before per-environment overrides. `GamePadCameraPitchSpeed`, `GamePadCameraYawSpeed`, and `KioskLobbyKickSeconds` already have the verified Retail literals. Forever's kiosk default already matches its verified value.
+- `crates/sim-base/src/cvars.rs`: profile defaults loaded before per-environment overrides. `GamePadCameraPitchSpeed`, `GamePadCameraYawSpeed`, and `KioskLobbyKickSeconds` already have the verified Retail literals. Forever's kiosk default already matches its verified value.
 - `tests/wowless_generated_cvars.rs::profile_cvar_defaults_match_confirmed_registrations` checks the default readers and labels the six-decimal text INFERRED. `tests/forever_glue_text_scale.rs` checks the original Blizzard glue `TextSizeManager` at the registered and temporary scales and verifies that the override does not change the default.
-- `tests/wowless_generated_cvars.rs::wowless_cvar_profile_metadata_and_listing`: the Retail table, the absent CVars and a stored value. `src/cvars.rs::test_persistence_roundtrip`: an unknown name survives a new session.
+- `tests/wowless_generated_cvars.rs::wowless_cvar_profile_metadata_and_listing`: the Retail table, the absent CVars and a stored value. `crates/sim-base/src/cvars.rs::test_persistence_roundtrip`: an unknown name survives a new session.
 - `tests/classic_native_cvars.rs`: the Classic defaults, the simulator choices and the flags.
 - [Runtime registration](cvar-registration.md) describes `RegisterCVar`, which does not replace an existing default.

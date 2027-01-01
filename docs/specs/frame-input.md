@@ -41,7 +41,7 @@ Scripts from Lua:
 
 ## Implementation inventory
 
-- `src/widget/frame.rs`: `initialize_input_for_type` sets the defaults.
+- `crates/sim-base/src/widget/frame.rs`: `initialize_input_for_type` sets the defaults.
 - `src/lua_api/frame/methods/text_attribute_event/script_input.rs`: the input of
   each handler, the XML rule and the Lua rule.
 - `src/loader/helpers.rs`: `script_setter` keeps `SetScript` from switching

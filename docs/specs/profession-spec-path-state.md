@@ -19,8 +19,8 @@
 
 ## Implementation inventory
 
-- `src/c_api/profession_spec_inputs.rs` — host-supplied path and configuration inputs.
-- `src/c_api/c_prof_specs_path_queries.rs` — Retail path state and entry/currency queries.
+- `crates/sim-base/src/c_api/profession_spec_inputs.rs` — host-supplied path and configuration inputs.
+- `crates/sim-items/src/c_api/c_prof_specs_path_queries.rs` — Retail path state and entry/currency queries.
 
 ## Tests asserting this spec
 

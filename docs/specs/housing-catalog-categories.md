@@ -22,7 +22,7 @@ The retained [12.0.5 source register](../../data/patch-api/sources/12.0.5-regist
 
 Cached declaration inspected at `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/HousingCatalogUIDocumentation.lua`: getters at lines 110–122 and 202–214; DTOs at 524–535 and 581–592. This current cache is corroborating shape evidence, not an exact native 12.0.5 execution probe. Both selectors are nonnullable `number`, results nullable `info`, and `SecretArguments = "AllowedWhenUntainted"`. Required DTO fields are nonnullable; `name` is nullable `cstring`, `icon` nullable `textureAtlas`. `subcategoryIDs` is a required numeric table. Category/subcategory predicate descriptions say respectively “True if the player owns anything that falls under this category” and “True if the player owns anything that falls under this subcategory”. These descriptions do not supply a derivation algorithm from partial simulator data.
 
-Existing `src/c_api/c_housing/catalog/input.rs::read_public_integer` rejects anything except public `Val::Num`, explicitly reporting that secret access is not modeled; it never unwraps or clears taint. This contract retains that conservative policy rather than claiming `AllowedWhenUntainted` parity. Tests exercise both secure and tainted rejection with rooted host-secret fixtures, not Lua-created placeholder secrets.
+Existing `crates/sim-housing/src/c_api/c_housing/catalog/input.rs::read_public_integer` rejects anything except public `Val::Num`, explicitly reporting that secret access is not modeled; it never unwraps or clears taint. This contract retains that conservative policy rather than claiming `AllowedWhenUntainted` parity. Tests exercise both secure and tainted rejection with rooted host-secret fixtures, not Lua-created placeholder secrets.
 
 ## How it works
 
@@ -32,9 +32,9 @@ Existing `src/c_api/c_housing/catalog/input.rs::read_public_integer` rejects any
 ## Implementation inventory
 
 - `src/c_api/c_housing/catalog.rs`: empty-default category/subcategory maps; IDs are map keys. Records contain explicit order, optional name/icon, category child IDs or subcategory parent ID, and independent stored predicate.
-- `src/c_api/c_housing/catalog/categories.rs`: public integer guards and exact distinct-map lookups; absent records return nil without fallback.
-- `src/c_api/c_housing/catalog/snapshot.rs`: fresh stack-rooted category/subcategory DTOs and nested numeric lists; optional name/icon omitted and stored predicates copied explicitly.
-- `src/c_api/c_housing/catalog/queries.rs`: both getters registered unconditionally alongside existing catalog methods.
+- `crates/sim-housing/src/c_api/c_housing/catalog/categories.rs`: public integer guards and exact distinct-map lookups; absent records return nil without fallback.
+- `crates/sim-housing/src/c_api/c_housing/catalog/snapshot.rs`: fresh stack-rooted category/subcategory DTOs and nested numeric lists; optional name/icon omitted and stored predicates copied explicitly.
+- `crates/sim-housing/src/c_api/c_housing/catalog/queries.rs`: both getters registered unconditionally alongside existing catalog methods.
 - `tests/housing_catalog_categories.rs`: twelve getter fixtures in the existing generated `integration` target; feature gated to `retail-12-0-5`.
 - `tests/housing_catalog_variants.rs`: existing whole-state constructor now uses `..HousingCatalogState::default()` so new maps stay empty; entry/variant fixture inputs unchanged.
 

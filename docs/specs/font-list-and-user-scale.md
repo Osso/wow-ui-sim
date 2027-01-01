@@ -9,7 +9,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/font_strings_collection/fonts.rs`, `src/loader/xml_file.rs`, `crates/sim-xml/src/types_fonts.rs`
+- `crates/sim-frames/src/lua_api/globals/font_strings_collection/fonts.rs`, `src/loader/xml_file.rs`, `crates/sim-xml/src/types_fonts.rs`
 
 ## Tests asserting this spec
 

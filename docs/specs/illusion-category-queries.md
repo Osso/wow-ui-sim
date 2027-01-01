@@ -33,11 +33,11 @@ Existing enum assertions use `Enum.TransmogCollectionType.OneHAxe == 13` and `On
 ## Implementation inventory
 
 - `src/c_api/c_transmog_collection/illusion_info.rs`: public host-input row with category plus six documented fields.
-- `src/c_api/c_transmog_collection/illusions.rs`: epoch125 authenticated selector and ordered fresh six-field query producer; selected-input snapshot released before VM allocation, stack-rooted array owns rows before key allocations.
+- `crates/sim-housing/src/c_api/c_transmog_collection/illusions.rs`: epoch125 authenticated selector and ordered fresh six-field query producer; selected-input snapshot released before VM allocation, stack-rooted array owns rows before key allocations.
 - `src/c_api/c_transmog_collection.rs`: epoch125 module/type export and producer registration into the already-rooted namespace.
-- `src/lua_api/state/sim_state.rs`: epoch125 explicit ordered input field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: epoch125 explicit ordered input field.
 - `src/lua_api/state.rs`: epoch125 empty vector initialization.
-- `src/lua_api/globals/missing_surface/transmog_collection.rs`: legacy empty query/registration only under inverse epoch125; no duplicate active publication or fallback.
+- `crates/sim-housing/src/lua_api/globals/missing_surface/transmog_collection.rs`: legacy empty query/registration only under inverse epoch125; no duplicate active publication or fallback.
 
 ## Tests asserting this spec
 

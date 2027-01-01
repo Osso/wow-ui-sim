@@ -1,6 +1,6 @@
 # Perks activities state
 
-Retail and WoW Forever expose a host-supplied Traveler's Log snapshot through `C_PerksActivities`. The Rust model lives in `src/c_api/perks_activities.rs`; see the [Lua API architecture](../lua-api.md) for the API boundary.
+Retail and WoW Forever expose a host-supplied Traveler's Log snapshot through `C_PerksActivities`. The Rust model lives in `crates/sim-quests/src/c_api/perks_activities.rs`; see the [Lua API architecture](../lua-api.md) for the API boundary.
 
 ## What it must do
 
@@ -16,9 +16,9 @@ Retail and WoW Forever expose a host-supplied Traveler's Log snapshot through `C
 
 ## Implementation inventory
 
-- `src/c_api/perks_activities.rs` — snapshot types and per-profile model availability.
-- `src/c_api/perks_activities/admin.rs` — validated host snapshot input.
-- `src/c_api/perks_activities/lua.rs` — documented API publication.
+- `crates/sim-quests/src/c_api/perks_activities.rs` — snapshot types and per-profile model availability.
+- `crates/sim-quests/src/c_api/perks_activities/admin.rs` — validated host snapshot input.
+- `crates/sim-quests/src/c_api/perks_activities/lua.rs` — documented API publication.
 - `src/lua_api/globals/admin.rs` — A_Admin registration.
 
 ## Tests asserting this spec

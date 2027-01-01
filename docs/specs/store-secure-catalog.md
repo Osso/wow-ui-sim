@@ -47,9 +47,9 @@ This contract covers the `C_StoreSecure` catalog, availability, currency, dynami
 ## Implementation inventory
 
 - `src/c_api/store_catalog_model.rs` — host inputs, query predicates, and response updates.
-- `src/c_api/c_store_secure_catalog.rs` — Retail C API registration and Lua publication.
+- `crates/sim-social/src/c_api/c_store_secure_catalog.rs` — Retail C API registration and Lua publication.
 - `src/c_api/c_store_secure.rs` — registration on every client with a shop.
-- `src/c_api/c_store_glue.rs` and `src/c_api/store_glue_model.rs` — shared callbacks and request submissions.
+- `crates/sim-social/src/c_api/c_store_glue.rs` and `src/c_api/store_glue_model.rs` — shared callbacks and request submissions.
 
 ## Tests asserting this spec
 

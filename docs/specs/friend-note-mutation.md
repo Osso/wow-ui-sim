@@ -19,10 +19,10 @@ Forever, Mists, Era and Anniversary declare the same function, and their `SET_FR
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/social.rs`: existing `SocialFriend.name`/`note` backing; no new state proposed.
+- `crates/sim-base/src/lua_api/state_types/social.rs`: existing `SocialFriend.name`/`note` backing; no new state proposed.
 - `src/c_api/c_friend_list.rs`: existing exact getter/shared simulator projection; exact getter and setter boundary.
-- `src/lua_api/globals/missing_surface/friend_list.rs`: existing indexed getter and online-first display order.
-- `src/c_api/c_social.rs`: existing `notes` projections over the same vector.
+- `crates/sim-social/src/lua_api/globals/missing_surface/friend_list.rs`: existing indexed getter and online-first display order.
+- `crates/sim-social/src/c_api/c_social.rs`: existing `notes` projections over the same vector.
 - Cached `Blizzard_StaticPopup_Game/{GameDialogDefs.lua,Mainline/GameDialogDefs.lua,GameDialog.lua}` and `Blizzard_StaticPopup/StaticPopup.lua`: unchanged real popup handlers and Accept routing.
 
 ## Tests asserting this spec

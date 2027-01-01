@@ -15,7 +15,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_housing/location.rs` — stores current name and registers its public getter and host setter.
-- `src/c_api/c_housing/without_houses.rs` — the empty answer on Mists, Era and Anniversary.
+- `crates/sim-housing/src/c_api/c_housing/without_houses.rs` — the empty answer on Mists, Era and Anniversary.
 
 ## Tests asserting this spec
 

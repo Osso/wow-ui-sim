@@ -18,9 +18,9 @@ The unrestricted initial flag is a simulator fixture input, not a native account
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/social.rs`: supplied social restriction record.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: environment ownership and initial fixture.
-- `src/c_api/c_social_restrictions.rs`: boolean getter and profile publication boundary.
+- `crates/sim-base/src/lua_api/state_types/social.rs`: supplied social restriction record.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`: environment ownership and initial fixture.
+- `crates/sim-social/src/c_api/c_social_restrictions.rs`: boolean getter and profile publication boundary.
 - `src/c_api/mod.rs`: namespace registration.
 
 ## Tests asserting this spec

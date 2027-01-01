@@ -18,7 +18,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_party_info/loot_method.rs`: registers `C_PartyInfo.GetLootMethodStyle` and the setter.
+- `crates/sim-items/src/c_api/c_party_info/loot_method.rs`: registers `C_PartyInfo.GetLootMethodStyle` and the setter.
 - `src/c_api/c_party_info.rs`: reads the rule and the available methods.
 - `crates/sim-game-rules/src/lib.rs`: the rule value.
 

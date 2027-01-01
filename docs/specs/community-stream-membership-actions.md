@@ -22,11 +22,11 @@ Retail and WoW Forever community panels manage subscribed clubs, incoming invita
 ## Implementation inventory
 
 - `src/c_api/club_changes.rs` — actions on the existing club, stream and incoming invitation snapshots.
-- `src/c_api/club_chat_channels.rs` — registered community chat channels and cleanup.
+- `crates/sim-social/src/c_api/club_chat_channels.rs` — registered community chat channels and cleanup.
 - `src/c_api/c_chat_info.rs` — publishes the chat stream ID query.
 - `src/lua_api/globals/chat_window_verbs.rs` — returns the modeled zone channel ID for the original chat-window consumer.
-- `src/c_api/club_model.rs` — stream ID allocation, management privileges, club metadata.
-- `src/c_api/club_members.rs` — club query projection and shared mutation/event boundaries.
+- `crates/sim-base/src/c_api/club_model.rs` — stream ID allocation, management privileges, club metadata.
+- `crates/sim-social/src/c_api/club_members.rs` — club query projection and shared mutation/event boundaries.
 - `src/c_api/club_self_invitations.rs` — shared invitation projection.
 
 ## Tests asserting this spec

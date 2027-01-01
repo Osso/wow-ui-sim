@@ -141,7 +141,7 @@ removed). No new vocabulary findings in 90b.
 - `src/c_api/video_capabilities/current_setting.rs`: registrar, member
   registrar, getter, setter for the graphics pair (INFERRED 0/1
   rejection, see registrar comment).
-- `src/lua_api/state/sim_state.rs`: `current_graphics_setting`
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: `current_graphics_setting`
   (Retail-gated). `src/lua_api/state.rs`: initialization (0).
   Lane-90 `profiler_measured_calls` state removed in 90b.
 

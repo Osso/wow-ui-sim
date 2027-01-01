@@ -24,14 +24,14 @@ ICU4C's default formatting precision, grouping, percent scaling, locale-default 
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/number_formatting.rs`: Lua argument/result conversion and global/context registration.
+- `crates/sim-system/src/c_api/c_intl/number_formatting.rs`: Lua argument/result conversion and global/context registration.
 - `src/c_api/intl_native.rs`: safe Rust formatting/parsing boundary.
 - `native/intl/`: ICU C API shim and encoding/lifetime management.
 
 ## Tests asserting this spec
 
 - `tests/intl_number_formatting.rs`: all styles, locale differences, currency results, validation, full-input parsing, and profile preservation.
-- `src/c_api/intl_native/tests.rs`: direct native behavior and linking proof.
+- `crates/sim-system/src/c_api/intl_native/tests.rs`: direct native behavior and linking proof.
 
 ## Known gaps (current cycle)
 

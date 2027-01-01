@@ -79,7 +79,7 @@ migrated values, validate the wire value, and verify the input file is intact.
 ## Sources
 
 - [Implementation](../../../src/c_api/encoding_util.rs) and
-  [CBOR model](../../../src/c_api/encoding_util/cbor.rs) — shared byte handling,
+  [CBOR model](../../../crates/sim-system/src/c_api/encoding_util/cbor.rs) — shared byte handling,
   compression and explicit serialization/decoding bounds.
 - [Pinned Forever API documentation](https://github.com/Gethe/wow-ui-source/blob/aff0d8cd53bf4d9ef1c1dd2786b94461a276fb16/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncodingUtilDocumentation.lua)
   and [constants](https://github.com/Gethe/wow-ui-source/blob/aff0d8cd53bf4d9ef1c1dd2786b94461a276fb16/Interface/AddOns/Blizzard_APIDocumentationGenerated/EncodingUtilConstantsDocumentation.lua)
@@ -93,7 +93,7 @@ migrated values, validate the wire value, and verify the input file is intact.
   — addon-author observations of fresh CBOR trees, sparse maps, floats and
   compression checksums.
 - [Captured Forever CVar defaults](https://github.com/wowless/wowless/blob/69a3654e08305de6fd5ce3533faf7e5597135109/data/products/wow_classic_beta/cvars.yaml)
-  and [storage migration](../../../src/cvars.rs) — native empty default and
+  and [storage migration](../../../crates/sim-base/src/cvars.rs) — native empty default and
   the narrow legacy simulator format boundary.
 
 ## See Also

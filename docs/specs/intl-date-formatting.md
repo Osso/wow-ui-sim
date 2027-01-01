@@ -22,14 +22,14 @@ PTR global/context `FormatDate`, `FormatTime`, and `FormatDateTime` use the ICU4
 - `native/intl/date_format.c`: ICU style mapping, supplied-zone formatter creation, formatting, and cleanup.
 - `native/intl/bridge.h`, `build/intl_native.rs`: fixed-width C ABI and PTR-native build scope.
 - `src/c_api/intl_native.rs`, `intl_native/ffi.rs`: checked Unix-seconds-to-milliseconds boundary.
-- `src/c_api/c_intl/date_formatting.rs`, `c_intl.rs`: Lua decoding and global/context registration.
+- `crates/sim-system/src/c_api/c_intl/date_formatting.rs`, `c_intl.rs`: Lua decoding and global/context registration.
 
 ## Proof
 
 - `ca312b672`: implementation and focused native/Lua tests.
 - `3259e3a76`: canonical-zone validation repair.
 - `ec09c4037`: focused explicit-zone proof record.
-- `src/c_api/intl_native/date_tests.rs`: Unix seconds, styles including `None`, explicit zones, day boundary, DST, and locale extension.
+- `crates/sim-system/src/c_api/intl_native/date_tests.rs`: Unix seconds, styles including `None`, explicit zones, day boundary, DST, and locale extension.
 - `tests/intl_date_formatting.rs`: six APIs, global/context locale selection, profile absence, and focused PTR behavior.
 
 ## Related specs

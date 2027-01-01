@@ -16,7 +16,7 @@
 
 - `src/c_api/c_creature_info.rs`: GUID parser and namespace method.
 - `src/c_api/mod.rs`: module registration.
-- `src/lua_api/globals/missing_surface/creature_info.rs`: existing namespace wiring.
+- `crates/sim-system/src/lua_api/globals/missing_surface/creature_info.rs`: existing namespace wiring.
 - `src/lua_api/globals/unit_misc.rs`: legacy unit-token query.
 
 ## Tests asserting this spec

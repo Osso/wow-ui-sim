@@ -52,13 +52,13 @@ VERIFIED on Retail, Mists and Forever by clean room answers 317, 319, 320 and 32
 - [ ] `$w` is a whole number without its sign and `$signw` a whole number with its sign, .5 away from zero; both are the same in `${...}`. `$s` in the text of an aura is calculated and cut: 6192 with 35.7 is 36 for `$w1` and 35 for `$s1` (VERIFIED on Forever and Retail, answer 362, c). `$W` has its sign and one decimal, and is not rounded in `${...}`. INFERRED: a whole `$W` also has its decimal, `-20.0`.
 - [ ] `$t` is in seconds, with one decimal if the time is not whole in its largest unit: `5.2`, `120`, but `90.0` for 90 seconds.
 
-The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `src/spell_description_resolver/amount_text.rs` writes both.
+The generated texts mark an amount of 1000 or more as `${14000}` and a spread as `${280:360}`; `crates/sim-base/src/spell_description_resolver/amount_text.rs` writes both.
 
 ### Amounts that depend on a level
 
 VERIFIED on Retail and Forever by clean room answer 322 and on Mists by answer 323 A; INFERRED on PTR. Wrath, Era and Anniversary have no such rows: their texts show the amount of the spell row.
 
-- [ ] One function, `amount(key, letter, levels, power) -> minimum, maximum` in `src/spell_amounts.rs`, calculates all of them, in 32 bits and in the order of the client. Spell texts, recipe texts, trait texts and item lines use it through `spell_description`.
+- [ ] One function, `amount(key, letter, levels, power) -> minimum, maximum` in `crates/sim-base/src/spell_amounts.rs`, calculates all of them, in 32 bits and in the order of the client. Spell texts, recipe texts, trait texts and item lines use it through `spell_description`.
 - [ ] The level is the level of the player. On Retail, PTR and Forever an item level from 1 to 123 replaces it; a higher item level does not.
 - [ ] The limits of the content tuning apply after that. A maximum of 0 is a real limit: spell 390580 is `60 Fire damage` at each level.
 - [ ] An amount with a coefficient and attribute bit 0x4 uses the budget of the item level, with the rating or stamina multiplier of the item type. An empty multiplier table gives no multiplier.
@@ -145,7 +145,7 @@ Retail, PTR, Forever and Mists (`tools/spell_conditions.py`):
 - [ ] `$mw` and `$MW` are the limits of `UnitDamage` for the main hand, the minimum rounded down and the maximum rounded up, at least 1 (VERIFIED on Mists, INFERRED on Retail and Forever, answer 366, a). `$ow` is the same for the off hand, `$rw` for `UnitRangedDamage`.
 - [ ] Without a weapon in the slot the damage of the item (`$mwb`, `$owb`, `$rwb`) is 0 and its delay is 2 seconds (`$mws`, `$ows`; VERIFIED on Mists, INFERRED on the others) or 0 (`$rws`, VERIFIED).
 - [ ] Gap: the simulator has no damage and no delay of an item. With a weapon in the slot a text with these values stays as before: the text of the shared Retail extract, or no line on an item. Mists: 100780, 107428, 113656, 116847, 121253. Retail and PTR: 243988, 256819, 256825.
-- [ ] `$@name`: the longest name of the client counts, in lower case only. An unknown name stays in the text with its `$` (VERIFIED on Mists, Retail and Forever, answer 376), and so does `$<name>` of a variable that the spell does not define; the generated texts have the mark `$#<name>` for it. The name of a definition is all the text between `$` and `=`, also a blank, and only the first 14 characters of both names count, in the same case (VERIFIED, answer 389): `$sop = ${5}` does not define `$<sop>`, and `$agonizingratio = ${5}` defines `$<agonizingratio>`. `src/spell_description_resolver/references.rs` has all names. Unless stated, a result is VERIFIED on Retail and Forever and INFERRED on PTR, Wrath, Era and Anniversary. A result is not read again for tokens.
+- [ ] `$@name`: the longest name of the client counts, in lower case only. An unknown name stays in the text with its `$` (VERIFIED on Mists, Retail and Forever, answer 376), and so does `$<name>` of a variable that the spell does not define; the generated texts have the mark `$#<name>` for it. The name of a definition is all the text between `$` and `=`, also a blank, and only the first 14 characters of both names count, in the same case (VERIFIED, answer 389): `$sop = ${5}` does not define `$<sop>`, and `$agonizingratio = ${5}` defines `$<agonizingratio>`. `crates/sim-combat/src/spell_description_resolver/references.rs` has all names. Unless stated, a result is VERIFIED on Retail and Forever and INFERRED on PTR, Wrath, Era and Anniversary. A result is not read again for tokens.
 - [ ] A `${...}` with an undefined variable shows its source text without the braces, at most 255 characters, and then all of it: `${$<x>}.2` gives `$<x>${$<x>}.2` (VERIFIED on Retail, EMULATED on PTR and Forever, answer 389). The generated texts have the mark `$#{...}` for it.
 - [ ] Such a token is a failure of the text (VERIFIED, answer 383). Tooltips and Mists show the text with the raw token. On Retail, PTR and Forever `C_Spell.GetSpellDescription` and `GetSpellDescriptionForItemLocation` have no return value, and `C_SpellBook.GetSpellBookItemDescription` gives an empty text: 221595 (`$@speldesc212421`). A failure in the chosen branch of a condition counts; one in the text of another spell does not. `$?` without its brackets and a name with an empty text are no failure.
 - [ ] Gap: a token that only the simulator cannot read is no failure for Lua, because an addon has a text in the client. `src/spell_description_resolver/unread_tokens.rs` tells the two apart, and its test has the number of these texts. It is not the number of all incomplete texts: a value with a fixed default for an unknown spell (`$h`, `$u`, `$n`) is not reported. On Retail, PTR, Forever and Mists no test looks for a raw `$` in the shown texts: `the_number_of_the_gaps_does_not_grow` counts only the texts with a token that the resolver reports, and `the_files_of_this_client_are_sorted_and_have_no_raw_part` forbids variables only in the texts of the items that teach a spell. On Wrath, Era and Anniversary `no_text_shows_a_raw_variable` reads each shown text.
@@ -185,14 +185,14 @@ Wrath, Era and Anniversary: INFERRED, each rule of this file is the one of Mists
 
 - `src/c_api/item_spell/shown_effects.rs`: which effects show, with description, cooldown and charges.
 - `src/lua_api/globals/missing_surface/tooltip_info/item_effect_lines.rs`: text, colour and type of the lines.
-- `src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: the time, also for toys.
+- `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: the time, also for toys.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: the order of all lines.
-- `src/spell_amounts.rs`, `src/spell_description_resolver/level_amounts.rs`: the amounts that depend on a level, and their marks; `tools/spell_amounts.py` writes the rows.
+- `crates/sim-base/src/spell_amounts.rs`, `crates/sim-base/src/spell_description_resolver/level_amounts.rs`: the amounts that depend on a level, and their marks; `tools/spell_amounts.py` writes the rows.
 - `src/spell_description_resolver/conditions.rs`: the conditions; `tools/spell_conditions.py` writes their marks.
-- `src/spell_description_resolver/references.rs`: the names behind `$@`; `tools/gen_item_effect_texts.py` puts the texts of other spells into the text.
-- `src/spell_description_resolver/client_buffer.rs`: the cut of a long description, with the size of each caller.
+- `crates/sim-combat/src/spell_description_resolver/references.rs`: the names behind `$@`; `tools/gen_item_effect_texts.py` puts the texts of other spells into the text.
+- `crates/sim-combat/src/spell_description_resolver/client_buffer.rs`: the cut of a long description, with the size of each caller.
 - `src/spell_description_resolver/unread_tokens.rs`: the tokens without a value, failure or gap.
-- `src/item_effect_texts.rs`: the descriptions; `src/spell_descriptions.rs`: the order of the sources.
+- `src/item_effect_texts.rs`: the descriptions; `crates/sim-combat/src/spell_descriptions.rs`: the order of the sources.
 
 ## Tests asserting this spec
 
@@ -203,12 +203,12 @@ Wrath, Era and Anniversary: INFERRED, each rule of this file is the one of Mists
 - `tests/spell_text_markers.rs`: no spell, recipe or trait description shows the mark of an amount.
 - `tests/fixtures/forever_fix_44/toy.lua`, `tests/fixtures/ui_fix_67/toy.lua`: the remaining cooldown of a toy.
 - `tests/forever_fix_63.rs`, `tests/forever_fix_64.rs`, `tests/forever_items_66.rs`: food and potions on Forever.
-- `tools/test_spell_durations.py`, `src/spell_description_resolver/duration_text.rs`: the durations and their forms.
-- `src/lua_api/globals/spellbook_data/text_tests.rs`: each spell of the books has a text or a reason.
+- `tools/test_spell_durations.py`, `crates/sim-combat/src/spell_description_resolver/duration_text.rs`: the durations and their forms.
+- `crates/sim-combat/src/lua_api/globals/spellbook_data/text_tests.rs`: each spell of the books has a text or a reason.
 - `tools/test_gen_item_effect_texts.py`: tokens with text behind the index, conditions, variables, the power of the player, and no raw token in a committed text.
-- `src/spell_description_resolver/references/tests.rs`: the names behind `$@`, with the forms of answer 376.
+- `crates/sim-combat/src/spell_description_resolver/references/tests.rs`: the names behind `$@`, with the forms of answer 376.
 - `src/spell_description_resolver/unread_tokens/tests.rs`: failures and gaps, the getters, and the number of gaps.
-- `src/spell_description_resolver/conditions/tests.rs`: the conditions, and the texts of answer 373.
+- `crates/sim-combat/src/spell_description_resolver/conditions/tests.rs`: the conditions, and the texts of answer 373.
 - `src/spell_description_resolver/client_buffer/tests.rs`: the cut, through `GetSpellDescription`, the tooltip data and the tooltip rows.
 - `src/spell_amounts/tests.rs`: the amounts of the examples of answers 322 and 323.
 - Unit tests in `cooldown_text.rs`, `item_effect_texts.rs` and `spell_description_resolver/amount_text.rs`.

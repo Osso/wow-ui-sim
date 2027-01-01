@@ -103,9 +103,9 @@ No simulator state per spell exists for these native conditions, so they do not 
 
 - `src/c_api/action_usability.rs` — the rule, the refresh and the usability events.
 - `src/lua_api/globals/admin.rs` — the power events of the player.
-- `src/c_api/spell_affordability.rs` — the power check, shared with the cast refusal.
-- `src/lua_api/state/class_kit.rs` — known spells and seeded bar of the class.
-- `src/class_spellbook.rs`, `src/lua_api/globals/spellbook_data/class_book.rs` — the Classic class tables and their book.
+- `crates/sim-combat/src/c_api/spell_affordability.rs` — the power check, shared with the cast refusal.
+- `crates/sim-base/src/lua_api/state/class_kit.rs` — known spells and seeded bar of the class.
+- `src/class_spellbook.rs`, `crates/sim-base/src/lua_api/globals/spellbook_data/class_book.rs` — the Classic class tables and their book.
 
 ## Tests asserting this spec
 

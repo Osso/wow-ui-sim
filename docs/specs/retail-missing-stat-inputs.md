@@ -20,8 +20,8 @@ Ten previously absent retail globals from the [12.0.5 source](../../data/patch-a
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — explicit scalar, regen, effective AP and weapon AP input types.
-- `src/lua_api/sim_substates/mod.rs` — independent optional pet haste.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — explicit scalar, regen, effective AP and weapon AP input types.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs` — independent optional pet haste.
 - `src/lua_api/{state.rs,state/sim_state.rs}` — GUID-indexed weapon contributions and empty initial map.
 - `src/lua_api/globals/{real/combat_stats.rs,real/combat_stats/retail_inputs.rs,real/pet_stats.rs,unit_stats.rs}` — bounded stat producers and registrations.
 

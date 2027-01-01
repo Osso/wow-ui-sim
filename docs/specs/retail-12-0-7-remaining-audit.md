@@ -51,10 +51,10 @@ Eighteen source rows in the [12.0.7 retained excerpt](../../data/patch-api/sourc
 ## Implementation inventory
 
 - `src/widget/frame_types.rs` — existing optional actor unit token; no new state or parallel identity provider.
-- `src/lua_api/frame/methods/widgets/model/model_unit_guid.rs` — gated Rust getter, native receiver validation and secret rejection.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/model/model_unit_guid.rs` — gated Rust getter, native receiver validation and secret rejection.
 - `src/lua_api/frame/methods/widgets/model.rs` — feature-gated module and method registration.
 - `src/lua_api/globals/unit_misc.rs` — existing host-state GUID lookup reused without Lua calls.
-- `src/c_api/c_encounter_timeline/notifications.rs`, `layout.rs` — existing later-epoch color notification and five-second transition.
+- `crates/sim-social/src/c_api/c_encounter_timeline/notifications.rs`, `layout.rs` — existing later-epoch color notification and five-second transition.
 - `src/loader/tests/wow_api_globals/startup_globals.rs` — existing absence assertion replaced by unbound value/arity assertion.
 
 ## Tests asserting this spec

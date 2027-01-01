@@ -12,7 +12,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/guild_bank_withdrawal.rs; src/lua_api/globals/bank_storage_verbs.rs`
+- `crates/sim-items/src/lua_api/globals/real/guild_bank_withdrawal.rs; crates/sim-items/src/lua_api/globals/bank_storage_verbs.rs`
 
 ## Tests asserting this spec
 

@@ -14,7 +14,7 @@ The original Camelot quest log uses the Mainline reward panel. The reward panel 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/quest_surface/reward_factions.rs` prepares the selected quest's faction rewards.
+- `crates/sim-quests/src/lua_api/globals/quest_surface/reward_factions.rs` prepares the selected quest's faction rewards.
 - `src/lua_api/globals/quest_surface/handlers.rs` selects the Forever quest for legacy reward item reads.
 
 ## Tests asserting this spec

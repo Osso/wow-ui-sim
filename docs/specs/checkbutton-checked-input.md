@@ -1,6 +1,6 @@
 # CheckButton checked input
 
-Bounded simulator contract required by G2's original Wrath consumer, not native parity. Implementation belongs only in `src/lua_api/frame/methods/widgets/slider/checkbutton.rs`; shared widget boolean extraction stays unchanged.
+Bounded simulator contract required by G2's original Wrath consumer, not native parity. Implementation belongs only in `crates/sim-frames/src/lua_api/frame/methods/widgets/slider/checkbutton.rs`; shared widget boolean extraction stays unchanged.
 
 ## What it must do
 

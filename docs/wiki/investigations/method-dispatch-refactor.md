@@ -44,7 +44,7 @@ Main4528's interim **11,901 extra + 33 missing = 11,934** reconstruction and 105
 
 Prior Retail's two covered PASS cases—fresh extra `030409` and saved missing `030002`—are excluded from these 12. Source inputs stayed unchanged; no rebuild, cached Blizzard UI load or acquisition occurred. Shared default-Retail expected files are **not a native/profile oracle**: these are fixture disagreements, not 11 runtime implementation bugs or all-profile PASS. Main SHA256 comparison confirms both complete files are byte-identical across the four classic builds; this is method-set equality only, not behavioral/native profile equivalence.
 
-PTR's 32 extra additions are `SetRoundLayoutToNearestPixel` and `GetRoundLayoutToNearestPixel` × 16 enumerated types. Actual [source gate](../../../src/lua_api/frame/methods/core_state/mod.rs) is `retail-12-1-5` **OR** `client-wowforever`; the [versioned pixel-rounding contract](../../specs/pixel-layout-rounding.md) links native PTR proof limited to Frame/Texture/FontString, not all 16 types and not merely source-only evidence for those three. Enumeration does not prove dispatch or native semantics. Native build/product remains unknown; source lanes **KEEP BLOCKED**, historical full suite **FAIL**, parent **OPEN**.
+PTR's 32 extra additions are `SetRoundLayoutToNearestPixel` and `GetRoundLayoutToNearestPixel` × 16 enumerated types. Actual [source gate](../../../crates/sim-frames/src/lua_api/frame/methods/core_state/mod.rs) is `retail-12-1-5` **OR** `client-wowforever`; the [versioned pixel-rounding contract](../../specs/pixel-layout-rounding.md) links native PTR proof limited to Frame/Texture/FontString, not all 16 types and not merely source-only evidence for those three. Enumeration does not prove dispatch or native semantics. Native build/product remains unknown; source lanes **KEEP BLOCKED**, historical full suite **FAIL**, parent **OPEN**.
 
 ## MovieFrame Receiver and Return Arity — 2026-10-11 UTC
 
@@ -82,7 +82,7 @@ Step 4 resolves methods directly from widget type + name via a `HashMap<(WidgetT
 
 ## Sources
 
-- [frame_metatable.rs](../../../src/lua_api/methods/frame_metatable.rs) — native method lists and cached metatable clones
+- [frame_metatable.rs](../../../crates/sim-base/src/lua_api/methods/frame_metatable.rs) — native method lists and cached metatable clones
 - [frames.rs](../../../src/lua_api/env_init/frames.rs) — shared registration and method-index construction
 - [methods.rs](../../../src/lua_api/methods.rs) — attaches the selected metatable to frame tables
 - [method-dispatch-refactor.md](../../method-dispatch-refactor.md) — historical design

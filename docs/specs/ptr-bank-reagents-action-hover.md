@@ -73,9 +73,9 @@ R39.2: Forever 1.60.1.70707 and PTR 12.1.7.70668 use the same decision over `Cra
 
 - `src/c_api/action_button_hover.rs`: supplied visualization records, local stores,
   the builder-read seam, parser, PTR registrations and two game-rule enum entries.
-- `src/c_api/action_button_hover/unknown_policy.rs`: named UNKNOWN execution-policy seam.
+- `crates/sim-combat/src/c_api/action_button_hover/unknown_policy.rs`: named UNKNOWN execution-policy seam.
 - `src/lua_api/globals/real/bank_reagents.rs`: PTR/Forever Game global, supplied player/rule query and named UNKNOWN default/publication seams.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment inputs.
 - `src/lua_api/env_init/mod.rs`, `src/lua_api/globals/action_bar_api/registration.rs`:
   registration entry points; active-profile checks reside in the producers.
 

@@ -13,7 +13,7 @@ VERIFIED: Retail/Forever `GuildInfoDocumentation.lua:277/301` and `:293/326` dec
 
 ## Implementation inventory
 
-- `src/c_api/c_guild_info/rename.rs`: Local checks, settlement against the supplied rename quote, and result events.
+- `crates/sim-social/src/c_api/c_guild_info/rename.rs`: Local checks, settlement against the supplied rename quote, and result events.
 
 ## Tests asserting this spec
 

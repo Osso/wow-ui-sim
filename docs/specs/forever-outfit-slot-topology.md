@@ -14,7 +14,7 @@ Forever's original wardrobe uses the same inventory-slot mapping and linked shou
 
 ## Implementation inventory
 
-- `src/c_api/c_transmog_outfit_info/slots.rs` — shared projection and linked topology.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info/slots.rs` — shared projection and linked topology.
 
 ## Tests asserting this spec
 

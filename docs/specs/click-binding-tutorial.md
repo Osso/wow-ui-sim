@@ -11,7 +11,7 @@ Retail and Forever `Blizzard_APIDocumentationGenerated/ClickBindingsDocumentatio
 ## Implementation inventory
 
 - `src/c_api/c_click_bindings.rs`: tutorial state operations.
-- `src/lua_api/state/sim_state.rs`: per-environment tutorial state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-environment tutorial state.
 
 ## Tests asserting this spec
 

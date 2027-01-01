@@ -1,6 +1,6 @@
 # StripHyperlinks
 
-`C_StringUtil.StripHyperlinks` processes balanced well-formed markup from retail 12.0.0. Source: `src/c_api/c_string_util.rs` and `src/c_api/c_string_util/hyperlinks.rs`. See [Lua API architecture](../lua-api.md).
+`C_StringUtil.StripHyperlinks` processes balanced well-formed markup from retail 12.0.0. Source: `crates/sim-system/src/c_api/c_string_util.rs` and `crates/sim-system/src/c_api/c_string_util/hyperlinks.rs`. See [Lua API architecture](../lua-api.md).
 
 ## What it must do
 
@@ -18,8 +18,8 @@ Pinned `StringUtilDocumentation.lua` describes each flag. Literal `|n` preservat
 
 ## Implementation inventory
 
-- `src/c_api/c_string_util.rs`: registration and argument/result conversion.
-- `src/c_api/c_string_util/hyperlinks.rs`: pure bounded markup parser.
+- `crates/sim-system/src/c_api/c_string_util.rs`: registration and argument/result conversion.
+- `crates/sim-system/src/c_api/c_string_util/hyperlinks.rs`: pure bounded markup parser.
 
 ## Tests asserting this spec
 

@@ -18,9 +18,9 @@
 
 - `src/c_api/c_reputation.rs` — paragon payload and state-backed getter.
 - `src/c_api/mod.rs` — namespace module publication.
-- `src/lua_api/globals/faction_probes.rs` — existing namespace registration delegates to the getter.
+- `crates/sim-quests/src/lua_api/globals/faction_probes.rs` — existing namespace registration delegates to the getter.
 - `src/lua_api/state/support_types.rs` — preserves existing public payload import via re-export.
-- `src/lua_api/state/sim_state.rs` — existing per-faction state map.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — existing per-faction state map.
 
 ## Tests asserting this spec
 

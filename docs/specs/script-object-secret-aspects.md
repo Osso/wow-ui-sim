@@ -16,7 +16,7 @@ Retail 12.1 aura initialization requires explicit secret-aspect declarations and
 
 ## Implementation inventory
 
-- `src/widget/frame.rs`, `frame_defaults.rs` — explicit mask storage and default.
+- `crates/sim-base/src/widget/frame.rs`, `frame_defaults.rs` — explicit mask storage and default.
 - `src/lua_api/frame/methods/misc/secret.rs` — declaration and query union with derived state.
 - `src/lua_api/globals/enum_data/{widget,mod}.rs` — early epoch-gated enum registration.
 

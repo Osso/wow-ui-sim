@@ -28,7 +28,7 @@ VERIFIED: `Blizzard_UIPanels_Game/Mainline/TabardFrame.lua:21–58` opens the pa
 ## Implementation inventory
 
 - `src/lua_api/globals/real/tabard_vendor.rs`: existing shared tabard model and host input.
-- `src/lua_api/globals/close_frames.rs`: `CloseTabardCreation`.
+- `crates/sim-system/src/lua_api/globals/close_frames.rs`: `CloseTabardCreation`.
 - `src/lua_api/globals/create_frame/helpers_shared.rs`: attaches original model methods.
 
 ## Tests asserting this spec

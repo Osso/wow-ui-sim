@@ -24,7 +24,7 @@ These calls give the answer of a client without the service.
 
 - `src/lua_api/globals/real/wrath_globals/{standard_names,video_options,interface_options}.rs`
 - `src/lua_api/globals/real/wrath_map_arrows.rs`
-- `src/lua_api/workarounds/permanent/wrath_absent_services.rs`
+- `crates/sim-loading/src/lua_api/workarounds/permanent/wrath_absent_services.rs`
 
 ## Tests asserting this spec
 

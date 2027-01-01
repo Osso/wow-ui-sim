@@ -21,7 +21,7 @@ After that was fixed, the line widgets still needed render-list support. Blizzar
 
 ## Sources
 
-- [region.rs](../../../src/lua_api/frame/methods/core_state/region.rs) — `IsRectValid()` dirty-layout resolution
+- [region.rs](../../../crates/sim-frames/src/lua_api/frame/methods/core_state/region.rs) — `IsRectValid()` dirty-layout resolution
 - [strata_emit.rs](../../../src/iced_app/strata_emit.rs) — render-list geometry eligibility
 - [strata_emit_endpoint_tests.rs](../../../src/iced_app/strata_emit_endpoint_tests.rs) — endpoint line and arrowhead coverage
 - [layout_size.rs](../../../src/loader/tests/layout_size.rs) — `IsRectValid()` regression coverage

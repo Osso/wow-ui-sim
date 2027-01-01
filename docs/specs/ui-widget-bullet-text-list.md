@@ -57,8 +57,8 @@ These requirements are driven by unchanged Retail/PTR cached source, not evidenc
 ## Implementation inventory
 
 - `tests/ui_widget_bullet_text_list_api_red.rs`: two Retail/PTR-only public-API cases using real `WowLuaEnv::new`/`eval`; no host producer, stubs, mocks or replaced globals.
-- `src/c_api/ui_widget_manager/bullet.rs` / `queries.rs`: Retail/PTR native getter registration, existing numeric/secret validation, cloned host input and rooted fresh row/line-array projection.
-- `src/c_api/ui_widget_manager/bullet_record.rs` and `inputs.rs`: complete fifteen-field `BulletTextListRecord` and empty `bullet_text_lists` map; no default DTO, filler or seeds.
+- `crates/sim-quests/src/c_api/ui_widget_manager/bullet.rs` / `queries.rs`: Retail/PTR native getter registration, existing numeric/secret validation, cloned host input and rooted fresh row/line-array projection.
+- `crates/sim-base/src/c_api/ui_widget_manager/bullet_record.rs` and `inputs.rs`: complete fifteen-field `BulletTextListRecord` and empty `bullet_text_lists` map; no default DTO, filler or seeds.
 - `src/c_api/ui_widget_manager/feed.rs`: `WidgetVisualization::BulletTextList`, type10 and existing state-before-event update path. Callback outcome is unproved at the source stage.
 - `tests/ui_widget_manager_bullet_text_list.rs` / `tests/widget_bullet/`: seven authored supplied-record, snapshot/lifetime/numeric-key/security/feed and unchanged cached pooled-line lifecycle cases.
 - Cached Retail/PTR API documentation and BulletTextList Lua/XML templates: external declaration/consumer owners, unchanged.

@@ -44,7 +44,7 @@ Checked items assert bounded simulator behavior through the named passing tests 
 - `src/c_api/c_spell.rs` — unchanged permissive identifier parser; shared optional LoC snapshot reads the existing map and explicit restriction flag, then publishes or returns nil.
 - `src/c_api/c_spell_book.rs` — modern `cooldown_query` authenticates both selectors with API-specific context before shared displayable-entry resolution; LoC reads the actual resolved spell record. Exact inverse module retains the legacy disabled provider. Normal cooldown selector behavior remains unchanged.
 - `src/c_api/loss_of_control.rs` — shared rooted five-field numeric/boolean publisher; existing Action writer extracted without policy changes.
-- `src/c_api/c_action_bar_loss_of_control.rs` — existing slot resolution, inactive default and authentication unchanged; delegates only serialization to shared publisher. Action absence default is not the spell/book contract.
+- `crates/sim-combat/src/c_api/c_action_bar_loss_of_control.rs` — existing slot resolution, inactive default and authentication unchanged; delegates only serialization to shared publisher. Action absence default is not the spell/book contract.
 - `tests/spell_book_loss_of_control_outputs.rs` — 27 modern cases and one inverse legacy control; main-owned compiled RED below.
 
 ## Tests asserting this spec

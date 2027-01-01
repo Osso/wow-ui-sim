@@ -4,7 +4,7 @@ Integration checkpoint (2026-10-16): Retail/Wrath behavioral RED → GREEN and p
 
 The active auto repeat of the player ([contract](spell-targeting-cursor.md#auto-repeat)) and the explicit repeat-active slot input drive the existing `C_ActionBar.IsAutoRepeatAction`
 query, and the Wrath/Mists legacy projection. This is a simulator contract,
-not native parity. Source: `src/c_api/action_repeat.rs`; consumer mechanics remain
+not native parity. Source: `crates/sim-combat/src/c_api/action_repeat.rs`; consumer mechanics remain
 in unchanged cached Blizzard Lua. See [event system](../event-system.md).
 
 ## What it must do
@@ -25,9 +25,9 @@ Bounded execution covers Retail and Wrath, not every profile named in the contra
 
 ## Implementation inventory
 
-- `src/c_api/action_repeat.rs`: supplied membership query and admin ingress.
+- `crates/sim-combat/src/c_api/action_repeat.rs`: supplied membership query and admin ingress.
 - `src/c_api/mod.rs`: model module declaration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-owned membership and empty initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-owned membership and empty initialization.
 - `src/lua_api/globals/action_bar_api.rs`, `action_bar_api/registration.rs`: namespace and applicable legacy projections.
 - `src/lua_api/globals/admin.rs`: admin registration.
 

@@ -232,7 +232,7 @@ and uncached paths); the cache overwrites supplied ids.
 
 - `crates/sim-edit-mode/src/` — modeled state, decoder, defaults, validation, filtered custom count.
 - `src/c_api/c_edit_mode_cache.rs` — Lua functions, value conversion, host loader.
-- `src/c_api/c_edit_mode_cache/additions.rs` — `OnLayoutAdded`/`OnLayoutDeleted`
+- `crates/sim-system/src/c_api/c_edit_mode_cache/additions.rs` — `OnLayoutAdded`/`OnLayoutDeleted`
   arguments and events.
 - `src/c_api/registration.rs` — profile registration including Wrath exclusion.
 - `src/saved_variables.rs` — host import; `src/edit_mode_store.rs` reports a file that was not fully read.

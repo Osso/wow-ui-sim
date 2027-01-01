@@ -17,8 +17,8 @@ Named frame creation in `src/lua_api/globals/create_frame/helpers_shared.rs` dis
 
 ## Implementation inventory
 
-- `src/widget/frame.rs`, `frame_defaults.rs` — explicit simulator-placeholder provenance, false for ordinary frames.
-- `src/lua_api/builtin_frames.rs` — marks Rust bootstrap stand-ins at construction.
+- `crates/sim-base/src/widget/frame.rs`, `frame_defaults.rs` — explicit simulator-placeholder provenance, false for ordinary frames.
+- `crates/sim-system/src/lua_api/builtin_frames.rs` — marks Rust bootstrap stand-ins at construction.
 - `src/lua_api/env_init/frames.rs`, `mod.rs` — marks Lua bootstrap-created stand-ins before addon loading begins.
 - `src/lua_api/globals/create_frame/helpers_shared.rs` — permits retirement/migration only for a marked placeholder; existing engine-root exception is retained.
 

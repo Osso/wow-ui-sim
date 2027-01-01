@@ -11,7 +11,7 @@ Retail and Forever `Blizzard_APIDocumentationGenerated/LFGInfoDocumentation.lua:
 ## Implementation inventory
 
 - `src/c_api/c_lfg_info.rs`: query of supplied scenario access.
-- `src/lua_api/state/sim_state.rs`: eligibility and failure reason.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: eligibility and failure reason.
 
 ## Tests asserting this spec
 

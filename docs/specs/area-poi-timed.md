@@ -15,7 +15,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_area_poi_info.rs`: API registration and classification.
-- `src/c_api/area_poi_timed_data.rs`, `area_poi_timed_data_mists.rs`, `area_poi_timed_data_era.rs`: generated classification data of Retail and PTR, Mists, and Era and Anniversary.
+- `crates/sim-quests/src/c_api/area_poi_timed_data.rs`, `area_poi_timed_data_mists.rs`, `area_poi_timed_data_era.rs`: generated classification data of Retail and PTR, Mists, and Era and Anniversary.
 - `tools/gen_area_poi_timed.py`: reproducible CSV selection.
 
 ## Tests asserting this spec

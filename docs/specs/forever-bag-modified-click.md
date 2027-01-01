@@ -11,8 +11,8 @@ VERIFIED declaration: Forever `ContainerDocumentation.lua:534–547`; consumer `
 
 ## Implementation inventory
 
-- `src/c_api/c_trade_skill_profession_info.rs`: class/subclass projection into supplied catalog.
-- `src/c_api/container_socketing.rs`: existing owned-item socket selection.
+- `crates/sim-items/src/c_api/c_trade_skill_profession_info.rs`: class/subclass projection into supplied catalog.
+- `crates/sim-items/src/c_api/container_socketing.rs`: existing owned-item socket selection.
 - `src/lua_api/globals/real/modifier_keys.rs`: binding match and callback button-number context.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs`, `src/lua_api/env_events.rs`: scripted and host click dispatch.
 

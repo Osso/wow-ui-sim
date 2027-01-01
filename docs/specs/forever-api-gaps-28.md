@@ -25,7 +25,7 @@ Forever 1.60.1.70707 exposes ten documented functions over the existing simulato
 - `src/c_api/c_transmog_collection.rs` — distinct visual counts.
 - `src/c_api/scenario_observations/activity_catalog.rs` — supplied keystone reward projection.
 - `src/c_api/c_mount_spell_lookup.rs` — supplied display rows.
-- `src/c_api/private_aura_sounds.rs` and `private_aura_sounds/` — registration, removal and playback observations.
+- `crates/sim-combat/src/c_api/private_aura_sounds.rs` and `private_aura_sounds/` — registration, removal and playback observations.
 
 ## Tests asserting this spec
 

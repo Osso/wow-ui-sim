@@ -19,7 +19,7 @@
 ## Implementation inventory
 
 - `src/render/font.rs`: addon path lookup, root containment, lazy face loading and fallback selection.
-- `src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`: missing addon font error before font mutation.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`: missing addon font error before font mutation.
 
 ## Tests asserting this spec
 

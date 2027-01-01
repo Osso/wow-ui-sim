@@ -18,7 +18,7 @@ Lookup and category decisions are based on Retail 70688 recovered local behavior
 ## Implementation inventory
 
 - `src/c_api/c_calendar/day_event_record.rs`: supplied holiday and raid metadata.
-- `src/c_api/c_calendar/view_info.rs`: indexed lookup and view projections.
+- `crates/sim-social/src/c_api/c_calendar/view_info.rs`: indexed lookup and view projections.
 
 ## Tests asserting this spec
 

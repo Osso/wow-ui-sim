@@ -16,9 +16,9 @@
 
 ## Implementation inventory
 
-- `src/c_api/applied_item_transmog.rs`: query and result publication.
+- `crates/sim-housing/src/c_api/applied_item_transmog.rs`: query and result publication.
 - `crates/sim-inventory/src/lib.rs`: per-item supplied state.
-- `src/lua_api/state_types/runtime.rs`: cursor payload.
+- `crates/sim-base/src/lua_api/state_types/runtime.rs`: cursor payload.
 
 ## Tests asserting this spec
 

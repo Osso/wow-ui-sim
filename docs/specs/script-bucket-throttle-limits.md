@@ -19,15 +19,15 @@ R88bn verifies the registered throttle CVars and Retail refill rule for Retail 1
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/script_bucket_limits.rs`: Rust producer; fresh table from CVar storage each call (no int cast; tick globals unmodeled), gated by `retail-12-1-5`.
-- `src/cvars.rs`: Retail and WowForever CVar defaults from R88bn (values 800/500/20000/1000; native tick defaults UNKNOWN, keepmodels86 answer:11).
+- `crates/sim-system/src/lua_api/globals/real/script_bucket_limits.rs`: Rust producer; fresh table from CVar storage each call (no int cast; tick globals unmodeled), gated by `retail-12-1-5`.
+- `crates/sim-base/src/cvars.rs`: Retail and WowForever CVar defaults from R88bn (values 800/500/20000/1000; native tick defaults UNKNOWN, keepmodels86 answer:11).
 - `src/lua_api/execution_budget.rs` and rilua `vm/state/execution_watchdog.rs`: inferred restricted-addon bucket accounting and exhaustion error.
 
 ## Tests asserting this spec
 
 - `src/loader/tests/wow_api_globals/patch_12_1_5_script_throttle_mock.rs`: exact keys, registered values, arity, independent results, and profile behavior before/after bootstrap.
 - `tests/keep_models_86.rs`: defaults, CVar mutation visibility, independence, Rust-producer check.
-- `src/cvars.rs` tests: registered defaults by profile.
+- `crates/sim-base/src/cvars.rs` tests: registered defaults by profile.
 - `tests/rilua_rows.rs`: exhaustion through a loaded addon event callback.
 - Focused development proof at `ec51f3a7e`: one PTR test and one retail test passed using `cargo test --lib --offline --no-default-features --features sound,gui,client-<profile> script_throttle_mock_ -- --nocapture`.
 

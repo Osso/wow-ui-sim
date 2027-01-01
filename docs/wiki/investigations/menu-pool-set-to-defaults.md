@@ -54,7 +54,7 @@ After the fix the repro probe reports the Guild dropdown menu at 180×103 on bot
 
 - [Compositor.lua](../../../Interface/BlizzardUI/Blizzard_Menu/Compositor.lua) — documents the size=0,0 / clear-anchors contract
 - [Menu.lua](../../../Interface/BlizzardUI/Blizzard_Menu/Menu.lua) — `ResetMenuElement`, `MeasureFrameExtents`, `CallInitializers`
-- [map_frames.rs](../../../src/lua_api/frame/methods/map_frames.rs) — active `SetToDefaults` registration on the shared frame metatable
+- [map_frames.rs](../../../crates/sim-frames/src/lua_api/frame/methods/map_frames.rs) — active `SetToDefaults` registration on the shared frame metatable
 - [env_init/frames.rs](../../../src/lua_api/env_init/frames.rs) — registration order (map_frames overrides misc)
 
 ## See Also

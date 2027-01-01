@@ -21,7 +21,7 @@ currency or item rows.
 **VERIFIED:** the entry records are the single authoritative store.
 `QuestLogEntry.currency_rewards` backs `C_QuestLog.GetQuestRewardCurrencies`
 and `C_QuestInfoSystem.GetQuestRewardCurrencies` through one serializer
-(`src/c_api/quest_reward_currencies.rs`, [quest-reward-currency-panel](quest-reward-currency-panel.md));
+(`crates/sim-quests/src/c_api/quest_reward_currencies.rs`, [quest-reward-currency-panel](quest-reward-currency-panel.md));
 `currency_reward_choices` backs `GetQuestRewardCurrencyInfo(…, true)` and the
 choice loot-type reads. The host map
 `SimState.quest_currency_tooltip_results` is deleted; no getter reads it. The

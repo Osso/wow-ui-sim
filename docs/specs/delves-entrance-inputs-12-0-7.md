@@ -16,8 +16,8 @@ B04 title row `global api-C_DelvesUI-GetDelveEntranceTitleString-029` defines th
 ## Implementation inventory
 
 - `src/c_api/c_delves_entrance.rs`: independent optional title query.
-- `src/lua_api/globals/missing_surface/delves_ui.rs`: epoch-gated title delegate; older constant title retained.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: None-default title input.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/delves_ui.rs`: epoch-gated title delegate; older constant title retained.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: None-default title input.
 
 ## Tests asserting this spec
 

@@ -29,7 +29,7 @@ UNKNOWN (R80 Q2): this helper is not proved to calculate ordinary ItemSparse sta
 ## Implementation inventory
 
 - `src/c_api/item_tooltip.rs`: final-amount and optional metadata inputs.
-- `src/lua_api/state/sim_state.rs`: inputs keyed by `(item_id, resolved_level)`; no alternate-key lookup.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: inputs keyed by `(item_id, resolved_level)`; no alternate-key lookup.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: shared item publication.
 
 ## Tests asserting this spec

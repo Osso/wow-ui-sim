@@ -23,7 +23,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/parent.rs` — validates and transfers existing animation state and ownership indexes.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/animations/parent.rs` — validates and transfers existing animation state and ownership indexes.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations.rs` — exposes the animation transfer path.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs` — dispatches animation parenting before the unchanged generic hierarchy path.
 

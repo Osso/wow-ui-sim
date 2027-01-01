@@ -22,9 +22,9 @@ The zone texts of the player (`GetZoneText`, `GetSubZoneText`, `GetMinimapZoneTe
 
 ## Implementation inventory
 
-- `src/areas.rs`, `data/areas/`, `tools/gen_areas.py`
+- `crates/sim-base/src/areas.rs`, `data/areas/`, `tools/gen_areas.py`
 - `src/lua_api/globals/zone_text.rs`, `src/lua_api/globals/admin_zone_economy.rs`
 
 ## Tests asserting this spec
 
-- `src/areas_tests.rs`, `tests/zone_text.rs`, `tests/visible_ui_mastery_zone.rs::original_minimap_caption_updates_for_zone_and_subzone`
+- `crates/sim-base/src/areas_tests.rs`, `tests/zone_text.rs`, `tests/visible_ui_mastery_zone.rs::original_minimap_caption_updates_for_zone_and_subzone`

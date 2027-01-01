@@ -42,8 +42,8 @@ The 12340 static-source findings relayed on 2026-10-21 are authoritative for the
 - `src/lua_api/spellcast_events.rs`: event payload projection over existing spell metadata and cast identifiers.
 - `src/lua_api/cast_completion.rs`: completion notifications after removing the active cast.
 - `src/lua_api/globals/auras.rs`: legacy argument/filter selection and local tuple-field projection; C_UnitAuras tables and Retail paths remain unchanged.
-- `src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`: isolated absent-consolidation policy; the old nil rank workaround is removed in favor of catalog metadata.
-- `src/lua_api/frame/methods/widgets/texture/atlas.rs`: runtime Wrath getter projection returns stored filename rather than the independently resolved numeric ID.
+- `crates/sim-loading/src/lua_api/workarounds/temporary/wrath_startup_defaults.rs`: isolated absent-consolidation policy; the old nil rank workaround is removed in favor of catalog metadata.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs`: runtime Wrath getter projection returns stored filename rather than the independently resolved numeric ID.
 
 ## Tests asserting this spec
 

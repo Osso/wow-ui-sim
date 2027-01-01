@@ -26,7 +26,7 @@ Pinned 12.1.5.70688 DB2 extracts and source hashes are stored under `data/db2/re
 
 ## Implementation inventory
 
-- `src/lua_api/state/shipped_scenario.rs`: example state populated through existing Rust models.
+- `crates/sim-base/src/lua_api/state/shipped_scenario.rs`: example state populated through existing Rust models.
 - `src/bin/wow_sim/startup.rs`: game launch selects the populated scenario before addon loading; library constructors do not select it.
 
 ## Tests asserting this spec

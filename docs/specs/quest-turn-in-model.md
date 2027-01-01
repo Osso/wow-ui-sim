@@ -1,6 +1,6 @@
 # Simulator selected quest turn-in
 
-Explicitly simulator-authored `A_Admin.TurnInSelectedQuest()` commits a selected completed quest using the existing rich quest-log/history model in `src/lua_api/sim_substates/quest_log.rs` and administrative producer in `src/lua_api/globals/admin_quests.rs`. This is not a native API or native-parity claim. [Implementation notes](../wiki/systems/lua-api.md#simulator-selected-quest-turn-in) describe projections.
+Explicitly simulator-authored `A_Admin.TurnInSelectedQuest()` commits a selected completed quest using the existing rich quest-log/history model in `crates/sim-base/src/lua_api/sim_substates/quest_log.rs` and administrative producer in `crates/sim-quests/src/lua_api/globals/admin_quests.rs`. This is not a native API or native-parity claim. [Implementation notes](../wiki/systems/lua-api.md#simulator-selected-quest-turn-in) describe projections.
 
 Wrath 3.3.5a build 12340 native/dialog behavior is governed separately by [Wrath turn-in](wrath-quest-turn-in.md). The selected-log admin validation and modern `QUEST_TURNED_IN` rules below record the existing Retail/Forever simulator policy, not Wrath native semantics; a future Wrath pending-claim response adapter must not inherit them.
 
@@ -22,8 +22,8 @@ Checked requirements record the supplied fixtures in the [saved bounded acceptan
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/quest_log.rs`: eligibility, rich-row removal and existing completion-set insertion.
-- `src/lua_api/globals/admin_quests.rs`: simulator-only endpoint, shared membership/dialog cleanup and original synchronous event dispatch.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: eligibility, rich-row removal and existing completion-set insertion.
+- `crates/sim-quests/src/lua_api/globals/admin_quests.rs`: simulator-only endpoint, shared membership/dialog cleanup and original synchronous event dispatch.
 - `src/lua_api/globals/quest_surface/task_quest.rs`: static task availability filtered by existing per-environment completion history; metadata stays catalog-backed.
 
 ## Tests asserting this spec

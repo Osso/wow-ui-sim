@@ -16,8 +16,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs` — `AdjustPointsOffset` and existing anchor gate.
-- `src/lua_api/frame/methods/misc/bounds.rs` — `SetPointsOffset`.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs` — `AdjustPointsOffset` and existing anchor gate.
+- `crates/sim-frames/src/lua_api/frame/methods/misc/bounds.rs` — `SetPointsOffset`.
 - `src/lua_api/frame/methods/methods_helpers.rs` — shared permission and event emission.
 
 ## Tests asserting this spec

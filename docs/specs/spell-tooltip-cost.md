@@ -99,10 +99,10 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   also for the Wrath spellbook.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs`: shared DTO producer; which rows a
   button shows.
-- `src/c_api/spell_affordability.rs`: the costs that apply and their amounts.
+- `crates/sim-combat/src/c_api/spell_affordability.rs`: the costs that apply and their amounts.
 - `src/spell_power.rs`: `SpellPower` and `PowerType` of each client (`tools/gen_spell_recovery.py`).
 - `src/spell_ranges.rs`: the ranges and the attribute rules (`tools/gen_spell_ranges.py`).
-- `src/spell_description_resolver/amount_text.rs`: the digit groups.
+- `crates/sim-base/src/spell_description_resolver/amount_text.rs`: the digit groups.
 - `src/lua_api/state{,/sim_state}.rs`: supplied per-spell cost context.
 
 ## Tests asserting this spec

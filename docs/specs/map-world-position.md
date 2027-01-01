@@ -51,7 +51,7 @@
 
 - `src/c_api/c_map/world_position.rs`: both functions, their arguments and the two projections.
 - `src/c_api/c_map/assignment_choice.rs`: the rows that stand for a world map, and the choice between them.
-- `src/c_api/c_map/map_conversion.rs`: the conversion of a position between two maps.
+- `crates/sim-quests/src/c_api/c_map/map_conversion.rs`: the conversion of a position between two maps.
 - `src/c_api/c_map/assignments.rs`: the assignment rows and map systems of the client.
 - `src/bin/wow_cli/gen_ui_maps.rs`: repository-CSV assignment generator for Retail and PTR, including `AreaID` and the two WMO keys. Command: `cargo run --bin wow-cli --features tools -- generate ui-map-assignments`.
 - `src/bin/wow_cli/gen_area_table.rs`: reduced Retail AreaTable generator.
@@ -62,9 +62,9 @@
 
 - `tests/c_map_api.rs`: Mulgore point, off-center transform, overlap selection, outside extrapolation, signed-ID truncation, Usage errors, negative-MapID resolution, unresolved AreaID 0, and catalog-derived no-world Zones.
 - `tests/patch_8_0_1_map_coordinates.rs`: the continent of a zone position, a world map without a generic row, both extrapolations, the round trip, override maps and calls without a result. A Retail and PTR case covers a row with a WMO key. Wrath does not run the cases that need rectangles between maps.
-- `src/c_api/c_map/map_conversion_tests.rs`: conversions to a parent, a child, a sibling and a zone of another parent, the bit 21 rule, and maps without a conversion.
-- `src/c_api/c_map/world_position_tests.rs`: the projection, a region without a span and the world map of a negative row.
-- `src/c_api/c_map/assignment_choice_tests.rs`: the choice, with and without a region that contains the position, and the representative.
+- `crates/sim-quests/src/c_api/c_map/map_conversion_tests.rs`: conversions to a parent, a child, a sibling and a zone of another parent, the bit 21 rule, and maps without a conversion.
+- `crates/sim-quests/src/c_api/c_map/world_position_tests.rs`: the projection, a region without a span and the world map of a negative row.
+- `crates/sim-quests/src/c_api/c_map/assignment_choice_tests.rs`: the choice, with and without a region that contains the position, and the representative.
 
 ## Known gaps (current cycle)
 

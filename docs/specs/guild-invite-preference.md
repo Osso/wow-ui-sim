@@ -1,6 +1,6 @@
 # Guild invite preference
 
-Forever exposes `SetAutoDeclineGuildInvites` in `src/lua_api/globals/real/guild_invites.rs`, sharing the existing getter's state. See [Lua API architecture](../wiki/systems/lua-api.md).
+Forever exposes `SetAutoDeclineGuildInvites` in `crates/sim-social/src/lua_api/globals/real/guild_invites.rs`, sharing the existing getter's state. See [Lua API architecture](../wiki/systems/lua-api.md).
 
 ## What it must do
 
@@ -18,10 +18,10 @@ Cached Forever `PlayerScriptDocumentation.lua` documents `SetAutoDeclineGuildInv
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/guild_invites.rs`: setter, defaulted boolean conversion and VM security validation.
+- `crates/sim-social/src/lua_api/globals/real/guild_invites.rs`: setter, defaulted boolean conversion and VM security validation.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs`: Forever-only setter registration.
 - Existing `src/lua_api/globals/guild_probes.rs`: unchanged getter for the shared field.
-- Existing `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: reused field and unchanged initial state.
+- Existing `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: reused field and unchanged initial state.
 
 ## Tests asserting this spec
 

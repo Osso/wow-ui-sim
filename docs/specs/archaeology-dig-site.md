@@ -14,8 +14,8 @@ Evidence: clean-room request 84 (Retail 12.1.5, Forever 1.60.1), `Blizzard_Frame
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/archaeology.rs`: `on_dig_site`.
-- `src/lua_api/globals/archaeology.rs`: the function and the admin setter.
+- `crates/sim-base/src/lua_api/sim_substates/archaeology.rs`: `on_dig_site`.
+- `crates/sim-items/src/lua_api/globals/archaeology.rs`: the function and the admin setter.
 
 ## Tests asserting this spec
 

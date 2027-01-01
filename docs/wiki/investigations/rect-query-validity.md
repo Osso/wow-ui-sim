@@ -65,9 +65,9 @@ VERIFIED (test inventory): `tests/rect_geometry.rs` covers invalid-size fallback
 - R48 and R59 native findings in `pr46-49-decomp-answers.md` (untracked decomp handoff)
 - [Rectangle geometry query contract](../../specs/rectangle-geometry-queries.md)
 - [rect_geometry.rs](../../../src/lua_api/rect_geometry.rs) — Lua rectangle getters and query validity
-- [core_state/helpers.rs](../../../src/lua_api/frame/methods/core_state/helpers.rs) — size query behavior
-- [region.rs](../../../src/lua_api/frame/methods/core_state/region.rs) — existing `IsRectValid` behavior
-- [layout_render_eligibility.rs](../../../src/layout_render_eligibility.rs) — unchanged rendering and hit-test predicate
+- [core_state/helpers.rs](../../../crates/sim-frames/src/lua_api/frame/methods/core_state/helpers.rs) — size query behavior
+- [region.rs](../../../crates/sim-frames/src/lua_api/frame/methods/core_state/region.rs) — existing `IsRectValid` behavior
+- [layout_render_eligibility.rs](../../../crates/sim-base/src/layout_render_eligibility.rs) — unchanged rendering and hit-test predicate
 - [rect_geometry.rs tests](../../../tests/rect_geometry.rs) — regression cases
 - [PTR cleanup report](../../../handoff/ptr-int-clean/REPORT.md) — full triage and verification receipts
 

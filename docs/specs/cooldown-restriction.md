@@ -75,7 +75,7 @@ Post-proof rebase onto `032a3e7d8` yields test commits `3a10bce23` + `677247c03`
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` and `state.rs`: pre-existing false-default explicit input; unchanged in this producer slice.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs`: pre-existing false-default explicit input; unchanged in this producer slice.
 - `src/c_api/c_secrets.rs`: mainline 12.0.5 predicate registration reading only the input.
 - `src/c_api/c_spell.rs`: mainline-only host inspection of authentic secret numeric charge selectors, feeding the existing alias-first resolver and unchanged charge-table producer; other selector/duration paths remain separate.
 - `src/c_api/charge_state.rs`: shared rooted five-field producer, bounded output policy, narrowly scoped guarded action/book numeric selector reader; duration producer unchanged.

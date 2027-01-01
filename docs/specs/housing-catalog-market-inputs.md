@@ -24,8 +24,8 @@ VERIFIED: Retail `HousingCatalogUIDocumentation.lua:43–49,83–90,171–184` d
 ## Implementation inventory
 
 - `src/c_api/c_housing/catalog/market_inputs.rs` — supplied state, admin writers, and queries.
-- `src/c_api/c_housing/catalog/products.rs`, `crates/sim-housing-state/src/market.rs` — products.
-- `src/c_api/c_housing/catalog/snapshot.rs` — fresh filter-group snapshots.
+- `crates/sim-housing/src/c_api/c_housing/catalog/products.rs`, `crates/sim-housing-state/src/market.rs` — products.
+- `crates/sim-housing/src/c_api/c_housing/catalog/snapshot.rs` — fresh filter-group snapshots.
 
 ## Tests asserting this spec
 

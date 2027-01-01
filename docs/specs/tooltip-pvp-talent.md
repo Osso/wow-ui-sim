@@ -51,14 +51,14 @@ VERIFIED: Retail `C_TooltipInfo.GetPvpTalent` uses the PvP talent row to build s
 ## Implementation inventory
 
 - `src/c_api/c_tooltip_info_pvp_talent.rs` — argument parsing, Retail catalog/producer, and Forever's supplied spell-tooltip path.
-- `src/c_api/c_tooltip_info_pvp_talent_data.rs` — generated Retail catalog rows.
+- `crates/sim-base/src/c_api/c_tooltip_info_pvp_talent_data.rs` — generated Retail catalog rows.
 - `tools/gen_pvp_talent_catalog.py` and `data/pvp-talents/retail-12.1.5.70783/` — projection generator, CSV and source provenance.
 - `src/c_api/tooltip_getter_args.rs` — shared numeric readers and Forever's numeric-string `luaIndex` conversion.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs` — C_TooltipInfo registration and existing spell-tooltip bridge.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs` — shared spell tooltip producer.
 - `src/c_api/c_spec.rs` — active PvP talent group and Retail slot-info registration.
 - `src/lua_api/workarounds/temporary/pvp_talent_defaults.rs` — preserves only the old no-host slot result pending native defaults; the modeled Retail slot producer replaces its Lua slot registration.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — Retail catalog inputs and the separate empty-by-default Forever spell-ID map.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — Retail catalog inputs and the separate empty-by-default Forever spell-ID map.
 
 ## Tests asserting this spec
 

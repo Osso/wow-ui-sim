@@ -29,10 +29,10 @@ Bounded host-input slice integrated on `p1207-r6`; targeted default-profile RED/
 
 ## Implementation inventory
 
-- `src/lua_api/host_chat_inputs.rs`, `src/lua_api/host_chat_events.rs` — queued host input and rooted normal-listener delivery.
-- `src/lua_api/performance_inputs.rs`, `src/lua_api/globals/real/performance_inputs.rs` — independent snapshots and Rust getters.
+- `crates/sim-base/src/lua_api/host_chat_inputs.rs`, `src/lua_api/host_chat_events.rs` — queued host input and rooted normal-listener delivery.
+- `crates/sim-base/src/lua_api/performance_inputs.rs`, `crates/sim-system/src/lua_api/globals/real/performance_inputs.rs` — independent snapshots and Rust getters.
 - `src/c_api/url_texture_inputs.rs`, `src/lua_api/host_url_texture_events.rs` — C_Texture-owned host notification records and normal event delivery.
-- `src/lua_api/unsupported_unit_inputs.rs`, `src/lua_api/globals/unit_misc.rs`, `src/lua_api/globals/utility_system_spell/spell_api.rs`, `src/lua_api/globals/auras.rs` — explicit core-six defaults and authenticated selectors.
+- `crates/sim-combat/src/lua_api/unsupported_unit_inputs.rs`, `src/lua_api/globals/unit_misc.rs`, `src/lua_api/globals/utility_system_spell/spell_api.rs`, `src/lua_api/globals/auras.rs` — explicit core-six defaults and authenticated selectors.
 - `src/lua_api/state{,/sim_state}.rs`, `src/lua_api/{mod,env_init/mod}.rs`, `src/c_api/mod.rs`, `src/lua_api/globals/real/mod.rs` — gated wiring and removal of modern profiling constant stubs.
 
 ## Tests asserting this spec

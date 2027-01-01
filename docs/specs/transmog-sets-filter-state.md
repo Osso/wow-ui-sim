@@ -25,7 +25,7 @@ Simulator policy: storage starts empty, and an unset getter returns zero values,
 
 - `src/c_api/c_transmog_sets.rs`: merges getter/setter into the existing namespace.
 - `src/c_api/mod.rs`, `src/c_api/registration.rs`: publication gated at `retail-12-0-0` or WowForever.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment filter map and initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment filter map and initialization.
 
 ## Tests asserting this spec
 

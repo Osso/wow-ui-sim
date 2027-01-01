@@ -11,8 +11,8 @@ INFERRED Retail 12.1.5 projections of supplied reward records. VERIFIED game pub
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/reward_packs.rs` — legacy API projections.
-- `src/lua_api/state_types/character_world.rs` — supplied reward pack and title catalogs.
+- `crates/sim-items/src/lua_api/globals/real/reward_packs.rs` — legacy API projections.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — supplied reward pack and title catalogs.
 
 ## Tests asserting this spec
 

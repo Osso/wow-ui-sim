@@ -18,7 +18,7 @@ This contract covers response events for `C_MythicPlus.RequestMapInfo`, `Request
 ## Implementation inventory
 
 - `src/c_api/c_mythic_plus.rs` — request admission and deferred response events.
-- `src/lua_api/state_types/mythic_plus_scenario.rs` — last admitted map-info request time.
+- `crates/sim-base/src/lua_api/state_types/mythic_plus_scenario.rs` — last admitted map-info request time.
 - `src/lua_api/globals/group_queries_relationships.rs` — shared unit connection predicate.
 - `src/lua_api/timer_layout.rs` — deferred Rust-event timer.
 

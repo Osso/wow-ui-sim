@@ -18,9 +18,9 @@ The normal Mists bag and settings consumers read environment-local engraving inp
 
 ## Implementation inventory
 
-- `src/c_api/c_engraving.rs` — ACTIVE-gated Mists projections and mode setter/event; shared Mists/Era/Anniversary availability, named missing-input errors, fresh rune tables and local refresh-request recording.
+- `crates/sim-items/src/c_api/c_engraving.rs` — ACTIVE-gated Mists projections and mode setter/event; shared Mists/Era/Anniversary availability, named missing-input errors, fresh rune tables and local refresh-request recording.
 - `src/c_api/engraving_inputs.rs` — explicit state, the `mists_native_defaults()` seed and pinned record shape.
-- `src/lua_api/state.rs` — Mists-only startup seed (`mists_native_defaults()`); `src/lua_api/state/sim_state.rs` holds environment-local state.
+- `src/lua_api/state.rs` — Mists-only startup seed (`mists_native_defaults()`); `crates/sim-base/src/lua_api/state/sim_state.rs` holds environment-local state.
 
 ## Tests asserting this spec
 

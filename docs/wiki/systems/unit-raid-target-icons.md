@@ -30,7 +30,7 @@ World-marker APIs—including `PlaceRaidMarker`, `ClearRaidMarker`, `IsRaidMarke
 
 - [unit raid-target icon contract](../../specs/unit-raid-target-icons.md) — bounded requirements and exclusions.
 - [targeting implementation](../../../src/lua_api/globals/targeting_verbs.rs) — token resolution, mutation, and event dispatch.
-- [state model](../../../src/lua_api/state/sim_state.rs) — GUID-keyed assignments.
+- [state model](../../../crates/sim-base/src/lua_api/state/sim_state.rs) — GUID-keyed assignments.
 - [unit identity helper](../../../src/lua_api/globals/unit_misc.rs) — existing `UnitGUID` conventions.
 
 ## See Also

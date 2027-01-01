@@ -1,6 +1,6 @@
 # Forever Edit Mode enums
 
-Forever publishes finite additions from its `EditModeManagerConstantsDocumentation.lua` through `src/c_api/forever_edit_mode_enums.rs`. Existing 1.60.1.69913 proof is historical; the bounded 1.60.1.70374 gamepad proof is tracked below. See [client profiles](../wiki/systems/client-profiles.md#forever-gamepad-edit-mode--2026-10-15).
+Forever publishes finite additions from its `EditModeManagerConstantsDocumentation.lua` through `crates/sim-system/src/c_api/forever_edit_mode_enums.rs`. Existing 1.60.1.69913 proof is historical; the bounded 1.60.1.70374 gamepad proof is tracked below. See [client profiles](../wiki/systems/client-profiles.md#forever-gamepad-edit-mode--2026-10-15).
 
 ## What it must do
 
@@ -20,7 +20,7 @@ Forever publishes finite additions from its `EditModeManagerConstantsDocumentati
 
 ## Implementation inventory
 
-- `src/c_api/forever_edit_mode_enums.rs` — finite documented additions and metadata.
+- `crates/sim-system/src/c_api/forever_edit_mode_enums.rs` — finite documented additions and metadata.
 - `src/c_api/mod.rs` — profile-scoped compilation.
 - `src/lua_api/env_init/enums.rs` — publication after shared enum initialization.
 - `src/lua_api/globals/enum_data/combat_system.rs` — reused raid dispel definitions.

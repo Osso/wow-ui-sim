@@ -1,6 +1,6 @@
 # PTR aura caster GUID
 
-`C_UnitAuras.GetAuraCasterGUID` queries the caster of an aura on a specific unit. The pinned contract is in [the 12.1.5 register](../../data/patch-api/sources/12.1.5-register.json); implementation is in [c_unit_auras.rs](../../src/c_api/c_unit_auras.rs).
+`C_UnitAuras.GetAuraCasterGUID` queries the caster of an aura on a specific unit. The pinned contract is in [the 12.1.5 register](../../data/patch-api/sources/12.1.5-register.json); implementation is in [c_unit_auras.rs](../../crates/sim-combat/src/c_api/c_unit_auras.rs).
 
 ## What it must do
 
@@ -19,7 +19,7 @@ Live source-token resolution is a simulator choice, not a caster-identity snapsh
 
 ## Implementation inventory
 
-- `src/c_api/c_unit_auras.rs`: 12.1.5 registration, nullable caster lookup and endpoint-local numeric-secret selection/publication.
+- `crates/sim-combat/src/c_api/c_unit_auras.rs`: 12.1.5 registration, nullable caster lookup and endpoint-local numeric-secret selection/publication.
 - `src/lua_api/globals/auras.rs`: shared aura-instance lookup.
 - `src/lua_api/globals/group_queries.rs`: shared existing-unit state predicate, also used by `UnitExists`.
 - `src/lua_api/globals/unit_misc.rs`: live resolution through `guid_for_unit`, excluding unresolved GUIDs.

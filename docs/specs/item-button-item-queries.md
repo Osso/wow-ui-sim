@@ -16,7 +16,7 @@ The Retail and PTR ItemButton consumer uses supplied item observations for Azeri
 
 ## Implementation inventory
 
-- `src/c_api/c_azerite_empowered_item.rs`: supplied Azerite classification.
+- `crates/sim-items/src/c_api/c_azerite_empowered_item.rs`: supplied Azerite classification.
 - `src/c_api/c_trade_skill_quality.rs`: supplied reagent records and quality snapshots.
 
 ## Tests asserting this spec

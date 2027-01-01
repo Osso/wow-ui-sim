@@ -15,9 +15,9 @@ VERIFIED declaration: Forever 1.60.1.70707 `Blizzard_APIDocumentationGenerated/V
 
 ## Implementation inventory
 
-- `src/c_api/c_voice_chat_settings.rs`: slider mutation.
-- `src/c_api/c_voice_chat_login.rs`: host readiness observation.
-- `src/lua_api/globals/missing_surface/voice_chat.rs`: existing output-volume read projection.
+- `crates/sim-social/src/c_api/c_voice_chat_settings.rs`: slider mutation.
+- `crates/sim-social/src/c_api/c_voice_chat_login.rs`: host readiness observation.
+- `crates/sim-social/src/lua_api/globals/missing_surface/voice_chat.rs`: existing output-volume read projection.
 
 ## Tests asserting this spec
 

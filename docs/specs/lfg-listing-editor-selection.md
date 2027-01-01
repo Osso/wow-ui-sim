@@ -11,7 +11,7 @@ Contract for the original Retail panel consumer.
 
 ## Implementation inventory
 
-- `src/c_api/c_lfg_list_creation.rs`, `src/lua_api/globals/lfg_list/catalog.rs`.
+- `src/c_api/c_lfg_list_creation.rs`, `crates/sim-social/src/lua_api/globals/lfg_list/catalog.rs`.
 
 ## Tests asserting this spec
 

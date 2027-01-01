@@ -167,7 +167,7 @@ The Forever `Blizzard_NewPlayerExperience/Camelot/Blizzard_TutorialData.lua` res
 - [`docs/specs/wow-install-path-settings.md`](../../specs/wow-install-path-settings.md) — persistent per-product install path contract
 - `src/asset_resolver_config.rs` — `casc_source`, for textures and fonts
 - `src/texture/resolve.rs` — `try_casc_resolve`, `casc_extract_root`
-- `src/texture/cached_extract.rs` — read-only lookup without an install
+- `crates/sim-base/src/texture/cached_extract.rs` — read-only lookup without an install
 - `src/blizzard_ui_sync.rs` — Blizzard UI source manifest sync into the user cache
 - `scripts/test-retail-casc-isolation.py` — Bubblewrap test that masks non-retail WoW flavors
 - `Osso/casc-extract` — public helper crate used for missing CASC CDN chunks by encoding key

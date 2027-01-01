@@ -24,8 +24,8 @@ These are supplied-state and original-consumer contracts, not claims of native r
 
 - `src/c_api/quest_objectives.rs`: progress-requirement rows and active-dialog projection.
 - `src/c_api/c_quest_offer.rs`: required-currency and hide-required-item queries.
-- `src/lua_api/globals/admin_quest_objectives.rs`: validated simulator-only input.
-- `src/lua_api/globals/real/quest_dialog.rs`: modeled progress globals, including per-row visibility.
+- `crates/sim-quests/src/lua_api/globals/admin_quest_objectives.rs`: validated simulator-only input.
+- `crates/sim-quests/src/lua_api/globals/real/quest_dialog.rs`: modeled progress globals, including per-row visibility.
 - `src/lua_api/env_init/mod.rs`: registration after the profile bootstrap.
 
 ## Tests asserting this spec

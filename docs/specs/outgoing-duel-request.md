@@ -18,7 +18,7 @@ VERIFIED: Retail and Forever `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:65
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/interaction_dialogs/duel.rs`: Local outgoing target selection and submission, separate from incoming offers and without an inferred sender-side event.
+- `crates/sim-combat/src/lua_api/globals/real/interaction_dialogs/duel.rs`: Local outgoing target selection and submission, separate from incoming offers and without an inferred sender-side event.
 
 ## Tests asserting this spec
 

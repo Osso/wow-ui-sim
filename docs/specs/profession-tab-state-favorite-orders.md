@@ -36,8 +36,8 @@ Handoff `native-evidence-70688/WM87-profspecs-tabstate-favorite-orders.md` (Reta
 ## Implementation inventory
 
 - `src/c_api/c_trade_skill_favorites.rs`: favorite predicate and notifications.
-- `src/c_api/crafting_order_recipe_data.rs`: sorted eligible recipe IDs and input SHA256 provenance.
-- `tools/gen_crafting_order_recipes.py`: reproducible pinned CSV projection; changed input hashes and missing ability relations are errors. Run it with `--crafting-order <70391-export>/CraftingOrder.csv --skill-line-ability <70391-export>/SkillLineAbility.csv --output src/c_api/crafting_order_recipe_data.rs`, then run `rustfmt --edition 2024 src/c_api/crafting_order_recipe_data.rs`.
+- `crates/sim-items/src/c_api/crafting_order_recipe_data.rs`: sorted eligible recipe IDs and input SHA256 provenance.
+- `tools/gen_crafting_order_recipes.py`: reproducible pinned CSV projection; changed input hashes and missing ability relations are errors. Run it with `--crafting-order <70391-export>/CraftingOrder.csv --skill-line-ability <70391-export>/SkillLineAbility.csv --output crates/sim-items/src/c_api/crafting_order_recipe_data.rs`, then run `rustfmt --edition 2024 crates/sim-items/src/c_api/crafting_order_recipe_data.rs`.
 
 ## Tests asserting this spec
 

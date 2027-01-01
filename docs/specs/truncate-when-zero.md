@@ -15,7 +15,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_string_util.rs`: registration and number-to-string callback.
+- `crates/sim-system/src/c_api/c_string_util.rs`: registration and number-to-string callback.
 
 ## Tests asserting this spec
 

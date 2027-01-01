@@ -15,7 +15,7 @@ Shared publication sweep requires exact reviewed gap IDs. P1117_SWEEP_OUT writes
 
 ## Bounded fixes
 
-Two removed C_Debug members were registered unconditionally. Only Wrath registers them (src/c_api/wrath_debug_window.rs, see c-debug.md); mark removed keys to prevent namespace autostub fabrication. Never remove cached Blizzard deprecated wrappers. Two documented graphics commands join the existing typed console catalog, not CVar storage; execution and native metadata remain unmodeled.
+Two removed C_Debug members were registered unconditionally. Only Wrath registers them (crates/sim-system/src/c_api/wrath_debug_window.rs, see c-debug.md); mark removed keys to prevent namespace autostub fabrication. Never remove cached Blizzard deprecated wrappers. Two documented graphics commands join the existing typed console catalog, not CVar storage; execution and native metadata remain unmodeled.
 
 Two behavioral tests reproduce all four defects before implementation. An earlier assisted-slot candidate did not compile: AssistedCombatState contains only next_cast_spell_id, not an assisted action spell identity. Next-cast recommendation is not the rotation action spell; defer that producer rather than fabricate it.
 

@@ -57,7 +57,7 @@ this registry's scope. No generated catalog or external runtime data is required
 
 - [Registry](../../src/c_api/addon_message_prefixes.rs): byte-preserving state and Lua callbacks.
 - [Namespace registration](../../src/c_api/mod.rs) and
-  [environment state](../../src/lua_api/state/sim_state.rs): profile publication and isolation.
+  [environment state](../../crates/sim-base/src/lua_api/state/sim_state.rs): profile publication and isolation.
 - [Regression tests](../../tests/addon_message_prefixes.rs): state changes, exact result codes,
   byte limits and round trips, fresh snapshots, capacity preservation, environment
   isolation, inferred NUL normalization and Wrath namespace absence.

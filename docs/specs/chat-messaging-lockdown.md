@@ -1,6 +1,6 @@
 # Chat messaging lockdown
 
-Predicate `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR, Forever, Mists, Era and Anniversary. It is the add-on restriction state "Chat" of `src/c_api/restricted_actions.rs`; the predicate lives in `src/c_api/chat_messaging_lockdown.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
+Predicate `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR, Forever, Mists, Era and Anniversary. It is the add-on restriction state "Chat" of `src/c_api/restricted_actions.rs`; the predicate lives in `crates/sim-social/src/c_api/chat_messaging_lockdown.rs`. See [Lua API architecture](../lua-api.md) for environment/state context.
 
 ## What it must do
 
@@ -23,9 +23,9 @@ Cached contract: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocu
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` — explicit epoch-gated bool input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — explicit epoch-gated bool input.
 - `src/lua_api/state.rs` — per-environment false initialization.
-- `src/c_api/chat_messaging_lockdown.rs` — state-backed predicate, pushing one `Val::Bool` and returning arity one; the `A_Admin` setter.
+- `crates/sim-social/src/c_api/chat_messaging_lockdown.rs` — state-backed predicate, pushing one `Val::Bool` and returning arity one; the `A_Admin` setter.
 - `build/modern_retail_api.rs` — `chat_lockdown_api`, the one client gate of the module and its registration.
 - `src/c_api/mod.rs` — registration. `ensure_namespace` preserves other slots; channel/message/default providers do not overwrite this predicate. No concrete predicate fallback remains; generic lazy namespace behavior is unchanged.
 - `tests/chat_messaging_lockdown.rs` — predicate and setter fixtures for the six clients. No new Cargo target.

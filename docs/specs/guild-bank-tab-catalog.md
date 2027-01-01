@@ -1,6 +1,6 @@
 # Supplied guild-bank tab catalog
 
-The existing Mists legacy guild-bank queries in `src/lua_api/globals/bank_storage_verbs.rs` must project an environment-local supplied tab catalog. This replaces the invented General tab, not native purchase, permission, or withdrawal policy. The existing model-backed registration remains Mists-only. See [consumer evidence](../wiki/investigations/invented-query-defaults.md).
+The existing Mists legacy guild-bank queries in `crates/sim-items/src/lua_api/globals/bank_storage_verbs.rs` must project an environment-local supplied tab catalog. This replaces the invented General tab, not native purchase, permission, or withdrawal policy. The existing model-backed registration remains Mists-only. See [consumer evidence](../wiki/investigations/invented-query-defaults.md).
 
 ## What it must do
 
@@ -15,9 +15,9 @@ The existing Mists legacy guild-bank queries in `src/lua_api/globals/bank_storag
 
 ## Implementation inventory
 
-- `src/lua_api/globals/bank_storage_verbs.rs` — existing legacy queries.
-- `src/lua_api/state/sim_state.rs` — supplied catalog storage.
-- `src/lua_api/globals/admin_actionbars_bags.rs` — explicit fixture inputs.
+- `crates/sim-items/src/lua_api/globals/bank_storage_verbs.rs` — existing legacy queries.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — supplied catalog storage.
+- `crates/sim-items/src/lua_api/globals/admin_actionbars_bags.rs` — explicit fixture inputs.
 
 ## Tests asserting this spec
 

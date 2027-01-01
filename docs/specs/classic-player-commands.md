@@ -22,7 +22,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp/pvp_flag.rs`, `src/c_api/c_player_info_guid/same_server.rs`, `src/c_api/item_spell/cursor_slot_compatibility.rs`, `src/c_api/container_socketing.rs`, `src/c_api/gem_socketing.rs`.
+- `src/c_api/c_pvp/pvp_flag.rs`, `crates/sim-system/src/c_api/c_player_info_guid/same_server.rs`, `src/c_api/item_spell/cursor_slot_compatibility.rs`, `crates/sim-items/src/c_api/container_socketing.rs`, `crates/sim-items/src/c_api/gem_socketing.rs`.
 
 ## Tests asserting this spec
 

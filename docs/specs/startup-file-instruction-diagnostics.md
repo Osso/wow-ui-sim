@@ -20,7 +20,7 @@ The loader reports successful and failed tainted Lua-file invocations through th
 
 - `src/loader/lua_file.rs`: wraps tainted file execution and emits success/error records.
 - `src/lua_api/execution_budget.rs`: selects the phase timeout and formats file/handler records.
-- `src/lua_api/state/sim_state.rs`: tracks the initial startup phase and deterministic test override.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: tracks the initial startup phase and deterministic test override.
 - `src/lua_api/env_events.rs`: ends the initial startup phase after the first `PLAYER_ENTERING_WORLD` dispatch.
 
 ## Tests asserting this spec

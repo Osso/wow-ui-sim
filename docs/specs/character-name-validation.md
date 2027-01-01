@@ -64,9 +64,9 @@ The character create, paid service and in-game store screens check a name in the
 
 ## Implementation inventory
 
-- `src/c_api/c_character_creation_naming.rs`: registration and the validity methods.
+- `crates/sim-housing/src/c_api/c_character_creation_naming.rs`: registration and the validity methods.
 - `src/c_api/c_character_creation_naming/validator.rs`: the checks.
-- `src/c_api/c_character_creation_naming/availability.rs`: the request and its event.
+- `crates/sim-housing/src/c_api/c_character_creation_naming/availability.rs`: the request and its event.
 - `src/c_api/c_character_creation/classic_glue/submit.rs`: the Classic create request.
 
 ## Tests asserting this spec

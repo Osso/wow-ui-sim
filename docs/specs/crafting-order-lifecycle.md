@@ -16,9 +16,9 @@ VERIFIED declaration source: Retail and Forever `Blizzard_APIDocumentationGenera
 
 ## Implementation inventory
 
-- `src/c_api/c_crafting_orders.rs`: order placement and customer listing.
-- `src/c_api/c_crafting_orders/customer_lifecycle.rs`: customer requests and cancellation.
-- `src/c_api/c_crafting_orders/crafter_lifecycle.rs`: local crafter requests and state transitions.
+- `crates/sim-items/src/c_api/c_crafting_orders.rs`: order placement and customer listing.
+- `crates/sim-items/src/c_api/c_crafting_orders/customer_lifecycle.rs`: customer requests and cancellation.
+- `crates/sim-items/src/c_api/c_crafting_orders/crafter_lifecycle.rs`: local crafter requests and state transitions.
 - `src/c_api/crafting_reagents.rs`: typed order state.
 
 ## Tests asserting this spec

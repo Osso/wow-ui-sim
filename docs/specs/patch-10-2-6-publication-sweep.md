@@ -18,7 +18,7 @@ Account for every occurrence in Warcraft Wiki page 582132, revision 6268742 (202
 ## Implementation inventory
 
 - `src/c_api/patch_retired_members.rs` — two namespace retirement markers inside the existing retail-only module.
-- `src/lua_api/globals/stubs/global_stubs.rs` — legacy RAF global stays classic-only.
+- `crates/sim-loading/src/lua_api/globals/stubs/global_stubs.rs` — legacy RAF global stays classic-only.
 - `tests/common/publication_sweep.rs` — unchanged register-driven cached Game publication classifier.
 - `data/patch-api/sources/10.2.6-*` — pinned source, register and full occurrence ledger.
 

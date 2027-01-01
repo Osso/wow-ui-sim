@@ -45,7 +45,7 @@ Property resolution per template walk:
 - **Anchors**: frame's own if present; otherwise most-derived template with anchors
 - **Mixins**: accumulated base-to-derived, then frame's own (duplicates skipped)
 - **KeyValues**: later values overwrite; frame's own applied last
-  - `src/xml/values.rs` converts the values of KeyValues and Attributes for all paths, as in the client (clean-room answers 386, 387, 390): `keyType` converts the key as `type` converts the value, so `key="isLarge" keyType="boolean"` stores under `false`. Numbers are 32-bit floats, an entry without a `key` or `value`, or with a key of nil or 0, is skipped, and type names ignore case. Attributes know only `nil`, `boolean` and `number`. `local` exists on the modern clients only.
+  - `crates/sim-base/src/xml/values.rs` converts the values of KeyValues and Attributes for all paths, as in the client (clean-room answers 386, 387, 390): `keyType` converts the key as `type` converts the value, so `key="isLarge" keyType="boolean"` stores under `false`. Numbers are 32-bit floats, an entry without a `key` or `value`, or with a key of nil or 0, is skipped, and type names ignore case. Attributes know only `nil`, `boolean` and `number`. `local` exists on the modern clients only.
 - **Hidden**: first template with a value wins (break on hit)
 - **EditBox `letters` / `bytes`**: resolve independently; an explicit instance value, including zero, wins, otherwise the most-derived template declaration applies literally.
 
@@ -122,7 +122,7 @@ The `inherits` parameter in `CreateFrame()` triggers `apply_templates_from_regis
 
 Top-level XML frames with `toplevel="true"` keep UIParent as an implicit parent; other top-level frames without a `parent` are created without one. If their `OnLoad` calls `SetParent(UIParent)`, that is treated as a same-parent operation, so a non-fixed XML `frameStrata` such as `HIGH` survives the lifecycle callback. Without this preservation, the reparent resets the effective strata to `MEDIUM`; `SettingsPanel` is the covered retail case (commit `c2d26f5c5`).
 
-## Lua-Side Template Application (`src/lua_api/globals/template/mod.rs`)
+## Lua-Side Template Application (`crates/sim-frames/src/lua_api/globals/template/mod.rs`)
 
 Called from `CreateFrame()` at runtime (no `LoaderEnv` access). Order of the sections, template entries and button parts: [XML load order](../../specs/xml-load-order.md). Direct XML properties, including independently resolved EditBox `letters` / `bytes`, apply before lifecycle scripts; this also covers nested template children. OnLoad for ALL template-created children is deferred until after the entire chain is applied. XML frame KeyValues are passed through the CreateFrame template initializer when present, so template child OnLoad handlers see those values before they fire. [EditBox text position and selection](../../specs/editbox-text-position-selection.md) defines the bounded contract; post-change independent verification of `547907429` remains pending.
 
@@ -183,7 +183,7 @@ Intrinsic default scripts use the precall binding; ordinary XML scripts use the 
 
 The function-family builders emit parser-validated Lua call expressions inside the installed handler instead of capturing resolved globals. This covers plain/dotted callbacks, literal/global arguments, ancestor fields, method/function-result arguments and checked-assignment callbacks. The handler's Lua environment owns lookup, so later definitions, replacements and `hooksecurefunc` wrappers remain visible; nil-call diagnostics come from Lua itself. XML `function="X"` remains a direct value binding, distinct from the inline body `X(self)`.
 
-The unchanged-producer fixtures at `6b03106f9` failed all six cases, including original Wrath FrameXML TOC order followed by GameMenu Show→tick→Hide→tick. That run recorded missing `UpdateMicroButtons`, `Disable_BagButtons`, `Enable_BagButtons` and `VoiceChat_Toggle` despite their later definitions being callable, plus four `cursorOffset`-nil occurrences. At producer `c1e98b4cc`, Wrath passes6/6 and Retail5/5, with all32 function-family and all4 checked environment shapes completed under each profile. Original GameMenu warnings/errors are now both empty, including the cursor errors, without an EditBox change. Both full-feature startups exit0 with byte-identical committed `[]` baselines: no startup error was added or removed and no baseline refresh is needed. Follow-up producer and bounded preservation results at `fb2e3961d` are recorded below. Evidence: private handoff `fast-handler-late-bind`, `green-<profile>*` receipts/stdout/stderr and `primary-<profile>-baseline-diff.json`. This is not a performance, native-parity, rendered, full-suite or current-descendant acceptance claim. Tests: [`fast_handler_late_bind.rs`](../../../tests/fast_handler_late_bind.rs); implementation: [`builder_function_family`](../../../src/lua_api/globals/create_frame/template_chain/builder_function_family/mod.rs).
+The unchanged-producer fixtures at `6b03106f9` failed all six cases, including original Wrath FrameXML TOC order followed by GameMenu Show→tick→Hide→tick. That run recorded missing `UpdateMicroButtons`, `Disable_BagButtons`, `Enable_BagButtons` and `VoiceChat_Toggle` despite their later definitions being callable, plus four `cursorOffset`-nil occurrences. At producer `c1e98b4cc`, Wrath passes6/6 and Retail5/5, with all32 function-family and all4 checked environment shapes completed under each profile. Original GameMenu warnings/errors are now both empty, including the cursor errors, without an EditBox change. Both full-feature startups exit0 with byte-identical committed `[]` baselines: no startup error was added or removed and no baseline refresh is needed. Follow-up producer and bounded preservation results at `fb2e3961d` are recorded below. Evidence: private handoff `fast-handler-late-bind`, `green-<profile>*` receipts/stdout/stderr and `primary-<profile>-baseline-diff.json`. This is not a performance, native-parity, rendered, full-suite or current-descendant acceptance claim. Tests: [`fast_handler_late_bind.rs`](../../../tests/fast_handler_late_bind.rs); implementation: [`builder_function_family`](../../../crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builder_function_family/mod.rs).
 
 ### Conditional global predicates
 
@@ -225,9 +225,9 @@ The existing ignored XML case is the color-table `AddLine` expansion TODO; no ne
 ## Sources
 
 - [xml-template-system.md](../../xml-template-system.md) — XML types, registry, inheritance, conversion pipeline, inline scripts
-- `src/lua_api/env_init/shared_bootstrap.lua` — `GetForbiddenObjectTable` and XML partition helper functions
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — `GetForbiddenObjectTable` and XML partition helper functions
 - `src/loader/xml_frame_codegen.rs` — XML codegen for partition-aware Mixins, KeyValues initialization before template-child OnLoad, engine-root reuse, and top-level implicit-parent preservation
-- `src/loader/helpers_anim.rs` — animation-group code generation; mixins are applied before XML method-script binding and OnLoad
+- `crates/sim-loading/src/loader/helpers_anim.rs` — animation-group code generation; mixins are applied before XML method-script binding and OnLoad
 - `src/xml/parse.rs` — parser handling that preserves sibling elements after inline `<Scripts>...</Scripts>` blocks
 - `src/loader/addon.rs` — shared addon loading transaction used while XML files execute
 - `src/loader/tests/runtime_template_misc.rs` — regression coverage for forbidden object tables, secure delegates, and XML `method=` binding timing

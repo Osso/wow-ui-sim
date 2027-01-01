@@ -50,7 +50,7 @@ The retained [12.0.7 source](../../data/patch-api/sources/12.0.7-api-changes.txt
 ## Implementation inventory
 
 - `src/c_api/duration_text_binding.rs` — sole binding provider, VM reference configuration and weak engine-tick scheduler; feature-gated formatting/input contract.
-- `src/c_api/duration_text_binding/state.rs` — host scalar settings, argument authentication and live Rust duration sampling; no alternate binding factory.
+- `crates/sim-combat/src/c_api/duration_text_binding/state.rs` — host scalar settings, argument authentication and live Rust duration sampling; no alternate binding factory.
 - `src/lua_api/globals/lua_duration_object.rs` — existing duration identity validation exposed crate-internally.
 - `src/lua_api/globals/lua_duration_object/core.rs` — existing duration producer plus gated HasExpired authentication, inherited zero-span semantics unchanged.
 

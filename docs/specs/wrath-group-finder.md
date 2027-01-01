@@ -20,8 +20,8 @@ The Wrath LFD and LFR panels list the simulator's dungeons and join or leave its
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_legacy_lfg.rs`, `battlefield_lfg_probes/queue.rs`.
-- `src/lua_api/state/defaults/lfg.rs`, `src/lua_api/globals/real/wrath_raid_browser.rs`.
+- `crates/sim-social/src/lua_api/globals/real/wrath_legacy_lfg.rs`, `battlefield_lfg_probes/queue.rs`.
+- `crates/sim-base/src/lua_api/state/defaults/lfg.rs`, `src/lua_api/globals/real/wrath_raid_browser.rs`.
 
 ## Tests asserting this spec
 

@@ -24,7 +24,7 @@ Human gives 1, Orc 0 and the neutral Pandaren 0. On Forever, Blood Elf and Panda
 
 - `src/lua_api/globals/real/player_identity.rs` — Retail global and flag-order classification.
 - `src/c_api/c_character_creation/{race_catalog,classic_glue/catalog}.rs` — race rows of the client (`race_faction_flags`).
-- `src/lua_api/state_types/character_world.rs` — race-to-flag rows of the admin function.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — race-to-flag rows of the admin function.
 - `src/lua_api/globals/admin.rs` — test/admin input setter for race flags.
 
 ## Tests asserting this spec

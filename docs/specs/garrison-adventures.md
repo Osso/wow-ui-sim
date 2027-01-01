@@ -18,7 +18,7 @@ The covenant adventure calls and the Cypher equipment level of `C_Garrison` on R
 
 ## Implementation inventory
 
-- `src/c_api/c_garrison_adventures.rs` and `src/c_api/c_garrison_talents/covenant_progress.rs`
+- `crates/sim-quests/src/c_api/c_garrison_adventures.rs` and `crates/sim-quests/src/c_api/c_garrison_talents/covenant_progress.rs`
 - `tools/gen_garrison_auto_followers.py` writes `crates/sim-data/data/garrison_auto_followers.rs` (139 followers, 4 KB).
 
 ## Tests asserting this spec

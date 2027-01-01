@@ -44,12 +44,12 @@
 
 Passive supplied-input plumbing and query projection compiled in the sealed normal PTR and Retail builds below. Combined supplied-record requirements are independently accepted at those saved execution boundaries; remaining limits are retained below:
 
-- `src/c_api/ui_widget_manager/icon_text_and_background.rs` — shared numeric/secret selector boundary, cloned supplied record and complete fresh rooted Lua result.
+- `crates/sim-quests/src/c_api/ui_widget_manager/icon_text_and_background.rs` — shared numeric/secret selector boundary, cloned supplied record and complete fresh rooted Lua result.
 
-- `src/c_api/ui_widget_manager/icon_text_and_background_record.rs` — complete explicit 14-field input record, without defaults or seeds.
+- `crates/sim-base/src/c_api/ui_widget_manager/icon_text_and_background_record.rs` — complete explicit 14-field input record, without defaults or seeds.
 
-- `src/c_api/ui_widget_manager.rs` — public supplied records and shared numeric widget identity.
-- `src/c_api/ui_widget_manager/inputs.rs` — environment-owned supplied inputs.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs` — public supplied records and shared numeric widget identity.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs` — environment-owned supplied inputs.
 - `src/c_api/ui_widget_manager/queries.rs` — registers the modeled getter using the existing required-number/secret boundary.
 - `src/c_api/ui_widget_manager/feed.rs` — typed visualization feeds and synchronous state-before-event lifecycle.
 

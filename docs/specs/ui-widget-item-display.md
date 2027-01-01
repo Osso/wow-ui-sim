@@ -68,11 +68,11 @@ Cached Retail and PTR `Blizzard_APIDocumentationGenerated/UIWidgetManagerDocumen
 Getter production source `64a5576b1` has [accepted bounded Retail/PTR execution](#bounded-combined-retailptr-acceptance--2026-10-16) at saved normal Retail source `bbeac6213` and actual PTR source `70f4c465a`. Namespace registration is unconditional, matching neighboring getters; selector handling reuses `read_numeric_id` without a new policy.
 
 - `src/c_api/ui_widget_manager/queries.rs` — shared required-number/secret selector and modeled ItemDisplay getter registration.
-- `src/c_api/ui_widget_manager/item_display.rs` — fresh rooted outer/nested snapshots, complete15+16 projection, omitted None fields and one-nil absence; no defaults or new selector policy. Bounded Retail/PTR getter execution is accepted at the separately attributed saved sources below.
-- `src/c_api/ui_widget_manager/inputs.rs` — empty per-environment `item_display` map; no seeded records.
+- `crates/sim-items/src/c_api/ui_widget_manager/item_display.rs` — fresh rooted outer/nested snapshots, complete15+16 projection, omitted None fields and one-nil absence; no defaults or new selector policy. Bounded Retail/PTR getter execution is accepted at the separately attributed saved sources below.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs` — empty per-environment `item_display` map; no seeded records.
 - `src/c_api/ui_widget_manager/feed.rs` — `WidgetVisualization::ItemDisplay`, type27 and supplied storage arm; existing feed validation and notification ordering unchanged.
 
-- `src/c_api/ui_widget_manager/item_display_record.rs` — complete15-field `ItemDisplayRecord` and16-field `UiWidgetItemRecord`; four nullable fields use `Option`, no defaults.
+- `crates/sim-base/src/c_api/ui_widget_manager/item_display_record.rs` — complete15-field `ItemDisplayRecord` and16-field `UiWidgetItemRecord`; four nullable fields use `Option`, no defaults.
 - `src/c_api/ui_widget_manager.rs` — getter/record modules and public exports. Passive normal library source `3eab91eeb` compiled before populated RED; getter source is a later change with separately accepted bounded Retail execution.
 
 ## Tests asserting this spec

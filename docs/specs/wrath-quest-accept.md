@@ -42,8 +42,8 @@ Party/PvP confirmation, auto-accept, watches, turn-in/rewards, native packet/tic
 - `src/lua_api/globals/quest_verbs.rs`: ordinary Wrath producer and existing close/confirm verbs.
 - `src/lua_api/globals/quest_surface/legacy_globals.rs`: original offer selection.
 - `src/lua_api/globals/real/wrath_quest_dialog.rs`: current pending/active dialog readers, without selected-log fallback.
-- `src/lua_api/globals/quest_surface/wrath_quest_log.rs`: supplied-row legacy projection dependency.
-- `src/lua_api/sim_substates/quest_log.rs`: ordered rich membership and snapshots.
+- `crates/sim-quests/src/lua_api/globals/quest_surface/wrath_quest_log.rs`: supplied-row legacy projection dependency.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: ordered rich membership and snapshots.
 
 See [Lua API](../wiki/systems/lua-api.md), [loading](../addon-loading-pipeline.md), [events](../event-system.md).
 

@@ -18,7 +18,7 @@ Retail unused flags for the original TokenUI checkbox and popup. Producer: `src/
 ## Implementation inventory
 
 - `src/c_api/item_spell/c_currency.rs` — Retail mutator and list status projection over the existing supplied CurrencyInfo row; no second membership store.
-- `src/c_api/currency_list.rs` — existing displayed-index/expansion model, unchanged by this slice.
+- `crates/sim-base/src/c_api/currency_list.rs` — existing displayed-index/expansion model, unchanged by this slice.
 
 ## Tests asserting this spec
 

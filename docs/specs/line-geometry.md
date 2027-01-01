@@ -1,7 +1,7 @@
 # Line geometry
 
 Screen geometry of `Line` regions. Endpoint and layout code is in
-`src/layout_line.rs`; drawing is in `crates/sim-gui/src/iced_app/`.
+`crates/sim-base/src/layout_line.rs`; drawing is in `crates/sim-gui/src/iced_app/`.
 
 ## What it must do
 
@@ -181,16 +181,16 @@ The layout rect of a line is the bounds of its ends. Consumers of that rect:
 
 ## Implementation inventory
 
-- `src/layout_line.rs`: endpoint position and layout rect of a line.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs`: the refused
+- `crates/sim-base/src/layout_line.rs`: endpoint position and layout rect of a line.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs`: the refused
   methods and the ends.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/line_xml.rs`: the ends of
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/line_xml.rs`: the ends of
   an XML `<Line>`.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/animations/line_runtime.rs`:
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/animations/line_runtime.rs`:
   what the Line animations change.
 - `crates/sim-gui/src/iced_app/hit_area.rs`: the pointer area of a line.
 - `src/lua_api/frame/methods/core_state/region.rs`: `IsMouseOver`.
-- `src/lua_api/frame/methods/misc/bounds.rs`: `GetBoundsRect`.
+- `crates/sim-frames/src/lua_api/frame/methods/misc/bounds.rs`: `GetBoundsRect`.
 - `crates/sim-gui/src/iced_app/quad_builders_line.rs`: the line quad.
 - `crates/sim-gui/src/iced_app/strata_emit.rs`: render bounds and culling.
 - `crates/sim-gui/src/iced_app/quad_builders.rs`,

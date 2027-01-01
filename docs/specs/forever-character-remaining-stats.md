@@ -26,7 +26,7 @@ Cached `PlayerScriptDocumentation.lua` supplies the two-return shapes and `UnitD
 - `src/lua_api/env_init/enums.rs` — Forever spirit constant.
 - `src/lua_api/globals/real/combat_stats.rs` — modifier reads, predicates, relic-slot query, ranged-haste shape, and state-error propagation.
 - `src/lua_api/globals/unit_stats.rs` — spirit and defense-skill reads.
-- `src/lua_api/state_types/character_world.rs` — modeled modifier and quiver-haste fields.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — modeled modifier and quiver-haste fields.
 
 ## Tests asserting this spec
 

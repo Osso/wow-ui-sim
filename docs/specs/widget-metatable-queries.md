@@ -20,7 +20,7 @@ The native widget metatable queries return simulator widget method tables withou
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/widget_metatables.rs`: registered metatable getters.
+- `crates/sim-system/src/lua_api/globals/real/widget_metatables.rs`: registered metatable getters.
 - `src/lua_api/methods.rs`: widget metatable cache lookup.
 - `src/lua_api/env_init/frames.rs`: `init_frame_metatable` registers the methods in `__index`.
 

@@ -88,5 +88,5 @@ Drag detection uses a 5px threshold from the mouse-down position before firing `
 - `crates/sim-gui/src/iced_app/frame_collect.rs` — hittable list collection, `HIT_TEST_EXCLUDED`, visibility filter
 - `crates/sim-gui/src/iced_app/strata_emit.rs` — `build_hittable_rects()` applies insets, scroll offsets and scale to grid rectangles
 - `crates/sim-gui/src/iced_app/mouse.rs` — mouse event handlers calling `hit_test()`
-- `src/widget/frame.rs` — `hit_rect_insets` field
+- `crates/sim-base/src/widget/frame.rs` — `hit_rect_insets` field
 - `src/lua_api/frame/methods/methods_attribute.rs` — `SetHitRectInsets`/`GetHitRectInsets`

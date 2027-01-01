@@ -19,9 +19,9 @@ Regional name policy projects explicit player inputs. The [consumer investigatio
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs`: player policy inputs.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs`: player policy inputs.
 - `src/lua_api/globals/real/player_identity.rs`: regional-name global and independent graveyard query.
-- `src/c_api/c_player_info_name_policy.rs`: supplied surname query.
+- `crates/sim-system/src/c_api/c_player_info_name_policy.rs`: supplied surname query.
 - `src/c_api/registration.rs`: PTR-only surname publication.
 
 ## Tests asserting this spec

@@ -28,9 +28,9 @@ VERIFIED on Mists 5.5.4.70631 (clean room answer 345, part 4), unless a point sa
 
 ## Implementation inventory
 
-- `src/c_api/classic_loot_history.rs`: the functions.
+- `crates/sim-items/src/c_api/classic_loot_history.rs`: the functions.
 - `src/c_api/classic_loot_history/model.rs`: rows, sort and expiration.
-- `src/c_api/classic_loot_history/events.rs`: start, choice, end and wait list.
+- `crates/sim-items/src/c_api/classic_loot_history/events.rs`: start, choice, end and wait list.
 
 ## Tests asserting this spec
 

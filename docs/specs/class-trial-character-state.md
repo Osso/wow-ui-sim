@@ -21,7 +21,7 @@ The simulator models the `C_ClassTrial` character flag and logout deadline from 
 ## Implementation inventory
 
 - `src/c_api/c_class_trial.rs` — class-trial API functions and host setter.
-- `src/lua_api/state/sim_state.rs` — per-environment class-trial input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — per-environment class-trial input.
 - `src/lua_api/globals/missing_surface.rs` — C API namespace registration.
 - `src/lua_api/globals/admin.rs` — A_Admin setter registration.
 

@@ -4,7 +4,7 @@ Wrath `GetNumFactions()` and `GetFactionInfo(index)` read supplied `SimState.fac
 
 The initial empty list is a simulator scenario default. All 13 fields of a row with a faction record come from supplied state, including at-war, header, collapsed, watched, and child flags; none is a fixed native default. `FactionEntry::default()` provides zero, empty, and false values when a scenario omits fields; those are simulator scenario defaults, not native values. The returned flags describe supplied rows only: native population and filtering are outside this contract.
 
-Headers collapse and expand, a faction can move to the "Inactive" header at the end, and the selection stays on its faction when rows move. `src/lua_api/globals/real/legacy_reputation.rs` implements the list for all three clients.
+Headers collapse and expand, a faction can move to the "Inactive" header at the end, and the selection stays on its faction when rows move. `crates/sim-quests/src/lua_api/globals/real/legacy_reputation.rs` implements the list for all three clients.
 
 Era and Anniversary load `Blizzard_UIPanels_Game/Vanilla/ReputationFrame.lua` (VERIFIED from the TOC). It unpacks 16 values, so these clients also get `factionID`, `hasBonusRepGain` and `canBeLFGBonus`.
 

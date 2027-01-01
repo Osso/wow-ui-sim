@@ -44,16 +44,16 @@ The primary power of a class is VERIFIED table data. The rest is an INFERRED sim
 
 ## Implementation inventory
 
-- `src/lua_api/start_pools.rs`; `src/class_power.rs`; `data/class_power/` and `data/power_types/` from `tools/gen_spell_recovery.py`
-- `src/lua_api/state/sim_state.rs`; `src/lua_api/globals/real/shapeshift.rs`; `src/lua_api/state/shipped_scenario.rs`
+- `crates/sim-base/src/lua_api/start_pools.rs`; `crates/sim-base/src/class_power.rs`; `data/class_power/` and `data/power_types/` from `tools/gen_spell_recovery.py`
+- `crates/sim-base/src/lua_api/state/sim_state.rs`; `src/lua_api/globals/real/shapeshift.rs`; `crates/sim-base/src/lua_api/state/shipped_scenario.rs`
 
 ## Tests asserting this spec
 
-- `src/class_power_tests.rs::each_playable_class_has_the_power_of_the_client`; `tests/class_power.rs`
+- `crates/sim-base/src/class_power_tests.rs::each_playable_class_has_the_power_of_the_client`; `tests/class_power.rs`
 
 - `tests/forever_transaction_consumers.rs::class_and_form_change_original_power_bar`
 
-- `src/lua_api/start_pools.rs`; `tests/unit_api.rs::a_new_level_changes_the_health_and_the_mana_of_the_player`
+- `crates/sim-base/src/lua_api/start_pools.rs`; `tests/unit_api.rs::a_new_level_changes_the_health_and_the_mana_of_the_player`
 
 - `tests/spell_recovery.rs::the_shipped_character_has_his_base_mana`
 

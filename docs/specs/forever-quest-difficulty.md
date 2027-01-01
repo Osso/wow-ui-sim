@@ -14,7 +14,7 @@ For `C_PlayerInfo.GetContentDifficultyQuestForPlayer`, WM89 establishes Impossib
 
 ## Native comparison inputs and bands — 2026-11-07
 
-Implementation: `src/c_api/quest_difficulty.rs`. Labels follow the WM89 handoff.
+Implementation: `crates/sim-quests/src/c_api/quest_difficulty.rs`. Labels follow the WM89 handoff.
 
 - VERIFIED (Forever 1.60.1.70707): the lower Easy boundary comes from the `GlobalCurve` row selected by the key pair 47 and 0. The evaluated value is truncated toward zero and negated in 32-bit arithmetic, so 5.9 and 5.0 both give −5 and 4.9 gives −4. An absent configuration row selects the constant 5.
 - UNKNOWN: the populated curve identifier, its points and its value at any player level. The simulator holds no `GlobalCurve`, `Curve` or `CurvePoint` data, so `forever_curve_value` returns `None` and the absent-row constant 5 applies. `boundary_from_curve_value` performs the verified truncation and negation on any value the seam returns. The absent-row constant is not evidence that a loaded client uses range 5.
@@ -25,7 +25,7 @@ Implementation: `src/c_api/quest_difficulty.rs`. Labels follow the WM89 handoff.
 - Not modelled: the legacy gate that forces Trivial when a quest flag field is below 8, the comparison level is 45 and the player level is 50. The simulator models no quest flag field.
 - Order of decisions (VERIFIED): the fixed upper bands are tested first, then Easy at difference ≥ the negated boundary, then Trivial. If the Forever boundary is smaller than 3, the earlier Fair decision leaves no Easy band.
 
-Tests: `tests/user_defaults_batch2.rs` `user_defaults_batch2_quest_difficulty_untuned_bands` asserts the Retail untuned bands and colors through the original `DifficultyUtil.GetDifficultyColor` consumer. `tests/wowforever_quest_difficulty.rs` adds `declared_profile_quest_difficulty_missing_inputs_prepare_fair` and, on Forever, `forever_quest_difficulty_stored_level_without_tuning`. Unit tests in `src/c_api/quest_difficulty.rs` assert the truncation, negation and absent-row arms.
+Tests: `tests/user_defaults_batch2.rs` `user_defaults_batch2_quest_difficulty_untuned_bands` asserts the Retail untuned bands and colors through the original `DifficultyUtil.GetDifficultyColor` consumer. `tests/wowforever_quest_difficulty.rs` adds `declared_profile_quest_difficulty_missing_inputs_prepare_fair` and, on Forever, `forever_quest_difficulty_stored_level_without_tuning`. Unit tests in `crates/sim-quests/src/c_api/quest_difficulty.rs` assert the truncation, negation and absent-row arms.
 
 ## What it must do
 
@@ -67,7 +67,7 @@ Current source `f91eb7aab` has **18 quest model PASS**: membership8 + revised pr
 ## Implementation inventory
 
 - `src/c_api/c_quest_log.rs`: shared declared-profile supplied-state difficulty lookup; Forever elite and existing Retail/PTR eligibility queries remain separate.
-- `src/c_api/quest_difficulty.rs`: `C_PlayerInfo.GetContentDifficultyQuestForPlayer` bands, the verified no-record comparison-level arms, the Fair preparation for missing inputs, and the UNKNOWN GlobalCurve (47, 0) seam.
+- `crates/sim-quests/src/c_api/quest_difficulty.rs`: `C_PlayerInfo.GetContentDifficultyQuestForPlayer` bands, the verified no-record comparison-level arms, the Fair preparation for missing inputs, and the UNKNOWN GlobalCurve (47, 0) seam.
 - `src/c_api/mod.rs`: narrowly extends the module and utility call gate to Forever.
 - `src/lua_api/globals/quest_surface/{register,handlers}.rs`: omit replaced static watch handlers only on Forever, preserving initial modeled publication.
 - `tests/wowforever_quest_difficulty.rs`: shared declared-profile live-row/isolation/error assertions and Forever-only whole-consumer assertions.

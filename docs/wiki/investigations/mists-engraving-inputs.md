@@ -71,7 +71,7 @@ The inherited empty-texture assertion expected a path string, contrary to the es
 - [Feature contract](../../specs/mists-engraving-inputs.md)
 - [Original consumer and direct tests](../../../tests/mists_engraving.rs)
 - [Merged settings tests](../../../tests/mists_engraving_settings.rs)
-- [Shared registrar](../../../src/c_api/c_engraving.rs) and [supplied input](../../../src/c_api/engraving_inputs.rs)
+- [Shared registrar](../../../crates/sim-items/src/c_api/c_engraving.rs) and [supplied input](../../../src/c_api/engraving_inputs.rs)
 - [Established texture round-trip contract](../../../tests/methods_texture.rs)
 - [Selected consumer proof rules](consumer-selection-and-red-proof.md)
 - [Original storage-flow predecessor](invented-query-defaults.md#legacy-tutorial-request-boundary)

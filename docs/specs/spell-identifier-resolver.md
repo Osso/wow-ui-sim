@@ -30,7 +30,7 @@ One reader turns each `spellIdentifier` argument of `C_Spell` and of `C_SpellBoo
 - `src/c_api/c_spell.rs`: `resolve_spell_identifier`, `read_plain_spell_id`.
 - `src/c_api/helpers.rs`: `truncate_to_int32`, `read_plain_id_argument`.
 - `src/c_api/item_spell/c_item.rs`: `parse_item_id_from_val`.
-- `src/c_api/action_macros/known_spell.rs`: the known names of Retail, PTR and Forever.
+- `crates/sim-base/src/c_api/action_macros/known_spell.rs`: the known names of Retail, PTR and Forever.
 - `src/c_api/spell_base.rs`: `player_base_spell`.
 
 ## Tests asserting this spec

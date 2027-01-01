@@ -22,15 +22,15 @@ PTR targets `wowt` **12.1.7.70493** (user decision 2026-10-23) using an immutabl
 
 - `data/blizzard-ui-builds/ptr.json`: Blizzard build/config identity, Gethe revision, and source encoding/content keys with archive locations.
 - `data/blizzard-ui-files/ptr.txt`: matching complete source path inventory.
-- `src/blizzard_ui_sync/pinned.rs`: provenance, cache validation and bounded parallel synchronization.
-- `src/blizzard_ui_sync/pinned_download.rs`: advertised-root iteration, shared metadata/range request retries and BLTE/content validation.
-- `src/blizzard_ui_sync/pinned_cdn.rs`: bounded product CDN discovery and endpoint selection.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned.rs`: provenance, cache validation and bounded parallel synchronization.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned_download.rs`: advertised-root iteration, shared metadata/range request retries and BLTE/content validation.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned_cdn.rs`: bounded product CDN discovery and endpoint selection.
 - `Cargo.toml`: direct `cascette-formats` dependency reuses the already-pinned BLTE decoder; `httpdate` parses HTTP-date `Retry-After` values.
 
 ## Tests asserting this spec
 
-- `src/blizzard_ui_sync/pinned.rs`: exact versus legacy provenance.
-- `src/blizzard_ui_sync/pinned_download.rs`: decoded bytes, corrupt encoding/content, local HTTP range and transient-response behavior.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned.rs`: exact versus legacy provenance.
+- `crates/sim-loading/src/blizzard_ui_sync/pinned_download.rs`: decoded bytes, corrupt encoding/content, local HTTP range and transient-response behavior.
 
 ## Historical 69594 proof (not 70493 acceptance)
 

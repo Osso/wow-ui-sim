@@ -2,7 +2,7 @@
 
 Attributes of a frame node in XML that set input and behaviour flags. One
 function applies them for every creation route:
-`src/lua_api/globals/template/direct/node_flags.rs`. Input defaults and script
+`crates/sim-frames/src/lua_api/globals/template/direct/node_flags.rs`. Input defaults and script
 handlers: [frame input](frame-input.md).
 
 ## What it must do
@@ -62,7 +62,7 @@ Order:
 ## Implementation inventory
 
 - `crates/sim-xml/src/types.rs`: parsed attributes.
-- `src/lua_api/globals/template/direct/node_flags.rs`: applies one node.
+- `crates/sim-frames/src/lua_api/globals/template/direct/node_flags.rs`: applies one node.
 - `src/lua_api/globals/create_frame/template_chain.rs`: intrinsic and template
   nodes.
 - `src/lua_api/globals/create_frame/template_chain/runtime.rs`: child nodes of

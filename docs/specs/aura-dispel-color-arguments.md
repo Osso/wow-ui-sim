@@ -46,7 +46,7 @@ Observed old backing contract: `src/lua_api/globals/auras.rs:454–464` ignores 
 
 ## Implementation inventory
 
-- `src/c_api/c_unit_aura_dispel_color.rs`: sole `unit-aura-queries` producer (Retail, PTR, Forever); upfront authentication of all three arguments, strict validation, typed mapping, real curve evaluation and authentic wrapped-color output.
+- `crates/sim-combat/src/c_api/c_unit_aura_dispel_color.rs`: sole `unit-aura-queries` producer (Retail, PTR, Forever); upfront authentication of all three arguments, strict validation, typed mapping, real curve evaluation and authentic wrapped-color output.
 - `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`: epoch-gated module/registration after existing aura namespace initialization.
 - `src/lua_api/globals/auras.rs`: unchanged blocked-inclusive typed lookup; old getter/import/registration now earlier-epoch-only, not a runtime fallback.
 - `src/c_api/c_curve_util.rs`: existing native-identity color-curve factory, registry validation and evaluation helper; unchanged.
@@ -137,7 +137,7 @@ Formatting correction `c436649ad2ef933fbb374dc23b305d5b0b9ed952` changes only fo
 Fresh supplemental command (at c436649ad):
 
 ```text
-rustfmt --check --edition 2024 --config skip_children=true src/c_api/c_unit_aura_dispel_color.rs src/c_api/c_unit_aura_slot_enumeration.rs src/c_api/mod.rs src/lua_api/globals/auras.rs src/lua_api/globals/register.rs tests/aura_dispel_color_arguments.rs tests/unit_aura_slot_enumeration_arguments.rs tests/c_unit_auras_admin.rs
+rustfmt --check --edition 2024 --config skip_children=true crates/sim-combat/src/c_api/c_unit_aura_dispel_color.rs crates/sim-combat/src/c_api/c_unit_aura_slot_enumeration.rs src/c_api/mod.rs src/lua_api/globals/auras.rs src/lua_api/globals/register.rs tests/aura_dispel_color_arguments.rs tests/unit_aura_slot_enumeration_arguments.rs tests/c_unit_auras_admin.rs
 ```
 
 Full capture `/tmp/aura-color-enumeration-format-followup/gate.json` SHA256 `c58977b39af30839e44c4971102dbdb4f5e277f2dc17a05daa9201230fa806eb`; stdout/stderr both0 bytes, each SHA256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`. Independent365 report SHA256 `ff3e243c3b601fe8ee480698e7b1a132854641801876c9130ac2f173bf7e2e5b`; supplement SHA256 `3c787f7ad9dd2a59853f99e03d5774c57e76f2f933d9c07347de7d0d1b8c663e`. Full thirteen-output byte hashes: `/tmp/aura-color-enumeration-independent/artifact-hashes.json`. Combined run manifest SHA256 `55cb01355557f212a0e20676881d2be93ac7b44dcfb51b7c4a59ec1fcc2bfd42`; row378 stdout `351b8cc796def7d679b2f940dc9181d407425c3f8c8ada0d8d15ad3f8299ae0a`, row382 stdout `5fb4ff0b9ee102d49f4514ec242176b1f2d8fc946e0f8ed7779af841d812c32d`, startup stdout `37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570`. Exact bounded commands remain in saved ledger above; no duplicate thirteen-log inventory.

@@ -19,7 +19,7 @@ Modified-click action bindings select the action used by Blizzard item-click han
 ## Implementation inventory
 
 - `src/lua_api/globals/real/modifier_keys.rs` — modifier queries.
-- `src/lua_api/state/sim_state.rs` — the modified-click state of all clients, initialized from pinned profile definitions in bare environments and refreshed from selected XML by `src/loader/addon.rs`.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — the modified-click state of all clients, initialized from pinned profile definitions in bare environments and refreshed from selected XML by `src/loader/addon.rs`.
 
 ## Tests asserting this spec
 

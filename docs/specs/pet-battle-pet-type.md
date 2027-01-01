@@ -9,7 +9,7 @@
 
 ## Implementation
 
-`src/c_api/c_pet_battles.rs`; no added pet state, synthetic identity or Lua shim.
+`crates/sim-housing/src/c_api/c_pet_battles.rs`; no added pet state, synthetic identity or Lua shim.
 
 ## Tests
 

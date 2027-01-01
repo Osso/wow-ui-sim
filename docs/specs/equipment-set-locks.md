@@ -22,9 +22,9 @@ Declarations: pinned `Blizzard_APIDocumentationGenerated/EquipmentManagerDocumen
 
 ## Implementation inventory
 
-- `src/c_api/equipment_set_locks.rs` — derived lock state, supplied observations and query.
-- `src/lua_api/state_types/character_world.rs` — observation map beside existing saved sets.
-- `src/c_api/item_spell/c_equipment_set.rs` — namespace publication.
+- `crates/sim-items/src/c_api/equipment_set_locks.rs` — derived lock state, supplied observations and query.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — observation map beside existing saved sets.
+- `crates/sim-items/src/c_api/item_spell/c_equipment_set.rs` — namespace publication.
 - `src/lua_api/globals/admin.rs` — host input publication.
 
 ## Tests asserting this spec

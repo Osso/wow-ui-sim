@@ -31,7 +31,7 @@ Forever 70707 `SpellDocumentation.lua:501` has the same declaration. `A_Admin.Se
 
 - `src/c_api/c_spell_counts.rs` — producer.
 - `src/c_api/c_spell.rs` — registration under `retail-12-0-5`.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — maximum map and `unit_auras_restricted`.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — maximum map and `unit_auras_restricted`.
 
 ## Tests asserting this spec
 

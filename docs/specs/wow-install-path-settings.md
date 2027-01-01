@@ -3,7 +3,7 @@
 `wow-sim` and CASC tooling find the local WoW installation through `asset-resolver`. Users
 who install WoW outside a default location must otherwise set `WOW_INSTALL_PATH` (or
 `WOW_DATA_PATH`) on every launch. This contract makes the resolved location persistent per
-CASC product. Implementation lives in `src/install_paths.rs` and
+CASC product. Implementation lives in `crates/sim-system/src/install_paths.rs` and
 `src/asset_resolver_config.rs`.
 
 ## What it must do
@@ -50,7 +50,7 @@ CASC product. Implementation lives in `src/install_paths.rs` and
 
 ## Implementation inventory
 
-- `src/install_paths.rs` — settings types, JSON load/save, resolution order, warnings.
+- `crates/sim-system/src/install_paths.rs` — settings types, JSON load/save, resolution order, warnings.
 - `src/asset_resolver_config.rs` — product selection, install resolution before resolver
   caching, `WOW_INSTALL_PATH` export.
 - `src/bin/wow_sim/main.rs` — startup configuration and the not-found error message.
@@ -58,7 +58,7 @@ CASC product. Implementation lives in `src/install_paths.rs` and
 
 ## Tests asserting this spec
 
-Library tests in `src/install_paths.rs`:
+Library tests in `crates/sim-system/src/install_paths.rs`:
 
 - `resolution_order_prefers_cli_then_env_then_stored_then_detection`
 - `detection_is_stored_when_no_override_or_stored_path_exists`
@@ -92,7 +92,7 @@ All builds used the canonical `scripts/slot-build.py`, slot 3, `-j4`, with Cargo
   sound,gui,casc,client-ptr`): success, zero compiler warnings/errors. Unit
   `install-path-persist-explicit-ptr`, CPUUsageNSec 21862507000.
 - An earlier RED run (`fa2e96fe8`) failed 7 of 9 tests at
-  `src/install_paths.rs:76`, `:87`, and `:164` with
+  `crates/sim-system/src/install_paths.rs:76`, `:87`, and `:164` with
   `not implemented: install path ...`.
 - Test binaries pass no settings handle, so the suite cannot read or write the
   platform settings file. Persistence tests use temporary directories.

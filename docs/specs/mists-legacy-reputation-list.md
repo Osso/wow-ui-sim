@@ -1,6 +1,6 @@
 # Mists legacy reputation list
 
-The Mists Classic legacy reputation globals project the shared faction scenario rows into the original reputation-frame contract. VERIFIED native evidence from Mists 5.5.4.70631 covers visible counts, lookup by index, tuple arities, invalid header operations, selected faction identity and watched-slot requests. The Mists-only publication lives in `src/c_api/mists_reputation_list.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records evidence limits and consumer selection.
+The Mists Classic legacy reputation globals project the shared faction scenario rows into the original reputation-frame contract. VERIFIED native evidence from Mists 5.5.4.70631 covers visible counts, lookup by index, tuple arities, invalid header operations, selected faction identity and watched-slot requests. The Mists-only publication lives in `crates/sim-quests/src/c_api/mists_reputation_list.rs`; [the investigation](../wiki/investigations/mists-r21-classic-apis.md) records evidence limits and consumer selection.
 
 ## What it must do
 
@@ -33,8 +33,8 @@ The Mists Classic legacy reputation globals project the shared faction scenario 
 
 ## Implementation inventory
 
-- `src/c_api/mists_reputation_list.rs` — Mists legacy list globals over `SimState.reputation`; one sorted list carries the visible prefix and hidden tail.
-- `src/lua_api/globals/real/reputation_placeholder_rows.rs` — values of a header without a record and of a missing row, for all classic clients.
+- `crates/sim-quests/src/c_api/mists_reputation_list.rs` — Mists legacy list globals over `SimState.reputation`; one sorted list carries the visible prefix and hidden tail.
+- `crates/sim-quests/src/lua_api/globals/real/reputation_placeholder_rows.rs` — values of a header without a record and of a missing row, for all classic clients.
 - `SimState.watched_reputation_slot` — the slot that the player watches; each getter reads it. `SimState.watched_faction_requests` — the requests without an answer.
 - `src/lua_api/env_init/mod.rs` — registers the Mists globals after profile bootstrap.
 

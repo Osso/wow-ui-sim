@@ -28,9 +28,9 @@ The scenario fixture uses existing `LfdDungeonInfo` records (`subtype_id = 4`, t
 
 - `tests/cfactory_cf2_social.rs` — original scenario consumers with real roster and dungeon-state inputs.
 - `tests/cfactory_cf2_social_preservation.rs` — empty club-invitation boundary preservation, not producer acceptance.
-- `src/c_api/club_model.rs` — existing club/invitation state; incoming-self semantics await native evidence.
+- `crates/sim-base/src/c_api/club_model.rs` — existing club/invitation state; incoming-self semantics await native evidence.
 - `src/lua_api/game_data.rs` — existing party member levels.
-- `src/lua_api/globals/battlefield_lfg_probes.rs` — existing dungeon projection; scenario catalog functions currently return empty placeholders. Replacement modeled behavior belongs in `src/c_api/`.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes.rs` — existing dungeon projection; scenario catalog functions currently return empty placeholders. Replacement modeled behavior belongs in `src/c_api/`.
 - `src/c_api/c_lfg_info.rs` — `IsLFDEnabled` from the random queues of the client.
 
 ## Tests asserting this spec

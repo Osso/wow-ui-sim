@@ -85,7 +85,7 @@ sites that can surface as obviously empty toasts or disabled branches.
 
 ### Resolved empty-state slice: loot history
 
-[`src/c_api/c_loot_history.rs`](../src/c_api/c_loot_history.rs) now owns the
+[`crates/sim-items/src/c_api/c_loot_history.rs`](../crates/sim-items/src/c_api/c_loot_history.rs) now owns the
 retail/PTR `C_LootHistory` read surface. Empty state returns:
 
 - `GetAllEncounterInfos()` → `{}`

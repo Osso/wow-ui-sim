@@ -15,7 +15,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_housing_bundles.rs` — shared featured collection, predicate and host replacement.
-- `src/c_api/c_housing/presentation.rs` — host policy registration.
+- `crates/sim-housing/src/c_api/c_housing/presentation.rs` — host policy registration.
 
 ## Tests asserting this spec
 

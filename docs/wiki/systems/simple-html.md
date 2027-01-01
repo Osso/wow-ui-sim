@@ -14,7 +14,7 @@ Left-button release dispatches `OnHyperlinkClick(self,target,label,"LeftButton")
 
 ## Sources
 
-- [State/styles](../../../src/lua_api/simple_html.rs), [shared layout](../../../src/lua_api/simple_html/layout.rs), [XML roles](../../../src/loader/simple_html.rs)
+- [State/styles](../../../src/lua_api/simple_html.rs), [shared layout](../../../crates/sim-base/src/lua_api/simple_html/layout.rs), [XML roles](../../../src/loader/simple_html.rs)
 - [Original-consumer tests](../../../src/iced_app/simple_html_tests.rs)
 - [Bounded proof and remaining gates](../../baselines/approved-batch-2026-10-16.md)
 

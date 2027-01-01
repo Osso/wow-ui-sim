@@ -10,7 +10,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/real/lfd_deserter.rs`
-- `src/lua_api/globals/battlefield_lfg_probes.rs`
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes.rs`
 
 ## Tests asserting this spec
 

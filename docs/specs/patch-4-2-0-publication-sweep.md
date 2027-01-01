@@ -20,7 +20,7 @@ Account for the pinned historical retail page without inventing missing signatur
 - `data/patch-api/sources/4.2.0-*` — pinned inventory, provenance, extract and per-ID ledger.
 - `tests/patch_4_2_0_publication_sweep.rs` — own retail prefork case.
 - `tests/patch_4_2_0_behavior.rs` — concrete friend-list mutation tests.
-- `src/lua_api/globals/real/bnet_friend_index.rs` — modeled legacy global, retail-only registration via `real/mod.rs` and `globals/register.rs`.
+- `crates/sim-social/src/lua_api/globals/real/bnet_friend_index.rs` — modeled legacy global, retail-only registration via `real/mod.rs` and `globals/register.rs`.
 - `tests/data/patch_4_2_0_sweep_known_gaps.json` — exact development-observed mismatch set.
 - `data/patch-api/evidence/4.2.0-session-2026-10-09/` — compact source and development receipts.
 

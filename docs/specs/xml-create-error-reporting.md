@@ -17,7 +17,7 @@ An error in a script that runs during the creation of a frame (OnLoad, OnShow) g
 ## Implementation inventory
 
 - `src/lua_api/globals/create_frame/template_chain/runtime.rs`: `fire_frame_on_load` and `fire_frame_on_show`, the scripts of a frame that `CreateFrame` makes.
-- `src/loader/precompiled.rs`: the same scripts of an XML frame.
+- `crates/sim-loading/src/loader/precompiled.rs`: the same scripts of an XML frame.
 - `src/loader/xml_frame/setup.rs`: executes XML frame creation and propagates failures.
 - `src/loader/xml_file.rs`: passes XML failures to addon loading.
 - `src/loader/addon.rs`: exposes XML load failures as warnings.

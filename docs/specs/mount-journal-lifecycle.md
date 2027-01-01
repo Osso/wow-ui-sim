@@ -29,7 +29,7 @@ The mount journal and player movement state describe the same summon/dismiss tra
 
 - `src/lua_api/globals/font_strings_collection/mount_journal.rs` — journal projections and mutations.
 - `src/c_api/mount_summon.rs` — the summon, the aura and the dismount.
-- `src/c_api/mount_pickup.rs` — the pickup from the journal.
+- `crates/sim-housing/src/c_api/mount_pickup.rs` — the pickup from the journal.
 - `src/lua_api/globals/real/player_actions.rs` — legacy dismount.
 
 ## Evidence

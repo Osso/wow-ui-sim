@@ -24,7 +24,7 @@ behavior below is simulator policy, not measured native parity.
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/texture/atlas.rs`: texture mutation and result.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs`: texture mutation and result.
 - Existing manifest/listfile and `TextureManager` resolution remain authoritative.
 
 ## Tests asserting this spec

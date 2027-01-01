@@ -25,7 +25,7 @@ Cached `PingManagerDocumentation.lua` declares required PingSubjectType, non-nil
 | Path | Role |
 |---|---|
 | `src/c_api/c_ping_texture_kits.rs`, `src/c_api/mod.rs` | Input map/export and exact lookup provider; registrar wired under `retail-12-0-0` and Forever. |
-| `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` | Environment input/default under retail-12-0-0 and Forever. |
+| `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` | Environment input/default under retail-12-0-0 and Forever. |
 | `tests/ping_texture_kits.rs` | Six query/argument tests selected on Retail/PTR, generated integration module. |
 
 ## Tests asserting this spec

@@ -1,6 +1,6 @@
 # Wrath region and text contracts
 
-Wrath 3.3.5a build 12340 region/text behavior, supplied by laptop findings batches 1–3 (2026-10-18). Cataclysm 15595 corroborates only. Other profiles retain their existing behavior. Entry points live under `src/lua_api/frame/methods/` and `src/lua_api/globals/font_strings_collection/fonts.rs`.
+Wrath 3.3.5a build 12340 region/text behavior, supplied by laptop findings batches 1–3 (2026-10-18). Cataclysm 15595 corroborates only. Other profiles retain their existing behavior. Entry points live under `src/lua_api/frame/methods/` and `crates/sim-frames/src/lua_api/globals/font_strings_collection/fonts.rs`.
 
 ## What it must do
 
@@ -18,13 +18,13 @@ Wrath 3.3.5a build 12340 region/text behavior, supplied by laptop findings batch
 
 ## Implementation inventory
 
-- `src/lua_api/wrath_arguments.rs` — VM conversions and shared token parser.
+- `crates/sim-base/src/lua_api/wrath_arguments.rs` — VM conversions and shared token parser.
 - `src/lua_api/methods.rs` — slot-zero-only identity extraction.
-- `src/lua_api/frame/methods/widgets/texture/coords.rs` — texture arguments.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs` — target/protection validation.
-- `src/lua_api/frame/methods/text_attribute_event/text/formatting.rs` — frame-backed SetFont.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/coords.rs` — texture arguments.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs` — target/protection validation.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/formatting.rs` — frame-backed SetFont.
 - `src/lua_api/frame/methods/text_attribute_event/text/style.rs` — color and justification.
-- `src/lua_api/globals/font_strings_collection/fonts.rs` — Font-table methods.
+- `crates/sim-frames/src/lua_api/globals/font_strings_collection/fonts.rs` — Font-table methods.
 
 ## Tests asserting this spec
 

@@ -15,7 +15,7 @@ The coefficients are those of the class and level in the game tables `data/game-
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/spirit_regen.rs`
+- `crates/sim-system/src/lua_api/globals/real/spirit_regen.rs`
 
 ## Tests asserting this spec
 

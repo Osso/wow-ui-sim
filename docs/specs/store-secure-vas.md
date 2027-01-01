@@ -68,13 +68,13 @@ Clients: Retail 12.1.5.70688, PTR 12.1.7.70668, Forever 1.60.1.70707, Mists 5.5.
 
 ## Implementation inventory
 
-- `src/c_api/store_vas_model.rs` and `src/c_api/store_vas_model/responses.rs` — empty-default host inputs and response updates.
+- `crates/sim-base/src/c_api/store_vas_model.rs` and `src/c_api/store_vas_model/responses.rs` — empty-default host inputs and response updates.
 - `src/c_api/store_catalog_model.rs` — product records used by the VAS service-type lookup.
 - `src/c_api/c_store_secure_vas.rs` and its child modules — Retail VAS registration and Lua publication.
 - `src/c_api/c_store_secure_vas/shop_queries.rs` — the three lookups on more clients.
 - `src/c_api/c_store_secure.rs` and `src/c_api/mod.rs` — Retail surface selection and module registration.
-- `src/lua_api/env_init/bootstrap.rs` — selects the Retail VAS model.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua` — retains legacy VAS defaults only outside Retail.
+- `crates/sim-system/src/lua_api/env_init/bootstrap.rs` — selects the Retail VAS model.
+- `crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua` — retains legacy VAS defaults only outside Retail.
 - `tests/store_secure_vas.rs` — selected Retail consumer and host-row tests.
 
 ## Tests asserting this spec

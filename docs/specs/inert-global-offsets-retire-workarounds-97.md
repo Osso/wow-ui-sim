@@ -47,10 +47,10 @@ them.
 
 - `src/c_api/addon_messages.rs` — modeled `C_Commentator.SendAddonMessage{,Logged}` body semantics (parse, gate, codes 0-11) with the interface-version gate for the logged variant.
 - `src/c_api/registration.rs` — registers the commentator senders only where `retail-12-0-0` or `client-wowforever` is enabled (Retail, PTR, Forever); Classic publishes no sender.
-- `src/lua_api/globals/missing_surface/friend_list.rs` — modeled `C_FriendList` count/ignore producers over social state.
+- `crates/sim-social/src/lua_api/globals/missing_surface/friend_list.rs` — modeled `C_FriendList` count/ignore producers over social state.
 - `src/lua_api/globals/group_queries.rs` — modeled `UnitExists`.
 - `src/lua_api/globals/real/region.rs` — modeled `GetCurrentRegionName` over supplied region state.
-- `src/c_api/c_social_restrictions.rs` — modeled `C_SocialRestrictions.IsChatDisabled` over supplied restriction state.
+- `crates/sim-social/src/c_api/c_social_restrictions.rs` — modeled `C_SocialRestrictions.IsChatDisabled` over supplied restriction state.
 - `src/c_api/c_commentator.rs` — modeled `C_Commentator.IsSpectating` over supplied spectating state.
 - `src/lua_api/globals/real/global_observations.rs` — modeled `IsOnTournamentRealm` over supplied observation state.
 

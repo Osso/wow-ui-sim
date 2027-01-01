@@ -66,7 +66,7 @@ Clean room answer 328, B. The order after the first unit is VERIFIED on Retail, 
 
 - `tools/gen_spell_table.py`: `classify`, `classify_action`, `unit_flags`
 - `src/c_api/c_spell.rs`: `spell_targeting`, `action_targeting`
-- `src/lua_api/globals/action_bar_api/targeting.rs`, `src/lua_api/globals/real/legacy_spell_class.rs`
+- `crates/sim-combat/src/lua_api/globals/action_bar_api/targeting.rs`, `crates/sim-combat/src/lua_api/globals/real/legacy_spell_class.rs`
 - `src/lua_api/game_data.rs`: `spell_target_type`, `spell_accepts`, `spell_can_have`, `spell_needs_friend`
 - `src/lua_api/globals/combat_verbs.rs`: `selected_unit`
 

@@ -26,7 +26,7 @@ Public Lua `Button:Click` dispatches the scripted click lifecycle. The implement
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs`: public click, enabled/recursion checks, ordered dispatch and error cleanup.
-- `src/lua_api/frame/methods/widgets/slider/checkbutton.rs`: checked-state and texture updates.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/slider/checkbutton.rs`: checked-state and texture updates.
 - `src/lua_api/script_helpers.rs`: registered script bindings and error routing.
 
 ## Tests asserting this spec

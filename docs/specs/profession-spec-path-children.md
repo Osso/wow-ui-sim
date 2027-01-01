@@ -15,8 +15,8 @@
 
 ## Implementation inventory
 
-- `src/c_api/profession_spec_inputs.rs` — supplied path and group mapping inputs.
-- `src/c_api/c_prof_specs_get_children_for_path.rs` — API registration and query behavior.
+- `crates/sim-base/src/c_api/profession_spec_inputs.rs` — supplied path and group mapping inputs.
+- `crates/sim-items/src/c_api/c_prof_specs_get_children_for_path.rs` — API registration and query behavior.
 
 ## Tests asserting this spec
 

@@ -11,7 +11,7 @@ INFERRED Retail 12.1.5 behavior from the selected original `Blizzard_Professions
 ## Implementation inventory
 
 - `src/c_api/c_guild_info/recipes.rs` — query resolution and reply projection.
-- `src/lua_api/state_types/character_world.rs` — supplied member rows and active reply key.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — supplied member rows and active reply key.
 
 ## Tests asserting this spec
 

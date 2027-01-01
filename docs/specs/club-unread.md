@@ -23,9 +23,9 @@ Original `Blizzard_FrameXMLUtil/CommunitiesUtil.lua` :185–242 supplies the per
 
 ## Implementation inventory
 
-- `src/c_api/club_model.rs`: data-only Stream snapshots owned by Club; legacy guild snapshot retention.
-- `src/c_api/club_members.rs`: existing club creation and shared initialized club lookup.
-- `src/c_api/club_unread.rs`: unread/settings/marker/advance Lua boundary and stream projection.
+- `crates/sim-base/src/c_api/club_model.rs`: data-only Stream snapshots owned by Club; legacy guild snapshot retention.
+- `crates/sim-social/src/c_api/club_members.rs`: existing club creation and shared initialized club lookup.
+- `crates/sim-social/src/c_api/club_unread.rs`: unread/settings/marker/advance Lua boundary and stream projection.
 - `src/c_api/c_club.rs`: publication and shared stream queries; no second guild stream producer.
 - `src/lua_api/workarounds/`: superseded empty notification-settings shim removed with producer.
 

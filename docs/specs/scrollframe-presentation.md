@@ -22,7 +22,7 @@ Solarity's `crates/ui/src/render/c_simple_render.rs` separates immutable geometr
 ## Implementation inventory
 
 - `src/layout.rs`: shared scroll-ancestry presentation translation.
-- `src/lua_api/frame/methods/widget_scroll.rs`, `widgets/slider.rs`: scroll offset mutation and subtree presentation invalidation.
+- `crates/sim-frames/src/lua_api/frame/methods/widget_scroll.rs`, `widgets/slider.rs`: scroll offset mutation and subtree presentation invalidation.
 - `src/iced_app/strata_emit.rs`, `quad_builders_line.rs`, `masking.rs`: presented render bounds, clips, line vertices and masks.
 - `src/iced_app/update_helpers.rs`, `view/hit_testing.rs`: incremental hit geometry and transformed ancestor clipping.
 - `src/lua_api/frame/methods/core_state/region.rs`: presented bounds for `Region:IsMouseOver`.

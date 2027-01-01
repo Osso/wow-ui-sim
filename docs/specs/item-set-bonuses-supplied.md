@@ -30,7 +30,7 @@ Accepted draft evidence: cached Retail `~/.cache/wow-ui-sim/blizzard-ui/retail/A
 
 - `src/c_api/item_set_bonuses.rs`: `ItemSetBonuses = HashMap<(i32, i32), Vec<i32>>`; producer and `pub(crate) register(state)` ensure `C_Item` and publish only `GetSetBonusesForSpecializationByItemID`. Both original arguments undergo VM secret authentication before strict numeric parsing or lookup. Exact signed32 selectors query cloned supplied rows; missing pairs return nil. Supplied rows become fresh stack-rooted sequence tables, preserving order/duplicates and releasing the state borrow before VM allocation. Bounded Retail GREEN passes.
 - `src/c_api/mod.rs`: public alias re-export, no registration change.
-- `src/lua_api/state/sim_state.rs`: public `item_set_bonuses` field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: public `item_set_bonuses` field.
 - `src/lua_api/state.rs`: independent empty initialization.
 - `src/c_api/item_spell/c_item.rs`: existing namespace boundary, unchanged in this stage.
 - `src/c_api/item_spell/mod.rs`: installs this query after existing C_Item setup under the shared modern feature floor.

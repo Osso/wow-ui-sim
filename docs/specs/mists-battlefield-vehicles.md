@@ -15,9 +15,9 @@ Mists exposes supplied battlefield map observations through `C_PvP`. The pinned 
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp/battlefield_vehicles.rs` — supplied vehicle records and query projection.
-- `src/c_api/c_pvp.rs` — Mists publication boundary.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment map observations, empty by default.
+- `crates/sim-social/src/c_api/c_pvp/battlefield_vehicles.rs` — supplied vehicle records and query projection.
+- `crates/sim-social/src/c_api/c_pvp.rs` — Mists publication boundary.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment map observations, empty by default.
 
 ## Tests asserting this spec
 

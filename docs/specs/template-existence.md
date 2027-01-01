@@ -1,6 +1,6 @@
 # Template existence
 
-`DoesTemplateExist` exposes the registered virtual-frame model through `src/lua_api/globals/real/template_queries.rs`. See [XML templates](../xml-template-system.md) for registry/loading behavior.
+`DoesTemplateExist` exposes the registered virtual-frame model through `crates/sim-system/src/lua_api/globals/real/template_queries.rs`. See [XML templates](../xml-template-system.md) for registry/loading behavior.
 
 ## What it must do
 
@@ -17,7 +17,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/template_queries.rs` — modeled non-C predicate and registration.
+- `crates/sim-system/src/lua_api/globals/real/template_queries.rs` — modeled non-C predicate and registration.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs` — shared global publication.
 - `src/xml/template.rs` — existing single-template registry lookup, unchanged.
 

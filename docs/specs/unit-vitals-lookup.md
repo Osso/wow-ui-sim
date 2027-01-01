@@ -20,7 +20,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/utility_system_spell/spell_api.rs`: shared lookup and power queries.
-- `src/lua_api/globals/real/mists_eclipse.rs`: the eclipse direction.
+- `crates/sim-combat/src/lua_api/globals/real/mists_eclipse.rs`: the eclipse direction.
 - `src/lua_api/globals/targeting_verbs.rs`: modeled snapshot resolver.
 - `src/lua_api/globals/group_queries.rs`: existing party/raid active-unit policy.
 - `src/lua_api/globals/unit_stats.rs`: unrelated combat-stat queries. Before `19757e081`, its late registration of duplicate `UnitHealthMax` and `UnitPowerMax` handlers overwrote the shared handlers; those duplicate handlers are deleted.

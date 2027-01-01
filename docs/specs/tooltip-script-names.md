@@ -33,7 +33,7 @@ The `OnTooltip*` script names of each client, used by XML `<Scripts>`, `SetScrip
 
 - `src/lua_api/frame/methods/text_attribute_event/events/script_support.rs`: names per client and XML object-type check.
 - `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain.rs`: XML installation.
-- `src/lua_api/frame/methods/widgets/tooltip/line_data.rs`: `OnTooltipCleared` dispatch.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/line_data.rs`: `OnTooltipCleared` dispatch.
 
 ## Tests asserting this spec
 

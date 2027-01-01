@@ -43,7 +43,7 @@
 | Path | Current role |
 |---|---|
 | `src/c_api/private_aura_anchors/warning.rs` | Typed per-environment request/private-frame state and sole providers. |
-| `src/c_api/private_aura_anchors/input.rs` | Shared strict, secret/access-aware binding parser; exposed without duplicating parsing. |
+| `crates/sim-frames/src/c_api/private_aura_anchors/input.rs` | Shared strict, secret/access-aware binding parser; exposed without duplicating parsing. |
 | `src/lua_api/frame/methods/button_anchor_hierarchy/` | Reused native parent mutation exposed for C API placement; visibility dispatch retained after complete geometry update. |
 | `tests/common/blizzard_addon_harness.rs` | Existing real TOC dependency closure loader, reused without changes. |
 | `tests/private_warning_text_anchor.rs` | Ten original behavioral fixtures plus hierarchy/callback/override and secured-table controls in grouped `integration` target. |

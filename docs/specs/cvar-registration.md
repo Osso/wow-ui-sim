@@ -18,7 +18,7 @@
 - [ ] A hidden value stays in the file when another CVar is saved.
 - [ ] The next save omits the value of a CVar that Lua registered in the session, also after `SetCVar` (VERIFIED, clean room 318). An addon that needs the value keeps it in its SavedVariables. Wrath keeps the value in the file (native behavior UNKNOWN).
 - [ ] All clients of the simulator share one file. A CVar that is built-in for another client keeps the value that the file had before the registration, not the value of the session. `crates/sim-data-profile/data/cvar_names.rs` has the names of all clients (`tools/gen_cvar_profiles.py`).
-- [ ] The value of a built-in CVar is saved, also when Lua registers the same name: `RegisterCVar` does not change a built-in CVar. This includes the names that only the simulator has (`src/cvars.yaml` and the client blocks of `src/cvars.rs`). No code of the simulator registers a CVar from Lua.
+- [ ] The value of a built-in CVar is saved, also when Lua registers the same name: `RegisterCVar` does not change a built-in CVar. This includes the names that only the simulator has (`crates/sim-base/src/cvars.yaml` and the client blocks of `crates/sim-base/src/cvars.rs`). No code of the simulator registers a CVar from Lua.
 - [ ] A CVar is registered when it is built-in for the client or registered from Lua. The simulator has no list of names that Lua cannot register: a name that a patch removed can be registered again.
 - [ ] `TTSUseCharacterSettings` is registered with the default `"1"`: the wowless captures leave it out by name (`data/cvars-info/provenance.json`).
 - Wrath keeps its results for an unregistered name (native behavior UNKNOWN). Host code follows the same rule as Lua. Exception: the login settings of `glue_state/account.rs` read and write a stored value without a registration ([glue state](glue-state-r88ad.md)).
@@ -34,7 +34,7 @@ Cached Forever `CVarDocumentation.lua` declares a nullable string `value`. Wowle
 ## Implementation inventory
 
 - `src/lua_api/globals/set_cvar_verb.rs`: shared global/namespace registration and name validation.
-- `src/cvars.rs`: `LuaRegistration` (first name, first value, default), the test for a hidden name, and the stored values.
+- `crates/sim-base/src/cvars.rs`: `LuaRegistration` (first name, first value, default), the test for a hidden name, and the stored values.
 
 ## Tests asserting this spec
 

@@ -7,4 +7,4 @@ A native `MessageFrame` has a Font object of its own. See the [widget system](..
 - [ ] A later change of `source` does not reach the frame in the simulator.
 - `ScrollingMessageFrame` is not a native MessageFrame on these clients and is excluded.
 
-Source: `src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`. Test: `tests/font_api.rs`.
+Source: `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`. Test: `tests/font_api.rs`.

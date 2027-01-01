@@ -21,7 +21,7 @@ VERIFIED: Retail and Forever `PvpInfoDocumentation.lua:969–977` declare `C_PvP
 ## Implementation inventory
 
 - `src/c_api/pvp_match_type.rs` projects the supplied `ratedDeserterPenalty` flag. VERIFIED (R88h174): the native predicate reads the flag directly and native completion clears it.
-- `src/lua_api/globals/chat_status.rs` changes the two flags, sends the system lines and the events, and answers `IsChatAFK`/`IsChatDND`.
+- `crates/sim-combat/src/lua_api/globals/chat_status.rs` changes the two flags, sends the system lines and the events, and answers `IsChatAFK`/`IsChatDND`.
 - `src/lua_api/globals/unit_misc.rs` answers `UnitIsAFK`/`UnitIsDND`.
 
 ## Tests asserting this spec

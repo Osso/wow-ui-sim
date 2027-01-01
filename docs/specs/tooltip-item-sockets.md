@@ -27,7 +27,7 @@ Each socket of an item has a line of type 3 (`GemSocket`) after the stats and re
 
 ## Implementation
 
-- `src/socket_texts.rs`, `src/spell_description_resolver.rs::resolve_enchantment_name`, `tools/gen_socket_texts.py`, `src/c_api/socket_types.rs`, `src/lua_api/globals/missing_surface/tooltip_info/socket_lines.rs`, `src/lua_api/frame/methods/widgets/tooltip/row_textures.rs` (Wrath) and `template_textures.rs` (Mists, Era, Anniversary).
+- `src/socket_texts.rs`, `src/spell_description_resolver.rs::resolve_enchantment_name`, `tools/gen_socket_texts.py`, `crates/sim-items/src/c_api/socket_types.rs`, `src/lua_api/globals/missing_surface/tooltip_info/socket_lines.rs`, `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/row_textures.rs` (Wrath) and `template_textures.rs` (Mists, Era, Anniversary).
 
 ## Tests
 

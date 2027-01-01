@@ -114,7 +114,7 @@ Single arena borrow per table. Expected: ~50M fewer arena lookups (2.5% of start
 
 ### Insight
 
-Frames in wow-ui-sim are **never deleted**. Confirmed: `WidgetRegistry::register` exists at `src/widget/registry/mod.rs:86`, but no remove/delete method anywhere. Frame re-creation (AGENTS.md: `Blizzard_GameTooltip` orphan case) creates a NEW id; the old entry lingers. `__rilua_frame_refs` and `__rilua_frame_fields` grow monotonically.
+Frames in wow-ui-sim are **never deleted**. Confirmed: `WidgetRegistry::register` exists at `crates/sim-base/src/widget/registry/mod.rs:86`, but no remove/delete method anywhere. Frame re-creation (AGENTS.md: `Blizzard_GameTooltip` orphan case) creates a NEW id; the old entry lingers. `__rilua_frame_refs` and `__rilua_frame_fields` grow monotonically.
 
 Frame backing tables (the values stored in `__rilua_frame_refs`) are effectively **leaf objects** in GC terms. They hold:
 

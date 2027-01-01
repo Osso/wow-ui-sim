@@ -21,7 +21,7 @@ complete protected-wrapper continuity and live-client execution remain unknown.
 ## Implementation inventory
 
 - `src/lua_api/globals/missing_surface/character_select.rs` — supplied projection, localized composition and missing-format seam.
-- `src/lua_api/state_types/social.rs` — per-account surname and separator inputs.
+- `crates/sim-base/src/lua_api/state_types/social.rs` — per-account surname and separator inputs.
 - `tests/glue_character_select.rs` — original glue lookup, tooltip, roster and required-input cases.
 
 ## Tests asserting this spec

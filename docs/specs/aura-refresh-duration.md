@@ -47,7 +47,7 @@ No native probes establish formula, caps, permanence, unknown/error handling or 
 - `src/c_api/aura_duration.rs` — `SpellAuraDuration`, immutable getter producers, shared argument/secret validation, public blocked-filtered helpful/harmful instance lookup, metadata validation and inferred capped formula.
 - `src/c_api/mod.rs` — exports the module at `retail-12-0-5`.
 - `src/lua_api/globals/register.rs` — authoritative registration after existing stubs/aura surface. Inspected static namespace stubs and `runtime_surface_bootstrap.lua`: neither contains a literal duration provider; the latter's generic namespace `__index` synthesizes one-nil functions. No alternate literal provider is retained.
-- `src/lua_api/state/sim_state.rs` — environment-local explicit metadata map at the same epoch.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — environment-local explicit metadata map at the same epoch.
 - `src/lua_api/state.rs` — initializes map empty.
 - `tests/aura_refresh_duration.rs` — 18 focused contract cases auto-discovered by `build.rs` into the existing `integration` target; no additional Cargo target or harness edit.
 

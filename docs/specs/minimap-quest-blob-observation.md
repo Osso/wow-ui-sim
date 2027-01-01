@@ -18,8 +18,8 @@ Retail 12.1.5.70448, PTR 12.1.7.70493 and Forever 1.60.1.70532 declare the requi
 
 ## Implementation inventory
 
-- `src/c_api/c_minimap_quest_blob.rs` — query and passive admin input.
-- `src/lua_api/state.rs`, `src/lua_api/state/sim_state.rs` — per-environment observations.
+- `crates/sim-quests/src/c_api/c_minimap_quest_blob.rs` — query and passive admin input.
+- `src/lua_api/state.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` — per-environment observations.
 - `src/lua_api/globals/admin.rs`, `src/lua_api/globals/missing_surface.rs` — registration.
 
 ## Tests asserting this spec

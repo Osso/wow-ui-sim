@@ -21,7 +21,7 @@ An XML script declaration with `function=""` clears its inherited selected handl
 
 - `src/loader/helpers.rs`: shared empty-function classification and selected-binding resolution.
 - `src/lua_api/globals/create_frame/template_chain.rs`: optimized template installer applies the clear to its selected binding.
-- `src/lua_api/globals/create_frame/template_chain/builders.rs`: `NoOp` intrinsic installation removes the selected intrinsic slot rather than the normal slot.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs`: `NoOp` intrinsic installation removes the selected intrinsic slot rather than the normal slot.
 
 ## Tests asserting this spec
 

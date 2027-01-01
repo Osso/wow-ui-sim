@@ -11,7 +11,7 @@ Forever's `VoiceChatDocumentation.lua:116` declares the active voice-provider en
 
 ## Implementation inventory
 
-- `src/c_api/startup_service_observations.rs` — host inputs and three getters.
+- `crates/sim-system/src/c_api/startup_service_observations.rs` — host inputs and three getters.
 - `src/c_api/forever_startup.rs` — observation storage.
 
 ## Tests asserting this spec

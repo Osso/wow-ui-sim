@@ -24,7 +24,7 @@
 
 - [c_pet_journal_hover.rs](../../src/c_api/c_pet_journal_hover.rs): public `PetJournalHoverState`, public optional GUID, default `None`; setter authenticates the original argument through VM `unwrap_secret`, then extracts a strict UTF-8 string before mutation. Setter stores `Some(guid)`; clear stores `None`; both return zero values.
 - [c_api/mod.rs](../../src/c_api/mod.rs): unconditional module, matching the existing unconditional PetJournal registration in [font_strings_collection/mod.rs](../../src/lua_api/globals/font_strings_collection/mod.rs). This adds state availability, not cross-profile behavior proof.
-- [sim_state.rs](../../src/lua_api/state/sim_state.rs): public `pet_journal_hover` owned state field.
+- [sim_state.rs](../../crates/sim-base/src/lua_api/state/sim_state.rs): public `pet_journal_hover` owned state field.
 - [state.rs](../../src/lua_api/state.rs): normal empty-state initialization.
 - [pet_journal.rs](../../src/lua_api/globals/font_strings_collection/pet_journal.rs): both Set/Clear no-op registrations removed. Legacy registration creates the complete namespace before calling C_API hover registration, which adds the two handlers without replacing its other members. No shared registration file or default-state changes.
 

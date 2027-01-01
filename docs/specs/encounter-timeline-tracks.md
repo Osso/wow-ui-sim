@@ -23,9 +23,9 @@ The Retail 12.1.0+ and PTR timeline uses the script lifecycle model plus determi
 ## Implementation inventory
 
 - `src/c_api/c_encounter_timeline/model.rs`: event source, clocks, queue holds, positions, and view state.
-- `src/c_api/c_encounter_timeline/layout.rs`: deterministic placement, capacity, and highlight policy.
+- `crates/sim-social/src/c_api/c_encounter_timeline/layout.rs`: deterministic placement, capacity, and highlight policy.
 - `src/c_api/c_encounter_timeline/{tracks,filter,view,preview,visuals,notifications}.rs`: public queries, preview producer, visual data, and post-mutation callbacks.
-- `src/lua_api/globals/missing_surface/encounter_events.rs`: preserves pre-12.1.0 color-component compatibility without overwriting the modeled 12.1.0+ ColorMixin query.
+- `crates/sim-social/src/lua_api/globals/missing_surface/encounter_events.rs`: preserves pre-12.1.0 color-component compatibility without overwriting the modeled 12.1.0+ ColorMixin query.
 
 ## Tests asserting this spec
 

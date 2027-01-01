@@ -72,12 +72,12 @@ One reader serves `GetActionDisplayCount`, `GetActionUseCount`, `GetActionCooldo
 
 - `src/c_api/action_count_info.rs`: explicit two-field public host snapshot only.
 - `src/c_api/mod.rs`: epoch125 input module/root export and crate-visible getter module; no parallel registration.
-- `src/lua_api/state/sim_state.rs`: public epoch125 slot-keyed map.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: public epoch125 slot-keyed map.
 - `src/lua_api/state.rs`: empty epoch125 initializer.
 - `src/lua_api/globals/action_bar_api.rs`: epoch125 imports replace the two existing callback names; local display-nil/use0 callbacks are inverse-gated for earlier epochs/Forever. Other methods remain unchanged.
 - `src/lua_api/globals/action_bar_api/registration.rs`: unchanged existing callback entries.
 - `src/c_api/charge_state.rs`: existing typed charge model/restriction predicate; `read_charge_state` gives the charges, see [spell recovery](spell-recovery.md).
-- `src/c_api/action_slot.rs`: the slot count, the error texts and the reader of the slot argument.
+- `crates/sim-combat/src/c_api/action_slot.rs`: the slot count, the error texts and the reader of the slot argument.
 - `src/c_api/c_action_bar_counts.rs`: first-class getters authenticate original VM inputs, validate strict domains, snapshot matching slot use counts/current spell charges/restriction under one immutable borrow, format concrete u32 quantities and immediately root typed host-secret or public scalar results. No new state, acquisition, consumption, pruning, classification catalog or alternate publication.
 
 ## Tests asserting this spec

@@ -47,7 +47,7 @@ Cached sources ground event names, positions, nilability, synchronous designatio
 
 - `tests/spell_confirmation_prompts.rs`: six independently audited passing behavioral fixtures, gated to `profile-retail` + `retail-12-0-5`; discovered by the existing generated integration harness, no new Cargo target.
 - `src/lua_api/globals/real/spell_confirmation_prompts.rs`: host-owned complete records, admin parsing/publication, snapshot query and matching-ID actions. Numeric `spellID` keys preserve finite values without integer truncation; signed zero shares one identity.
-- `src/lua_api/state/sim_state.rs` and `state.rs`: per-environment pending map, empty by default, under Retail/Forever profile gates.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs`: per-environment pending map, empty by default, under Retail/Forever profile gates.
 - `src/lua_api/globals/{real/mod.rs,register.rs,admin.rs}`: gated public globals and admin input wiring.
 - `src/event/valid_events_c.rs`: existing event-name registration, unchanged.
 

@@ -16,4 +16,4 @@ VERIFIED on Mists (clean room answer 345, part 6), INFERRED on Retail, PTR and F
 
 Known gaps: the model has no upgrade chain (the client leaves out an item when a later one is owned), no "hide" flag, no data for the flag that sorts before the name, and no armor skills. Thus the client's other place for plate and mail, for a class that learns a heavier armor later, is not there. The index queries of the displayed list keep the order of the simulator's list.
 
-Source: `src/c_api/c_heirloom/list.rs`. Tests: `tests/heirloom_probes.rs`, `heirloom_ids_sort_by_class_subclass_and_name`, `mists_heirloom_order_and_sources_come_from_the_item_data`, `heirloom_help_shows_while_the_player_owns_a_listed_heirloom`.
+Source: `crates/sim-housing/src/c_api/c_heirloom/list.rs`. Tests: `tests/heirloom_probes.rs`, `heirloom_ids_sort_by_class_subclass_and_name`, `mists_heirloom_order_and_sources_come_from_the_item_data`, `heirloom_help_shows_while_the_player_owns_a_listed_heirloom`.

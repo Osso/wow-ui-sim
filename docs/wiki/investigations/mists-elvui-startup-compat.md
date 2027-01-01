@@ -77,17 +77,17 @@ A rule kept `PLAYER_LOGIN` from the frames of `ElvUI_Libraries`, so the addon ne
 
 ## Sources
 
-- [shared_bootstrap.lua](../../../src/lua_api/env_init/shared_bootstrap.lua) — trim alias compatibility
-- [frame_metatable.rs](../../../src/lua_api/methods/frame_metatable.rs) — per-widget method filtering
+- [shared_bootstrap.lua](../../../crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua) — trim alias compatibility
+- [frame_metatable.rs](../../../crates/sim-base/src/lua_api/methods/frame_metatable.rs) — per-widget method filtering
 - [helpers_shared.rs](../../../src/lua_api/globals/create_frame/helpers_shared.rs) — default Slider label anchoring
-- [fonts.rs](../../../src/lua_api/globals/font_strings_collection/fonts.rs) — shared Font object metatable registration
+- [fonts.rs](../../../crates/sim-frames/src/lua_api/globals/font_strings_collection/fonts.rs) — shared Font object metatable registration
 - [inventory_probes.rs](../../../src/lua_api/globals/inventory_probes.rs) — inventory item durability probe
 - [size.rs](../../../src/lua_api/frame/methods/core_state/size.rs) — layout dirty `OnUpdate` snapshot/restore
-- [runtime_surface_bootstrap.lua](../../../src/lua_api/env_init/runtime_surface_bootstrap.lua) — bootstrap screen-size fallback
+- [runtime_surface_bootstrap.lua](../../../crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua) — bootstrap screen-size fallback
 - [env_runtime.rs](../../../src/lua_api/env_runtime.rs) — runtime screen-size globals and resize event dispatch
 - [state.rs](../../../src/lua_api/state.rs) — default backing screen dimensions for built-in root frames
 - [frame_collect.rs](../../../src/iced_app/frame_collect.rs) — scaled hit-rect inset conversion for hit testing
-- [chat_window_verbs/layout.rs](../../../src/lua_api/globals/chat_window_verbs/layout.rs) — native `RedockChatWindows` on Retail and Mists
+- [chat_window_verbs/layout.rs](../../../crates/sim-social/src/lua_api/globals/chat_window_verbs/layout.rs) — native `RedockChatWindows` on Retail and Mists
 - [PLAN.md](../../../PLAN.md) — remaining Mists full-addon error list
 
 ## See Also

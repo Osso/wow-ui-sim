@@ -1,6 +1,6 @@
 # Global event callbacks
 
-`RegisterEventCallback` and `UnregisterEventCallback` model ordinary global callback lifecycle from retail 12.0.0, independently of frame listeners. Source: `src/lua_api/globals/real/event_callbacks.rs`. See [event architecture](../event-system.md).
+`RegisterEventCallback` and `UnregisterEventCallback` model ordinary global callback lifecycle from retail 12.0.0, independently of frame listeners. Source: `crates/sim-system/src/lua_api/globals/real/event_callbacks.rs`. See [event architecture](../event-system.md).
 
 Publication covers every client except Wrath. The fixed name set on Mists is VERIFIED (clean-room 406: no `CLASS_TALENTS` names); the return values and the unit rule there, and everything on Era and Anniversary, are INFERRED. The Classic clients never deny an event. Wrath keeps four inert defaults. PTR 12.1.7.70493 vendor `Blizzard_ChatFrame/Shared/ClassTalentHelper.lua:15-33` registers its four `CLASS_TALENTS_SWITCH_*` callbacks through this global (file identical to Retail 12.1.5); without publication the talent helpers dispatch into the void.
 
@@ -39,7 +39,7 @@ VERIFIED (406): all callbacks run after all frame listeners. The `*Global` names
 ## Implementation inventory
 
 - `src/lua_api/event_callback_lists.rs`: the lists of global and frame callbacks, their changes and dispatch.
-- `src/lua_api/globals/real/event_callbacks.rs`: the global functions, their arguments and restrictions.
+- `crates/sim-system/src/lua_api/globals/real/event_callbacks.rs`: the global functions, their arguments and restrictions.
 - `src/lua_api/globals/register.rs`: historical profile publication.
 - `src/c_api/c_function_containers.rs`: internal registry bridge to the weak backing map and `Invoke`; no new native API.
 - `src/lua_api/env_events.rs`: environment event dispatch integration.

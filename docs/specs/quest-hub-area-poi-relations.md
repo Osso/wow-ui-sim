@@ -9,7 +9,7 @@ Both modern pins declare `C_QuestHub.IsAreaPOICurrentlyRelatedToHub(areaPoiID, h
 
 ## Implementation inventory
 
-- `src/c_api/c_quest_hub.rs` — source of the query.
+- `crates/sim-quests/src/c_api/c_quest_hub.rs` — source of the query.
 - `SimState.quest_hub_related_area_pois` — supplied pair set, initially empty.
 
 ## Tests asserting this spec

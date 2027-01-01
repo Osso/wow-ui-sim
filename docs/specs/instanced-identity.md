@@ -32,8 +32,8 @@ Implemented from `retail-12-0-5`, the first supported epoch after 12.0.1; earlie
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/instanced_identity.rs`: player-owned/control state and the shared predicate.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-local field and default construction.
+- `crates/sim-base/src/lua_api/globals/real/instanced_identity.rs`: player-owned/control state and the shared predicate.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment-local field and default construction.
 - `src/lua_api/globals/unit_misc.rs`, `src/lua_api/globals/group_queries.rs`: actual getter outputs use trusted rilua host-secret string results, not permanently marked interned strings.
 - `src/lua_api/globals/real/mod.rs`: module export, gated to retail-12-0-5 with profile-retail/client-ptr.
 

@@ -18,7 +18,7 @@ Initial `None` is simulator policy, not an established native default. Current p
 
 - `src/c_api/c_combat_text.rs`: merged namespace getter/setter registration.
 - `src/c_api/mod.rs`, `src/c_api/registration.rs`: `retail-12-0-0` gated publication.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment optional string and initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment optional string and initialization.
 
 ## Tests asserting this spec
 

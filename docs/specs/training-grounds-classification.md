@@ -18,9 +18,9 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp.rs`: classification enum, PTR queries, earlier-profile absence, numeric validation.
+- `crates/sim-social/src/c_api/c_pvp.rs`: classification enum, PTR queries, earlier-profile absence, numeric validation.
 - `src/lua_api/state_types/collections.rs`: optional classification on each `LfdDungeonInfo`.
-- `src/lua_api/state/defaults/lfg.rs`: default catalog entries remain unclassified.
+- `crates/sim-base/src/lua_api/state/defaults/lfg.rs`: default catalog entries remain unclassified.
 
 ## Tests asserting this spec
 

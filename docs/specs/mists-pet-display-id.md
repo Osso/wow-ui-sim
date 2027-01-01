@@ -1,6 +1,6 @@
 # Mists battle-pet display identity
 
-Mists publishes `C_PetBattles.GetDisplayID(petOwner, petIndex)` from supplied battle-pet state in `src/c_api/c_pet_battles.rs`. See [implementation and consumer evidence](../wiki/systems/pet-battle-names.md#mists-display-identity).
+Mists publishes `C_PetBattles.GetDisplayID(petOwner, petIndex)` from supplied battle-pet state in `crates/sim-housing/src/c_api/c_pet_battles.rs`. See [implementation and consumer evidence](../wiki/systems/pet-battle-names.md#mists-display-identity).
 
 ## What it must do
 
@@ -15,8 +15,8 @@ Mists publishes `C_PetBattles.GetDisplayID(petOwner, petIndex)` from supplied ba
 
 ## Implementation inventory
 
-- `src/c_api/c_pet_battles.rs` — registration and roster display-ID query.
-- `src/lua_api/sim_substates/mod.rs` — optional supplied field beside the per-pet name; seeded records leave it unknown.
+- `crates/sim-housing/src/c_api/c_pet_battles.rs` — registration and roster display-ID query.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs` — optional supplied field beside the per-pet name; seeded records leave it unknown.
 
 ## Tests asserting this spec
 

@@ -1,6 +1,6 @@
 # Wrath target-bound combo points
 
-Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/globals/real/combo_points.rs`. Main authorized this projection and the zero-when-unsupplied policy on 2026-10-17. This is a simulator contract, not native parity.
+Wrath publishes the existing target-bound simulator combo pool in `crates/sim-system/src/lua_api/globals/real/combo_points.rs`. Main authorized this projection and the zero-when-unsupplied policy on 2026-10-17. This is a simulator contract, not native parity.
 
 ## What it must do
 
@@ -25,9 +25,9 @@ Wrath publishes the existing target-bound simulator combo pool in `src/lua_api/g
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/combo_points.rs`: shared profile selection, assignment, query and events.
+- `crates/sim-system/src/lua_api/globals/real/combo_points.rs`: shared profile selection, assignment, query and events.
 - `src/lua_api/globals/admin.rs`: forwards combo inputs to that model; player-pool profiles remain unbound.
-- `src/lua_api/state_types/character_world.rs`: passive optional target GUID; unused outside target-bound profiles.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs`: passive optional target GUID; unused outside target-bound profiles.
 - `src/lua_api/globals/register.rs`: Wrath publication.
 
 ## Tests asserting this spec

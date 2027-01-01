@@ -18,9 +18,9 @@ Retail, PTR and Forever expose the shared quest and task queries in the pinned `
 
 ## Implementation inventory
 
-- `src/c_api/task_quest.rs`: task catalog, distance, and cache projections.
+- `crates/sim-quests/src/c_api/task_quest.rs`: task catalog, distance, and cache projections.
 - `src/c_api/c_quest_log_watches.rs`: ordered watch membership.
-- `src/c_api/quest_reward_currencies.rs`: indexed reward projection.
+- `crates/sim-quests/src/c_api/quest_reward_currencies.rs`: indexed reward projection.
 - `src/c_api/quest_map_observations.rs`: supplied threat and bounty-display inputs.
 
 ## Tests asserting this spec

@@ -19,7 +19,7 @@ The catalog is the bundled listfile, so the result does not need a WoW install.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/file_ids.rs`: the function.
+- `crates/sim-system/src/lua_api/globals/real/file_ids.rs`: the function.
 - `src/limited_listfile.rs`: `lookup_as_blp`.
 
 ## Tests asserting this spec

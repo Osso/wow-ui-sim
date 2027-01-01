@@ -14,10 +14,10 @@ Retail 12.1.5 clean-room findings F1-F5 (2026-12-16) define how HookScript, hook
 
 ## How it works
 
-- [HookScript composite](../wiki/systems/taint-system.md): `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` builds a fixed Rust closure with the previous handler, new hook, frame id, and layout flag. `forbidden_aspects::hook_component_allowed` gates each component. The previous handler is called directly; hook errors are caught and reported through `call_error_handler_state`.
+- [HookScript composite](../wiki/systems/taint-system.md): `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` builds a fixed Rust closure with the previous handler, new hook, frame id, and layout flag. `forbidden_aspects::hook_component_allowed` gates each component. The previous handler is called directly; hook errors are caught and reported through `call_error_handler_state`.
 - [Hook taint scope](../wiki/systems/taint-system.md): `src/lua_api/taint.rs` identifies a tagged Lua closure. `src/lua_api/script_helpers.rs` saves active stack taints, installs the hook tag, the hooker or the post-original source on the call frame, runs the hook through the protected Lua call path, restores the saved taints, and reports only hook errors. The tagged-closure predicate accepts only `Closure::Lua`, so C hooks take the untagged branch.
-- `hooksecurefunc` (`src/lua_api/env_init/shared_bootstrap.lua`) stores the untagged native closure of `src/lua_api/env_init/hooked_function.rs` under `securecall`; the closure calls the hook as the HookScript composite does. It reads the source of the installer before the original.
-- XML chains: `src/loader/helpers.rs` and `src/lua_api/globals/create_frame/template_chain/builders.rs` use the registry `__wow_chain_scripts` builder from `src/lua_api/env_init/registry.rs` and `script_helpers::build_chained_script_handler`. The resulting untagged Rust closure calls its two handlers directly in order. Engine dispatch supplies the single outer protected call. The closure keeps declaration-origin addon eligibility in an upvalue for the forbidden-aspect gate without stamping execution taint; `loader_env::apply_loading_scoped_fenv_state` applies scoped environments only to Lua closures so Lua parts keep them while the Rust adapter installs.
+- `hooksecurefunc` (`crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua`) stores the untagged native closure of `crates/sim-system/src/lua_api/env_init/hooked_function.rs` under `securecall`; the closure calls the hook as the HookScript composite does. It reads the source of the installer before the original.
+- XML chains: `src/loader/helpers.rs` and `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs` use the registry `__wow_chain_scripts` builder from `src/lua_api/env_init/registry.rs` and `script_helpers::build_chained_script_handler`. The resulting untagged Rust closure calls its two handlers directly in order. Engine dispatch supplies the single outer protected call. The closure keeps declaration-origin addon eligibility in an upvalue for the forbidden-aspect gate without stamping execution taint; `loader_env::apply_loading_scoped_fenv_state` applies scoped environments only to Lua closures so Lua parts keep them while the Rust adapter installs.
 - `hooksecurefunc` and HookScript scope taint only around the protected call of each hook.
 
 ## UNKNOWN (not modeled)
@@ -28,14 +28,14 @@ Retail 12.1.5 clean-room findings F1-F5 (2026-12-16) define how HookScript, hook
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — HookScript composite and component gating.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — HookScript composite and component gating.
 - `src/lua_api/script_helpers.rs` — protected scoped hook call, taint restore, chained XML handler builder.
 - `src/lua_api/taint.rs` — tagged Lua closure lookup and active stack taint helpers.
 - `src/lua_api/frame/methods/forbidden_aspects.rs` — per-component forbidden-aspect gate.
-- `src/lua_api/env_init/shared_bootstrap.lua` — checks and store of hooksecurefunc.
-- `src/lua_api/env_init/hooked_function.rs` — the replacement function.
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — checks and store of hooksecurefunc.
+- `crates/sim-system/src/lua_api/env_init/hooked_function.rs` — the replacement function.
 - `src/lua_api/env_init/registry.rs` — `__wow_chain_scripts` registry builder.
-- `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain/builders.rs` — XML inherit chain installation.
+- `src/loader/helpers.rs`, `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs` — XML inherit chain installation.
 - `AGENTS.md` — current per-addon taint stamping description.
 
 ## Tests asserting this spec

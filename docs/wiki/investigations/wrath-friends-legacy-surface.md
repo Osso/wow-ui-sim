@@ -16,7 +16,7 @@ The fixture loads the shared native FrameXML helper before addons and retains th
 - Clean-room `friends-legacy-12340.md` findings (2026-10-20): static reconstruction, not native runtime execution; connected is numeric1 or nil.
 - [Wrath manifest](../../../data/blizzard-ui-files/wrath.txt), including original `FrameXML/FriendsFrame.lua`.
 - [Legacy count adapter](../../../src/lua_api/globals/real/wrath_startup_queries.rs).
-- [Backing friend-list registration and model reads](../../../src/lua_api/globals/missing_surface/friend_list.rs).
+- [Backing friend-list registration and model reads](../../../crates/sim-social/src/lua_api/globals/missing_surface/friend_list.rs).
 
 ## See Also
 

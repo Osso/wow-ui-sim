@@ -30,7 +30,7 @@ in [client profiles](../wiki/systems/client-profiles.md).
 
 ## Implementation inventory
 
-- `src/c_api/c_merchant_frame.rs`: existing merchant getter publication.
+- `crates/sim-items/src/c_api/c_merchant_frame.rs`: existing merchant getter publication.
 - `src/c_api/c_transmog_sets.rs`: existing set-model query publication.
 - `src/c_api/c_cooldown_viewer.rs`: six-field supplied group-buff DTO and getter.
 - `src/lua_api/state{,/sim_state}.rs`: per-environment group-buff input list.

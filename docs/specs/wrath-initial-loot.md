@@ -101,12 +101,12 @@ Exact commands, names, seals, CVar guards and raw attribution are retained under
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/mod.rs`: approved initial token and threshold fixture.
-- `src/lua_api/globals/real/loot_method.rs`: Wrath-only legacy threshold and opt-out readers.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: approved initial token and threshold fixture.
+- `crates/sim-items/src/lua_api/globals/real/loot_method.rs`: Wrath-only legacy threshold and opt-out readers.
 - `src/c_api/c_recruit_a_friend.rs`: shared explicit cooldown snapshot and reader.
 - `src/lua_api/globals/real/wrath_startup_queries.rs`: existing-state party membership reader.
 - `src/lua_api/globals/real/wrath_voice.rs`: explicit legacy voice presentation input/readers.
-- `src/lua_api/globals/real/recruit_a_friend.rs`: Wrath legacy cooldown registration.
+- `crates/sim-social/src/lua_api/globals/real/recruit_a_friend.rs`: Wrath legacy cooldown registration.
 
 ## Tests asserting this spec
 

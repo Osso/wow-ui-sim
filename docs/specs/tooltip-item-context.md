@@ -39,7 +39,7 @@ Known catalog fixture211995 is `Entombed Seraph's Sabatons`, base level571, qual
 
 - `src/c_api/tooltip_item_context.rs`: input key only, with Debug/Clone/Copy/PartialEq/Eq/Hash.
 - `src/c_api/mod.rs`: epoch125 key export and first-class `c_tooltip_info_item_context` module declaration.
-- `src/lua_api/state/sim_state.rs`: epoch125 public optional host override map only.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: epoch125 public optional host override map only.
 - `src/lua_api/state.rs`: empty map initialization only.
 - `src/c_api/c_tooltip_info_item_context.rs`: authentic VM authentication of all four positions before parsing/model access; quality authenticated then ignored; exact finite-u32 parsing; copied exact host-map level; unknown catalog rejection and ephemeral catalog clone changing only `item_level`.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`: single epoch125 publication into the existing globally rooted namespace after `ensure_namespace`; narrow model-result bridge to the existing builder. Legacy entry inversely gated.

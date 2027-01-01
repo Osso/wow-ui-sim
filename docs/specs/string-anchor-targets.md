@@ -27,7 +27,7 @@ Evidence (clean-room requests 180 and 184): VERIFIED for Retail and Mists. INFER
 
 - `src/lua_api/globals/create_frame/helpers_shared.rs`: `expand_parent_name`, `replace_parent_prefix` and `naming_parent`.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/shared.rs`: lookup and error.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs`: `SetPoint`, `SetAllPoints` and the line endpoints.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs`: `SetPoint`, `SetAllPoints` and the line endpoints.
 
 ## Tests asserting this spec
 

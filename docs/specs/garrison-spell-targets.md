@@ -27,7 +27,7 @@ The second value is a reason code. The names of the codes are UNKNOWN.
 
 ## Implementation inventory
 
-- `src/c_api/garrison_spell_targets.rs`
+- `crates/sim-quests/src/c_api/garrison_spell_targets.rs`
 - `src/c_api/target_spell.rs`: `PendingTargetSpell`, the waiting spell
 
 ## Tests asserting this spec

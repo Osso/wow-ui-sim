@@ -28,7 +28,7 @@ Cached contract is `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDo
 
 - [Contract](../../specs/secrets-publication-queries.md)
 - [State-flip tests](../../../tests/secrets_publication_queries.rs)
-- [Registration](../../../src/c_api/secrets_queries.rs)
+- [Registration](../../../crates/sim-combat/src/c_api/secrets_queries.rs)
 
 ## See Also
 

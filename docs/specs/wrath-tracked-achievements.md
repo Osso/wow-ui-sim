@@ -18,7 +18,7 @@ Wrath-only tracking globals operate on the simulator's existing achievement cata
 ## Implementation inventory
 
 - `src/lua_api/globals/real/wrath_startup_queries.rs`: Wrath-only native readers and inline tracking mutations.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: existing unique tracked membership stored as an insertion-ordered vector.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: existing unique tracked membership stored as an insertion-ordered vector.
 - `src/lua_api/globals/quest_verbs.rs`: existing shared setters preserve uniqueness and remove matching IDs without reordering survivors.
 
 ## Tests asserting this spec

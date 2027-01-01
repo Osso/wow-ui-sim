@@ -18,7 +18,7 @@ Retail `IsKeyDown(keyOrMouseName, excludeBindingState?)` reads simulator keyboar
 ## Implementation inventory
 
 - `src/lua_api/key_dispatch.rs` — dispatch and physical-key transitions.
-- `src/lua_api/state.rs`, `src/lua_api/state/sim_state.rs` — per-environment held keys.
+- `src/lua_api/state.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` — per-environment held keys.
 - `src/lua_api/globals/real/modifier_keys.rs` — `IsKeyDown` query alongside modifier probes.
 - `src/iced_app/view.rs`, `src/iced_app/mod.rs`, `src/iced_app/update.rs` — GUI key event routing.
 

@@ -34,8 +34,8 @@ Forever's full UI uses the same spell-passive and action-slot queries as Retail'
 ## Sources
 
 - [Spell API implementation](../../../src/c_api/c_spell.rs)
-- [Spell passive state](../../../src/lua_api/state/sim_state.rs)
-- [Action-bar slot query](../../../src/c_api/c_action_bar_spell_slots.rs)
+- [Spell passive state](../../../crates/sim-base/src/lua_api/state/sim_state.rs)
+- [Action-bar slot query](../../../crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs)
 - [Action-bar registration](../../../src/lua_api/globals/action_bar_api/registration.rs)
 - [Forever original-consumer test](../../../tests/forever_spell_passive_consumer.rs)
 - Forever runtime cache: `Blizzard_APIDocumentationGenerated/SpellDocumentation.lua`, `Blizzard_APIDocumentationGenerated/ActionBarFrameDocumentation.lua`, `Blizzard_ActionBar/Shared/ActionButtonUtil.lua`, `Blizzard_ActionBar/Shared/SpellFlyout.lua`, `Blizzard_SpellSearch/Blizzard_SpellSearchUtil.lua`

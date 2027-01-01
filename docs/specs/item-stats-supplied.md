@@ -34,7 +34,7 @@ Cached Retail evidence recorded by the accepted draft: `~/.cache/wow-ui-sim/bliz
 - `src/c_api/item_stats.rs`: public `ItemStatsState { by_link: HashMap<String, HashMap<String, f64>> }`, empty default; `pub(crate) register(state)` ensures existing `C_Item` and installs exactly `GetItemStats` / `GetItemStatDelta` using Rust functions `c_item_get_item_stats` / `c_item_get_item_stat_delta`. Queries authenticate original required operands before strict string validation, clone supplied maps while borrowing state, then project independent results after releasing the borrow. Delta uses the key union and omits zero differences; result tables remain stack-rooted across key allocations.
 - `src/c_api/mod.rs`: existing C_API model re-export and modern-floor module gate; unchanged in this producer stage.
 - `src/c_api/item_spell/mod.rs`: registers both stat getters after existing C_Item setup under the shared modern feature floor.
-- `src/lua_api/state/sim_state.rs`: public `item_stats` fixture field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: public `item_stats` fixture field.
 - `src/lua_api/state.rs`: independent empty initialization.
 - `src/c_api/item_spell/c_item.rs`: existing C_Item registration boundary; unchanged in this stage.
 

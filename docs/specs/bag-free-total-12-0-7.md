@@ -19,7 +19,7 @@ B03, `global api-C_Container-CalculateTotalNumberOfFreeBagSlots-028` in the [ret
 
 - `src/c_api/item_spell/c_container.rs` — existing total producer, unchanged.
 - `crates/sim-inventory/src/lib.rs` — existing capacity/occupancy input and zero-for-missing-bag behavior.
-- `src/lua_api/state/sim_state.rs` — existing host bag metadata/items.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — existing host bag metadata/items.
 
 ## Tests asserting this spec
 

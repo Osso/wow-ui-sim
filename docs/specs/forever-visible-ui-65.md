@@ -98,9 +98,9 @@ registration.
 - `src/lua_api/globals/real/trainer_services.rs` — sixth
   `GetTrainerServiceInfo` return: supplied category on Forever,
   unconditional nil off Forever.
-- `src/lua_api/globals/admin_equipment.rs` — four hit-modifier
+- `crates/sim-items/src/lua_api/globals/admin_equipment.rs` — four hit-modifier
   setters sharing `set_hit_field`.
-- `src/lua_api/state_types/character_world.rs` — hit inputs carried
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — hit inputs carried
   by `DefenseInputs` across recomputes.
 - `src/lua_api/globals/admin.rs` — Forever-only setter registration
   (trainer admin in the supplied-queries chain; hit setters beside

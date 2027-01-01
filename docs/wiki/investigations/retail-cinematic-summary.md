@@ -18,7 +18,7 @@ The regression covers two distinct texts, zero ID despite a supplied row, absent
 
 ## Sources
 
-- [Producer](../../../src/lua_api/globals/real/cinematic_summary.rs)
+- [Producer](../../../crates/sim-system/src/lua_api/globals/real/cinematic_summary.rs)
 - [Regression tests](../../../tests/cinematic_summary.rs)
 - `pr46-49-decomp-answers.md`, R88ap part A §1 (untracked native handoff, summarized in tracker lt-5d82)
 

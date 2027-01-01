@@ -30,7 +30,7 @@ implemented on the Retail profile only (Forever keeps its own
 | `SetChatColorNameByClass(group, on)` | Fires `UPDATE_CHAT_COLOR_NAME_BY_CLASS(group, bool)`; ChatFrameBase handler writes `ChatTypeInfo[group].colorNameByClass` (WHISPER mirrors REPLY). | `ToggleChatColorNamesByClassGroup` (Blizzard_ChatFrame, `Mainline\ChatConfigFrame.lua [AllowLoadGameType mainline]`); handler in Blizzard_ChatFrameBase `Mainline\ChatFrameOverrides.lua` (`[Family]`->Mainline), reached via `ChatFrameMixin:OnEvent` → `ConfigEventHandler`. |
 
 The secure-publication row for `SetChatColorNameByClass` in
-`src/c_api/secure_publication_data.rs` stays in place: that generated table
+`crates/sim-loading/src/c_api/secure_publication_data.rs` stays in place: that generated table
 mirrors the source CSV (`VERIFIED_MEMBERS.len() + INFERRED_ROW_COUNT ==
 SOURCE_ROW_COUNT` is asserted at startup), and the Retail registration is an
 ordinary function under the same name. The file is byte-identical to the

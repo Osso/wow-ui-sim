@@ -32,7 +32,7 @@ pub struct Anchor {
 Names are resolved to an ID when the anchor is set, for [XML](specs/xml-load-order.md) and for [Lua](specs/string-anchor-targets.md).
 
 ### Frame.anchors Field
-**File:** `src/widget/frame.rs:122`
+**File:** `crates/sim-base/src/widget/frame.rs:122`
 
 ```rust
 pub anchors: Vec<Anchor>,  // Multiple anchors per frame allowed
@@ -45,7 +45,7 @@ Multiple anchors on a single frame enable multi-point positioning (e.g., TopLeft
 For the cumulative `retail-12-1-5` native flag, shared resolution rounds a flagged region's requested explicit dimensions and anchor offsets before applying the normal scale-aware anchor algorithm. It retains stored values, so `GetPoint()` reports the requested offsets. Its quantum is `768 / (physical display height × effective region scale)`, derived from `PixelUtil.lua`; relative target geometry and a size derived from two anchors are not re-rounded. `WidgetRegistry` caches the physical conversion, initialized with state and refreshed by the existing display-dimension setter. See [[ptr-pixel-rounding-probe]] for captured bounds and proof status.
 
 ### LayoutRect Struct
-**File:** `src/lua_api/layout.rs:6-12`
+**File:** `crates/sim-system/src/lua_api/layout.rs:6-12`
 
 ```rust
 pub struct LayoutRect {

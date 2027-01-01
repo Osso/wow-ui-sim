@@ -1,6 +1,6 @@
 # Neighborhood invite preference
 
-Forever exposes independent neighborhood invite auto-decline state through two real globals in `src/lua_api/globals/real/neighborhood_invites.rs`. See [Lua API architecture](../wiki/systems/lua-api.md).
+Forever exposes independent neighborhood invite auto-decline state through two real globals in `crates/sim-housing/src/lua_api/globals/real/neighborhood_invites.rs`. See [Lua API architecture](../wiki/systems/lua-api.md).
 
 ## What it must do
 
@@ -18,9 +18,9 @@ Cached Forever `PlayerScriptDocumentation.lua` documents getter return bool and 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/neighborhood_invites.rs`: getter, defaulted setter and VM validation.
+- `crates/sim-housing/src/lua_api/globals/real/neighborhood_invites.rs`: getter, defaulted setter and VM validation.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs`: Forever-only registration.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: distinct state field and guessed initial false.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: distinct state field and guessed initial false.
 
 ## Tests asserting this spec
 

@@ -103,7 +103,7 @@ A per-branch probe of `compute_tick_interval` found the remaining idle rate came
 ## Sources
 
 - [app.rs](../../../src/iced_app/app.rs) — tick interval and cooldown checks
-- [registry/mod.rs](../../../src/widget/registry/mod.rs) — `cooldown_ids` index
+- [registry/mod.rs](../../../crates/sim-base/src/widget/registry/mod.rs) — `cooldown_ids` index
 - [app_tests.rs](../../../src/iced_app/app_tests.rs) — behavior coverage
 
 ## See Also

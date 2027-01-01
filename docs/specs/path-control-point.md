@@ -27,10 +27,10 @@ Cached `SimpleAnimPathAPIDocumentation.lua` declares optional order and stride r
 
 | Path | Current role / pending gap |
 |---|---|
-| `src/lua_api/animation.rs` | Path curve and ordered point state. |
+| `crates/sim-base/src/lua_api/animation.rs` | Path curve and ordered point state. |
 | `src/lua_api/frame/methods/button_anchor_hierarchy/animations/{creation,path,path_runtime}.rs` | Path-only/control-point methods, named point creation, NONE/SMOOTH interpolation. |
 | `src/xml/types_animation.rs` | Parses curve, point names and offsets. |
-| `src/loader/helpers_anim.rs` | Emits Path curve and declaration-ordered point configuration through the same API. |
+| `crates/sim-loading/src/loader/helpers_anim.rs` | Emits Path curve and declaration-ordered point configuration through the same API. |
 | `src/layout.rs` | Existing animation offsets project into computed rectangles. |
 | `tests/path_control_point.rs` | Six API/XML/tick/layout cases plus unsupported-curve rejection/state-preservation coverage, `retail-12-0-0` gate; SMOOTH geometry is modeled policy. |
 

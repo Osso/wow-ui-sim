@@ -9,7 +9,7 @@ VERIFIED declaration: Forever `LootDocumentation.lua:11–23`.
 
 ## Implementation inventory
 
-- `src/c_api/c_loot.rs`: reads the existing active roll model.
+- `crates/sim-items/src/c_api/c_loot.rs`: reads the existing active roll model.
 
 ## Tests asserting this spec
 

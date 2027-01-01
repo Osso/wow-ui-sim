@@ -24,7 +24,7 @@ Audit pinned [page 549091, revision 5295335](../../data/patch-api/sources/7.0.3-
 - `tools/gen_patch_wikitext_register.py`: opt-in Legion nested inventories, normalized owners, bare removals and rename pairs.
 - `tools/extract_patch_non_inventory.py`: opt-in removal of pure nested inventory lines only.
 - `src/c_api/c_trade_skill_filter.rs`: modeled recipe search and catalogue filtering.
-- `src/lua_api/state_types/crafting.rs`: per-environment search text.
+- `crates/sim-base/src/lua_api/state_types/crafting.rs`: per-environment search text.
 - `src/lua_api/globals/missing_surface/professions.rs`: profession registration delegates filter APIs to C API module.
 - `src/c_api/patch_retired_members.rs`: retail-only two-member absence boundary.
 - `tests/common/publication_sweep.rs`: shared publication probe.

@@ -19,7 +19,7 @@ The native completion is UNKNOWN on all clients (clean-room answer 664). Every r
 
 - `src/c_api/c_calendar/server_answer.rs`: the requests and their answers.
 - `src/lua_api/env_runtime.rs`: the timer pass that delivers an answer.
-- `src/c_api/c_calendar/selection.rs`: the edit record of an opened event.
+- `crates/sim-social/src/c_api/c_calendar/selection.rs`: the edit record of an opened event.
 - `src/c_api/c_calendar/civil.rs`: rows at a change of the shown month.
 
 ## Tests asserting this spec

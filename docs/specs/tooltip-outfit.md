@@ -1,6 +1,6 @@
 # C_TooltipInfo.GetOutfit
 
-`C_TooltipInfo.GetOutfit(outfitID)` returns TooltipData for an outfit ID. Its shared tooltip registration lives in `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`; its producer is in `src/c_api/c_tooltip_info_outfit.rs`. See the [tooltip-data system](../wiki/systems/lua-api.md#tooltip-data-and-merchant-cursor-presentation) for shared construction.
+`C_TooltipInfo.GetOutfit(outfitID)` returns TooltipData for an outfit ID. Its shared tooltip registration lives in `src/lua_api/globals/missing_surface/tooltip_info/mod.rs`; its producer is in `crates/sim-items/src/c_api/c_tooltip_info_outfit.rs`. See the [tooltip-data system](../wiki/systems/lua-api.md#tooltip-data-and-merchant-cursor-presentation) for shared construction.
 
 ## What it must do
 
@@ -30,8 +30,8 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_tooltip_info_outfit.rs` — profile-specific ID conversion, name lookup and TooltipData publication.
-- `src/c_api/c_tooltip_info_outfit.rs` — reads Forever names from the shared `transmog_outfit_catalog`.
+- `crates/sim-items/src/c_api/c_tooltip_info_outfit.rs` — profile-specific ID conversion, name lookup and TooltipData publication.
+- `crates/sim-items/src/c_api/c_tooltip_info_outfit.rs` — reads Forever names from the shared `transmog_outfit_catalog`.
 - `src/c_api/mod.rs` — compiles the producer for Retail-family clients and Forever.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs` — registers the getter on Retail/PTR and Forever.
 - `src/c_api/number_argument.rs` — the uint32 reader of the ID.

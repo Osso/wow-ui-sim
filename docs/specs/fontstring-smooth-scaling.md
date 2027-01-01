@@ -39,7 +39,7 @@ Line height follows clean-room answer 211 (Mists and Retail VERIFIED unless mark
 
 - `crates/sim-render/src/font.rs` — `LineRule` and `line_metrics`, the one line formula.
 - `crates/sim-gui/src/render/glyph/pixel_grid.rs` — the origin of the text on the pixels of the picture.
-- `src/widget/font_properties.rs` — the rule of a frame and the exact-line-height flag.
+- `crates/sim-base/src/widget/font_properties.rs` — the rule of a frame and the exact-line-height flag.
 - `src/lua_api/frame/methods/text_attribute_event/` — Lua methods and measurement.
 - `crates/sim-gui/src/iced_app/` — drawing, at the rule of the atlas screen.
 

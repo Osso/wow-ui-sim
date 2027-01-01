@@ -32,7 +32,7 @@ VERIFIED for Retail, PTR, Forever and Mists (clean-room answer 650), INFERRED fo
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/cooldown.rs` — public setters/getters with explicit storage units.
-- `src/widget/frame.rs` — remaining-time calculation and total-duration minimum gate.
+- `crates/sim-base/src/widget/frame.rs` — remaining-time calculation and total-duration minimum gate.
 - `src/iced_app/quad_builders_cooldown.rs` — countdown text selection.
 
 ## Tests asserting this spec

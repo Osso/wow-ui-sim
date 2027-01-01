@@ -49,7 +49,7 @@ Forever's captured hierarchy places `Translation` under `TranslationBase` and
 - `crates/sim-xml/src/animation_templates.rs`: typed virtual-animation registry, virtual Font factory lookup, and checked inline inheritance resolution.
 - `crates/sim-xml/src/types_animation.rs`, `crates/sim-xml/src/types.rs`: animation attributes/children and top-level typed tags.
 - `src/loader/xml_file.rs`: registration of virtual animation declarations.
-- `src/loader/helpers_anim.rs`: shared property, key-value, script, and inline-instance application.
+- `crates/sim-loading/src/loader/helpers_anim.rs`: shared property, key-value, script, and inline-instance application.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/templates.rs`: check the entry before allocation; resolve inheritance and apply properties to the registered instance.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/animations/creation.rs`: optional-template factory integration and named-instance publication.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/shared.rs`: named-child global publication; `CreateAnimation` keeps occupied ordinary globals.

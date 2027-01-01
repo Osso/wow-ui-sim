@@ -16,8 +16,8 @@ VERIFIED: Forever 70707 declares `AutoDepositItemsIntoBank` and `BankBagTypeAndI
 ## Implementation inventory
 
 - `src/c_api/forever_startup/bank_access.rs`: Forever bank-slot conversion.
-- `src/c_api/forever_startup/bank_access/item_moves.rs`: shared deposit and owned-item refund eligibility.
-- `src/c_api/item_spell/c_container/sort.rs`: separate legacy requests over the existing sort model.
+- `crates/sim-items/src/c_api/forever_startup/bank_access/item_moves.rs`: shared deposit and owned-item refund eligibility.
+- `crates/sim-items/src/c_api/item_spell/c_container/sort.rs`: separate legacy requests over the existing sort model.
 
 ## Tests asserting this spec
 

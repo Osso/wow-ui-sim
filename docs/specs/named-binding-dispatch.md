@@ -39,8 +39,8 @@ Each client loads the body of every binding in its own file: `Bindings_Standard.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/keybindings_named_actions.rs`: the three actions.
+- `crates/sim-combat/src/lua_api/globals/keybindings_named_actions.rs`: the three actions.
 - `src/lua_api/globals/keybindings.rs`: the dispatch of a key.
 - `src/loader/xml_file.rs`: the binding bodies.
-- `src/lua_api/globals/movement_verbs.rs`, `targeting_verbs.rs`: movement and target commands.
-- `src/lua_api/workarounds/permanent/world_camera.rs`: the camera commands.
+- `crates/sim-quests/src/lua_api/globals/movement_verbs.rs`, `targeting_verbs.rs`: movement and target commands.
+- `crates/sim-loading/src/lua_api/workarounds/permanent/world_camera.rs`: the camera commands.

@@ -11,7 +11,7 @@ VERIFIED: `SpecializationInfoDocumentation.lua:346`, `PetInfoDocumentation.lua:6
 
 ## Implementation inventory
 
-- `src/c_api/c_stable_info/commands.rs` mutates both existing roster projections.
+- `crates/sim-housing/src/c_api/c_stable_info/commands.rs` mutates both existing roster projections.
 - `src/c_api/c_stable_info/diet/` projects the original DB2 catalog onto the pet's supplied enUS family name.
 
 ## Tests asserting this spec

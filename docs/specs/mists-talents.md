@@ -44,11 +44,11 @@ Rules below are VERIFIED code of clean room answer 637 (build 70631) where no ot
 - `src/c_api/mists_talents.rs`: talents, learned talents, functions
 - `src/c_api/mists_glyphs.rs`: glyphs, sockets, list, functions
 - `src/c_api/talent_clear.rs`: the reagent
-- `src/lua_api/state/class_kit.rs`: the spells of the talents
+- `crates/sim-base/src/lua_api/state/class_kit.rs`: the spells of the talents
 - `src/lua_api/frame/methods/widgets/tooltip/mists_glyphs.rs`: the glyph tooltips
 - `tools/gen_mists_talents.py`: `data/talents/mists.tsv`, `data/glyphs/mists.tsv`, `data/glyphs/mists-overrides.tsv`
 - `src/lua_api/globals/real/talent_wipe.rs`: the reset
-- `src/lua_api/globals/real/mists_pet_specialization.rs`: the pet specializations
+- `crates/sim-combat/src/lua_api/globals/real/mists_pet_specialization.rs`: the pet specializations
 
 ## Tests asserting this spec
 

@@ -35,5 +35,5 @@ Links in the text that a frame draws run `OnHyperlinkEnter`, `OnHyperlinkLeave` 
 ## Tests asserting this spec
 
 - `crates/sim-gui/src/iced_app/hyperlink_tests.rs`: child FontString, propagation, MessageFrame line, covering frame, press on the same link.
-- `src/widget/hyperlinks.rs`: the receiver of propagating frames.
+- `crates/sim-frames/src/widget/hyperlinks.rs`: the receiver of propagating frames.
 - `crates/sim-gui/src/iced_app/simple_html_tests.rs`: SimpleHTML.

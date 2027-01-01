@@ -24,10 +24,10 @@ Forever declares the same active and viewed ID APIs and the catalog-index action
 
 ## Implementation inventory
 
-- `src/c_api/c_transmog_outfit_info/actions.rs`: active selection query/transitions and slash-command bridge.
-- `src/c_api/c_transmog_outfit_info/viewed.rs`: host-backed viewed query, catalog-ID transition and synchronous refresh.
-- `src/c_api/c_transmog_outfit_info.rs`: patch-gated registration/export; catalog and unrelated settings unchanged.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: separate optional active/viewed IDs and empty initialization.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info/actions.rs`: active selection query/transitions and slash-command bridge.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info/viewed.rs`: host-backed viewed query, catalog-ID transition and synchronous refresh.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info.rs`: patch-gated registration/export; catalog and unrelated settings unchanged.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: separate optional active/viewed IDs and empty initialization.
 - `src/lua_api/globals/security/{cmd_option.rs,mod.rs}`: share existing pure condition resolver without changing parser behavior.
 - `src/lua_api/globals/spell_macro_verbs.rs`: `/outfit` route and only that command's empty-argument allowance.
 

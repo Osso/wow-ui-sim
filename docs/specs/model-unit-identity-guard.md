@@ -20,10 +20,10 @@ Bounded non-3D observable behavior for retail 12.0.5 `prose-2026-04-10-194` and 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/unit_misc.rs`: shared state-backed predicate used by name/GUID getters and the model guard, delegating to `src/lua_api/globals/real/instanced_identity.rs`. Explicit GUID classification and host instance context follow the same [instanced identity policy](instanced-identity.md); token spelling does not classify secrecy.
-- `src/lua_api/frame/methods/widgets/model/model_unit.rs`: common unit-token assignment/denial implementation.
+- `src/lua_api/globals/unit_misc.rs`: shared state-backed predicate used by name/GUID getters and the model guard, delegating to `crates/sim-base/src/lua_api/globals/real/instanced_identity.rs`. Explicit GUID classification and host instance context follow the same [instanced identity policy](instanced-identity.md); token spelling does not classify secrecy.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/model/model_unit.rs`: common unit-token assignment/denial implementation.
 - `src/lua_api/frame/methods/widgets/model.rs`: method selection for retail epochs. `SetUnit` is dispatched by widget type in `widgets/mod.rs` on every profile, so on other profiles model `SetUnit` now reaches the 3D no-op instead of tooltip behavior (untested there).
-- `src/lua_api/state/sim_state.rs`: existing `identity_secret_guids` and `instance_identity` host inputs, unchanged.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: existing `identity_secret_guids` and `instance_identity` host inputs, unchanged.
 - Existing widget model state: `player_model_state.last_unit`, reused without new shadow state.
 
 ## Tests asserting this spec

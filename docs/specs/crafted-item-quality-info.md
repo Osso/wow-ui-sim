@@ -26,8 +26,8 @@
 ## Implementation inventory
 
 - `src/c_api/c_trade_skill_quality.rs`: item-keyed native getter, original-secret validation, Retail/PTR/Forever registration and shared fresh snapshot projection; recipe queries retain their distinct input map.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua`: missing namespace functions may become nil-returning compatibility callables; callability is not modeled behavior.
-- `src/lua_api/state/sim_state.rs` and `state.rs`: separate per-item input map, empty by default.
+- `crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua`: missing namespace functions may become nil-returning compatibility callables; callability is not modeled behavior.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs`: separate per-item input map, empty by default.
 - `tests/crafted_quality_api.rs`: public required-input and authentic VM-secret-nil boundary tests.
 - `tests/crafted_quality_owned.rs` and `crafted_quality_owned/assertions.lua`: positive projection, selector, lifecycle, isolation and secret-selector tests.
 - `tests/crafted_quality_item_button.rs`: whole original cached consumer with real Button/Texture; Retail/PTR closure and empty-input baselines passed before positive branch RED. Later overlay assertions pass on Retail/PTR at the recorded runtime scopes; original-panel/rendered behavior remains separate.

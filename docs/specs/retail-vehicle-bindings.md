@@ -22,7 +22,7 @@ The selected Retail `Bindings_Standard.xml` controls vehicle seat changes and pi
 ## Implementation inventory
 
 - `src/lua_api/globals/real/vehicle_seats.rs` — per-seat outcomes, switching, and notification.
-- `src/lua_api/globals/real/vehicle_seats/inputs.rs` — validate and install the supplied vehicle.
+- `crates/sim-combat/src/lua_api/globals/real/vehicle_seats/inputs.rs` — validate and install the supplied vehicle.
 - `src/lua_api/globals/real/vehicle_seats/pitch.rs` — signed aim steps and held inputs.
 - `src/lua_api/on_update.rs` — advance vehicle pitch with the simulator tick.
 

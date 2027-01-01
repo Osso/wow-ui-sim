@@ -18,7 +18,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/unit_api.rs`: `canonical_unit` gives the own token of a selected unit, `tokens_of_unit` all its tokens.
+- `crates/sim-base/src/lua_api/globals/unit_api.rs`: `canonical_unit` gives the own token of a selected unit, `tokens_of_unit` all its tokens.
 - `src/lua_api/globals/targeting_verbs.rs`: `keep_selected_members` stores the last values before members leave.
 - `src/lua_api/globals/group_verbs.rs`: `remove_member`, the only removal of one member.
 

@@ -33,10 +33,10 @@ These requirements apply the literal contract to existing simulator state; they 
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/texture/atlas.rs` — `GetFileWidth`/`GetFileHeight` adapters beside `SetTexture` and existing readable getters; implemented; six local-file tests GREEN at sealed `e3978fd48196`.
-- `src/lua_api/frame/methods/widgets/texture/mod.rs` — both modeled getters remain registered.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/texture/mod.rs` — both modeled getters remain registered.
 - `src/lua_api/env_init/registry.rs` — private `__wow_texture_file_size` for generated XML code (`src/loader/xml_texture.rs`); XML sizes do not depend on the public getters.
-- `src/lua_api/methods/frame_metatable.rs` — native method lists, which have neither getter; `frame_metatable/wrath_filter.rs` hides both on Wrath objects that are not textures.
-- `src/lua_api/frame/methods/secret_origin.rs` — existing `require_texture_readable` policy and denial message.
+- `crates/sim-base/src/lua_api/methods/frame_metatable.rs` — native method lists, which have neither getter; `frame_metatable/wrath_filter.rs` hides both on Wrath objects that are not textures.
+- `crates/sim-frames/src/lua_api/frame/methods/secret_origin.rs` — existing `require_texture_readable` policy and denial message.
 - `src/texture.rs` — `TextureManager::new` initializes empty CPU maps; `with_addons_paths` stores configured roots without GPU initialization.
 - `src/texture/resolve.rs` — existing `get_or_load_texture_size` resolves source metadata without populating the RGBA cache.
 - `data/manifest_interface_data.rs` — existing fileDataID-to-path mapping.

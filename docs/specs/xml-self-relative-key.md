@@ -22,7 +22,7 @@ Approved simulator policy for the observed ProductChoice path: a Texture XML dir
 - `src/lua_api/globals/create_frame/template_chain/runtime_loader_effects.rs`: runtime inheritance enters production layer loading.
 - `src/loader/xml_layer_batch.rs`: ordered layer production.
 - `src/loader/xml_texture.rs`: normalize only the published direct self-key to `$parent`; retain all other named-key handling and borrow unchanged anchor data without cloning.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs`: direct Lua anchor validation and mutation.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs`: direct Lua anchor validation and mutation.
 
 ## Tests asserting this spec
 

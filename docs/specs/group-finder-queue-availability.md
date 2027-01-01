@@ -25,7 +25,7 @@ The Retail Group Finder reads dungeon-specific cross-faction restrictions and a 
 
 ## Implementation inventory
 
-- `src/c_api/c_lfg_info/cross_faction_queue.rs`: Retail DB2 flags and supplied party launch requirements.
+- `crates/sim-quests/src/c_api/c_lfg_info/cross_faction_queue.rs`: Retail DB2 flags and supplied party launch requirements.
 - `src/c_api/{c_lfg_info,lfr_availability,scenario_finder_availability}.rs`: C API publication and admin inputs.
 - `data/db2/retail-12.1.5.70783/LFGDungeons.provenance.json`: pinned source and digest for the row projection. The source is CSV; extract `ID` and signed `Flags_0`, then sort numerically by ID.
 

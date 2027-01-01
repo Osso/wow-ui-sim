@@ -1,6 +1,6 @@
 # Mists R88ah C APIs
 
-This spec covers `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo` in `src/c_api/mists_r88ah.rs`, published on Mists, Era and Anniversary. The native answer is `pr46-49-decomp-answers.md` (untracked decomp handoff), section `R88ah`.
+This spec covers `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo` in `crates/sim-system/src/c_api/mists_r88ah.rs`, published on Mists, Era and Anniversary. The native answer is `pr46-49-decomp-answers.md` (untracked decomp handoff), section `R88ah`.
 
 ## What it must do
 
@@ -19,8 +19,8 @@ This spec covers `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo` 
 
 ## Implementation inventory
 
-- `src/c_api/mists_r88ah.rs` — Mists API registration and behavior.
-- `src/lua_api/state/sim_state.rs` — alert-gate input with a neutral enabled default.
+- `crates/sim-system/src/c_api/mists_r88ah.rs` — Mists API registration and behavior.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — alert-gate input with a neutral enabled default.
 - `src/lua_api/state.rs` — initializes the alert-gate input.
 
 ## Tests asserting this spec

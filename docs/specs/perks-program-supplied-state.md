@@ -34,7 +34,7 @@ The simulator exposes supplied vendor, currency, and pending chest reward state 
 
 - `src/c_api/c_perks_program.rs` — supplied data, C API members, and simulator-only `A_Admin` inputs.
 - `src/c_api/mod.rs` and `src/c_api/registration.rs` — C API module and profile registration.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — Perks Program state storage.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — Perks Program state storage.
 - `src/lua_api/globals/admin.rs` — `A_Admin` registration.
 
 ## Tests asserting this spec

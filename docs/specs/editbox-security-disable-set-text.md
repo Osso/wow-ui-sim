@@ -15,7 +15,7 @@ VERIFIED on Retail 70688, PTR 70668, Mists 70631 and Forever 70707 (clean-room a
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/editbox/security.rs`: the error. Callers: `set_text`, `set_number`, `insert`.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/editbox/security.rs`: the error. Callers: `set_text`, `set_number`, `insert`.
 - `Frame::editbox_rejects_lua_text`, `key_dispatch/recipients.rs::press_enter`, `globals/template/direct/editbox.rs`.
 
 ## Tests asserting this spec

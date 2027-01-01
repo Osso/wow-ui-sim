@@ -24,7 +24,7 @@ Retail 12.1.5.70783 and Forever 1.60.1.70707 publish `C_Minimap.SetDrawGroundTex
 
 ## Implementation inventory
 
-- `src/c_api/c_minimap_tracking/poi_texture_coords.rs`: indexed crop coordinates.
+- `crates/sim-quests/src/c_api/c_minimap_tracking/poi_texture_coords.rs`: indexed crop coordinates.
 - `src/c_api/scenario_observations/{activity_readings,minimap_presentation}.rs`: draw and rotation flags; existing admin seams.
 - `src/c_api/c_map/{world_size,assignments}.rs`: dimensions from pinned assignment rectangles.
 

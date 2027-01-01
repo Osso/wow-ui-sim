@@ -25,7 +25,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_voice_chat_speak.rs` — CAA request data, `SpeakText` registration, and request acceptance.
-- `src/lua_api/state/sim_state.rs` — per-environment request IDs, request records, and pending completion IDs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — per-environment request IDs, request records, and pending completion IDs.
 - `src/lua_api/env_runtime.rs` — deferred completion-event dispatch.
 - `src/lua_api/globals/register.rs` — Retail and Forever registration.
 

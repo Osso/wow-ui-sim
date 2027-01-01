@@ -2,7 +2,7 @@
 
 The units `npc` and `questnpc` name the NPC behind the open window. Stock windows take their title and portrait from them (flight master, trainer, gossip, bank, auction, merchant, guild rename).
 
-- [x] There is one source for all interactions, `src/lua_api/interaction_npc.rs`: `UnitName`, `UnitExists`, `UnitGUID` and the portrait read it. All interactions, a trade too, share one stored `npc` (`SimState::current_npc`): a new interaction replaces it, and only the close of the matching interaction clears it, before the close events (VERIFIED, answer 654).
+- [x] There is one source for all interactions, `crates/sim-base/src/lua_api/interaction_npc.rs`: `UnitName`, `UnitExists`, `UnitGUID` and the portrait read it. All interactions, a trade too, share one stored `npc` (`SimState::current_npc`): a new interaction replaces it, and only the close of the matching interaction clears it, before the close events (VERIFIED, answer 654).
 - [x] `questnpc` exists only while a quest window is open, not with plain gossip (VERIFIED, answer 654). Both units stay when the quest panel replaces the gossip window, which then calls `CloseGossip`.
 - [x] `A_Admin.SetInteractionNPC(type, name, creatureID)` names the NPC of an `Enum.PlayerInteractionType`. Gossip has the NPC of `QuestGiver`. `A_Admin.OpenMerchant(canRepair, name, creatureID)` names the merchant.
 - [x] Without a name from the host the NPC has the name of its role, for example "Flight Master" (simulator policy: the client tables have no creature names).

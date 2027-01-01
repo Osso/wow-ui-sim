@@ -31,10 +31,10 @@ Source: `data/patch-api/sources/12.1.5-register.json`, Gethe base `a89e9d0ceb7f6
 
 - `src/c_api/c_weather.rs`: state, fresh-table getter, admin mutation, profile registration.
 - `src/c_api/mod.rs`: namespace registration wiring.
-- `src/lua_api/state/sim_state.rs`: per-simulator weather ownership.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-simulator weather ownership.
 - `src/lua_api/state.rs`: initial weather state.
 - `src/lua_api/globals/admin.rs`: admin setter registration.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua`: preserves explicitly absent namespaces.
+- `crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua`: preserves explicitly absent namespaces.
 - `src/event/valid_events.rs`: PTR weather event registration.
 
 ## Tests asserting this spec

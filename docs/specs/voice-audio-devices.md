@@ -36,7 +36,7 @@ The default row uses `deviceID`/`displayName` "Default System Device" and `isAct
 ## Implementation inventory
 
 - `src/c_api/c_voice_chat_devices.rs`: `VoiceAudioDevice`, profile-gated registration and the two queries.
-- `src/lua_api/sim_substates/mod.rs`: catalogs on `VoiceChatState`, initially the best-guess system default.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs`: catalogs on `VoiceChatState`, initially the best-guess system default.
 - `src/c_api/registration.rs`, `src/c_api/mod.rs`: registration wiring.
 
 ## Tests asserting this spec

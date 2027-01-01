@@ -20,7 +20,7 @@
 ## Implementation inventory
 
 - `src/lua_api/game_data.rs` — host-supplied owner roster records.
-- `src/lua_api/state/sim_state.rs` — HOME and INSTANCE roster inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — HOME and INSTANCE roster inputs.
 - `src/lua_api/globals/group_queries_relationships.rs` — API behavior.
 - `src/lua_api/globals/group_queries.rs` — publication for profiles with cached API references.
 - `src/lua_api/workarounds/temporary/secure_legacy_unit_globals.rs` — profile registration metadata.

@@ -18,7 +18,7 @@ Forever 1.60.1.70707 `GameRulesDocumentation.lua:258–265` declares the same bo
 
 ## Implementation inventory
 
-- `src/c_api/game_rules_personal_resource.rs`: decision over the existing game-rule and CVar state.
+- `crates/sim-system/src/c_api/game_rules_personal_resource.rs`: decision over the existing game-rule and CVar state.
 - `src/c_api/c_game_rules/register.rs`: registration on every client but Wrath.
 
 ## Tests asserting this spec

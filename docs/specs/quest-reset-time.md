@@ -16,7 +16,7 @@ each build; exactly one number; 0 only at/after the deadline.
       identity, keepmodels85q3q4 answer:5: same helpers/state in each
       build; handlers differ only in Lua plumbing).
 - [x] Publication: every client registers the global from
-      `src/lua_api/globals/real/game_clock.rs`. The daily quest tooltips of
+      `crates/sim-system/src/lua_api/globals/real/game_clock.rs`. The daily quest tooltips of
       Mists, Era, Anniversary and Wrath (`QuestLogFrame.xml`) read it.
 
 ## Evidence labels
@@ -37,7 +37,7 @@ each build; exactly one number; 0 only at/after the deadline.
 
 - `src/c_api/c_date_and_time.rs` — `seconds_until_daily_reset_from_state`
   (shared computation).
-- `src/lua_api/globals/real/game_clock.rs` — `get_quest_reset_time`,
+- `crates/sim-system/src/lua_api/globals/real/game_clock.rs` — `get_quest_reset_time`,
   registered on every client.
 
 ## Tests asserting this spec

@@ -29,10 +29,10 @@ Contract for environment-owned supplied SpellDisplay input, fresh complete neste
 
 ## Implementation inventory
 
-- `src/c_api/ui_widget_manager/spell_display_record.rs`: passive complete DTOs, no defaults.
-- `src/c_api/ui_widget_manager.rs`: DTO exports and producer module declaration.
-- `src/c_api/ui_widget_manager/spell_display.rs`: Retail/PTR-gated supplied getter; cloned host record projected into fresh plain outer14/nested16 tables.
-- `src/c_api/ui_widget_manager/inputs.rs`: empty-by-default environment-local map.
+- `crates/sim-base/src/c_api/ui_widget_manager/spell_display_record.rs`: passive complete DTOs, no defaults.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`: DTO exports and producer module declaration.
+- `crates/sim-quests/src/c_api/ui_widget_manager/spell_display.rs`: Retail/PTR-gated supplied getter; cloned host record projected into fresh plain outer14/nested16 tables.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs`: empty-by-default environment-local map.
 - `src/c_api/ui_widget_manager/feed.rs`: type13 variant/storage in existing feed before notification.
 - `src/c_api/ui_widget_manager/queries.rs`: producer registration and reused numeric/secret input validator.
 

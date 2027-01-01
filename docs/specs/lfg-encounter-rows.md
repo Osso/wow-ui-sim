@@ -16,8 +16,8 @@ Retail Group Finder reward hover and proposal dialog consume ordered encounter o
 
 ## Implementation inventory
 
-- `src/lua_api/globals/battlefield_lfg_probes.rs` — dungeon count and row projection.
-- `src/lua_api/globals/battlefield_lfg_probes/queue.rs` — active proposal row selection.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes.rs` — dungeon count and row projection.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes/queue.rs` — active proposal row selection.
 
 ## Tests asserting this spec
 

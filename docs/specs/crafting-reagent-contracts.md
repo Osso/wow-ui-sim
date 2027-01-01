@@ -23,11 +23,11 @@
 
 - `src/c_api/crafting_reagents.rs`: typed identities, slots, requests, orders, validation.
 - `src/c_api/crafting_input.rs`: secret-aware typed input decoding.
-- `src/c_api/crafting_tables.rs`: rooted nested serialization.
-- `src/c_api/crafting_plan.rs`: quantities, refunds and inventory preflight.
+- `crates/sim-items/src/c_api/crafting_tables.rs`: rooted nested serialization.
+- `crates/sim-items/src/c_api/crafting_plan.rs`: quantities, refunds and inventory preflight.
 - `src/c_api/crafting_execution.rs`: existing inventory/cast path and result event.
-- `src/c_api/c_crafting_orders.rs`: local placement and public snapshots.
-- `src/lua_api/state_types/crafting.rs`: state ownership.
+- `crates/sim-items/src/c_api/c_crafting_orders.rs`: local placement and public snapshots.
+- `crates/sim-base/src/lua_api/state_types/crafting.rs`: state ownership.
 - `src/lua_api/globals/missing_surface/professions/`: existing schematic/registration boundary calls the C API model.
 
 ## Tests asserting this spec

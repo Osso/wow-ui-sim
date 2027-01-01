@@ -42,7 +42,7 @@ winit accepts at most 2048 pixels. Above the size of the hardware cursor the sys
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/cursor_picture.rs`: state to picture; the only table.
+- `crates/sim-frames/src/lua_api/globals/real/cursor_picture.rs`: state to picture; the only table.
 - `crates/sim-gui/src/iced_app/system_pointer.rs`: textures to one picture, change check.
 - `iced-winit-patched/src/pointer.rs`: picture to the pointer of the system.
 

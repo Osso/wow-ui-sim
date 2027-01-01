@@ -18,9 +18,9 @@ Retail build 70688 evidence verifies separate identity-and-date descriptors, loc
 
 ## Implementation inventory
 
-- `src/c_api/c_calendar/selection.rs`: selection writers and current-list projection.
+- `crates/sim-social/src/c_api/c_calendar/selection.rs`: selection writers and current-list projection.
 - `src/c_api/c_calendar.rs`: selection representation and namespace registration.
-- `src/lua_api/state/sim_state.rs`: supplied event rows and selection state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: supplied event rows and selection state.
 
 ## Tests asserting this spec
 

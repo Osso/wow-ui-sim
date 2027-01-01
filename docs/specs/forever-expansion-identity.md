@@ -31,8 +31,8 @@ The simulator's Forever profile exposes a Classic current-expansion identity thr
 
 - `src/client_profile.rs` — explicit Forever current identity, legacy API profile selection and the level cap (`DEFAULT_MAX_PLAYER_LEVEL`, `EXPANSION_LEVEL_CAPS`), from which the other values derive.
 - `src/lua_api/globals/real/client_info.rs` — expansion caps and `GetMaximumExpansionLevel`.
-- `src/lua_api/globals/strings/string_data/core_strings.rs` — profile-selected constant, shared by initial registration and missing-global restoration.
-- `src/lua_api/globals/enum_data/missing_constants.lua` — no second hardcoded current-expansion producer.
+- `crates/sim-system/src/lua_api/globals/strings/string_data/core_strings.rs` — profile-selected constant, shared by initial registration and missing-global restoration.
+- `crates/sim-system/src/lua_api/globals/enum_data/missing_constants.lua` — no second hardcoded current-expansion producer.
 
 ## Tests asserting this spec
 

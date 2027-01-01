@@ -19,7 +19,7 @@ Evidence: the clean-room answers 374 and 408 for the place of the function and t
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/debug_stack.rs`
+- `crates/sim-system/src/lua_api/globals/real/debug_stack.rs`
 
 ## Tests asserting this spec
 

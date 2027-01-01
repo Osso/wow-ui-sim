@@ -45,11 +45,11 @@ The shared fix stores physical mouse registrations on `Frame`, filters physical 
 - [ReputationFrame.lua](../../../Interface/BlizzardUI/Blizzard_UIPanels_Game/Mainline/ReputationFrame.lua) — menu generator
 - [template_chain.rs](../../../src/lua_api/globals/create_frame/template_chain.rs) — runtime template script application
 - [helpers.rs](../../../src/loader/helpers.rs) — slow-path XML script chaining and binding selection
-- [helpers_anim.rs](../../../src/loader/helpers_anim.rs) — animation-group mixin and XML method-script ordering
+- [helpers_anim.rs](../../../crates/sim-loading/src/loader/helpers_anim.rs) — animation-group mixin and XML method-script ordering
 - [xml_frame_codegen.rs](../../../src/loader/xml_frame_codegen.rs) — XML KeyValues initializer timing
 - [parse.rs](../../../src/xml/parse.rs) — inline `<Scripts>` sibling preservation
 - [mouse.rs](../../../src/iced_app/mouse.rs) — GUI mouse dispatch, physical edge checks, and click propagation
-- [input.rs](../../../src/lua_api/frame/methods/core_state/input.rs) — `RegisterForMouse` state storage
+- [input.rs](../../../crates/sim-frames/src/lua_api/frame/methods/core_state/input.rs) — `RegisterForMouse` state storage
 - [startup_api_stubs.rs](../../../tests/startup_api_stubs.rs) — Reputation dropdown regression test
 - [mouse_tests.rs](../../../src/iced_app/mouse_tests.rs) — shared mouse registration and propagation regressions
 - [registry.rs](../../../tests/xml_templates/registry.rs) — intrinsic/style chaining regression test

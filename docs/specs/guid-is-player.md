@@ -31,7 +31,7 @@
 - `src/c_api/c_player_info_guid.rs` — Retail/PTR identity projection and Forever native GUID-kind parsing, with profile-specific registration.
 - `src/lua_api/globals/unit_misc.rs` — existing represented identity projection.
 - `src/lua_api/globals/unit_probes.rs` — existing target/focus player-kind facts.
-- `src/lua_api/state_types/social.rs` — existing local identity constant.
+- `crates/sim-base/src/lua_api/state_types/social.rs` — existing local identity constant.
 - `tests/guid_is_player.rs` and `tests/forever_guid_is_player.rs` — profile-specific direct and consumer behavior.
 
 ## Tests asserting this spec

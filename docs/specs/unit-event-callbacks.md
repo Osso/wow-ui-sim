@@ -1,6 +1,6 @@
 # Unit event callbacks
 
-`RegisterUnitEventCallback` and `UnregisterUnitEventCallback` provide ordinary unit-filtered global callback lifecycle from retail 12.0.0. Source: `src/lua_api/globals/real/event_callbacks.rs`. See [global callbacks](global-event-callbacks.md) and [event architecture](../event-system.md).
+`RegisterUnitEventCallback` and `UnregisterUnitEventCallback` provide ordinary unit-filtered global callback lifecycle from retail 12.0.0. Source: `crates/sim-system/src/lua_api/globals/real/event_callbacks.rs`. See [global callbacks](global-event-callbacks.md) and [event architecture](../event-system.md).
 
 ## What it must do
 
@@ -23,7 +23,7 @@ W26 eligibility (VERIFIED cleanroom-answer-10, superseding answer-9): the unit f
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/event_callbacks.rs`: arguments and restrictions.
+- `crates/sim-system/src/lua_api/globals/real/event_callbacks.rs`: arguments and restrictions.
 - `src/lua_api/event_callback_lists.rs`: a list for each unit, shared with the other forms.
 - `src/lua_api/globals/register.rs`: historical API publication.
 

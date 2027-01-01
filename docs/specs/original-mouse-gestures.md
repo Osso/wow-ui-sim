@@ -19,7 +19,7 @@ Bounded input contract for original Retail DamageMeter sizing and Wrath floating
 
 - `src/iced_app/mouse.rs`: physical down/move/up, registered script-drag threshold and release routing.
 - `src/iced_app/mouse_drag.rs`: geometry and opposite-corner anchoring.
-- `src/lua_api/frame/methods/misc/drag_input.rs`: StartSizing capture and StopMovingOrSizing cleanup.
+- `crates/sim-frames/src/lua_api/frame/methods/misc/drag_input.rs`: StartSizing capture and StopMovingOrSizing cleanup.
 - `src/iced_app/mouse_sequence_probe.rs`: shared Rust adapter that drives real App handlers and hit-grid construction; no Lua shim.
 
 ## Tests and proof

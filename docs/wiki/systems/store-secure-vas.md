@@ -39,12 +39,12 @@ Retail `C_StoreSecure` VAS support uses explicit host inputs and the existing St
 
 - [Retail StoreSecure VAS contract](../../specs/store-secure-vas.md).
 - [Retail StoreSecure catalog and list state](store-secure-catalog.md).
-- `src/c_api/store_vas_model.rs` and `src/c_api/store_vas_model/responses.rs` — VAS inputs, request records, and response callbacks.
+- `crates/sim-base/src/c_api/store_vas_model.rs` and `src/c_api/store_vas_model/responses.rs` — VAS inputs, request records, and response callbacks.
 - `src/c_api/store_catalog_model.rs` — product records used by the VAS service-type lookup.
 - `src/c_api/c_store_secure_vas.rs` and child modules — Retail Lua API behavior.
 - `src/c_api/c_store_secure.rs` and `src/c_api/mod.rs` — Retail surface selection and module registration.
-- `src/lua_api/env_init/bootstrap.rs` — selects the Retail VAS model.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua` — non-Retail compatibility path.
+- `crates/sim-system/src/lua_api/env_init/bootstrap.rs` — selects the Retail VAS model.
+- `crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua` — non-Retail compatibility path.
 - Native evidence: R88ad.3–6, R88g.3.q1, and R88al in the private task handoff. Consumer sources are from the pinned Retail 12.1.5.70783 cache.
 
 ## See Also

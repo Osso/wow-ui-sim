@@ -83,7 +83,7 @@ VERIFIED (clean room 172, Retail and Mists) unless marked. The other clients are
 - [ ] INFERRED (the server decides this; no native proof): stacks with different bound, refund, trade, flag or context records stay apart. A split part has the records of its stack. An identity without a record equals no identity.
 - [ ] INFERRED: the records and locks of a stack end when the whole stack goes into another stack.
 
-`src/c_api/cursor_hold.rs` owns these rules. `src/c_api/cursor_return.rs` gives a detached payload back. Tests: `tests/cursor_pickup_lock.rs`, `tests/cursor_return.rs`, `tests/container_split_use.rs`, `tests/inventory_verbs.rs`.
+`src/c_api/cursor_hold.rs` owns these rules. `crates/sim-base/src/c_api/cursor_return.rs` gives a detached payload back. Tests: `tests/cursor_pickup_lock.rs`, `tests/cursor_return.rs`, `tests/container_split_use.rs`, `tests/inventory_verbs.rs`.
 
 Known gaps: the clients without the Retail cursor model send `CURSOR_CHANGED` without arguments. A trade takes the item out of its slot, but the native client only locks it.
 

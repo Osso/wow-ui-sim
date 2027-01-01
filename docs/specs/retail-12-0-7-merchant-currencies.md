@@ -15,8 +15,8 @@ Source row [037](../../data/patch-api/sources/12.0.7-api-changes.txt) adds `C_Me
 
 ## Implementation inventory
 
-- `src/c_api/c_merchant_frame.rs` — feature-gated producer, rooted detached array, secret guard.
-- `src/lua_api/state.rs`, `src/lua_api/state/sim_state.rs` — explicit empty per-environment currency IDs.
+- `crates/sim-items/src/c_api/c_merchant_frame.rs` — feature-gated producer, rooted detached array, secret guard.
+- `src/lua_api/state.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` — explicit empty per-environment currency IDs.
 
 ## Tests asserting this spec
 

@@ -13,7 +13,7 @@ Contract for the original Retail panel consumer.
 
 ## Implementation inventory
 
-- `src/c_api/container_socketing.rs`, `src/lua_api/globals/missing_surface/item_socket_info.rs`.
+- `crates/sim-items/src/c_api/container_socketing.rs`, `crates/sim-items/src/lua_api/globals/missing_surface/item_socket_info.rs`.
 
 ## Tests asserting this spec
 

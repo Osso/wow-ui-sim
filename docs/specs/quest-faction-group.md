@@ -19,7 +19,7 @@
 ## Implementation inventory
 
 - `src/lua_api/globals/real/quest_faction_group.rs`: registers the global and reads the supplied record.
-- `src/lua_api/sim_substates/quest_log.rs`: stores the optional faction mask on each quest record.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: stores the optional faction mask on each quest record.
 - `src/lua_api/globals/register.rs` and `src/lua_api/env_runtime.rs`: register the Game global for supported profiles and update it on screen changes.
 
 ## Tests asserting this spec

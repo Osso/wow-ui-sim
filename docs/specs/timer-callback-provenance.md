@@ -24,7 +24,7 @@ Opt-in simulator diagnostics identify timer callbacks. Source: `src/lua_api/hand
 
 - `src/c_api/c_function_containers.rs`: callback creation, invocation, identity, custom fields and cancellation; values remain GC-traced in the VM.
 - `src/lua_api/timer_layout.rs`: callback-container normalization, backing callback records, timer-handle binding, and registration-time provenance capture; retire metadata with the stored callback.
-- `src/lua_api/timer_dispatch.rs`: invoke stored container callbacks directly from their captured function while honoring container cancellation.
+- `crates/sim-system/src/lua_api/timer_dispatch.rs`: invoke stored container callbacks directly from their captured function while honoring container cancellation.
 - `src/lua_api/state{,/sim_state}.rs`: per-environment timer-ID-to-source strings; no callback references.
 - `src/lua_api/handler_timing.rs`: source capture and additive entry/return formatting; existing threshold parser unchanged.
 - `src/lua_api/env_runtime.rs`: emit entry before invoking and return after existing error handling; shared TimedSignalMap firing retains its direct callback source.

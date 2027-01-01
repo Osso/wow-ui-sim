@@ -14,8 +14,8 @@ The selected Retail and Forever Adventure Map uses the first eight fields of an 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/adventure_map.rs` — inset and tile projection.
-- `src/lua_api/state/support_types/adventure_map.rs` — supplied descriptor and tile records.
+- `crates/sim-quests/src/lua_api/globals/adventure_map.rs` — inset and tile projection.
+- `crates/sim-base/src/lua_api/state/support_types/adventure_map.rs` — supplied descriptor and tile records.
 
 ## Tests asserting this spec
 

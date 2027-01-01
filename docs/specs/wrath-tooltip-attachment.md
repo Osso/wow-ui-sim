@@ -67,9 +67,9 @@ The other clients keep the separate contracts in [tooltip-attachments](tooltip-a
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/widgets/tooltip/wrath.rs` reads the filename, selects the
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/wrath.rs` reads the filename, selects the
   slot and anchors it.
-- `src/lua_api/frame/methods/widgets/tooltip/sizing.rs` exposes
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/sizing.rs` exposes
   `size_wrath_tooltip_on_show`.
 - `src/iced_app/tooltip/wrath.rs` measures Wrath tooltips.
 - `src/lua_api/frame/methods/core_state/visibility.rs` sizes on `Show`.

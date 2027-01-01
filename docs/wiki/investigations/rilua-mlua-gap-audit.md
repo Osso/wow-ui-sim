@@ -57,11 +57,11 @@ Impact:
 
 ### Attribute / secure handling still incomplete
 
-[`src/lua_api/frame/methods/text_attribute_event/attributes.rs`](../../../src/lua_api/frame/methods/text_attribute_event/attributes.rs) still carries core TODOs:
+[`src/lua_api/frame/methods/text_attribute_event/attributes.rs`](../../../crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs) still carries core TODOs:
 - frame refs are not preserved in the Lua-side attribute table,
 - combat-lockdown checks are still missing for protected operations.
 
-Related misc fallbacks in [`src/lua_api/frame/methods/misc/attribute_stubs.rs`](../../../src/lua_api/frame/methods/misc/attribute_stubs.rs) remain trivial.
+Related misc fallbacks in [`src/lua_api/frame/methods/misc/attribute_stubs.rs`](../../../crates/sim-frames/src/lua_api/frame/methods/misc/attribute_stubs.rs) remain trivial.
 
 ### Event callback behavior still incomplete
 
@@ -111,7 +111,7 @@ These are not missing registrations, but they are still missing master-era handl
 - [src/lua_api/globals/register.rs](../../../src/lua_api/globals/register.rs) — current global registration path
 - [src/lua_api/globals/system_api_runtime.rs](../../../src/lua_api/globals/system_api_runtime.rs) — unwired runtime namespace patch hook
 - [src/lua_api/frame/methods/widgets/mod.rs](../../../src/lua_api/frame/methods/widgets/mod.rs) — current widget-method registration set
-- [src/lua_api/frame/methods/text_attribute_event/attributes.rs](../../../src/lua_api/frame/methods/text_attribute_event/attributes.rs) — attribute TODOs
+- [src/lua_api/frame/methods/text_attribute_event/attributes.rs](../../../crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs) — attribute TODOs
 - [src/lua_api/frame/methods/text_attribute_event/events.rs](../../../src/lua_api/frame/methods/text_attribute_event/events.rs) — event TODOs
 - [src/lua_api/frame/methods/text_attribute_event/text.rs](../../../src/lua_api/frame/methods/text_attribute_event/text.rs) — text TODOs
 

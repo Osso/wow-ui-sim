@@ -24,8 +24,8 @@ Cached `Blizzard_Deprecated/Mainline/Deprecated_12_0_5.lua:85-87` aliases `quant
 ## Implementation inventory
 
 - `src/c_api/c_housing/catalog.rs`: two optional explicit aggregate inputs and independent optional redeemable count.
-- `src/c_api/c_housing/catalog/queries.rs`: unchanged shared lookup path for all three getters.
-- `src/c_api/c_housing/catalog/snapshot.rs`: shared `push_entry` publishes each supplied unsigned count directly as a Lua number; absent inputs remain absent. No variant or unrelated-state reads.
+- `crates/sim-housing/src/c_api/c_housing/catalog/queries.rs`: unchanged shared lookup path for all three getters.
+- `crates/sim-housing/src/c_api/c_housing/catalog/snapshot.rs`: shared `push_entry` publishes each supplied unsigned count directly as a Lua number; absent inputs remain absent. No variant or unrelated-state reads.
 - `tests/housing_catalog_aggregates.rs`: thirteen grouped behavioral fixtures, gated by `retail-12-0-5`; twelve prior fixtures plus one independently accepted saved raw-output coverage extension.
 - Existing construction sites in `tests/housing_catalog_base_lookups.rs` (two literals), `tests/housing_catalog_variants.rs`, `tests/housing_storage_entry_updated.rs`, and `tests/housing_destroy_entry.rs` (one literal each): both new inputs are `None`; all prior concrete fixture data preserved.
 - Existing `build.rs` discovery includes top-level Rust test modules in `tests/integration.rs`; `autotests = false` remains unchanged. No new Cargo target or harness edit.

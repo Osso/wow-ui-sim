@@ -24,7 +24,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_action_bar.rs` — PTR API registration, argument parsing, and restriction results.
-- `src/lua_api/state/sim_state.rs` — host-supplied spell labels.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — host-supplied spell labels.
 - `src/lua_api/state.rs` — empty default for spell labels.
 - `tests/action_bar_drag.rs` — PTR API behavior and Retail absence assertions.
 

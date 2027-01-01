@@ -37,8 +37,8 @@ are about real minimap state, real mask handling, and actual content overlays.
 | `src/widget/mod.rs:23-42` | `WidgetType::Minimap` enum variant |
 | `src/iced_app/quad_builders_textures.rs` | `build_minimap_quads()` — placeholder map + mask texture clipping |
 | `src/iced_app/quad_builders.rs` | Dispatch: `WidgetType::Minimap => build_minimap_quads(...)` |
-| `src/lua_api/frame/methods/map_frames.rs` | Minimap methods: real zoom and texture state plus remaining blob stubs |
-| `src/lua_api/builtin_frames.rs` | `Minimap` global registration |
+| `crates/sim-frames/src/lua_api/frame/methods/map_frames.rs` | Minimap methods: real zoom and texture state plus remaining blob stubs |
+| `crates/sim-system/src/lua_api/builtin_frames.rs` | `Minimap` global registration |
 | `crates/sim-gui/src/render/shader/quad.wgsl` | WGSL shader — current `FLAG_CIRCLE_CLIP` path |
 | `Interface/BlizzardUI/Blizzard_Minimap/Mainline/Minimap.xml` | Blizzard minimap XML definition |
 

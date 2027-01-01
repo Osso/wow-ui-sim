@@ -30,10 +30,10 @@ XML anchoring evidence: `wow-xml-texture-default-anchors-12340-facts.md`, revisi
 ## Implementation inventory
 
 - `src/lua_api/frame/methods/widgets/tooltip/` — tooltip line/attachment producers.
-- `src/lua_api/tooltip.rs` — tooltip state.
+- `crates/sim-base/src/lua_api/tooltip.rs` — tooltip state.
 - `src/iced_app/tooltip.rs` — measured tooltip layout.
-- `src/widget/editbox.rs` — password presentation.
-- `src/widget/editbox_history.rs` — optional physical history slots and shared index.
+- `crates/sim-base/src/widget/editbox.rs` — password presentation.
+- `crates/sim-base/src/widget/editbox_history.rs` — optional physical history slots and shared index.
 - `src/lua_api/key_dispatch/wrath.rs` — direct Wrath cursor/history arrows.
 - `src/xml/types.rs` and `src/lua_api/globals/template/direct.rs` — XML attributes.
 - `src/lua_api/message_frame.rs` — message lifecycle.

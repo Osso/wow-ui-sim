@@ -47,11 +47,11 @@ Eight Retail 12.0.7 widget changes add `ButtonState`/`ScrollOffset` input and ou
 
 Integrated producers and state:
 
-- `src/widget/frame.rs`, `src/widget/frame_defaults.rs` — four explicit per-input origins, default false.
-- `src/lua_api/frame/methods/secret_origin.rs` — whole-call VM authentication with a direct feature gate.
+- `crates/sim-base/src/widget/frame.rs`, `crates/sim-base/src/widget/frame_defaults.rs` — four explicit per-input origins, default false.
+- `crates/sim-frames/src/lua_api/frame/methods/secret_origin.rs` — whole-call VM authentication with a direct feature gate.
 - `src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs` — live button inputs, shared-aspect output wrapping and accepted-input origin writes.
 - `src/lua_api/frame/methods/widgets/slider.rs` — live scroll inputs, shared-aspect output wrapping and accepted-input origin writes.
-- `src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`, `src/lua_api/globals/font_strings_collection/fonts.rs` — authentication-only SetFont prerequisites; existing receiver storage and return shapes unchanged.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`, `crates/sim-frames/src/lua_api/globals/font_strings_collection/fonts.rs` — authentication-only SetFont prerequisites; existing receiver storage and return shapes unchanged.
 
 ## Tests asserting this spec
 

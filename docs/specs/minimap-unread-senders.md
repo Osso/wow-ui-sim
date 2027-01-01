@@ -9,7 +9,7 @@ The Retail and Forever minimap use `GetLatestThreeSenders()` to populate the ori
 
 ## Implementation inventory
 
-- `src/lua_api/globals/mail_probes.rs` projects the cached sender slots.
+- `crates/sim-items/src/lua_api/globals/mail_probes.rs` projects the cached sender slots.
 - VERIFIED: Retail `Blizzard_Minimap/Mainline/Minimap.lua:515` and Forever `Blizzard_Minimap/Mainline/Minimap.lua:540` consume the result. Neither pinned generated API documentation tree declares the function.
 
 ## Tests asserting this spec

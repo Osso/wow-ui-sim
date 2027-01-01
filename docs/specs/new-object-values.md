@@ -18,9 +18,9 @@
 
 ## Implementation inventory
 
-- `src/widget/frame_defaults.rs`, `src/widget/frame.rs` (`initialize_for_type`), `crates/sim-widget/src/widget/frame_types.rs`
+- `crates/sim-base/src/widget/frame_defaults.rs`, `crates/sim-base/src/widget/frame.rs` (`initialize_for_type`), `crates/sim-widget/src/widget/frame_types.rs`
 - `src/lua_api/globals/create_frame/helpers_shared.rs` (`build_initial_frame`, `install_editbox_text`)
-- `src/lua_api/animation.rs`, `src/lua_api/frame/methods/button_anchor_hierarchy/animations/path.rs`
+- `crates/sim-base/src/lua_api/animation.rs`, `crates/sim-base/src/lua_api/frame/methods/button_anchor_hierarchy/animations/path.rs`
 
 ## Tests asserting this spec
 

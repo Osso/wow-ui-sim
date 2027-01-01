@@ -17,7 +17,7 @@ INFERRED: `C_CharacterCreation` exposes the selected character creation type, se
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs` — selected-state queries and setters, default-facing lookup.
-- `src/lua_api/state/sim_state.rs` — three host inputs.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — three host inputs.
 - `src/lua_api/workarounds/temporary/character_create_defaults.rs` — legacy profile behavior only for these selections.
 
 ## Tests asserting this spec

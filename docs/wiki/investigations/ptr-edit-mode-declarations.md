@@ -83,7 +83,7 @@ absence case for Retail, Wrath, Mists, Era and Anniversary.
 
 - [Contract](../../specs/ptr-edit-mode-declarations.md).
 - [Behavioral selectors](../../../tests/ptr_edit_mode_enums.rs).
-- [Producer](../../../src/c_api/ptr_edit_mode_enums.rs).
+- [Producer](../../../crates/sim-system/src/c_api/ptr_edit_mode_enums.rs).
 - [Consumer applicability policy](consumer-selection-and-red-proof.md).
 
 ## See Also

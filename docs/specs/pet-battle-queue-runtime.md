@@ -14,11 +14,11 @@
 
 ## How it works
 
-- The Rust state is `PetBattleState.runtime.matchmaking` in `src/c_api/pet_battle_runtime_model.rs`. `src/c_api/c_pet_battles.rs` registers the namespace. `A_Admin.SetPetBattleMatchmakingInfo` supplies host state in tests.
+- The Rust state is `PetBattleState.runtime.matchmaking` in `crates/sim-base/src/c_api/pet_battle_runtime_model.rs`. `crates/sim-housing/src/c_api/c_pet_battles.rs` registers the namespace. `A_Admin.SetPetBattleMatchmakingInfo` supplies host state in tests.
 
 ## Implementation inventory
 
-- `src/c_api/pet_battle_queue.rs` — the four queue calls.
+- `crates/sim-housing/src/c_api/pet_battle_queue.rs` — the four queue calls.
 - `src/c_api/pet_battle_runtime.rs`, `pet_battle_runtime_queries.rs`, `pet_battle_stats.rs` — the other calls.
 - `tests/pet_battle_queue_ptr_consumers.rs` — PTR original-consumer selectors.
 

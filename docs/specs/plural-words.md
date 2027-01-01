@@ -43,8 +43,8 @@ A code `|4singular:plural;` shows one of its forms.
 
 - `crates/sim-render/src/plural_words.rs`: the choice.
 - `src/lua_api/frame/methods/text_attribute_event/text.rs`: `stored_text`, the order with the limits.
-- `src/lua_api/tooltip.rs`: `TooltipLine::choose_words`.
-- `src/lua_api/simple_html/document.rs`: `finish_block`.
+- `crates/sim-base/src/lua_api/tooltip.rs`: `TooltipLine::choose_words`.
+- `crates/sim-base/src/lua_api/simple_html/document.rs`: `finish_block`.
 - `crates/sim-gui/src/iced_app/message_frame_render.rs`: the text of a line on screen.
 
 ## Tests asserting this spec

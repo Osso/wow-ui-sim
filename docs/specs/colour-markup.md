@@ -27,7 +27,7 @@
 - `crates/sim-render/src/wow_markup.rs` — the one reader of the colour escapes, the quality number rule and the glyph-build colour.
 - `crates/sim-data-profile/src/global_color_rows.rs` — the rows of the selected client and the quality row names.
 - `src/lua_api/frame/methods/widgets/tooltip/text_markup.rs` — tooltip line segments.
-- `src/lua_api/frame/methods/text_attribute_event/text/update.rs` — stores text without a change of the color.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/update.rs` — stores text without a change of the color.
 - `crates/sim-gui/src/render/glyph/text_emit.rs` — glyph colors of FontStrings, buttons and EditBoxes.
 - `src/c_api/c_color_overrides.rs` — copies the override words to `WidgetRegistry` for the glyph build.
 

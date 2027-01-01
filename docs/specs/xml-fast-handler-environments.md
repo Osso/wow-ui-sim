@@ -16,8 +16,8 @@ Generated fast XML handlers must use the same loading environment as the XML scr
 
 ## Implementation inventory
 
-- `src/lua_api/globals/create_frame/template_chain/builders.rs` prepares generated handler factories.
-- `src/lua_api/globals/create_frame/template_chain/builder_global_family/tooltip_misc.rs` resolves visibility toggle paths in the handler environment.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs` prepares generated handler factories.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builder_global_family/tooltip_misc.rs` resolves visibility toggle paths in the handler environment.
 
 ## Tests asserting this spec
 

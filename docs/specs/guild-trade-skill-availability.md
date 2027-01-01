@@ -12,7 +12,7 @@ Retail `TradeSkillUIDocumentation.lua:908` and Forever `:923` declare the no-arg
 
 ## Implementation inventory
 
-- `src/c_api/guild_trade_skills.rs` — availability query and validated host input.
+- `crates/sim-items/src/c_api/guild_trade_skills.rs` — availability query and validated host input.
 
 ## Tests asserting this spec
 

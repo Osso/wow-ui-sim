@@ -39,7 +39,7 @@ This system models Retail `C_StoreSecure` catalog and list state as host-supplie
 - [Store API availability system](store-api-availability.md) — separate `C_StorePublic` and CatalogShop switches.
 - R88ad.1/R88ad.2 native findings, Retail 12.1.5.70688 (task evidence packet).
 - `src/c_api/store_catalog_model.rs` — host input and response state.
-- `src/c_api/c_store_secure_catalog.rs` — Retail C API readers and requests.
+- `crates/sim-social/src/c_api/c_store_secure_catalog.rs` — Retail C API readers and requests.
 - `src/c_api/c_store_secure.rs` — registration.
 - Original Retail consumers listed above, from pinned cache 12.1.5.70783.
 

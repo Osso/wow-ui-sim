@@ -18,9 +18,9 @@
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` — host `HashSet<u32>` of resolved spell IDs, under `retail-12-0-5`.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — host `HashSet<u32>` of resolved spell IDs, under `retail-12-0-5`.
 - `src/lua_api/state.rs` — empty set initialization under the same feature.
-- `src/c_api/c_action_bar_spell_slots.rs` — existing registered producer reads the union; sibling direct-only queries remain untouched.
+- `crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs` — existing registered producer reads the union; sibling direct-only queries remain untouched.
 - `src/c_api/c_spell.rs` — unchanged existing public identifier reader.
 
 ## Tests asserting this spec

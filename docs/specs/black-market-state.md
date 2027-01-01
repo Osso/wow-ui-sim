@@ -35,7 +35,7 @@
 - `src/c_api/mod.rs` — profile-gated module declaration.
 - `src/lua_api/globals/missing_surface.rs` — profile-gated namespace registration.
 - `src/lua_api/globals/admin.rs` — profile-gated setter registration.
-- `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment state and default.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment state and default.
 
 ## Tests asserting this spec
 

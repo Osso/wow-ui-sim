@@ -25,7 +25,7 @@
 
 - `src/c_api/c_campaign_info.rs` — projects supplied quest/chapter associations and published campaign metadata; keeps the existing missing-row result.
 - `src/c_api/c_lore_text.rs` — delivers supplied lore rows without deriving campaign progression.
-- `src/lua_api/sim_substates/quest_log.rs` — stores simulator-supplied campaign associations and chapter IDs.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs` — stores simulator-supplied campaign associations and chapter IDs.
 - `src/c_api/c_quest_log/campaign_headers.rs` — stages and publishes standalone header and metadata records.
 
 ## Tests asserting this spec

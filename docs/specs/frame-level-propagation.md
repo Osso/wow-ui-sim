@@ -22,11 +22,11 @@
 
 ## Implementation inventory
 
-- `src/widget/frame.rs`: `move_level`, the one place that keeps a fixed level.
+- `crates/sim-base/src/widget/frame.rs`: `move_level`, the one place that keeps a fixed level.
 - `src/lua_api/frame/methods/methods_hierarchy.rs`: shifts same-strata descendants by the root level delta.
-- `src/lua_api/frame/methods/core_state/strata_level.rs`: `SetFrameLevel`.
-- `src/lua_api/state_frame_level.rs`: the level change of `SetFrameLevel`, `RaiseFrameLevel`, `LowerFrameLevel`, `SetUsingParentLevel` and the XML attribute; the flag of `SetFixedFrameLevel`.
-- `src/lua_api/globals/real/frame_level_helpers.rs`: supplies the `RaiseFrameLevel` and `LowerFrameLevel` deltas.
+- `crates/sim-frames/src/lua_api/frame/methods/core_state/strata_level.rs`: `SetFrameLevel`.
+- `crates/sim-base/src/lua_api/state_frame_level.rs`: the level change of `SetFrameLevel`, `RaiseFrameLevel`, `LowerFrameLevel`, `SetUsingParentLevel` and the XML attribute; the flag of `SetFixedFrameLevel`.
+- `crates/sim-frames/src/lua_api/globals/real/frame_level_helpers.rs`: supplies the `RaiseFrameLevel` and `LowerFrameLevel` deltas.
 
 ## Tests asserting this spec
 

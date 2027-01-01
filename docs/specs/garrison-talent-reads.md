@@ -12,7 +12,7 @@
 
 ### Research
 
-Code: `src/c_api/c_garrison_talents/research.rs`.
+Code: `crates/sim-quests/src/c_api/c_garrison_talents/research.rs`.
 
 - [ ] VERIFIED (answer 523-E): `ResearchTalent(talentID, rank [, flag])` has no results. UNKNOWN: the meaning of the flag.
 - [ ] INFERRED: the simulated server starts the research when the talent NPC (35) or the Sanctum (51) is open, the rank is the next one, the supplied availability is absent or 0, the tree has no other research, and the player can pay. The gold cost of a rank is in gold, because the original UI shows it with the gold icon.

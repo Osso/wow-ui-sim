@@ -23,8 +23,8 @@ VERIFIED (declarations): the original `Blizzard_Commentator` scoreboard and name
 ## Implementation inventory
 
 - `src/c_api/c_commentator/history.rs`: structured history and score operations.
-- `src/c_api/c_commentator/directories.rs`: name and team directories, side swap and their events.
-- `src/c_api/c_commentator/spectator_calls.rs`: the table of gated calls and the empty match.
+- `crates/sim-social/src/c_api/c_commentator/directories.rs`: name and team directories, side swap and their events.
+- `crates/sim-social/src/c_api/c_commentator/spectator_calls.rs`: the table of gated calls and the empty match.
 - `src/c_api/scenario_observations/commentator_readings.rs`: settings and flags.
 - `src/c_api/c_commentator/match_readings.rs`: supplied match observations and projections.
 

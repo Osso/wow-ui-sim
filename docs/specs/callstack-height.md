@@ -23,7 +23,7 @@ VERIFIED (clean-room answer 30, Retail and Forever): `GetCallstackHeight` counts
 ## Implementation inventory
 
 - `src/lua_api/script_helpers.rs` — script calls and the error report before the unwind.
-- `src/lua_api/globals/real/debug_environment.rs` — the height functions; `GetSourceLocation` on Retail and Forever.
+- `crates/sim-system/src/lua_api/globals/real/debug_environment.rs` — the height functions; `GetSourceLocation` on Retail and Forever.
 - `src/lua_api/workarounds/temporary/debug_environment_defaults.rs` — Lua defaults for Wrath, which has no stock caller of the height functions.
 
 ## Tests asserting this spec

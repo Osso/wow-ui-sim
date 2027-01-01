@@ -22,7 +22,7 @@ The Appearances tab of the Mists collections journal shows 5.5.4 items and sets 
 
 - `build/modern_retail_api.rs`: `collections_api`, the Retail, Forever and Mists gate.
 - `crates/sim-data-profile/data/wardrobe_mists.rs`: generated catalog.
-- `src/lua_api/state/shipped_scenario/mists_wardrobe.rs`: example collection.
+- `crates/sim-base/src/lua_api/state/shipped_scenario/mists_wardrobe.rs`: example collection.
 - `src/c_api/wardrobe_items.rs`: item names, quality and armor class.
 - `src/c_api/collection_observation.rs`: favorites, source details and illusion texts.
 

@@ -17,7 +17,7 @@ No decomp answer covers the native initial value.
 - [x] `GetMerchantItemID(index)` returns the item ID visible at a
       1-based filtered index, or no values when out of range.
 - [x] The trio registers from
-      `src/lua_api/globals/real/merchant_filter.rs` only on Retail,
+      `crates/sim-items/src/lua_api/globals/real/merchant_filter.rs` only on Retail,
       PTR and Forever. Mists, Era and Anniversary get only
       `GetMerchantItemID`; see
       [classic merchant](classic-merchant.md).

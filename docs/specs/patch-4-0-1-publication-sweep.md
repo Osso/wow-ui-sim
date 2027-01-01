@@ -22,7 +22,7 @@ Account for the complete pinned historical retail page, revision 1271877, in `da
 
 - `src/c_api/patch_retired_members.rs`: separate 4.0.1 removed-global list; module is modern-retail gated.
 - `src/c_api/mod.rs`: gated list export.
-- `src/lua_api/globals/stubs/global_stubs.rs`: exclude two unused skill-header no-ops on modern retail; Classic unchanged.
+- `crates/sim-loading/src/lua_api/globals/stubs/global_stubs.rs`: exclude two unused skill-header no-ops on modern retail; Classic unchanged.
 
 - `tools/gen_patch_wikitext_register.py`: opt-in labeled inventory and typed prose references.
 - `tools/extract_patch_non_inventory.py`: opt-in inventory omission without losing prose/build context.

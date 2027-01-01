@@ -19,7 +19,7 @@ Clients: all except Wrath. The functions change local state; no network service 
 
 ## Implementation inventory
 
-- `src/c_api/c_battle_net.rs`, `src/c_api/c_battle_net/outgoing.rs`, `src/lua_api/globals/real/battle_net_account.rs`.
+- `src/c_api/c_battle_net.rs`, `src/c_api/c_battle_net/outgoing.rs`, `crates/sim-social/src/lua_api/globals/real/battle_net_account.rs`.
 
 ## Tests asserting this spec
 

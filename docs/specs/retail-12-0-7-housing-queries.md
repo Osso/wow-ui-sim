@@ -18,8 +18,8 @@ Source rows [034–036](../../data/patch-api/sources/12.0.7-api-changes.txt) add
 ## Implementation inventory
 
 - `src/c_api/c_housing.rs` — feature-gated registration.
-- `src/c_api/c_housing/patch_12_0_7.rs` — live producers.
-- `src/c_api/patch_12_0_7_inputs.rs` — shared argument authentication and exact-integer selection.
+- `crates/sim-housing/src/c_api/c_housing/patch_12_0_7.rs` — live producers.
+- `crates/sim-base/src/c_api/patch_12_0_7_inputs.rs` — shared argument authentication and exact-integer selection.
 - `src/lua_api/state/support_types.rs` — empty door/floor host inputs; existing catalog records supply labels and parent relation.
 
 ## Tests asserting this spec

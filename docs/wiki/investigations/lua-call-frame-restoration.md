@@ -72,7 +72,7 @@ At HEAD `20f141534`, the bounded default-retail command produces `[]` with 0 uni
 - [src/lua_api/globals/utility_system_spell/mod.rs](../../../src/lua_api/globals/utility_system_spell/mod.rs) — variadic native-`xpcall` wrapper installation
 - [tests/error_handler.rs](../../../tests/error_handler.rs) — event-dispatch traceback and error-handler integration proof
 - [tests/system_api.rs](../../../tests/system_api.rs) — initialized-runtime `xpcall` behavior proof
-- [src/lua_api/globals/enum_data/edit_mode.rs](../../../src/lua_api/globals/enum_data/edit_mode.rs) — retail EditMode enum values, aliases, and metadata
+- [src/lua_api/globals/enum_data/edit_mode.rs](../../../crates/sim-system/src/lua_api/globals/enum_data/edit_mode.rs) — retail EditMode enum values, aliases, and metadata
 - [src/lua_api/env_init/enums.rs](../../../src/lua_api/env_init/enums.rs) — epoch-specific enum overrides
 - [playerspells-runtime-load](playerspells-runtime-load.md) — related nested addon-load call-frame preservation
 - [rilua-mlua-gap-audit](rilua-mlua-gap-audit.md) — rilua migration gap context

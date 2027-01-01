@@ -30,9 +30,9 @@ The simulator must exercise the Blizzard `PlayerSpells` keybinding lifecycle und
 - `src/loader/startup_addons.rs` — admits Forever Blizzard bootstrap publishers into startup order.
 - `src/c_api/c_spell_book.rs` — publishes modeled class skill-line information.
 - `src/lua_api/globals/real/pet_bar.rs` — publishes the state-backed pet icon query.
-- `src/lua_api/sim_substates/mod.rs` — stores summoned-pet icon state.
-- `src/c_api/forever_finite_constants.rs` — publishes the Forever clear-transmog spell ID.
-- `src/lua_api/globals/enum_data/forever_shared.rs` — publishes shared Mainline/Forever action-bar-set values.
+- `crates/sim-base/src/lua_api/sim_substates/mod.rs` — stores summoned-pet icon state.
+- `crates/sim-system/src/c_api/forever_finite_constants.rs` — publishes the Forever clear-transmog spell ID.
+- `crates/sim-system/src/lua_api/globals/enum_data/forever_shared.rs` — publishes shared Mainline/Forever action-bar-set values.
 - `src/spell_lookup.rs` — supplies exact clear-transmog spell metadata.
 
 ## Tests asserting this spec

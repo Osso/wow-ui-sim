@@ -9,8 +9,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_item_socketing.rs`, `src/c_api/container_socketing.rs`, `src/c_api/gem_socketing.rs` (shared with Mists, Era and Anniversary)
-- `src/wrath/backdrop.rs`, `src/wrath/frame_methods.rs`
+- `crates/sim-items/src/lua_api/globals/real/wrath_item_socketing.rs`, `crates/sim-items/src/c_api/container_socketing.rs`, `crates/sim-items/src/c_api/gem_socketing.rs` (shared with Mists, Era and Anniversary)
+- `crates/sim-loading/src/wrath/backdrop.rs`, `src/wrath/frame_methods.rs`
 
 ## Tests asserting this spec
 

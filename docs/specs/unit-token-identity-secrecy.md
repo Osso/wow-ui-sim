@@ -18,7 +18,7 @@ Bounded model of [retained 12.0.5 prose](../../data/patch-api/sources/12.0.5-api
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`: host-owned `identity_secret_guids: HashSet<String>`, gated to Retail 12.0.5 / PTR.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: host-owned `identity_secret_guids: HashSet<String>`, gated to Retail 12.0.5 / PTR.
 - `src/lua_api/state.rs`: empty-default initializer in the shared construction macro.
 - `src/lua_api/globals/unit_misc.rs`: party reverse-lookup guard; existing player/target/focus producers and argument conversion unchanged.
 - No new registration, namespace, helper module or addon setter.

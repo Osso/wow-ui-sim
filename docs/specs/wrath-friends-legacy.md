@@ -1,6 +1,6 @@
 # Wrath legacy friends globals
 
-Wrath's original FriendsFrame consumes legacy tuples and GUID-based selection over the existing social friend model. The modeled globals live in `src/lua_api/globals/real/wrath_friends.rs`; [projection notes](../wiki/systems/lua-api.md#wrath-legacy-friends) explain shared ownership.
+Wrath's original FriendsFrame consumes legacy tuples and GUID-based selection over the existing social friend model. The modeled globals live in `crates/sim-social/src/lua_api/globals/real/wrath_friends.rs`; [projection notes](../wiki/systems/lua-api.md#wrath-legacy-friends) explain shared ownership.
 
 ## What it must do
 
@@ -24,11 +24,11 @@ Native ShowFriends sends `CMSG_CONTACT_LIST` mask 1; the separate response path 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/wrath_friends.rs`: Wrath legacy tuple/selection adapters.
+- `crates/sim-social/src/lua_api/globals/real/wrath_friends.rs`: Wrath legacy tuple/selection adapters.
 - `src/c_api/c_friend_list.rs`: shared online-first projection and refresh response handler.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: Wrath-only selected GUID initialization/storage.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: Wrath-only selected GUID initialization/storage.
 - `src/lua_api/globals/real/{mod,wrath_startup_queries}.rs`: profile-scoped registration.
-- `src/lua_api/globals/missing_surface/friend_list.rs`: existing namespace uses the same shared projection/refresh handler.
+- `crates/sim-social/src/lua_api/globals/missing_surface/friend_list.rs`: existing namespace uses the same shared projection/refresh handler.
 
 ## Tests asserting this spec
 

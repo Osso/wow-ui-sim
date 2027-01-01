@@ -11,8 +11,8 @@ INFERRED Retail 12.1.5 behavior from `Blizzard_FriendsFrame/Mainline/FriendsFrie
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/battle_net_friends/friend_of_friend.rs` — local reply selection and row queries.
-- `src/lua_api/state_types/character_world.rs` — host-supplied per-account rows and selected account.
+- `crates/sim-social/src/lua_api/globals/real/battle_net_friends/friend_of_friend.rs` — local reply selection and row queries.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — host-supplied per-account rows and selected account.
 
 ## Tests asserting this spec
 

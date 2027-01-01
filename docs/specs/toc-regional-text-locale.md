@@ -31,7 +31,7 @@ The TOC parser in `crates/sim-toc/` selects addon metadata and ordered file entr
 
 - `crates/sim-toc/src/lib.rs` — `TocLocale`, metadata and ordered file selection.
 - `src/toc/mod.rs` and `src/client_profile.rs` — profile rules and interface identity.
-- `src/lua_api/state/sim_state.rs` — `SimState::set_toc_locale` supplies the loader input. See the [session cache](toc-session-cache.md).
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — `SimState::set_toc_locale` supplies the loader input. See the [session cache](toc-session-cache.md).
 
 ## Tests asserting this spec
 

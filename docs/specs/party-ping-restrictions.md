@@ -31,11 +31,11 @@ Input, provider and fixtures are gated by `retail-12-0-5`; no native filtering, 
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` — public primitive `u8` input `party_ping_restriction`, explicitly identified as C_PartyInfo backing state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — public primitive `u8` input `party_ping_restriction`, explicitly identified as C_PartyInfo backing state.
 - `src/lua_api/state.rs` — initializes the epoch-gated input to inferred None=0.
 - `tests/party_ping_restrictions.rs` — autodiscovered fixtures in existing grouped integration target; no new Cargo target.
 - `src/c_api/c_party_info.rs` — registers only the two ping slots in the existing namespace through the epoch-gated helper module.
-- `src/c_api/c_party_info/ping_restrictions.rs` — numeric getter, strict public enum setter and conservative secret rejection before mutation.
+- `crates/sim-social/src/c_api/c_party_info/ping_restrictions.rs` — numeric getter, strict public enum setter and conservative secret rejection before mutation.
 - `src/lua_api/globals/real/protected_globals.rs` — the rule that refuses the setter.
 
 ## Tests asserting this spec

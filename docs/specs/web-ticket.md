@@ -43,7 +43,7 @@ no decomp answer covers return values.
 
 - `src/lua_api/globals/real/web_ticket.rs` — `WebTicketState`,
   `get_web_ticket`, `set_web_ticket_state`.
-- `src/lua_api/state/sim_state.rs` — `web_ticket` field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — `web_ticket` field.
 
 ## Tests asserting this spec
 

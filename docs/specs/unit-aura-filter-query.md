@@ -36,10 +36,10 @@ Bounded Retail 12.0.5 contract for `C_UnitAuras.IsAuraFilteredOutByInstanceID`. 
 ## Implementation inventory
 
 - `tests/unit_aura_filter_query.rs`: retail-12-0-5-gated fixtures using actual host state and VM secrets; auto-discovered by the existing grouped integration harness. No Cargo/target changes.
-- `src/c_api/c_unit_aura_filter_query.rs`: sole bounded producer; VM `unwrap_secret` authenticates each required argument, strict UTF-8 strings and finite integral signed-i32 ID validate before unfiltered lookup, then one public boolean is pushed.
+- `crates/sim-combat/src/c_api/c_unit_aura_filter_query.rs`: sole bounded producer; VM `unwrap_secret` authenticates each required argument, strict UTF-8 strings and finite integral signed-i32 ID validate before unfiltered lookup, then one public boolean is pushed.
 - `src/c_api/mod.rs` and `src/lua_api/globals/register.rs`: module and registration gated by `retail-12-0-5`. Cargo's existing cumulative epoch makes `aura-instance-enumeration` helpers available; no profile/feature definitions changed.
 - `src/lua_api/globals/auras.rs`: exposes the existing `aura_matches_filter_string` predicate without semantic changes; reuses already exposed `find_aura_by_instance_id`. Old `retail-12-1-0` registration and producer removed, leaving no alternate provider. Store/filter/DTO and blocked enumeration behavior unchanged.
-- `src/c_api/c_unit_auras.rs`: existing enumeration surface unchanged.
+- `crates/sim-combat/src/c_api/c_unit_auras.rs`: existing enumeration surface unchanged.
 
 ## Tests asserting this spec
 

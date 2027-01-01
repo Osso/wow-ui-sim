@@ -26,7 +26,7 @@ quest-membership store. No admin mutation endpoint is added.
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/quest_log.rs`: passive supplied map and turn-in cleanup.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: passive supplied map and turn-in cleanup.
 - `src/lua_api/globals/quest_surface/legacy_globals.rs`: selected material getter.
 - `src/lua_api/globals/quest_surface/register.rs`: publication on these clients.
 - `src/lua_api/globals/quest_verbs.rs`: abandonment cleanup.

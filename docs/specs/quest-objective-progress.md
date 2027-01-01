@@ -3,7 +3,7 @@
 Approved bounded per-environment objective progress for represented quests in Retail and
 Forever. [Execution receipt](../baselines/quest-lifecycle.md) owns historical RED,
 saved GREEN and the current integration gate; native/full-parent acceptance is separate.
-Current backing model: `src/lua_api/sim_substates/quest_log.rs`; current projections:
+Current backing model: `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`; current projections:
 `src/lua_api/globals/quest_surface/` and `globals/missing_surface/quest_log.rs`.
 See [quest state architecture](../wiki/systems/lua-api.md#public-offer-rich-log-state-split).
 
@@ -61,13 +61,13 @@ The host may replace the initial rich log, acceptance list, map-task records, co
 
 ## Implementation inventory
 
-- `src/lua_api/sim_substates/quest_log.rs`: per-environment objective snapshot map and removal cleanup.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: per-environment objective snapshot map and removal cleanup.
 - `src/lua_api/globals/quest_surface/{data,legacy_globals,task_quest}.rs`: explicit
   bootstrap counts and shared objective text/rows/percentage/task projections.
-- `src/lua_api/globals/missing_surface/quest_log.rs`: C objective/world/map counts read the same snapshot.
+- `crates/sim-quests/src/lua_api/globals/missing_surface/quest_log.rs`: C objective/world/map counts read the same snapshot.
 - `src/c_api/quest_objectives.rs` and `quest_objectives/queries.rs`: typed snapshots,
   bootstrap declared cardinality, shared counts and C/legacy projections.
-- `src/lua_api/globals/admin_quest_objectives.rs`: atomic input/commit then notifications;
+- `crates/sim-quests/src/lua_api/globals/admin_quest_objectives.rs`: atomic input/commit then notifications;
   `admin_quests.rs` publishes the simulator-only producer for Retail/Forever.
 
 ## Tests asserting this spec

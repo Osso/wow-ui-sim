@@ -28,7 +28,7 @@ VERIFIED on Retail, PTR, Forever and Mists by the clean room answers 587, 591, 5
 
 ## Implementation inventory
 
-- `src/lua_api/globals/missing_surface/tooltip_info/use_requirement_lines.rs`: the rows and the state of the player.
+- `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/use_requirement_lines.rs`: the rows and the state of the player.
 - `src/use_requirements.rs`: the reader.
 
 ## Tests

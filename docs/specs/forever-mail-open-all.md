@@ -11,7 +11,7 @@ VERIFIED declaration: `MailInfoDocumentation.lua:51–57,118–121`; original co
 
 ## Implementation inventory
 
-- `src/c_api/c_mail.rs`: retrieval lifecycle and query.
+- `crates/sim-items/src/c_api/c_mail.rs`: retrieval lifecycle and query.
 - `src/lua_api/globals/mail_verbs.rs`: existing inbox settlement calls.
 - `crates/sim-event/src/valid_events.rs`: Forever event inventory.
 

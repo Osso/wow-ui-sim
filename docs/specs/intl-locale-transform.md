@@ -19,7 +19,7 @@ Four-letter alphabetic WoW tags are translated to language-region only during tr
 
 ## Implementation inventory
 
-- `src/c_api/c_intl/transform.rs`: return-only transforms.
+- `crates/sim-system/src/c_api/c_intl/transform.rs`: return-only transforms.
 - `src/c_api/c_intl.rs`: global/context registration.
 - `Cargo.toml`: direct `icu_locale =2.1.1` with compiled data, required for canonicalizer/expander; reuses locked version without unrelated upgrades.
 

@@ -4,7 +4,7 @@ CF-2 adds a supplied-state `C_PetBattles.GetName` query. Staged 2026-10-24; no r
 
 ## State projection
 
-`src/c_api/c_pet_battles.rs` selects `SimState.pet_battles.player_pets` or `enemy_pets` by owner, then a one-based slot. `PetBattlePet.name` is the supplied effective battle display name. The pet's species ID joins `SimState.world.pets.species_id`; `PetData.name` supplies the species name. Journal `custom_name` is not a battle identity source. Both strings are copied before Lua allocation, releasing the state borrow. No new mutable model, fallback, sample value or native default was added.
+`crates/sim-housing/src/c_api/c_pet_battles.rs` selects `SimState.pet_battles.player_pets` or `enemy_pets` by owner, then a one-based slot. `PetBattlePet.name` is the supplied effective battle display name. The pet's species ID joins `SimState.world.pets.species_id`; `PetData.name` supplies the species name. Journal `custom_name` is not a battle identity source. Both strings are copied before Lua allocation, releasing the state borrow. No new mutable model, fallback, sample value or native default was added.
 
 An absent owner/slot/species row yields zero results. Generated `PetBattlesDocumentation.lua` permits `MayReturnNothing` but makes both strings nonnil when returned. Zero results is the documented-optional representation; choosing absent/invalid inputs as its conditions is explicit simulator policy, not native parity. Missing species metadata remains a native/input evidence gap, never a fabricated name.
 
@@ -32,7 +32,7 @@ The unchanged CF-2 selectors supply names/species but no display IDs. Their fina
 
 - [Mists display contract](../../specs/mists-pet-display-id.md) — bounded supplied display input and proof gaps.
 - [Model receiver](../../../src/lua_api/frame/methods/widgets/model.rs) and [numeric coercion](../../../src/lua_api/frame/methods/widgets/shared.rs) — static nil receiver trace.
-- [C API producer](../../../src/c_api/c_pet_battles.rs) — query and runtime registration predicate shared with GetIcon.
+- [C API producer](../../../crates/sim-housing/src/c_api/c_pet_battles.rs) — query and runtime registration predicate shared with GetIcon.
 - [Original-consumer fixtures](../../../tests/cf2_pet_identity_consumers.rs) — selected TOC/XML and real event path.
 - [TOC selection](../../../src/toc/mod.rs) — game-type filters and Family substitutions.
 - Profile cache `Blizzard_APIDocumentationGenerated/PetBattlesDocumentation.lua` and `Blizzard_PetBattleUI/{Blizzard_PetBattleUI.toc,Shared/Blizzard_PetBattleUI.lua,Shared/Blizzard_PetBattleUI.xml}` — source-inspected 2026-10-24 on Retail/PTR/Mists/Forever; exact hashes in private CF-2 pet-identity handoff.

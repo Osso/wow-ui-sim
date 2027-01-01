@@ -23,9 +23,9 @@ All boxes remain unchecked: authoring only, no behavioral runs authorized.
 ## Implementation inventory
 
 - `src/c_api/c_housing/exterior.rs`: empty optional core selection and explicit replacement options.
-- `src/c_api/c_housing/exterior/runtime.rs`: original-argument authentication and real callback registration.
-- `src/c_api/c_housing/exterior/core.rs`: validated direct-owner selection/reparent transitions.
-- `src/c_api/c_housing/exterior/mutation.rs`: existing shared eligibility/attachment operations, exposed only within runtime modules.
+- `crates/sim-housing/src/c_api/c_housing/exterior/runtime.rs`: original-argument authentication and real callback registration.
+- `crates/sim-housing/src/c_api/c_housing/exterior/core.rs`: validated direct-owner selection/reparent transitions.
+- `crates/sim-housing/src/c_api/c_housing/exterior/mutation.rs`: existing shared eligibility/attachment operations, exposed only within runtime modules.
 
 ## Tests asserting this spec
 

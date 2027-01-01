@@ -51,7 +51,7 @@ in a few places (`SecureHandlers.lua` wrapped scripts in combat,
 - `tests/security_api.rs`: `ExecuteAttribute` with and without a function
 - unit tests in `methods_helpers.rs`
 - `releasing_one_point_keeps_a_dependency_another_point_uses` in
-  `src/widget/registry/tests.rs`
+  `crates/sim-base/src/widget/registry/tests.rs`
 
 ## Known gaps (current cycle)
 

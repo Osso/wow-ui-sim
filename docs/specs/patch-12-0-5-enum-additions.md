@@ -18,7 +18,7 @@ Documented values: cached official `CurrencyConstantsDocumentation.lua:95–113`
 
 ## Implementation inventory
 
-- `src/c_api/patch_12_0_5_enums.rs`: numeric publication and metadata, including the PTR loot-style correction.
+- `crates/sim-system/src/c_api/patch_12_0_5_enums.rs`: numeric publication and metadata, including the PTR loot-style correction.
 - `src/c_api/mod.rs`: cumulative 12.0.5 feature gate.
 - `src/lua_api/env_init/enums.rs`: registration after base missing/compat enums.
 

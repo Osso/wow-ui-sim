@@ -27,8 +27,8 @@
 
 ## Implementation inventory
 
-- `src/c_api/club_model.rs`: club/member/invitation state and role policy.
-- `src/c_api/club_members.rs`: Lua getters and management/event boundary.
+- `crates/sim-base/src/c_api/club_model.rs`: club/member/invitation state and role policy.
+- `crates/sim-social/src/c_api/club_members.rs`: Lua getters and management/event boundary.
 - `src/c_api/c_club.rs`: registration and guild streams/messages.
 - `src/c_api/c_club/message_actions.rs`: calls on one message and on the focused member list.
 - `src/c_api/club_inputs.rs`: synchronous host member snapshots and departures.

@@ -13,8 +13,8 @@
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/map_frames.rs`: setter.
-- `src/widget/frame.rs`: `minimap_icon_scale`.
+- `crates/sim-frames/src/lua_api/frame/methods/map_frames.rs`: setter.
+- `crates/sim-base/src/widget/frame.rs`: `minimap_icon_scale`.
 
 ## Tests asserting this spec
 

@@ -65,9 +65,9 @@ Source: corrected clean-room answers from Retail UI Decompilation session `623b7
 
 ## Implementation inventory
 
-- `src/lua_api/globals/utility_system_spell/table_library.rs`: `table.create`, `table.getcountinfo` and the classic `table.count`. Not compiled for Wrath.
+- `crates/sim-combat/src/lua_api/globals/utility_system_spell/table_library.rs`: `table.create`, `table.getcountinfo` and the classic `table.count`. Not compiled for Wrath.
 - `src/lua_api/globals/real/table_extensions.rs`: native table registrations and mixed-table/array operations.
-- `src/lua_api/globals/real/table_remove_multi.rs`: `table.removemulti`, with its tests in `table_remove_multi_tests.rs`.
+- `crates/sim-system/src/lua_api/globals/real/table_remove_multi.rs`: `table.removemulti`, with its tests in `table_remove_multi_tests.rs`.
 - `src/lua_api/globals/register.rs`: epoch-gated registration.
 - `patch-tests/patch_12_1/table_extensions.rs`: observable PTR behavior.
 

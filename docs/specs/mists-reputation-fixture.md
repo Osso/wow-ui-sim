@@ -26,8 +26,8 @@ A library environment starts with an empty list. `SimState.reputation.factions` 
 
 - `tools/gen_classic_factions.py`: makes `data/factions/mists.tsv` and `mists-flags.tsv` from the client table.
 - `src/c_api/mists_faction_catalog.rs`: the records.
-- `src/c_api/mists_reputation.rs`: the `C_Reputation` members.
-- `src/lua_api/state/shipped_scenario/mists_reputation.rs`: the default list and the sample standings.
+- `crates/sim-quests/src/c_api/mists_reputation.rs`: the `C_Reputation` members.
+- `crates/sim-base/src/lua_api/state/shipped_scenario/mists_reputation.rs`: the default list and the sample standings.
 
 ## Tests asserting this spec
 

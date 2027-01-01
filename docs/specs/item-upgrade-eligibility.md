@@ -22,9 +22,9 @@ Pinned declarations: `Blizzard_APIDocumentationGenerated/ItemUpgradeDocumentatio
 - `src/c_api/item_location.rs`: shared R88s ItemLocation reader, `ItemSlot` key, and empty-by-default inventory-bound inputs. The shared use by item-upgrade eligibility is simulator policy.
 - `src/c_api/item_upgrade_eligibility.rs`: supplied observation store, query, admin input, transfer helpers, and preserved Boolean/API errors.
 - `src/c_api/container_inventory.rs`: existing bag/equipment/cursor transfer lifecycle.
-- `src/lua_api/globals/admin_actionbars_bags.rs`, `admin_equipment.rs`, `inventory_verbs.rs`: existing inventory mutation boundaries.
-- `src/lua_api/globals/admin_crafting.rs`: SetReagentCount/seed-helper record removal and creation invalidate supplied observations.
-- `src/lua_api/state/sim_state.rs`: environment-local state.
+- `crates/sim-items/src/lua_api/globals/admin_actionbars_bags.rs`, `admin_equipment.rs`, `inventory_verbs.rs`: existing inventory mutation boundaries.
+- `crates/sim-items/src/lua_api/globals/admin_crafting.rs`: SetReagentCount/seed-helper record removal and creation invalidate supplied observations.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: environment-local state.
 
 ## Tests asserting this spec
 

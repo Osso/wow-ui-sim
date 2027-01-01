@@ -29,8 +29,8 @@ Cached EllesmereUI 9.2.2's changelog reports `UnitPower=3` while `GetComboPoints
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/combo_points.rs`: modeled query, registration, and target assignment from power inputs.
-- `src/lua_api/state_types/character_world.rs`: passive optional target GUID, used by target-bound profiles; count/max remain in the existing secondary pool.
+- `crates/sim-system/src/lua_api/globals/real/combo_points.rs`: modeled query, registration, and target assignment from power inputs.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs`: passive optional target GUID, used by target-bound profiles; count/max remain in the existing secondary pool.
 - `src/lua_api/globals/admin.rs`: bind accepted combo-point inputs to their target.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs`: profile-gated publication.
 

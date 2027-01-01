@@ -20,10 +20,10 @@ Checkboxes record bounded accepted Retail/PTR/Forever mask and cached-applicatio
 
 ## Implementation inventory
 
-- `src/widget/frame.rs`, `frame_defaults.rs` — zero-default `access_restrictions` mask.
-- `src/lua_api/frame/methods/text_attribute_event/access_restrictions.rs` — mask mutation and queries.
+- `crates/sim-base/src/widget/frame.rs`, `frame_defaults.rs` — zero-default `access_restrictions` mask.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/access_restrictions.rs` — mask mutation and queries.
 - `src/lua_api/frame/methods/text_attribute_event/mod.rs` — registration under `forbidden-aspects`; `ClearScripts` remains Retail-12.1-only and `GetObjectTable` has one shared registration.
-- `src/lua_api/frame/methods/text_attribute_event/attributes.rs` — combined `HasAccessConstraints` query.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/attributes.rs` — combined `HasAccessConstraints` query.
 
 ## Tests asserting this spec
 

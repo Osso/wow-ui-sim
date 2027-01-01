@@ -24,7 +24,7 @@ This spec covers `C_CombatAudioAlert.GetSpecSetting` and `SetSpecSetting` in `sr
 
 - `src/c_api/mists_r88ai.rs` — registration, argument reading, validation and the in-memory per-spec lists.
 - `src/c_api/helpers.rs` — low-byte enum argument reader shared with R88ah.
-- `src/lua_api/state/sim_state.rs` — in-memory lists, the settings-loaded gate and the voice-list length host input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — in-memory lists, the settings-loaded gate and the voice-list length host input.
 
 ## Tests asserting this spec
 

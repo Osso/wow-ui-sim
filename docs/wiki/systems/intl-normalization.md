@@ -13,7 +13,7 @@ The API is registered only on PTR. Earlier retail keeps `C_Intl` absent; no glob
 ## Sources
 
 - [normalization spec](../../specs/intl-normalization.md) — supported forms, assumptions, and exclusions
-- [C API implementation](../../../src/c_api/c_intl/normalization.rs) — ICU dispatch and validation
+- [C API implementation](../../../crates/sim-system/src/c_api/c_intl/normalization.rs) — ICU dispatch and validation
 - [normalization tests](../../../src/loader/tests/wow_api_globals/patch_12_1_5_intl_normalization.rs) — focused profile behavior
 - [ICU dependency](../../../Cargo.toml) — pinned `icu_normalizer` 2.1.1 with compiled data
 

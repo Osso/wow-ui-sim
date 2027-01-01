@@ -14,7 +14,7 @@ The pinned declarations are `Blizzard_APIDocumentationGenerated/TradeSkillUIDocu
 ## Implementation inventory
 
 - `src/c_api/c_trade_skill_quality.rs` — supplied records, profile publication and projection.
-- `src/lua_api/state/sim_state.rs` — per-environment supplied state.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — per-environment supplied state.
 
 ## Tests asserting this spec
 

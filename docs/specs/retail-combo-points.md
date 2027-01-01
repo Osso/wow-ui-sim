@@ -1,6 +1,6 @@
 # Retail combo points
 
-Retail `GetComboPoints(unit, target)` reads the existing player-owned combo-power pool. Unlike [Forever](forever-combo-points.md), changing the target does not reassign or hide the player's count. The modeled query lives in `src/lua_api/globals/real/combo_points.rs`.
+Retail `GetComboPoints(unit, target)` reads the existing player-owned combo-power pool. Unlike [Forever](forever-combo-points.md), changing the target does not reassign or hide the player's count. The modeled query lives in `crates/sim-system/src/lua_api/globals/real/combo_points.rs`.
 
 ## What it must do
 
@@ -17,7 +17,7 @@ Retail `GetComboPoints(unit, target)` reads the existing player-owned combo-powe
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/combo_points.rs` — shared player pool read with Forever-only target association.
+- `crates/sim-system/src/lua_api/globals/real/combo_points.rs` — shared player pool read with Forever-only target association.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs` — retail/Forever availability.
 
 ## Tests asserting this spec

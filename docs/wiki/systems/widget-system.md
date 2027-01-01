@@ -2,7 +2,7 @@
 
 Every UI element is a `Frame` struct stored in the `WidgetRegistry`. The `WidgetType` enum discriminates 18 widget kinds; creation establishes default children, strata inheritance, and parent-child linkage.
 
-## Frame Struct (~140 fields, `src/widget/frame.rs`)
+## Frame Struct (~140 fields, `crates/sim-base/src/widget/frame.rs`)
 
 Key field groups:
 
@@ -20,9 +20,9 @@ Key field groups:
 
 ### Wrath EditBox history and presentation
 
-`Frame.editbox_history` is `Vec<Option<String>>`: `None` is an unused slot and `Some("")` is a stored empty entry. A shared index is maintained by [history methods](../../../src/widget/editbox_history.rs). Wrath bindings use physical slots; other profiles retain their existing push/length/clear behavior. The [owning contract](../../specs/wrath-widget-labels.md) separates required Retail/PTR preservation and len-based storage-accounting evidence from native parity.
+`Frame.editbox_history` is `Vec<Option<String>>`: `None` is an unused slot and `Some("")` is a stored empty entry. A shared index is maintained by [history methods](../../../crates/sim-base/src/widget/editbox_history.rs). Wrath bindings use physical slots; other profiles retain their existing push/length/clear behavior. The [owning contract](../../specs/wrath-widget-labels.md) separates required Retail/PTR preservation and len-based storage-accounting evidence from native parity.
 
-Wrath [direct arrows](../../../src/lua_api/key_dispatch/arrows.rs) bypass OnArrowPressed, reuse the common text-assignment path after history lookup, and leave callbacks outside the state borrow. XML attributes are applied base-to-derived before lifecycle scripts. Password rendering retains raw text/scalar cursor state while [presentation input](../../../src/widget/editbox.rs) produces byte-count stars and the corresponding display cursor. Up and Down in a multi-line box [move by drawn rows](../../specs/editbox-arrow-pressed.md) on every client. Word movement is not modeled.
+Wrath [direct arrows](../../../src/lua_api/key_dispatch/arrows.rs) bypass OnArrowPressed, reuse the common text-assignment path after history lookup, and leave callbacks outside the state borrow. XML attributes are applied base-to-derived before lifecycle scripts. Password rendering retains raw text/scalar cursor state while [presentation input](../../../crates/sim-base/src/widget/editbox.rs) produces byte-count stars and the corresponding display cursor. Up and Down in a multi-line box [move by drawn rows](../../specs/editbox-arrow-pressed.md) on every client. Word movement is not modeled.
 
 [Tooltip stored-size investigation](../investigations/wrath-tooltip-stored-size.md) distinguishes parent-fill query geometry from retained texture dimensions; current Retail XML defaults remain unverified.
 
@@ -192,8 +192,8 @@ Stored alpha is `f32`; ordinary Retail/PTR numeric validation precedes narrowing
 
 - [FrameStrataProbe](../../../docs/addons/FrameStrataProbe/README.md) — retail XML `PARENT`, template comparison, and before/after operation observations
 - [widget-system.md](../../widget-system.md) — Frame struct, lazy model payload, WidgetType, WidgetRegistry, default children, strata
-- [frame.rs](../../../src/widget/frame.rs) — Frame storage and model-state accessors
-- [frame_size.rs](../../../src/widget/frame_size.rs) — registry storage estimate and boxed payload accounting
+- [frame.rs](../../../crates/sim-base/src/widget/frame.rs) — Frame storage and model-state accessors
+- [frame_size.rs](../../../crates/sim-base/src/widget/frame_size.rs) — registry storage estimate and boxed payload accounting
 - [button-text-rendering.md](../../button-text-rendering.md) — three-slice rendering order problem and fix
 - [EditBox focus callbacks](../../specs/editbox-focus-callbacks.md) — Lua focus-transition contract and limits
 - [EditBox text position and selection](../../specs/editbox-text-position-selection.md) — byte offsets, selected edits, and proof limits

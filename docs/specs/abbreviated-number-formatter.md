@@ -21,10 +21,10 @@ Retail 12.0.5 adds `C_StringUtil.CreateAbbreviatedNumberFormatter`. The typed mo
 
 ## Implementation inventory
 
-- `src/c_api/abbreviated_number_formatter.rs` — typed userdata, lifecycle, factory, and formatting.
-- `src/c_api/abbreviated_number_formatter/config.rs` — atomic typed breakpoint validation and copied readback.
+- `crates/sim-system/src/c_api/abbreviated_number_formatter.rs` — typed userdata, lifecycle, factory, and formatting.
+- `crates/sim-system/src/c_api/abbreviated_number_formatter/config.rs` — atomic typed breakpoint validation and copied readback.
 - `src/c_api/abbreviated_number_formatter/model.rs` — owned breakpoint data and inferred numeric/abbreviation rendering.
-- `src/c_api/c_string_util.rs`, `src/c_api/mod.rs` — epoch-gated registration.
+- `crates/sim-system/src/c_api/c_string_util.rs`, `src/c_api/mod.rs` — epoch-gated registration.
 - `src/lua_api/globals/lua_duration_object/formatting.rs`, `lua_duration_object.rs` — documented duration consumer registration and typed dispatch.
 
 ## Tests asserting this spec

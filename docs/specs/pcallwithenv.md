@@ -15,7 +15,7 @@ A protected call of `f` that uses `env` as the environment of `f` for this call 
 
 ## How it works
 
-`src/lua_api/globals/security/pcall_with_env.rs`. The registration runs before `create_secure_environment`, which copies the name.
+`crates/sim-system/src/lua_api/globals/security/pcall_with_env.rs`. The registration runs before `create_secure_environment`, which copies the name.
 
 ## Tests
 

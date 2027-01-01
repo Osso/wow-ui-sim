@@ -35,7 +35,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs` — Glue registration, argument conversion, camera zoom storage/readback, and preview-input validation.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment zoom and custom-zoom flag.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment zoom and custom-zoom flag.
 
 ## Tests asserting this spec
 

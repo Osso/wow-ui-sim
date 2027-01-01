@@ -24,9 +24,9 @@ The Forever profile publishes ten documented APIs from its existing action, coll
 - `src/c_api/c_stable_info/forever.rs`: active current-slot projections.
 - `src/c_api/c_pet_journal.rs`: shared search text and mutation.
 - `src/lua_api/globals/font_strings_collection/mount_journal.rs`: publication of the existing mount type-mask operation.
-- `src/c_api/c_action_bar_spell_slots.rs`: spell membership by action bar set.
-- `src/lua_api/globals/real/item_dialogs.rs`: existing preferred armor query.
-- `src/c_api/c_achievement_info_relations.rs`: supplied guild classification.
+- `crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs`: spell membership by action bar set.
+- `crates/sim-items/src/lua_api/globals/real/item_dialogs.rs`: existing preferred armor query.
+- `crates/sim-quests/src/c_api/c_achievement_info_relations.rs`: supplied guild classification.
 
 ## Tests asserting this spec
 

@@ -11,7 +11,7 @@ Add-ons cannot calculate with a [secret value](retail-secret-values.md), but the
 
 ## How it works
 
-- `src/lua_api/frame/methods/secret_origin.rs::read_display_input` reads the value for the widget without a change of the taint.
+- `crates/sim-frames/src/lua_api/frame/methods/secret_origin.rs::read_display_input` reads the value for the widget without a change of the taint.
 - `src/lua_api/frame/methods/widgets/slider.rs::read_bar_number`, `push_bar_number`; `text_attribute_event/text.rs::read_text_input`.
 
 ## Tests asserting this spec

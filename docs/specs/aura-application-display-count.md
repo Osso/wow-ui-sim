@@ -36,7 +36,7 @@ Bounded Retail 12.0.5 contract for `C_UnitAuras.GetAuraApplicationDisplayCount`,
 - `tests/aura_application_display_count.rs`: fourteen retail-12-0-5-gated tests, grouped through existing integration harness; no Cargo/build target changes.
 - `src/lua_api/game_data.rs`: existing `AuraInfo.applications: i32`; unchanged.
 - `src/lua_api/globals/auras.rs`: existing instance lookup, DTO serialization, blocking and provider controls; unchanged.
-- `src/c_api/c_unit_aura_display_count.rs`: sole `retail-12-0-5` count producer; actual VM `unwrap_secret` authenticates unit/ID before strict validation. VM `is_secret_value` rejects NeverSecret thresholds without declassification, even for secure callers. Supplied thresholds validate before blocked-inclusive lookup; ordinary typed `applications` produces one public string.
+- `crates/sim-combat/src/c_api/c_unit_aura_display_count.rs`: sole `retail-12-0-5` count producer; actual VM `unwrap_secret` authenticates unit/ID before strict validation. VM `is_secret_value` rejects NeverSecret thresholds without declassification, even for secure callers. Supplied thresholds validate before blocked-inclusive lookup; ordinary typed `applications` produces one public string.
 - `src/c_api/mod.rs` and `src/lua_api/globals/register.rs`: epoch-gated module and registration after aura namespace/state initialization, alongside indexed queries. No alternate/fallback provider or adjacent getter changes.
 
 ## Tests asserting this spec
@@ -87,7 +87,7 @@ Fresh independent gates bind docs-reconciled `f322a71984c5df1d9d2cc0b3eb2d37d3f2
 | Exact gate command | Result | Saved output SHA256 |
 | --- | --- | --- |
 | `cargo fmt --check` | exit1 /58.387948s; solely unowned aura_duration.rs:44–47 | stdout `6ffbeac5e67d2dc2d7a6d37c4cbe48c6e478491a62f1ac5860fc549598f437b5` |
-| `rustfmt --check --edition 2024 --config skip_children=true src/c_api/c_unit_aura_display_count.rs src/c_api/mod.rs src/lua_api/globals/register.rs tests/aura_application_display_count.rs` | exit0 /0.032073s; four-file scope only | stdout/stderr `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| `rustfmt --check --edition 2024 --config skip_children=true crates/sim-combat/src/c_api/c_unit_aura_display_count.rs src/c_api/mod.rs src/lua_api/globals/register.rs tests/aura_application_display_count.rs` | exit0 /0.032073s; four-file scope only | stdout/stderr `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
 | `cargo check` | exit0 /52.585705s; dirty combined default source, no warnings | stderr `59026e60931c531e2eddcfabeda87cc8e6674c527d897e9211ac15324c23a255` |
 
 Global-fmt stderr and cargo-check stdout share the empty-output SHA above. Full outputs `/tmp/aura-display-independent/{global-fmt,scoped-fmt,cargo-check}.{stdout,stderr}`; `gates.json` binds argv/revision/diff/exits/timings/hashes, `artifact-hashes.json` binds all saved evidence and `saved-validation.json` binds per-test names/counts/output hashes. Independent report owns full source hashes and audit details.

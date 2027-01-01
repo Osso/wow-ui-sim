@@ -82,7 +82,7 @@ runtime-selected when the panel loads, as in
 - `src/lua_api/on_update.rs` — publishes `TRAIT_CONFIG_CREATED` on Forever.
 - `src/lua_api/globals/spell_macro_verbs.rs` — callback setter and per-line
   dispatch on Forever.
-- `src/lua_api/globals/real/closest_unit_position.rs`,
+- `crates/sim-combat/src/lua_api/globals/real/closest_unit_position.rs`,
   `src/c_api/scenario_observations/group_activity.rs` — supplied
   game-object positions on Forever.
 - `src/lua_api/globals/unit_misc.rs` — battle-pet species resolution on

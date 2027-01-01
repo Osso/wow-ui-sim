@@ -18,7 +18,7 @@ Frame rolesets control which frames match `C_Roleset` filters. Forever's CombatL
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/rolesets.rs` — frame roleset methods and result publication.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/rolesets.rs` — frame roleset methods and result publication.
 - `src/c_api/c_roleset.rs` — stored membership updates and active filter evaluation.
 
 ## Tests asserting this spec

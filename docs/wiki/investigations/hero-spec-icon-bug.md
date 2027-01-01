@@ -44,7 +44,7 @@ This is separate from the retired bottom-right report. **VERIFIED (simulator at 
 ## Sources
 
 - [hero-spec-icon-bug.md](../../hero-spec-icon-bug.md) — historical investigation with test coverage
-- [Render snapshot](../../../src/lua_api/state_render.rs) and [atlas assignment](../../../src/lua_api/frame/methods/widgets/texture/atlas.rs) — Forever regression fixes
+- [Render snapshot](../../../src/lua_api/state_render.rs) and [atlas assignment](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs) — Forever regression fixes
 - [Quad bounds tests](../../../tests/hero_talents_render.rs) and [GPU isolation test](../../../tests/hero_talents_render_visual.rs) — original consumer regressions
 
 ## See Also

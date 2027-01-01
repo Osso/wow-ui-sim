@@ -16,7 +16,7 @@ Native argument errors for non-number input are UNVERIFIED and not modelled; the
 
 ## How it works
 
-- `src/lua_api/globals/real/bit_library.rs` — Rust functions that repeat the old Lua arithmetic in the same order with rilua's f64 operators (`%` is `fma(floor(a / b), -b, a)`, `^` is `powf`). Registered from `register_compat_and_admin` only when `bit` is still nil.
+- `crates/sim-system/src/lua_api/globals/real/bit_library.rs` — Rust functions that repeat the old Lua arithmetic in the same order with rilua's f64 operators (`%` is `fma(floor(a / b), -b, a)`, `^` is `powf`). Registered from `register_compat_and_admin` only when `bit` is still nil.
 
 ## Tests asserting this spec
 

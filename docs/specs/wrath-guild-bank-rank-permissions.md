@@ -17,9 +17,9 @@ Wrath's legacy bank permission readers project explicit selected-control-rank in
 
 ## Implementation inventory
 
-- `src/lua_api/state_types/character_world.rs` — explicit rank-permission input rows in existing world guild state.
-- `src/lua_api/state_types/character_world_defaults.rs` — Wrath initial world-entry rank0 image.
-- `src/lua_api/globals/real/wrath_guild_bank.rs` — legacy modeled projections; registration selected by existing Wrath runtime branch.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — explicit rank-permission input rows in existing world guild state.
+- `crates/sim-base/src/lua_api/state_types/character_world_defaults.rs` — Wrath initial world-entry rank0 image.
+- `crates/sim-items/src/lua_api/globals/real/wrath_guild_bank.rs` — legacy modeled projections; registration selected by existing Wrath runtime branch.
 
 ## Tests asserting this spec
 

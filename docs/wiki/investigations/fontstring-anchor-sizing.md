@@ -51,8 +51,8 @@
 
 - `pr46-49-decomp-answers.md` (untracked decomp handoff) — native L1/L1b/L1c evidence for Retail 12.1.5.70688
 - [text.rs](../../../src/lua_api/frame/methods/text_attribute_event/text.rs) — simulator FontString width and height measurement
-- [anchors.rs](../../../src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs) — simulator `SetPoint()` handling
-- [helpers.rs](../../../src/lua_api/frame/methods/core_state/helpers.rs) — simulator `GetWidth()`/`GetHeight()` geometry reads
+- [anchors.rs](../../../crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/anchors.rs) — simulator `SetPoint()` handling
+- [helpers.rs](../../../crates/sim-frames/src/lua_api/frame/methods/core_state/helpers.rs) — simulator `GetWidth()`/`GetHeight()` geometry reads
 - [fontstring_anchor_pinned_width.rs](../../../tests/fontstring_anchor_pinned_width.rs) — verified rectangle tests and optional inferred `GetWidth()` tests
 - [fontstring_smooth_scaling.rs](../../../tests/fontstring_smooth_scaling.rs) — separate wrapped line-count regression
 - [anchor-resolution.md](../../anchor-resolution.md) — simulator anchor resolution

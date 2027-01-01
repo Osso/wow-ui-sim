@@ -77,7 +77,7 @@ These cached sources establish contract context only; no vendor/cache files are 
 
 - `src/c_api/c_spell_maw_powers.rs` — empty-default `MawPowers` input and the link and rarity queries.
 - `src/c_api/c_spell.rs` — shared `read_strict_spell_argument` validation and resolution.
-- Wired in `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`.
+- Wired in `src/c_api/mod.rs`, `src/lua_api/globals/register.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs`.
 
 ## Tests asserting this spec
 

@@ -1,6 +1,6 @@
 # Missing C namespace members
 
-The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather than manufacturing callable functions. Runtime namespace attachment lives in `src/lua_api/env_init/runtime_surface_bootstrap.lua`; explicit registrations remain authoritative.
+The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather than manufacturing callable functions. Runtime namespace attachment lives in `crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua`; explicit registrations remain authoritative.
 
 ## What it must do
 
@@ -15,8 +15,8 @@ The October 20, 2026 removal decision makes unmodeled `C_*` members nil, rather 
 
 ## Implementation inventory
 
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua` — shared nil diagnostic lookup.
-- `src/c_api/c_housing/without_houses.rs` — the empty answers of the housing functions on Mists, Era and Anniversary.
+- `crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua` — shared nil diagnostic lookup.
+- `crates/sim-housing/src/c_api/c_housing/without_houses.rs` — the empty answers of the housing functions on Mists, Era and Anniversary.
 
 ## Tests asserting this spec
 

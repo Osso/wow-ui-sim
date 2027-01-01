@@ -1,6 +1,6 @@
 # Forever merchant junk count
 
-`C_MerchantFrame.GetNumJunkItems` reads existing bag inventory and item metadata in `src/c_api/c_merchant_frame/junk.rs`. It supplies the numeric comparison required by cached `MerchantFrame_Update` during `BAG_UPDATE`; see [merchant investigation](../wiki/investigations/forever-addon-comparison.md).
+`C_MerchantFrame.GetNumJunkItems` reads existing bag inventory and item metadata in `crates/sim-items/src/c_api/c_merchant_frame/junk.rs`. It supplies the numeric comparison required by cached `MerchantFrame_Update` during `BAG_UPDATE`; see [merchant investigation](../wiki/investigations/forever-addon-comparison.md).
 
 ## What it must do
 
@@ -19,8 +19,8 @@ Eligibility and stack-unit counting are explicit simulator inferences, not nativ
 
 ## Implementation inventory
 
-- `src/c_api/c_merchant_frame.rs` — Forever-only registration.
-- `src/c_api/c_merchant_frame/junk.rs` — pure per-stack eligibility/count and inventory read.
+- `crates/sim-items/src/c_api/c_merchant_frame.rs` — Forever-only registration.
+- `crates/sim-items/src/c_api/c_merchant_frame/junk.rs` — pure per-stack eligibility/count and inventory read.
 - `src/c_api/item_spell/c_container.rs`, `mod.rs` — reuse existing capacity and exclusion flag helpers.
 
 ## Tests asserting this spec

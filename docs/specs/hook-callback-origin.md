@@ -19,11 +19,11 @@ Simulator-owned `HookScript` and `hooksecurefunc` adapters must not acquire the 
 
 ## Implementation inventory
 
-- `src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — fixed HookScript composite adapter with per-level error and taint rules.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/events/script_binding_args.rs` — fixed HookScript composite adapter with per-level error and taint rules.
 - `src/lua_api/script_helpers.rs` — scoped hook taint call and XML chain builder.
 - `src/lua_api/taint.rs` — tagged Lua closure lookup and stack taint helpers.
-- `src/lua_api/env_init/shared_bootstrap.lua` — bootstrap-owned secure-hook factory, without runtime loadstring generation.
-- `src/lua_api/env_init/registry.rs`, `src/loader/helpers.rs`, `src/lua_api/globals/create_frame/template_chain/builders.rs` — shared XML chain adapter.
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua` — bootstrap-owned secure-hook factory, without runtime loadstring generation.
+- `src/lua_api/env_init/registry.rs`, `src/loader/helpers.rs`, `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builders.rs` — shared XML chain adapter.
 
 ## Tests asserting this spec
 

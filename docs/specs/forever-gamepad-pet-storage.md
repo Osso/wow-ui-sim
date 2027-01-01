@@ -21,7 +21,7 @@ The gamepad possess buttons use slots 11–18 with the pet queries, cooldowns, p
 
 - `src/lua_api/state/support_types.rs`: `PET_ACTION_SLOT_COUNT`.
 - `src/c_api/c_gamepad_ui.rs`: first slot and validator.
-- `src/lua_api/globals/action_bar_api/pet_actions.rs`: searches in a bar set.
+- `crates/sim-combat/src/lua_api/globals/action_bar_api/pet_actions.rs`: searches in a bar set.
 
 ## Tests asserting this spec
 

@@ -18,7 +18,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_lfg_info.rs` registers and consumes the prompt.
-- `src/lua_api/state/sim_state.rs` stores the host-supplied prompt.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` stores the host-supplied prompt.
 
 ## Tests asserting this spec
 

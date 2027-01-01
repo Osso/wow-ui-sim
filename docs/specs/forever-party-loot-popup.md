@@ -12,8 +12,8 @@ VERIFIED declaration: Forever `PartyInfoDocumentation.lua:562–576`; `PvpInfoDo
 ## Implementation inventory
 
 - `src/c_api/c_pvp/war_mode.rs`: active state shared with Retail.
-- `src/c_api/c_party_info/loot_method.rs`: shared getter and setter.
-- `src/lua_api/globals/real/loot_method.rs`: legacy threshold and opt-out access.
+- `crates/sim-items/src/c_api/c_party_info/loot_method.rs`: shared getter and setter.
+- `crates/sim-items/src/lua_api/globals/real/loot_method.rs`: legacy threshold and opt-out access.
 
 ## Tests asserting this spec
 

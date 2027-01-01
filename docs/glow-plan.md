@@ -38,7 +38,7 @@ pipeline.rs premultiplied alpha       ────────> src + dst for ad
 
 ### Step 1: Add `blend_mode` to `Frame` struct
 
-**File:** `src/widget/frame.rs`
+**File:** `crates/sim-base/src/widget/frame.rs`
 
 Add field after `nine_slice_layout`:
 ```rust

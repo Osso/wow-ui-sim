@@ -38,7 +38,7 @@ VERIFIED (original executables 70688 and 70707): `GetSelectedRace` selects a sig
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs`: selection and catalog lookup.
-- `src/lua_api/state/sim_state.rs`: supplied race and class selection and racial-ability records.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: supplied race and class selection and racial-ability records.
 
 ## Tests asserting this spec
 

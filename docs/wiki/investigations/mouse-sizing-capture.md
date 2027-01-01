@@ -30,7 +30,7 @@ recipient's hit rectangle and ancestor clipping.
 - [Gesture contract](../../specs/original-mouse-gestures.md) — acceptance and exclusions.
 - [Mouse dispatch](../../../src/iced_app/mouse.rs) — physical threshold and release routing.
 - [Canvas mouse events](../../../src/iced_app/render_mouse_events.rs) — outside release routing.
-- [Native motion methods](../../../src/lua_api/frame/methods/misc/drag_input.rs) — sizing capture and stop state.
+- [Native motion methods](../../../crates/sim-frames/src/lua_api/frame/methods/misc/drag_input.rs) — sizing capture and stop state.
 - [Original-consumer tests](../../../tests/f2_original_mouse_consumers.rs) — shared Retail/Wrath module.
 
 ## See Also

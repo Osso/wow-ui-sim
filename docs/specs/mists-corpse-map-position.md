@@ -18,7 +18,7 @@ Every other client but Wrath publishes the same query (their `DeathInfoDocumenta
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs` — explicit corpse map observations alongside existing corpse availability.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — explicit corpse map observations alongside existing corpse availability.
 - `src/lua_api/state.rs` — empty observation default.
 - `src/c_api/c_death_info.rs` — state-backed query.
 - `src/c_api/mod.rs` — namespace registration.

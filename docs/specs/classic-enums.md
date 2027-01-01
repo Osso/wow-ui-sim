@@ -23,7 +23,7 @@ Run `python3 tools/gen_classic_enums.py --wowless <wowless clone>` after a chang
 
 - `tools/gen_classic_enums.py`: reads the three sources and writes the data.
 - `crates/sim-data-profile/src/lib.rs`: selects the data for the client.
-- `src/lua_api/env_init/enums/generated.rs`: publishes the tables and removes the simulator's other entries.
+- `crates/sim-system/src/lua_api/env_init/enums/generated.rs`: publishes the tables and removes the simulator's other entries.
 
 ## Tests asserting this spec
 

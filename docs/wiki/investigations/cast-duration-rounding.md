@@ -37,7 +37,7 @@ The six known lib failures are `test_patch_12_0_0_transmog_situation_enum_values
 ## Sources
 
 - [Cast state](../../../src/lua_api/game_data.rs)
-- [Duration queries](../../../src/lua_api/channeling/durations.rs)
+- [Duration queries](../../../crates/sim-combat/src/lua_api/channeling/durations.rs)
 - [Deterministic regression](../../../src/iced_app/casting/duration_tests.rs)
 - [Duration contract](../../specs/unit-cast-durations.md)
 

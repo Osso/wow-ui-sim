@@ -25,8 +25,8 @@ An enabled Button or CheckButton draws its shown HighlightTexture slot while it 
 - `crates/sim-gui/src/iced_app/strata_emit.rs` — emits registry batches and hover overlays.
 - `crates/sim-gui/src/iced_app/render_textures.rs` — emits live hover overlays.
 - `crates/sim-gui/src/iced_app/quad_builders.rs` — emits the surviving locked slot child.
-- `src/lua_api/frame/methods/misc/highlight.rs` — the lock flag.
-- `src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs` — the setters that set the texture to shown.
+- `crates/sim-frames/src/lua_api/frame/methods/misc/highlight.rs` — the lock flag.
+- `crates/sim-frames/src/lua_api/frame/methods/button_anchor_hierarchy/textures.rs` — the setters that set the texture to shown.
 
 ## Tests asserting this spec
 

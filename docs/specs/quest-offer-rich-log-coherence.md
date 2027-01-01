@@ -27,13 +27,13 @@ Forever public offer acceptance must agree with rich quest-log queries and permi
 
 Producer `ccd9e2d01` is committed; main-observed Forever execution at source `53cf24ab0` passes all43 selected cases, exit0. Independent saved-runtime reconciliation passes in `quest-enrich-next/green-runtime-report.md` under host-private verification state. Selection updates supplied fields on a cloned pending snapshot. Acceptance inserts that snapshot only for an absent rich ID; an already represented rich row remains untouched, preserving existing metadata and rewards.
 
-- `src/lua_api/globals/admin_quests.rs`: public NPC offer seeds; Retail confirmation extracts only the pending ID before dispatch, preserving its existing prompt contract.
+- `crates/sim-quests/src/lua_api/globals/admin_quests.rs`: public NPC offer seeds; Retail confirmation extracts only the pending ID before dispatch, preserving its existing prompt contract.
 - `src/lua_api/globals/quest_verbs.rs`: consumes the selected snapshot and deduplicates rich/lightweight membership, retaining the existing queued event and already represented rich rows.
 - `src/lua_api/globals/quest_surface/legacy_globals.rs`: offer-index selection and public offer metadata.
 - `src/lua_api/globals/missing_surface/{gossip_info,quest_log}.rs`: public offer and rich-log queries.
-- `src/lua_api/sim_substates/quest_log.rs`: shared selected-offer snapshot builder; retains same-ID metadata or builds explicit ordinary-offer state from supplied gossip and exact-ID POI data.
-- `src/lua_api/state/sim_state.rs`: `pending_quest_offer` now owns an existing `QuestLogEntry`, not only its numeric ID; no parallel metadata mirror.
-- `src/quest_poi_blobs.rs`: existing exact-ID authored map/area metadata; Supply Run maps to37. Generated `data/quest_ui_map.rs` is a separate projection and is not hand-edited.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`: shared selected-offer snapshot builder; retains same-ID metadata or builds explicit ordinary-offer state from supplied gossip and exact-ID POI data.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: `pending_quest_offer` now owns an existing `QuestLogEntry`, not only its numeric ID; no parallel metadata mirror.
+- `crates/sim-base/src/quest_poi_blobs.rs`: existing exact-ID authored map/area metadata; Supply Run maps to37. Generated `data/quest_ui_map.rs` is a separate projection and is not hand-edited.
 - `src/c_api/c_quest_log.rs`: Forever rich-level difficulty lookup.
 - `src/c_api/c_quest_log_watches.rs`: explicit membership intersected with represented ordinary rich rows.
 

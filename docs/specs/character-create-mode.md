@@ -24,7 +24,7 @@ R27 native probe: Forever's Glue registration, argument truthiness, error behavi
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs`: implements the mode setter and Glue-screen registration.
-- `src/c_api/c_character_creation/preview_intro.rs`: the pending signal and the event of the class intro.
+- `crates/sim-housing/src/c_api/c_character_creation/preview_intro.rs`: the pending signal and the event of the class intro.
 - `src/lua_api/env_runtime.rs`: updates the C API surface when the selected screen changes.
 
 ## Tests asserting this spec

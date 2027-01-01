@@ -71,13 +71,13 @@
 
 Records/map/feed/getter and fresh projection compile in normal Retail source `7273875b2`; combined bounded Retail/PTR behavior and separate source-check proof are accepted below:
 
-- `src/c_api/ui_widget_manager/icon_text_and_currencies_record.rs` — explicit20-field `IconTextAndCurrenciesRecord` with ordered10-field `UiWidgetCurrencyRecord` rows, no defaults/seeds; fileID and enum fields follow existing `u32` host-input conventions, plain numbers use `f64`.
+- `crates/sim-base/src/c_api/ui_widget_manager/icon_text_and_currencies_record.rs` — explicit20-field `IconTextAndCurrenciesRecord` with ordered10-field `UiWidgetCurrencyRecord` rows, no defaults/seeds; fileID and enum fields follow existing `u32` host-input conventions, plain numbers use `f64`.
 
-- `src/c_api/ui_widget_manager/icon_text_and_currencies.rs` — shared required-number/secret selection, exact-one-nil absence and complete fresh rooted outer/array/row projection.
+- `crates/sim-quests/src/c_api/ui_widget_manager/icon_text_and_currencies.rs` — shared required-number/secret selection, exact-one-nil absence and complete fresh rooted outer/array/row projection.
 - `src/c_api/ui_widget_manager/queries.rs` — namespace registration using the existing shared selector policy.
 - `src/c_api/ui_widget_manager/feed.rs` — typed `IconTextAndCurrencies` variant/type7 and supply arm; existing validation/state-before-event behavior unchanged.
-- `src/c_api/ui_widget_manager/inputs.rs` — empty environment-owned `icon_text_and_currencies` map using existing numeric identity.
-- `src/c_api/ui_widget_manager.rs` — public record exports; no default/demo catalog or new identity policy.
+- `crates/sim-base/src/c_api/ui_widget_manager/inputs.rs` — empty environment-owned `icon_text_and_currencies` map using existing numeric identity.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs` — public record exports; no default/demo catalog or new identity policy.
 
 ## Tests asserting this spec
 

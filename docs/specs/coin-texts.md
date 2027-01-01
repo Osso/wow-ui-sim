@@ -18,7 +18,7 @@ UNKNOWN: the result when one of the format globals is removed. The simulator use
 
 ## Code
 
-- `src/c_api/item_spell/c_currency/coins.rs`
+- `crates/sim-items/src/c_api/item_spell/c_currency/coins.rs`
 
 ## Tests
 

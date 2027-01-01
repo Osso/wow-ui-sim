@@ -55,7 +55,7 @@ Both absence causes are ordinary, reachable states and neither is an error.
 ## Simulator model
 
 `MythicPlusState::owned_keystone: Option<OwnedKeystone>` in
-`src/lua_api/state_types/mythic_plus_scenario.rs`.
+`crates/sim-base/src/lua_api/state_types/mythic_plus_scenario.rs`.
 
 - `None` is the absent context. It is the default: a fresh simulator has no
   player-owned qualifying entry, so both getters publish nothing.
@@ -71,7 +71,7 @@ Both absence causes are ordinary, reachable states and neither is an error.
   was not reconstructed for this getter. Present-with-zero still publishes
   `0` (that arm is not affected by presence).
 - Writers: tests supply the state directly, and the shipped Retail scenario
-  seeds it (`src/lua_api/state/shipped_scenario.rs`, via
+  seeds it (`crates/sim-base/src/lua_api/state/shipped_scenario.rs`, via
   `src/bin/wow_sim/startup.rs` Game-screen populate) with level 9, challenge
   ID 399. A fresh bare environment still starts with `None`.
 
@@ -128,7 +128,7 @@ pinned declaration across the documented profiles).
 
 - `src/c_api/c_mythic_plus.rs` — `get_owned_keystone_level`,
   `get_owned_keystone_challenge_map_id`, `get_owned_keystone_map_id`.
-- `src/lua_api/state_types/mythic_plus_scenario.rs` — `OwnedKeystone`,
+- `crates/sim-base/src/lua_api/state_types/mythic_plus_scenario.rs` — `OwnedKeystone`,
   `MythicPlusState::owned_keystone`.
 - `src/lua_api/state.rs` — re-exports `OwnedKeystone` for tests and callers.
 

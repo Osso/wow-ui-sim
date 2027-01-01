@@ -26,7 +26,7 @@ One-based collection order, zero-result absence, persistence across merchant clo
 
 - `src/lua_api/globals/real/merchant_buyback.rs`: buyback snapshot fields and three modeled legacy reads.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs`: Forever-only publication.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: independent collection and empty scenario initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: independent collection and empty scenario initialization.
 - `tests/merchant_buyback_reads.rs`: tests within the existing grouped integration target.
 
 ## Tests asserting this spec

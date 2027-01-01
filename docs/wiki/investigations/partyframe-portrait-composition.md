@@ -73,7 +73,7 @@ If a future bug looks like "the ring is the wrong size" or "the ring is offset f
 
 - Current retail runtime template: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_UnitFrame/Mainline/PartyFrameTemplates.xml` — structure for `Portrait`, `PortraitMask`, and `Texture`
 - [party_frame_tree.rs](../../../tests/party_frame_tree.rs) — current retail portrait identity probe
-- [atlas.rs](../../../src/lua_api/frame/methods/widgets/texture/atlas.rs) — `GetTexture()` and `GetTextureFilePath()` resolution
+- [atlas.rs](../../../crates/sim-frames/src/lua_api/frame/methods/widgets/texture/atlas.rs) — `GetTexture()` and `GetTextureFilePath()` resolution
 - Current retail runtime logic: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_UnitFrame/Mainline/UnitFrame.lua` — portrait update path
 
 ## See Also

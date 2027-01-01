@@ -30,8 +30,8 @@ Local policy, not native evidence:
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/break_up_large_numbers.rs`: arguments and registration.
-- `src/spell_description_resolver/amount_text.rs`: the text.
+- `crates/sim-system/src/lua_api/globals/real/break_up_large_numbers.rs`: arguments and registration.
+- `crates/sim-base/src/spell_description_resolver/amount_text.rs`: the text.
 
 ## Tests asserting this spec
 

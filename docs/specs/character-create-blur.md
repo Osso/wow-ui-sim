@@ -25,7 +25,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs` — Glue registration, required-argument behavior, truth conversion, and stored state.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment camera-profile Boolean.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — per-environment camera-profile Boolean.
 
 ## Tests asserting this spec
 

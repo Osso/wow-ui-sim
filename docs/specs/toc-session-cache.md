@@ -22,14 +22,14 @@ Within one session a TOC edited on disk after its first read is not read again. 
 
 ## Implementation inventory
 
-- `src/toc/cache.rs` — `TocCache` stores the locale input and maps each TOC path to `Rc<TocFile>`.
-- `src/lua_api/state/ui_reload.rs` — `discard_addon_runtime` replaces the cache and retains its locale input.
+- `crates/sim-base/src/toc/cache.rs` — `TocCache` stores the locale input and maps each TOC path to `Rc<TocFile>`.
+- `crates/sim-base/src/lua_api/state/ui_reload.rs` — `discard_addon_runtime` replaces the cache and retains its locale input.
 - `src/loader/addon.rs` — secure dependency TOC lookup uses the session cache.
 - `crates/sim-toc/src/metadata.rs` — `TocMetadata` keeps its maps behind one `Arc`.
 
 ## Tests asserting this spec
 
-- `src/toc/cache.rs` unit tests — a session keeps its first parse and a new session reads the edited file; a read error is reported again and not stored.
+- `crates/sim-base/src/toc/cache.rs` unit tests — a session keeps its first parse and a new session reads the edited file; a read error is reported again and not stored.
 - `crates/sim-toc/src/metadata.rs` — writing a clone leaves the original unchanged.
 - `src/bin/wow_sim/addon_loading/toc_parse_once_tests.rs` (`optional-tests`, Linux) — two 150,000-key TOCs: third-party startup reads each once, and `C_AddOns.LoadAddOn` of the load-on-demand addon reads it no more, measured with the thread's `rchar` counter.
 - `tests/patch_12_1_7_toc.rs` — PTR and Forever reload the edited TOC with `ptBR`/EU → `ptPT`. Retail 12.1.5 alone runs the secure dependency pass: the ordinary load selects `deDE`, then a secure consumer must see `deDE` even after the dependency TOC changes to `enUS.lua`.

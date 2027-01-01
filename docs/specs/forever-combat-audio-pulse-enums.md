@@ -15,7 +15,7 @@ Forever 1.60.1.69913 publishes the pulse-health enumeration described by its cac
 
 ## Implementation inventory
 
-- `src/lua_api/globals/enum_data/forever_shared.rs`: exact-build values.
+- `crates/sim-system/src/lua_api/globals/enum_data/forever_shared.rs`: exact-build values.
 - `src/lua_api/env_init/enums.rs`: shared pulse-only registration, gated once by Retail 12.1.5+ or Forever.
 
 ## Tests asserting this spec

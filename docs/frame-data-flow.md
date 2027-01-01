@@ -79,7 +79,7 @@ Mixin happens at **two points** during frame creation:
 
 1. **Inside `CreateFrame()`** → `apply_templates_from_registry()` → `apply_single_template()` → `apply_mixin()`
    - Uses the global frame name: `local f = FrameName; Mixin(f, SomeMixin)`
-   - Source: `src/lua_api/globals/template/mod.rs:267-304`
+   - Source: `crates/sim-frames/src/lua_api/globals/template/mod.rs:267-304`
 
 2. **After `CreateFrame()` returns** → `append_mixins_code()` in xml_frame.rs
    - Uses the local `frame` variable: `Mixin(frame, SomeMixin)`
@@ -101,7 +101,7 @@ Within a single template, properties are applied in this order:
 8. Children (child frames)
 9. **Scripts** — `SetScript("OnEvent", handler)` stores in `__scripts`
 
-Source: `src/lua_api/globals/template/mod.rs:88-142`
+Source: `crates/sim-frames/src/lua_api/globals/template/mod.rs:88-142`
 
 ### Template Chain Order
 

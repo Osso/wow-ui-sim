@@ -15,9 +15,9 @@
 
 ## Implementation inventory
 
-- `src/c_api/club_model.rs`: `ClubState.self_invitations`, empty by default.
+- `crates/sim-base/src/c_api/club_model.rs`: `ClubState.self_invitations`, empty by default.
 - `src/c_api/club_self_invitations.rs`: supplied snapshot types and fresh Lua record projection.
-- `src/c_api/club_members.rs`: namespace registration; existing Member projection reused.
+- `crates/sim-social/src/c_api/club_members.rs`: namespace registration; existing Member projection reused.
 - `src/c_api/mod.rs`: C API module publication.
 
 ## Tests asserting this spec

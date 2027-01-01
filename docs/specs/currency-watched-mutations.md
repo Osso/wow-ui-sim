@@ -17,7 +17,7 @@ Status: implemented by explicit follow-up selection; unused grouping remains def
 
 ## Implementation inventory
 
-- `src/c_api/currency_list.rs` — watch membership overrides.
+- `crates/sim-base/src/c_api/currency_list.rs` — watch membership overrides.
 - `src/c_api/item_spell/c_currency.rs` — public mutations and list/backpack projections.
 
 ## Tests asserting this spec

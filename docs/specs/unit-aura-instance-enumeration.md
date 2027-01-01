@@ -1,6 +1,6 @@
 # Unit aura instance enumeration
 
-Public aura instance enumeration is published from Retail 12.0.0 and on Forever through `aura-instance-enumeration`. Retail 12.1+ and Forever enable `aura-containers`, which adds private enumeration. Both native aura containers enumerate public and private aura instance IDs before fetching aura data. API implementations live in `src/c_api/c_unit_auras.rs`, reusing the existing public aura filter/block model and private-aura store.
+Public aura instance enumeration is published from Retail 12.0.0 and on Forever through `aura-instance-enumeration`. Retail 12.1+ and Forever enable `aura-containers`, which adds private enumeration. Both native aura containers enumerate public and private aura instance IDs before fetching aura data. API implementations live in `crates/sim-combat/src/c_api/c_unit_auras.rs`, reusing the existing public aura filter/block model and private-aura store.
 
 ## What it must do
 
@@ -16,12 +16,12 @@ Public aura instance enumeration is published from Retail 12.0.0 and on Forever 
 
 ## Implementation inventory
 
-- `src/c_api/c_unit_auras.rs` — ID queries, query options, sort rules, and native sound-trigger enum.
+- `crates/sim-combat/src/c_api/c_unit_auras.rs` — ID queries, query options, sort rules, and native sound-trigger enum.
 - `src/lua_api/globals/auras.rs` — existing modeled public aura sources, filter predicates, and blocked-aura state; shared filtered query adapter.
 - `Cargo.toml` — Retail 12.0 and `aura-containers` enable public enumeration; only `aura-containers` enables private enumeration.
 - `src/lua_api/globals/register.rs` — modeled registration after base aura registration, before secure-environment copying; public/secure namespaces retain identity.
 - `src/lua_api/env_init/enums.rs` — unchanged Retail 12.1 sound-trigger publication.
-- `src/c_api/private_aura_queries.rs`: `GetAllPrivateAuras` and `GetAuraDataByAuraInstanceIDPrivate` on every client but Wrath, `GetPrivateAuraCasterGUID` on Retail, PTR and Forever. All private queries read `SimState.private_aura_data`.
+- `crates/sim-combat/src/c_api/private_aura_queries.rs`: `GetAllPrivateAuras` and `GetAuraDataByAuraInstanceIDPrivate` on every client but Wrath, `GetPrivateAuraCasterGUID` on Retail, PTR and Forever. All private queries read `SimState.private_aura_data`.
 
 ## Tests asserting this spec
 

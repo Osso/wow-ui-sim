@@ -16,7 +16,7 @@
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`: environment-local `bool` input for the C API query; not a separate transfer lifecycle model.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: environment-local `bool` input for the C API query; not a separate transfer lifecycle model.
 - `src/lua_api/state.rs`: false default.
 - `src/c_api/item_spell/c_currency.rs`: existing namespace owner; live boolean query registered under `retail-12-0-0`.
 

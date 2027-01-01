@@ -19,14 +19,14 @@ Item cooldown queries must project independently supplied start/duration pairs u
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: item-ID cooldown map and empty initializer.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: item-ID cooldown map and empty initializer.
 - `src/lua_api/globals/admin.rs`: simulator-only item cooldown input setter.
 - `src/lua_api/globals/quest_surface/task_quest.rs`: legacy quest-special-item cooldown query over the item-ID map.
 - `src/lua_api/game_data.rs`: existing `SpellCooldownState` start/duration pair.
 - `src/c_api/item_spell/helpers.rs`: pure item-map pair projection; absent input yields `(0, 0)` by explicit model policy, not fallback compatibility or native parity.
 - `src/c_api/item_spell/c_item.rs`: existing ItemInfo parser selects the passive item-map pair; boolean enabled `true`.
 - `src/c_api/item_spell/c_container.rs`: separate numeric item-ID and bag/slot selectors project the same item map; numeric enabled `1`. Archived `ffb` execution proves these bounded routes, not current-HEAD coverage.
-- `src/lua_api/globals/cooldown_probes.rs`: the getter of an equipment slot.
+- `crates/sim-combat/src/lua_api/globals/cooldown_probes.rs`: the getter of an equipment slot.
 
 ## Tests asserting this spec
 

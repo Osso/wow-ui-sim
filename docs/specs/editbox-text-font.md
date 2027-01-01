@@ -20,8 +20,8 @@
 - `src/lua_api/globals/create_frame/template_chain/runtime_loader_effects.rs`: runtime font application.
 - `src/lua_api/globals/template/direct.rs`: text-inset record selection.
 - `src/loader/xml_frame/setup.rs` and `src/lua_api/globals/create_frame/template_chain/runtime.rs`: inset application.
-- `src/widget/frame.rs`: modeled LEFT default.
-- `src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`: EditBox-owned Font and assigned source link.
+- `crates/sim-base/src/widget/frame.rs`: modeled LEFT default.
+- `crates/sim-frames/src/lua_api/frame/methods/text_attribute_event/text/formatting.rs`: EditBox-owned Font and assigned source link.
 
 ## Tests asserting this spec
 

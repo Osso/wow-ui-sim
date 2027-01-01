@@ -24,7 +24,7 @@ A template that is declared in `<ScopedModifier forbidden="true">` or `<ScopedMo
 
 - `src/loader/xml_frame/preparation.rs` — stores the marks when a template is registered.
 - `crates/sim-xml/src/template.rs` — `get_template_scope`.
-- `src/lua_api/globals/create_frame/template_scope.rs` — list, refusal and marks of the new frame.
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_scope.rs` — list, refusal and marks of the new frame.
 - `src/lua_api/globals/real/source_location.rs` — `with_caller_position`.
 
 ## Tests asserting this spec

@@ -25,7 +25,7 @@ Evidence: WM41-B, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL).
 
 ## Implementation inventory
 
-- `src/c_api/c_calendar/event_submission.rs`: `AddEvent` and `UpdateEvent`.
+- `crates/sim-social/src/c_api/c_calendar/event_submission.rs`: `AddEvent` and `UpdateEvent`.
 - `src/c_api/c_calendar/submission_policy.rs`: the throttle, creation window, local cutoff and request outcome.
 
 ## Tests asserting this spec

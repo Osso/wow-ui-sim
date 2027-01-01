@@ -67,7 +67,7 @@ Pure resolver tests cover path/dependency requirements; actual-rilua unit tests 
 ## Implementation inventory
 
 - `crates/sim-addon-source/src/` — file identity, logical path and direct-dependency resolver, load attempts and prototype-identity caller provenance.
-- `src/lua_api/addon_modules.rs` — completed values, GC roots, and PTR/Forever `import` installation seam; ACTIVE gates publication and completion tracking.
+- `crates/sim-system/src/lua_api/addon_modules.rs` — completed values, GC roots, and PTR/Forever `import` installation seam; ACTIVE gates publication and completion tracking.
 - `src/lua_api/env.rs` — per-VM module metadata; module values and source closures are rooted in the Lua registry.
 - `src/lua_api/mod.rs` — declares `addon_modules`; internal VM context re-export used by `addon_modules` on every profile; it does not publish Lua globals.
 - `src/loader/lua_file.rs` — registers compiled-file provenance and publishes the existing execution helper's first return only after success.
@@ -78,7 +78,7 @@ Pure resolver tests cover path/dependency requirements; actual-rilua unit tests 
 ## Tests asserting this spec
 
 - `crates/sim-addon-source` (`cargo test -p sim-addon-source`) — file identity, superseded attempts, caller provenance and location, plus resolver tests for absolute/relative resolution, addon boundary rejection, direct dependency authorization, dynamic absolute exemption, malformed requests, and exact errors.
-- `src/lua_api/addon_modules.rs` — actual-rilua tests for completed values/GC identity and stack restoration, load boundaries, delayed/escaped closures, direct dependencies, spoofed dynamic sources, nearest dynamic origins, failed loads/replacement, non-reexecution and VM isolation.
+- `crates/sim-system/src/lua_api/addon_modules.rs` — actual-rilua tests for completed values/GC identity and stack restoration, load boundaries, delayed/escaped closures, direct dependencies, spoofed dynamic sources, nearest dynamic origins, failed loads/replacement, non-reexecution and VM isolation.
 
 - `tests/ptr_module_import.rs` — original selected SmartNavigation/Debug closure, original Utility identity/GC and real button-group changes, missing absolute lookup, and on-disk non-TOC rejection followed by completed-file success in a fresh environment. Each selector rejects constant/no-op import producers independently.
 - `tests/addon_import.rs` — current Forever loader-boundary tests, including TOC dependencies, XML files, values, failed/self/forward imports and caller provenance.

@@ -35,7 +35,7 @@ The Forever 1.60.1.70707 client declarations and original UI guide the modeled a
 - `src/c_api/c_stable_info/forever.rs` — Camelot wallet, slot purchase and swap.
 - `src/c_api/c_paper_doll_info.rs`, `src/c_api/item_spell/cursor_slot_compatibility.rs` — published cursor compatibility.
 - `src/c_api/c_super_track.rs`, `src/c_api/vignette_info.rs` — modeled identities and tracking.
-- `src/c_api/c_combat_text.rs`, `src/c_api/c_voice_chat_volume.rs`, `src/lua_api/globals/real/global_observations.rs` — existing event and settings models.
+- `src/c_api/c_combat_text.rs`, `crates/sim-social/src/c_api/c_voice_chat_volume.rs`, `src/lua_api/globals/real/global_observations.rs` — existing event and settings models.
 
 ## Tests asserting this spec
 

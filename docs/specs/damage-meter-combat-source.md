@@ -37,8 +37,8 @@ Bounded contract for `structures-DamageMeterCombatSource-639` (12.0.5). Cached R
 ## Implementation inventory
 
 - `src/c_api/c_damage_meter.rs`: input structs, explicit type/ID/meter/source lookup, availability/list/duration, reset and combat-publication block. Registrations use the normal C API utility bootstrap unconditionally, preserving the removed bootstrap's all-profile scope.
-- `src/c_api/c_damage_meter/snapshot.rs`: fresh nested tables rooted on the VM stack during serialization; aggregate/source-detail fields stay separate, optional fields omitted.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment empty-default input field/constructor.
+- `crates/sim-social/src/c_api/c_damage_meter/snapshot.rs`: fresh nested tables rooted on the VM stack during serialization; aggregate/source-detail fields stay separate, optional fields omitted.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment empty-default input field/constructor.
 - Seeded `src/lua_api/workarounds/temporary/damage_meter_state.rs` and its module/bootstrap registrations are removed. No fallback or synthetic rows remain. Undocumented seed-only `GetDamageMeterEntries` is not retained; compatibility Current-ID helper is retained as specified. All profiles receive the same empty-backed model, including historical Retail 12.0.0 and WowForever; no seed is restored. This preserves registration scope, not native cross-profile semantics or runtime acceptance.
 
 ## Tests asserting this spec

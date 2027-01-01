@@ -17,10 +17,10 @@ Forever 1.60.1.70532 reads transmog availability from game rule 109 and uses the
 ## Implementation inventory
 
 - `src/c_api/transmog_availability.rs`: availability registrar and the rule 109 query.
-- `src/c_api/forever_outfits.rs`: Forever-only empty-default queries.
-- `src/c_api/outfit_entry.rs`: complete shared record and fresh snapshot conversion.
-- `src/lua_api/state/sim_state.rs` and `state.rs`: shared outfit catalog.
-- `src/c_api/c_transmog_outfit_info/lifecycle.rs`: Forever A_Admin capacity input and public AddNewOutfit writer.
+- `crates/sim-items/src/c_api/forever_outfits.rs`: Forever-only empty-default queries.
+- `crates/sim-base/src/c_api/outfit_entry.rs`: complete shared record and fresh snapshot conversion.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` and `state.rs`: shared outfit catalog.
+- `crates/sim-housing/src/c_api/c_transmog_outfit_info/lifecycle.rs`: Forever A_Admin capacity input and public AddNewOutfit writer.
 - `tests/forever_camelot_spellbook.rs`: original selected consumers and two-outfit panel fixture.
 
 ## Tests asserting this spec

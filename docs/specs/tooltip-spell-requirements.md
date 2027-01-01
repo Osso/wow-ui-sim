@@ -26,7 +26,7 @@
 
 ## Implementation
 
-- `src/lua_api/globals/missing_surface/tooltip_info/spell_requirement_lines.rs`, `src/spell_requirements.rs`, `src/lua_api/state/shapeshift_forms.rs`, `tools/gen_spell_requirements.py`, `data/spell_requirements/`.
+- `src/lua_api/globals/missing_surface/tooltip_info/spell_requirement_lines.rs`, `src/spell_requirements.rs`, `crates/sim-base/src/lua_api/state/shapeshift_forms.rs`, `tools/gen_spell_requirements.py`, `data/spell_requirements/`.
 
 ## Tests
 

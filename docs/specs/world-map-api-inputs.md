@@ -39,7 +39,7 @@ Native build 70688 evidence WM1–WM3 reports VERIFIED local decisions and EMULA
 
 ## Implementation inventory
 
-`src/c_api/c_minimap_tracking.rs`, `src/c_api/c_map_bounties.rs`: Retail API projections from tracking defaults and supplied state. `src/c_api/c_quest_log.rs`: Retail campaign refresh and group quest membership queries.
+`src/c_api/c_minimap_tracking.rs`, `crates/sim-quests/src/c_api/c_map_bounties.rs`: Retail API projections from tracking defaults and supplied state. `src/c_api/c_quest_log.rs`: Retail campaign refresh and group quest membership queries.
 
 ## Tests asserting this spec
 

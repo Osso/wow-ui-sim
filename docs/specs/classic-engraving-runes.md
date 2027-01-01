@@ -17,14 +17,14 @@
 
 ## How it works
 
-State: `EngravingInputs` (`src/lua_api/state_types/data/engraving_inputs.rs`). Filter rules, slot mapping, ordering and tooltip content are INFERRED from the callers; native behaviour is UNKNOWN.
+State: `EngravingInputs` (`crates/sim-base/src/lua_api/state_types/data/engraving_inputs.rs`). Filter rules, slot mapping, ordering and tooltip content are INFERRED from the callers; native behaviour is UNKNOWN.
 
 ## Implementation inventory
 
-- `src/c_api/c_engraving.rs` — publication, availability, mode, bag slot inputs, rune tables.
-- `src/c_api/c_engraving/catalog.rs` — lists, filters, counts, rune queries, `CastRune`.
-- `src/c_api/c_engraving/admin.rs` — `A_Admin` inputs.
-- `src/lua_api/frame/methods/widgets/tooltip/engraving.rs` — `SetEngravingRune`.
+- `crates/sim-items/src/c_api/c_engraving.rs` — publication, availability, mode, bag slot inputs, rune tables.
+- `crates/sim-items/src/c_api/c_engraving/catalog.rs` — lists, filters, counts, rune queries, `CastRune`.
+- `crates/sim-items/src/c_api/c_engraving/admin.rs` — `A_Admin` inputs.
+- `crates/sim-frames/src/lua_api/frame/methods/widgets/tooltip/engraving.rs` — `SetEngravingRune`.
 
 ## Tests asserting this spec
 

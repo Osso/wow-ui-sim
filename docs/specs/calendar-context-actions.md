@@ -30,7 +30,7 @@ Evidence: WM41-A, Retail 12.1.5 build 70688, reviewed static decoding (PARTIAL).
 
 - `src/c_api/c_calendar/context_actions.rs`: copy, paste and both removal paths.
 - `src/c_api/c_calendar/submission_policy.rs`: the shared throttle and creation window.
-- `src/c_api/c_calendar/selection.rs`: the context-row lookup.
+- `crates/sim-social/src/c_api/c_calendar/selection.rs`: the context-row lookup.
 
 ## Tests asserting this spec
 

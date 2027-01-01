@@ -136,7 +136,7 @@ do not claim those native details.
   `GameTooltip:SetEquipmentSet` (`TooltipDataHandler.lua:585` -> `C_TooltipInfo.GetEquipmentSet`)
   proves the double-line header publishes the same packed, alpha-free RGB on its right side.
 - `tests/tooltip_d56_serialization.rs`: direct getters and original consumers.
-- `src/c_api/tooltip_data_tests.rs`: nested identity order and present/absent sides.
+- `crates/sim-base/src/c_api/tooltip_data_tests.rs`: nested identity order and present/absent sides.
 - `tests/tooltip_residual_prefork.rs::tooltip_residual_keystone_links_keep_sell_price_preview_clear`
   drives two distinct eight-scalar keystone-marker links through the original
   `GameTooltip:SetHyperlink` accessor with wrapper integers and

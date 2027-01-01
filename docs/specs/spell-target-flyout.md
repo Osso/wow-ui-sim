@@ -18,7 +18,7 @@ PTR and WoWForever expose target-spell and spellbook flyout queries used by thei
 
 - `src/c_api/forever_startup.rs` — target-spell producer and scenario input.
 - `src/c_api/c_spell_book.rs` — flyout membership query.
-- `src/lua_api/state/sim_state.rs` — supplied spellbook membership.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — supplied spellbook membership.
 
 ## Tests asserting this spec
 

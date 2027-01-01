@@ -1,6 +1,6 @@
 # Wrath guild rank flags
 
-Wrath's legacy `GuildControlGetRankFlags` projects selected guild rights as positional results, not a table. Source: `src/lua_api/globals/guild_control.rs`; [model notes](../wiki/systems/lua-api.md#wrath-guild-rank-rights). Authority is the laptop's build 12340 static reconstruction received 2026-10-21, not native execution.
+Wrath's legacy `GuildControlGetRankFlags` projects selected guild rights as positional results, not a table. Source: `crates/sim-social/src/lua_api/globals/guild_control.rs`; [model notes](../wiki/systems/lua-api.md#wrath-guild-rank-rights). Authority is the laptop's build 12340 static reconstruction received 2026-10-21, not native execution.
 
 ## What it must do
 
@@ -17,8 +17,8 @@ Native mask order for the positional input is `0x1, 0x2, 0x4, 0x8, 0x80, 0x100, 
 
 ## Implementation inventory
 
-- `src/lua_api/globals/guild_control.rs` — legacy positional projection and preserved table projection.
-- `src/lua_api/state_types/character_world.rs` — existing selected rank and supplied rights.
+- `crates/sim-social/src/lua_api/globals/guild_control.rs` — legacy positional projection and preserved table projection.
+- `crates/sim-base/src/lua_api/state_types/character_world.rs` — existing selected rank and supplied rights.
 - `src/lua_api/globals/admin_zone_economy.rs` — existing `A_Admin.SetGuildRanks` fixture input.
 
 ## Tests asserting this spec

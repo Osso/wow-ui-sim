@@ -1,6 +1,6 @@
 # UI widget ButtonHeader supplied records
 
-`C_UIWidgetManager.GetButtonHeaderWidgetVisualizationInfo(widgetID)` must expose complete supplied records as independent Lua snapshots. Inputs live in `src/c_api/ui_widget_manager.rs`; the C API query is registered for Retail, PTR and Forever. Bounded Retail execution is recorded below. See [C API architecture](../lua-api.md) and [cache provenance](../updating-blizzard-ui-to-a-new-patch.md).
+`C_UIWidgetManager.GetButtonHeaderWidgetVisualizationInfo(widgetID)` must expose complete supplied records as independent Lua snapshots. Inputs live in `crates/sim-base/src/c_api/ui_widget_manager.rs`; the C API query is registered for Retail, PTR and Forever. Bounded Retail execution is recorded below. See [C API architecture](../lua-api.md) and [cache provenance](../updating-blizzard-ui-to-a-new-patch.md).
 
 ## What it must do
 
@@ -21,9 +21,9 @@ Snapshot, absence and isolation requirements are simulator policy, not native-ca
 
 ## Implementation inventory
 
-- `src/c_api/ui_widget_manager.rs`, `src/c_api/mod.rs`: public complete records and numeric-key inputs.
-- `src/c_api/ui_widget_manager/button_header.rs`, `src/lua_api/globals/missing_surface.rs`: authenticated query and fresh complete snapshot projection, registered for Retail/PTR.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment field and empty initialization.
+- `crates/sim-base/src/c_api/ui_widget_manager.rs`, `src/c_api/mod.rs`: public complete records and numeric-key inputs.
+- `crates/sim-quests/src/c_api/ui_widget_manager/button_header.rs`, `src/lua_api/globals/missing_surface.rs`: authenticated query and fresh complete snapshot projection, registered for Retail/PTR.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: environment field and empty initialization.
 
 ## Tests asserting this spec
 

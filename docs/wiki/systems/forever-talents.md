@@ -95,7 +95,7 @@ not GetTalentInfoBySpecialization or positional legacy-global semantics.
 ## Sources
 
 - WM90 handoff evidence, Forever 70707 original-image behavior and explicit UNKNOWN limits.
-- [Producer](../../../src/c_api/forever_talents/query.rs) and [tests](../../../tests/forever_talent_info.rs).
+- [Producer](../../../crates/sim-combat/src/c_api/forever_talents/query.rs) and [tests](../../../tests/forever_talent_info.rs).
 
 ## See Also
 

@@ -1,6 +1,6 @@
 # House exterior attached-decor actions
 
-Batch70 bounds EXACT272/274/276: `C_HouseExterior.SelectFixtureOption`, `SetHouseExteriorSize`, and `SetHouseExteriorType` with `attachedDecorAction`. Explicit inputs live in `src/c_api/c_housing/exterior.rs`; runtime transitions and read snapshots live under `src/c_api/c_housing/exterior/`. The [existing housing catalog](housing-catalog-variants.md) remains storage identity/count SSOT. Compiled RED observed 38 failures and one pass before runtime implementation; independent566 accepts bounded simulator behavior, not native parity. B73 adds unchecked removal inputs for EXACT267/268; B70 acceptance does not establish removal behavior.
+Batch70 bounds EXACT272/274/276: `C_HouseExterior.SelectFixtureOption`, `SetHouseExteriorSize`, and `SetHouseExteriorType` with `attachedDecorAction`. Explicit inputs live in `src/c_api/c_housing/exterior.rs`; runtime transitions and read snapshots live under `crates/sim-housing/src/c_api/c_housing/exterior/`. The [existing housing catalog](housing-catalog-variants.md) remains storage identity/count SSOT. Compiled RED observed 38 failures and one pass before runtime implementation; independent566 accepts bounded simulator behavior, not native parity. B73 adds unchecked removal inputs for EXACT267/268; B70 acceptance does not establish removal behavior.
 
 ## What it must do
 
@@ -54,7 +54,7 @@ Cached sources under `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_API
 - `HouseExteriorUIDocumentation.lua:171–210`: three signatures, both selectors, Store defaults and AllowedWhenUntainted. Lines1–140 ground supporting queries and owned-plot/exterior-mode attachment availability; lines215–334 declare synchronous response events and one HousingResult argument.
 - `PlayerHousingConstantsDocumentation.lua:141–151`: Store returns attached decor to storage; Detach leaves decor floating at its current position and explicitly does not reattach. Lines300–315 ground result identifiers AlreadySize42/AlreadyType43, not exact emission/failure mapping.
 - `HouseExteriorConstantsDocumentation.lua:1–85`: option and fixture-point DTO fields. This is current cached declaration evidence, not a native mutation probe or pinned historical behavioral proof.
-- Mists, Era and Anniversary have no houses: `src/c_api/c_housing/without_houses.rs` gives the empty answers.
+- Mists, Era and Anniversary have no houses: `crates/sim-housing/src/c_api/c_housing/without_houses.rs` gives the empty answers.
 
 ## How it works
 
@@ -65,7 +65,7 @@ Cached sources under `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_API
 ## Implementation inventory
 
 - `src/c_api/c_housing/exterior.rs`: empty-default data structs and single modern availability decision.
-- `src/c_api/c_housing/exterior/`: authenticated callbacks, live rooted read snapshots, atomic selection/placement changes, and prevalidated catalog storage deltas.
+- `crates/sim-housing/src/c_api/c_housing/exterior/`: authenticated callbacks, live rooted read snapshots, atomic selection/placement changes, and prevalidated catalog storage deltas.
 - `src/c_api/c_housing.rs`: registers exterior alongside catalog; `src/lua_api/state/support_types.rs` holds `HousingState.exterior`.
 - Legacy bootstrap returns its original seeded exterior initializer; only inverse profiles invoke it. Modern registration never falls back to missing Lua methods.
 - `tests/house_exterior_attached_decor.rs`: 41 retained B70 modern tests plus19 B73 removal inputs and one extended inverse legacy control, automatically discovered by existing grouped `integration` target; no Cargo target added. B73 execution proof pending.

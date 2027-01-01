@@ -100,7 +100,7 @@ wow-cli dump-tree --visible-only       # Visible frames only
 
 ### Standalone: `wow-sim dump-tree`
 
-**Files:** `src/main.rs:48-58, 178-184`, `src/dump.rs`
+**Files:** `src/main.rs:48-58, 178-184`, `crates/sim-loading/src/dump.rs`
 
 Loads the full UI (Blizzard + addons) without starting the GUI, then dumps.
 

@@ -25,7 +25,7 @@
 - `src/c_api/c_spec.rs` reads the inspect cache.
 - `src/c_api/inspect_talents.rs` validates host-supplied node purchases and projects the original `INSPECT_TRAIT_CONFIG_ID` tree.
 - `src/lua_api/globals/inventory_probes.rs` clears it on `NotifyInspect`.
-- `src/lua_api/state/sim_state.rs` holds host-supplied identity and specialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` holds host-supplied identity and specialization.
 
 ## Tests asserting this spec
 

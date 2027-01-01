@@ -18,7 +18,7 @@ Retail, PTR and Forever expose `C_TalkingHead` state to the Blizzard talking-hea
 
 - `src/c_api/c_talking_head.rs` — registration, host state and Lua return projection.
 - `src/c_api/registration.rs` — registration wiring.
-- `src/lua_api/state/sim_state.rs` — environment-local talking-head input.
+- `crates/sim-base/src/lua_api/state/sim_state.rs` — environment-local talking-head input.
 
 ## Tests asserting this spec
 

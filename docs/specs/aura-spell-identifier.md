@@ -46,10 +46,10 @@ Current local evidence: `src/c_api/c_spell.rs::alias_key_from_input/read_spell_i
 
 ## Implementation inventory
 
-- `src/lua_api/game_data.rs`, `src/lua_api/state/sim_state.rs` — existing AuraInfo records, party stores and explicit spell alias map; no changes in this slice.
+- `src/lua_api/game_data.rs`, `crates/sim-base/src/lua_api/state/sim_state.rs` — existing AuraInfo records, party stores and explicit spell alias map; no changes in this slice.
 - `src/lua_api/globals/auras.rs` — unchanged legacy numeric provider; narrow `push_aura_by_spell_id` reuses unblocked collector and DTO builder. Earlier epochs retain the numeric C player provider.
 - `src/c_api/c_spell.rs` — narrow `read_spell_identifier_at` shares the existing alias-first resolver; C_Spell arg1 behavior is unchanged.
-- `src/c_api/c_unit_aura_spell_queries.rs` — `retail-12-0-5` C providers validate public identifiers before resolution or absent-unit results. Unit nil returns nil; non-string/secret unit tokens error. Neither caller taint nor secret identity is modified.
+- `crates/sim-combat/src/c_api/c_unit_aura_spell_queries.rs` — `retail-12-0-5` C providers validate public identifiers before resolution or absent-unit results. Unit nil returns nil; non-string/secret unit tokens error. Neither caller taint nor secret identity is modified.
 - `src/lua_api/globals/register.rs` — installs authoritative C spell queries after legacy aura registration, which no longer installs the C player entry at this epoch. Separate from the `aura-instance-enumeration`-gated `c_unit_auras` module; enumeration registrations do not overwrite these queries.
 - `tests/aura_spell_identifier.rs` — twelve retail-12-0-5-gated cases automatically included in the existing grouped integration target; no additional Cargo target.
 

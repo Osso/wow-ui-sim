@@ -31,12 +31,12 @@ The admin name and explicit count input define the simulator input surface. Muta
 
 - `tests/housing_storage_entry_updated.rs`: eleven input-only behavioral fixtures using existing Rust catalog types, actual `RegisterEvent` listeners and unchanged public catalog queries. Automatically discovered by the existing grouped `integration` harness; no Cargo target added.
 - `src/c_api/c_housing/catalog.rs`: unchanged existing model types; wires shared guards and storage producer.
-- `src/c_api/c_housing/catalog/input.rs`: catalog selector/access and public integer guards extracted without changing query policy; storage input adds nonnegative validation before mutation.
-- `src/c_api/c_housing/catalog/queries.rs`: existing snapshots/count reads reuse extracted guards.
-- `src/c_api/c_housing/catalog/storage.rs`: updates only `num_stored` on the exact existing variant, releases the borrow, then synchronously publishes a rooted full-ID table on changes. No event queue or post-callback overwrite.
-- `src/c_api/c_housing/catalog/snapshot.rs`: existing full-ID serializer reused; table stays stack-rooted across field allocation and dispatch, stack top restored on dispatch success/error.
+- `crates/sim-housing/src/c_api/c_housing/catalog/input.rs`: catalog selector/access and public integer guards extracted without changing query policy; storage input adds nonnegative validation before mutation.
+- `crates/sim-housing/src/c_api/c_housing/catalog/queries.rs`: existing snapshots/count reads reuse extracted guards.
+- `crates/sim-housing/src/c_api/c_housing/catalog/storage.rs`: updates only `num_stored` on the exact existing variant, releases the borrow, then synchronously publishes a rooted full-ID table on changes. No event queue or post-callback overwrite.
+- `crates/sim-housing/src/c_api/c_housing/catalog/snapshot.rs`: existing full-ID serializer reused; table stays stack-rooted across field allocation and dispatch, stack top restored on dispatch success/error.
 - `src/lua_api/globals/admin_party_target_helpers.rs`: reference pattern releases state borrow before `dispatch_event_now`; unchanged.
-- `src/lua_api/globals/admin_quests.rs`: reference explicit confirmation input; unchanged.
+- `crates/sim-quests/src/lua_api/globals/admin_quests.rs`: reference explicit confirmation input; unchanged.
 - `src/lua_api/globals/admin.rs`: registers the producer unconditionally alongside the existing unconditional catalog surface; no new profile gates, taint clearing or alternate producer path.
 
 ## Tests asserting this spec

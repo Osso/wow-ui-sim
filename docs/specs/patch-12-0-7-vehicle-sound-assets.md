@@ -52,9 +52,9 @@ Cached `UIFileAssetAPIDocumentation.lua:29,45` declares `AllowedWhenUntainted`; 
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — feature-gated empty-default catalogs and controlled vehicle source set.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` — feature-gated empty-default catalogs and controlled vehicle source set.
 - `src/lua_api/globals/auras.rs` — classify copied aura DTOs from live ownership inputs before publication/filtering.
-- `src/c_api/private_aura_sounds/add.rs` — epoch-gated M+/combat permission predicate; existing authentication and registration preserved.
+- `crates/sim-combat/src/c_api/private_aura_sounds/add.rs` — epoch-gated M+/combat permission predicate; existing authentication and registration preserved.
 - `src/c_api/c_ui_file_asset.rs` — authenticated catalog predicates and loaded-addon path catalog writer; prior epoch implementation remains statically separate, never a fallback.
 - `src/loader/addon.rs` — populate the inferred catalog before add-on loading begins.
 

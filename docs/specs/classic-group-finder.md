@@ -16,7 +16,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_lfg_list_roles.rs`, `src/lua_api/globals/lfg_list.rs`, `src/loader/addon.rs`
-- `build/modern_retail_api.rs` (`group_finder_api`), `src/c_api/{c_lfg_info,c_lfg_list_applicants,c_lfg_list_policy,challenge_run,c_raid_locks}.rs`, `src/lua_api/globals/battlefield_lfg_probes.rs`
+- `build/modern_retail_api.rs` (`group_finder_api`), `src/c_api/{c_lfg_info,c_lfg_list_applicants,c_lfg_list_policy,challenge_run,c_raid_locks}.rs`, `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes.rs`
 
 ## Tests asserting this spec
 

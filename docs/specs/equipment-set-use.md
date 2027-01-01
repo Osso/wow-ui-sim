@@ -26,5 +26,5 @@ VERIFIED: the texts (client string tables) and the use of the bags-full text in 
 
 ## Code and tests
 
-- `src/c_api/item_spell/c_equipment_set/carried_relocation.rs`
+- `crates/sim-items/src/c_api/item_spell/c_equipment_set/carried_relocation.rs`
 - `tests/equipment_set_carried_items.rs`, `tests/wrath_character_pane.rs`, `tests/c_item_api.rs`, `tests/api_shape_equipment_set.rs`, `tests/forever_ui63.rs`

@@ -50,7 +50,7 @@ hooks the call to read the consumer's argument.
 
 - R88ad.7-10 ANSWER quoted in lt-fb68 (Retail 12.1.5.70688)
 - `src/lua_api/globals/real/glue_state/`
-- `src/lua_api/env_init/shared_bootstrap.lua`
+- `crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua`
 - `tests/glue_state_r88ad.rs`
 
 ## See Also

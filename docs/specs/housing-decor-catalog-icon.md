@@ -7,6 +7,6 @@
 
 ## Implementation and tests
 
-- `src/c_api/c_housing/catalog/decor_identity.rs`: query.
+- `crates/sim-housing/src/c_api/c_housing/catalog/decor_identity.rs`: query.
 - `tests/housing_decor.rs`: `original_collected_decor_toast_tracks_catalog_icon`.
 - [Admin catalog input](../admin-api/housing.md).

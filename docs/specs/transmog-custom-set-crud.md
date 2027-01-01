@@ -23,9 +23,9 @@ Simulator policies: initially empty storage, monotonically generated IDs, owned 
 
 - `src/c_api/c_transmog_collection.rs`: owned records, item values and seven handlers.
 - `src/c_api/mod.rs`: profile gates for Retail, Mists, Era, Anniversary and Forever.
-- `src/lua_api/state/sim_state.rs`: per-environment model field.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`: per-environment model field.
 - `src/lua_api/state.rs`: empty initialization.
-- `src/lua_api/globals/missing_surface/transmog_collection.rs`: adds handlers after existing functions on the same namespace table.
+- `crates/sim-housing/src/lua_api/globals/missing_surface/transmog_collection.rs`: adds handlers after existing functions on the same namespace table.
 
 ## Tests asserting this spec
 

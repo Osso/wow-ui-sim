@@ -11,8 +11,8 @@ VERIFIED (R88h214): `Blizzard_GuildBankUI_Mainline.toc:2–6` selects the origin
 
 ## Implementation inventory
 
-- `src/lua_api/globals/bank_storage_verbs.rs`: money transfer and refresh.
-- `src/lua_api/globals/admin_actionbars_bags.rs`: supplied rank limit and current allowance initialization.
+- `crates/sim-items/src/lua_api/globals/bank_storage_verbs.rs`: money transfer and refresh.
+- `crates/sim-items/src/lua_api/globals/admin_actionbars_bags.rs`: supplied rank limit and current allowance initialization.
 
 ## Tests asserting this spec
 

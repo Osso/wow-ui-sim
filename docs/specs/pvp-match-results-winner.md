@@ -15,7 +15,7 @@ VERIFIED: Retail and Forever `PvpInfoDocumentation.lua:145–153` declare `C_PvP
 
 - `src/c_api/pvp_match_type.rs` publishes the supplied winner.
 - `src/c_api/pvp_match_type/scoreboard.rs` publishes the player match faction.
-- `src/lua_api/globals/battlefield_lfg_probes.rs` publishes the remaining queue deadline.
+- `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes.rs` publishes the remaining queue deadline.
 
 ## Tests asserting this spec
 

@@ -45,8 +45,8 @@ Quest-dialog reward setup also rebuilds the shared faction output before detail/
 ## Implementation inventory
 
 - `src/lua_api/globals/quest_verbs.rs` — Wrath marking, retained-target server-response simulation and notifications.
-- `src/lua_api/globals/quest_surface/wrath_quest_log.rs` — selected legacy reads and explicit faction processing; Wrath-only registration in `register.rs`.
-- `src/lua_api/sim_substates/quest_log.rs` — existing rich/light-related state, supplied reward data and shared prepared faction output; no parallel quest store.
+- `crates/sim-quests/src/lua_api/globals/quest_surface/wrath_quest_log.rs` — selected legacy reads and explicit faction processing; Wrath-only registration in `register.rs`.
+- `crates/sim-base/src/lua_api/sim_substates/quest_log.rs` — existing rich/light-related state, supplied reward data and shared prepared faction output; no parallel quest store.
 
 ## Tests asserting this spec
 

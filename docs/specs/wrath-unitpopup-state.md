@@ -26,13 +26,13 @@ initial loot method. See [XML templates](../xml-template-system.md) and
 
 ## Implementation inventory
 
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: passive Wrath RAF input set.
-- `src/lua_api/globals/real/recruit_a_friend.rs`: modeled legacy predicate; strict
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: passive Wrath RAF input set.
+- `crates/sim-social/src/lua_api/globals/real/recruit_a_friend.rs`: modeled legacy predicate; strict
   string validation is simulator policy, not an established native error contract.
 - `src/lua_api/globals/real/mod.rs`, `src/lua_api/globals/register.rs`: Wrath registration.
-- `src/lua_api/globals/create_frame/template_chain/builder_function_family/global_args.rs`:
+- `crates/sim-frames/src/lua_api/globals/create_frame/template_chain/builder_function_family/global_args.rs`:
   invocation-time single-global-argument handler.
-- `src/lua_api/env_init/runtime_surface_bootstrap.lua`: removes prefix-only synthesis;
+- `crates/sim-system/src/lua_api/env_init/runtime_surface_bootstrap.lua`: removes prefix-only synthesis;
   shares the existing internal factory with explicit later namespace initializers.
   No new compatibility path or namespace inventory is invented.
 

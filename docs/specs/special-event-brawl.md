@@ -14,7 +14,7 @@ Retail `Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua:775` declare
 
 ## Implementation inventory
 
-- `src/c_api/c_pvp/active_brawl.rs`: Retail and Forever special-event registration and shared brawl serialization.
+- `crates/sim-social/src/c_api/c_pvp/active_brawl.rs`: Retail and Forever special-event registration and shared brawl serialization.
 - `SimState.special_event_brawl`: explicit integer-typed special-event record, independent of active-brawl input.
 
 ## Tests asserting this spec

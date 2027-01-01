@@ -1,6 +1,6 @@
 # Neighborhood tracked tasks
 
-`C_NeighborhoodInitiative` exposes per-environment tracked-ID membership through `src/c_api/c_neighborhood_initiative.rs`, on every client but Wrath. The native lists of Mists, Era and Anniversary have all members except `GetInitiativeTaskRewardScaling`; no neighborhood exists there, so `IsInitiativeEnabled()` is false (INFERRED). Forever's generated `NeighborhoodInitiativeDocumentation.lua` declares all three reused methods and the non-nil numeric `trackedIDs` array. See the [audit inventory](../wiki/investigations/patch-api-blocker-inventory.md) for remaining initiative obligations.
+`C_NeighborhoodInitiative` exposes per-environment tracked-ID membership through `crates/sim-housing/src/c_api/c_neighborhood_initiative.rs`, on every client but Wrath. The native lists of Mists, Era and Anniversary have all members except `GetInitiativeTaskRewardScaling`; no neighborhood exists there, so `IsInitiativeEnabled()` is false (INFERRED). Forever's generated `NeighborhoodInitiativeDocumentation.lua` declares all three reused methods and the non-nil numeric `trackedIDs` array. See the [audit inventory](../wiki/investigations/patch-api-blocker-inventory.md) for remaining initiative obligations.
 
 ## What it must do
 
@@ -15,9 +15,9 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_neighborhood_initiative.rs`: membership handlers using the existing namespace table.
+- `crates/sim-housing/src/c_api/c_neighborhood_initiative.rs`: membership handlers using the existing namespace table.
 - `src/c_api/registration.rs`: registration call; the membership module owns the single profile-capability decision.
-- `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment integer-ID set and initialization.
+- `crates/sim-base/src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment integer-ID set and initialization.
 
 ## Tests asserting this spec
 
