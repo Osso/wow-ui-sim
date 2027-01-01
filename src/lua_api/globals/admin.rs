@@ -75,7 +75,8 @@ use super::admin_equipment::{
 };
 use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_borders};
 use super::admin_interactions::{
-    close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox, set_interaction_npc,
+    close_mailbox, open_guild_bank, open_item_upgrade, open_mailbox, open_petition_vendor,
+    set_interaction_npc,
 };
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use super::admin_interactions::{
@@ -729,14 +730,15 @@ fn register_player_profile(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_player_classic_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        b.set_function(
-            "SetWrathGlyphSocket",
-            super::admin_spec::set_wrath_glyph_socket,
-        )?
-        .set_function(
-            "SetWrathUnspentTalentPoints",
-            super::admin_spec::set_wrath_unspent_talent_points,
-        )?
+        b.set_function("OpenPetitionVendor", open_petition_vendor)?
+            .set_function(
+                "SetWrathGlyphSocket",
+                super::admin_spec::set_wrath_glyph_socket,
+            )?
+            .set_function(
+                "SetWrathUnspentTalentPoints",
+                super::admin_spec::set_wrath_unspent_talent_points,
+            )?
     } else {
         b
     };

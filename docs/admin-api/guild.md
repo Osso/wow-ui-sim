@@ -128,6 +128,10 @@ Supplies one guild rank's bank permissions and selects that rank. `rank` is 1–
 
 Without supplied permissions, both withdrawal getters return 0, and `CanWithdrawGuildBankMoney()` and `CanEditGuildBankTabInfo()` return false on Retail and Forever. On Retail and Forever, this host input also seeds the player's current allowance; subsequent withdrawals do not change the selected rank's configured limit. See [Retail Guild Bank money transfers](../specs/retail-guild-bank-money.md) and [Forever guild-bank money withdrawals](../specs/forever-guild-bank-money-withdrawal.md).
 
+### A_Admin.OpenPetitionVendor()
+
+Wrath only. Opens the arena registrar (`PETITION_VENDOR_SHOW`). `ClosePetitionVendor` ends it with `PETITION_VENDOR_CLOSED`. The charters of the registrar are not modeled.
+
 ### A_Admin.OpenGuildBank()
 
 Retail and WoW Forever only. Starts the `Enum.PlayerInteractionType.GuildBanker` interaction and fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW`. The original `Blizzard_GuildBankUI_Bootstrap.lua` registration loads `Blizzard_GuildBankUI` and shows `GuildBankFrame`.

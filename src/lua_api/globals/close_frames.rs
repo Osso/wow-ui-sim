@@ -10,6 +10,7 @@
 //! | CloseSocketInfo     | socket_frame_open       | SOCKET_INFO_CLOSE     |
 //! | CloseLoot           | loot_frame_open         | LOOT_CLOSED           |
 //! | CloseGuildRegistrar | guild_registrar_open    | PETITION_CLOSED       |
+//! | ClosePetitionVendor | `PetitionVendor` interaction | PETITION_VENDOR_CLOSED |
 //! `CloseBankFrame` is classic-only and lives in `real::classic_bank`.
 //! `ClosePetStables` is a classic-only wrapper for the `C_StableInfo` model.
 //!
@@ -111,6 +112,16 @@ fn close_tabard_creation(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// `ArenaRegistrarFrame` of Wrath closes from the event and calls this again in its `OnHide`.
+/// INFERRED: only an open vendor sends the event.
+fn close_petition_vendor(state: &mut LuaState) -> LuaResult<u32> {
+    let vendor = player_interaction_type("PetitionVendor");
+    if borrow_state_mut(state)?.end_interaction(vendor) {
+        client_events::signal(state, "PETITION_VENDOR_CLOSED", &[])?;
+    }
+    Ok(0)
+}
+
 fn close_loot(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let claimed = std::mem::take(&mut sim.loot_claimed_slots);
@@ -150,6 +161,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Anniversary have the name, Retail and Forever do not.
     #[cfg(classic_client_api)]
     LuaApiMut::register_function(lua, "ClosePetitionRegistrar", close_guild_registrar)?;
+    if ACTIVE == ClientProfile::Wrath {
+        LuaApiMut::register_function(lua, "ClosePetitionVendor", close_petition_vendor)?;
+    }
     #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
     LuaApiMut::register_function(
         lua,
