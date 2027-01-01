@@ -7,7 +7,7 @@
 
 mod duel;
 mod item_text;
-mod petition;
+pub(crate) mod petition;
 mod session_timers;
 
 use crate::client_profile::{ACTIVE, ClientProfile};

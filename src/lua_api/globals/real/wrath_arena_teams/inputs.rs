@@ -1,6 +1,7 @@
 //! Host inputs: the arena teams of the player and an invitation from another team.
 use super::model::{ArenaTeam, Banner, Games, Invitation, Member, TEAM_SIZES, slot_of_size};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::channel_verbs::publish_system_line;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -61,12 +62,20 @@ fn sign_charter(state: &mut LuaState) -> LuaResult<u32> {
     const API: &str = "A_Admin.SignArenaCharter";
     let slot = slot_of_size(u32::from_stack(state, 1)?);
     let signer = read_member(state, stack_val(state, 2), API)?;
-    let mut sim = borrow_state_mut(state)?;
-    let charters = &mut sim.wrath_legacy.arena_teams.charters;
-    match slot.and_then(|slot| charters[slot].as_mut()) {
-        Some(charter) => charter.signers.push(signer),
-        None => return Err(runtime_error(format!("{API}: no charter of that size"))),
+    let name = signer.name.clone();
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let charters = &mut sim.wrath_legacy.arena_teams.charters;
+        let open = slot.and_then(|slot| {
+            let charter = charters[slot].as_mut()?;
+            (!charter.is_filled(TEAM_SIZES[slot])).then_some(charter)
+        });
+        let charter =
+            open.ok_or_else(|| runtime_error(format!("{API}: no charter of that size is open")))?;
+        charter.signers.push(signer);
     }
+    publish_system_line(state, "ERR_PETITION_SIGNED_S", Some(&name))?;
+    super::charter::refresh_open_charter(state)?;
     Ok(0)
 }
 

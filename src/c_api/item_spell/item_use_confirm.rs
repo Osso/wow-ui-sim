@@ -38,6 +38,10 @@ pub(crate) fn use_item_at(
     if is_locked_at(&*borrow_state(state)?, slot) {
         return Ok(());
     }
+    #[cfg(feature = "client-wrath")]
+    if crate::lua_api::globals::real::wrath_arena_teams::charter::open_used_charter(state, slot)? {
+        return Ok(());
+    }
     let prompt = {
         let mut sim = borrow_state_mut(state)?;
         let prompt = select_prompt(&sim, slot);

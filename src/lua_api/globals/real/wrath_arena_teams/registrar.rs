@@ -52,6 +52,10 @@ pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "TurnInArenaPetition", turn_in)
 }
 
+pub(super) fn offer_of_item(item_id: u32) -> Option<usize> {
+    OFFERS.iter().position(|offer| offer.item_id == item_id)
+}
+
 /// The place of a one-based charter number.
 fn offer_slot(index: i64) -> Option<usize> {
     let slot = usize::try_from(index).ok()?.checked_sub(1)?;
@@ -77,10 +81,16 @@ fn get_item_info(state: &mut LuaState) -> LuaResult<u32> {
 fn has_filled_petition(state: &mut LuaState) -> LuaResult<u32> {
     let filled = {
         let sim = borrow_state(state)?;
-        sim.wrath_legacy.arena_teams.has_filled_charter()
+        (0..OFFERS.len()).any(|slot| carries_filled_charter(&sim, slot))
     };
     state.push(if filled { Val::Num(1.0) } else { Val::Nil });
     Ok(1)
+}
+
+fn carries_filled_charter(sim: &SimState, slot: usize) -> bool {
+    let charter = sim.wrath_legacy.arena_teams.charters[slot].as_ref();
+    charter.is_some_and(|it| it.is_filled(TEAM_SIZES[slot]))
+        && carried_item(sim, OFFERS[slot].item_id).is_some()
 }
 
 /// `BuyPetition(index, teamName)` (https://warcraft.wiki.gg/wiki/API:BuyPetition).

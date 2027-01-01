@@ -10,7 +10,8 @@ The player can be in one arena team of each size: 2, 3 and 5. Consumers: `PVPFra
 - [ ] `SortArenaTeamRoster(column)` sorts the roster that the client asked for last: names from A to Z, numbers from high to low (INFERRED). The selection stays on its member.
 - [ ] Only the captain invites, removes, promotes and disbands. A captain with members cannot leave. Each command prints its `ERR_ARENA_TEAM_*` line (INFERRED).
 - [ ] The registrar sells a charter for each size (23560, 23561, 23562; 80, 120 and 200 gold, `ItemSparse` of 3.4.3). The buyer needs level 80, has no team of that size, and carries one charter of a kind ([source](https://wowwiki-archive.fandom.com/wiki/Arena_team)).
-- [ ] `HasFilledPetition` is 1 when a charter has the signatures: the buyer counts, so a charter for 2 needs one more player. `TurnInArenaPetition` then founds the team with the banner, rating 0 and the buyer as captain, and takes the charter.
+- [ ] `HasFilledPetition` is 1 when a carried charter has the signatures: the buyer counts, so a charter for 2 needs one more player. `TurnInArenaPetition` then founds the team with the banner, rating 0 and the buyer as captain, and takes the charter.
+- [ ] The use of a charter opens `PetitionFrame` with the team name, the buyer as captain and the signatures. The rename button changes the name of the team to found. A new signature prints `ERR_PETITION_SIGNED_S` and shows in the open window (INFERRED from `PetitionFrame.lua` and the strings).
 - [ ] The player answers an invitation with `AcceptArenaTeam` or `DeclineArenaTeam`.
 
 ## Host inputs
@@ -19,7 +20,7 @@ The player can be in one arena team of each size: 2, 3 and 5. Consumers: `PVPFra
 
 ## Known gaps
 
-- [ ] A charter in the bags does not open the charter window; `A_Admin.SignArenaCharter` supplies the signatures.
+- [ ] No other player signs by himself: `A_Admin.SignArenaCharter` supplies the signatures.
 - [ ] No native evidence exists for 3.3.5 or 3.4.x (clean-room answer 658). The rules come from the stock windows, the strings and public wikis.
 
 ## Tests

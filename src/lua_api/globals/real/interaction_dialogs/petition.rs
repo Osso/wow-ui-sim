@@ -76,9 +76,13 @@ fn read_petition(state: &LuaState) -> LuaResult<Petition> {
 
 fn open_petition(state: &mut LuaState) -> LuaResult<u32> {
     let petition = read_petition(state)?;
-    borrow_state_mut(state)?.interaction_dialogs.petition = Some(petition);
-    fire(state, "PETITION_SHOW", Vec::new())?;
+    show_petition(state, petition)?;
     Ok(0)
+}
+
+pub(crate) fn show_petition(state: &mut LuaState, petition: Petition) -> LuaResult<()> {
+    borrow_state_mut(state)?.interaction_dialogs.petition = Some(petition);
+    fire(state, "PETITION_SHOW", Vec::new())
 }
 
 fn current(state: &LuaState) -> LuaResult<Option<Petition>> {
@@ -225,6 +229,13 @@ fn submit_petition_rename(state: &mut LuaState, guid: String, name: String) -> L
             return Ok(());
         }
         petition.title = name;
+        #[cfg(feature = "client-wrath")]
+        {
+            let petition = petition.clone();
+            crate::lua_api::globals::real::wrath_arena_teams::charter::rename_charter(
+                &mut sim, &petition,
+            );
+        }
     }
     fire(state, "PETITION_SHOW", Vec::new())
 }

@@ -59,3 +59,45 @@ fn a_signed_charter_founds_a_team_with_the_chosen_banner() {
         "#,
     );
 }
+
+#[test]
+fn a_used_charter_opens_its_window_with_the_signatures() {
+    let env = open_env();
+    run(
+        &env,
+        r#"
+        A_Admin.SetPlayerLevel(80)
+        A_Admin.SetMoney(2000000)
+        BuyPetition(2, "Gate Crashers")
+        local function use_charter()
+            for bag = 0, 4 do
+                for slot = 1, GetContainerNumSlots(bag) do
+                    if GetContainerItemID(bag, slot) == 23561 then return UseContainerItem(bag, slot) end
+                end
+            end
+            error("no charter in the bags")
+        end
+        local function sign(name)
+            A_Admin.SignArenaCharter(3, {name = name, level = 80, classID = 2, online = true, played = 0,
+                won = 0, seasonPlayed = 0, seasonWon = 0, rating = 0})
+        end
+        use_charter()
+        assert(PetitionFrame:IsShown() and PetitionFrameRequestButton:IsShown())
+        assert(PetitionFrameCharterName:GetText() == "Gate Crashers, " .. format(PVP_TEAMSIZE, 3, 3))
+        assert(PetitionFrameMasterName:GetText() == UnitName("player"))
+        assert(PetitionFrameMemberName1:GetText() == NOT_YET_SIGNED)
+        sign("Zala")
+        assert(PetitionFrameMemberName1:GetText() == "Zala", "the open window shows the signature")
+        assert(PetitionFrameMemberName2:GetText() == NOT_YET_SIGNED)
+        RenamePetition("Wall Breakers")
+        HideUIPanel(PetitionFrame)
+        assert(not GetPetitionInfo(), "closed")
+        sign("Aster")
+        assert(not PetitionFrame:IsShown() and not pcall(sign, "Birch"), "a full charter")
+        use_charter()
+        assert(PetitionFrameMemberName2:GetText() == "Aster" and not PetitionFrameRequestButton:IsEnabled())
+        TurnInArenaPetition(3, 1, 1, 1, 7, 1, 1, 1, 3, 1, 1, 1)
+        assert(GetArenaTeam(2) == "Wall Breakers", "the new name")
+        "#,
+    );
+}

@@ -1,6 +1,7 @@
 //! Arena teams of the Wrath client. Consumers: `PVPFrame.lua`, `UnitPopup.lua`, `StaticPopup.lua` and
 //! the team commands of `ChatFrame.lua`.
 
+pub(crate) mod charter;
 mod commands;
 mod inputs;
 pub mod model;

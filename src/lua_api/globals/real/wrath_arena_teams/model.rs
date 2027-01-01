@@ -228,14 +228,6 @@ impl ArenaTeams {
         self.teams[slot_of_size(size)?].as_ref()
     }
 
-    /// Whether one of the charters has its signatures.
-    pub fn has_filled_charter(&self) -> bool {
-        TEAM_SIZES
-            .iter()
-            .zip(&self.charters)
-            .any(|(size, charter)| charter.as_ref().is_some_and(|it| it.is_filled(*size)))
-    }
-
     /// Returns false for an unknown size.
     pub fn join(&mut self, size: u32, team: ArenaTeam) -> bool {
         let Some(slot) = slot_of_size(size) else {
