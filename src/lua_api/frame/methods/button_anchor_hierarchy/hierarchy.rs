@@ -144,52 +144,33 @@ pub(crate) fn apply_parent_change(
     sim.widgets.mark_rect_dirty(id);
 }
 
+/// The child frames of a frame: no regions, animation objects or actors.
+fn listed_children(sim: &crate::lua_api::SimState, id: u64) -> Vec<u64> {
+    let children = sim
+        .widgets
+        .get(id)
+        .map_or(&[][..], |frame| &frame.children[..]);
+    children
+        .iter()
+        .copied()
+        .filter(|&child| is_frame_child(sim, child))
+        .collect()
+}
+
 pub(super) fn get_num_children(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let count = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .map(|f| {
-                f.children
-                    .iter()
-                    .filter(|&&cid| is_frame_child(&sim, cid))
-                    .count()
-            })
-            .unwrap_or(0) as i32
-    };
+    let count = listed_children(&*borrow_state(state)?, id).len() as i32;
     count.into_stack(state)
 }
 
 pub(super) fn get_children(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let children = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .map(|f| {
-                f.children
-                    .iter()
-                    .copied()
-                    .filter(|&cid| !is_region_type(&sim, cid))
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default()
-    };
-    let mut count = 0u32;
-    for child_id in children {
-        let is_child_frame = {
-            let sim = borrow_state(state)?;
-            is_frame_child(&sim, child_id)
-        };
-        if !is_child_frame {
-            continue;
-        }
-        let val = frame_ref(state, child_id)?;
+    let children = listed_children(&*borrow_state(state)?, id);
+    for &child in &children {
+        let val = frame_ref(state, child)?;
         state.push(val);
-        count += 1;
     }
-    Ok(count)
+    Ok(children.len() as u32)
 }
 
 /// The regions of a frame without the masks of `SetMask`, which are no objects in the client
@@ -238,19 +219,12 @@ fn is_frame_child(sim: &crate::lua_api::SimState, cid: u64) -> bool {
     if sim.anim_frame_to_group.contains_key(&cid) || sim.anim_frame_to_anim.contains_key(&cid) {
         return false;
     }
-    sim.widgets
-        .get(cid)
-        .map(|child| !is_region_widget_type(child.widget_type))
-        .unwrap_or(false)
-}
-
-fn is_region_widget_type(widget_type: crate::widget::WidgetType) -> bool {
-    matches!(
-        widget_type,
-        crate::widget::WidgetType::Texture
-            | crate::widget::WidgetType::FontString
-            | crate::widget::WidgetType::Line
-    )
+    // INFERRED: an actor is listed only by GetActorAtIndex (docs/specs/model-scene-actor-scripts.md).
+    !is_region_type(sim, cid)
+        && sim
+            .widgets
+            .get(cid)
+            .is_some_and(|child| child.object_type_name.as_deref() != Some("ModelSceneActor"))
 }
 
 pub(super) fn get_regions(state: &mut LuaState) -> LuaResult<u32> {
