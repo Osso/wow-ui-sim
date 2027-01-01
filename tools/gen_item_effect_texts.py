@@ -91,7 +91,7 @@ WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
 # The attack power, the spell power, the attributes, the maximum health, the level or a value of a weapon in `${...}`;
 # the resolver has the value.
-POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{WEAPON})(?![A-Za-z0-9])"
+POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|apm|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{WEAPON})(?![A-Za-z0-9])"
 # The simulator has the spirit of the player on these clients only.
 SPIRIT = re.compile(r"\$(?:SPI|spi)(?![A-Za-z0-9])")
 SPIRIT_CLIENTS = {"wowforever", "wrath", "era"}

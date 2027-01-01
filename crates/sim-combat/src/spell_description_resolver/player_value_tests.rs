@@ -206,6 +206,25 @@ fn wrath_rend_uses_the_weapon_damage_and_delay() {
     rend(&sim, 81);
 }
 
+/// Revenge: 20 to 24, and a quarter of the attack power in the other stances (answer 674).
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_revenge_reads_the_attack_power_without_weapons() {
+    let numbers = |level| {
+        let text = resolve_spell_description(&player(level), 6572);
+        let (_, rest) = text.split_once("an enemy for ").expect(&text);
+        let (amounts, _) = rest
+            .split_once(" damage and a high amount of threat.")
+            .expect(&text);
+        let (low, high) = amounts.split_once(" to ").expect(&text);
+        (low.parse::<f64>().unwrap(), high.parse::<f64>().unwrap())
+    };
+    let part = crate::player_power::unit_attack_power(&player(20).player) * 0.25;
+    let (low, high) = numbers(20);
+    assert!((low - 20.0 - part).abs() <= 1.0, "{low}");
+    assert!((high - 24.0 - part).abs() <= 1.0, "{high}");
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_spells_read_the_spirit() {

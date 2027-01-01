@@ -331,8 +331,6 @@
     "auras": 2624,
     "book spells left out": {
       "1075": "$w",
-      "11600": "${expression}",
-      "11601": "${expression}",
       "1278934": "empty",
       "17206": "empty",
       "17208": "empty",
@@ -374,7 +372,6 @@
       "19735": "empty",
       "20784": "empty",
       "24394": "empty",
-      "25288": "${expression}",
       "409365": "empty",
       "412729": "empty",
       "415429": "empty",
@@ -383,10 +380,7 @@
       "427746": "empty",
       "444831": "empty",
       "467": "$w",
-      "6572": "${expression}",
-      "6574": "${expression}",
       "7000": "empty",
-      "7379": "${expression}",
       "782": "$w",
       "8875": "empty",
       "8914": "$w",
@@ -394,7 +388,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70707",
-    "effects of raw texts": 3071,
+    "effects of raw texts": 3070,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -428,10 +422,9 @@
       "TraitDefinitionEffectPoints": "916672f535e7604a15776bf9c9b54925c1ca3073b63229d5ea42003f1d5a1c96"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6437,
+    "spells": 6443,
     "spells left out": {
       "$w": 6,
-      "${expression}": 6,
       "empty": 379,
       "no spell row": 385
     },

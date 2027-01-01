@@ -592,6 +592,10 @@ fn named_attack_power(player: &PlayerState, name: &str) -> Option<f64> {
         "OAP" => effective_attack_power(player, MELEE, Hand::Off),
         "RAP" => effective_attack_power(player, RANGED, Hand::Main),
         "ap" => base_attack_power(player, MELEE),
+        // VERIFIED (answer 674): `$ap` with the multiplier of the attack power, as a whole number, without weapons.
+        // Gap: the player has no such multiplier here.
+        #[cfg(feature = "client-wowforever")]
+        "apm" => base_attack_power(player, MELEE).trunc(),
         "oap" => base_attack_power(player, MELEE) * 0.5,
         "rap" => base_attack_power(player, RANGED),
         _ => return None,

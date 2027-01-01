@@ -776,6 +776,10 @@ Conjured items disappear if logged out for more than 15 minutes.
 6548		Wounds the target causing them to bleed for 66 damage over 18 sec.
 6552		Pummel the target for $#108s damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 4 sec.
 6554		Pummel the target for $#214s damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 4 sec.
+6572		Instantly counterattack an enemy for ${$#215m+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} to ${$#215M+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} damage and a high amount of threat.  Revenge must follow a block, dodge or parry.
+
+6574		Instantly counterattack an enemy for ${$#216m+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} to ${$#216M+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} damage and a high amount of threat.  Revenge must follow a block, dodge or parry.
+
 6603		
 6609		Fill the Jade Phial at the Starbreeze moonwell.
 6610		Fill the Tourmaline Phial at the Pools of Arlithrien moonwell.
@@ -870,6 +874,8 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 7371		Charges an enemy, immobilizes it for 1 sec, and adds $#226s melee attack power to the boar's next attack.
 7372		Maims the enemy, causing $#62s damage and slowing the enemy's movement by 45% for 15 sec.
 7373		Maims the enemy, causing $#106s damage and slowing the enemy's movement by 50% for 15 sec.
+7379		Instantly counterattack an enemy for ${$#227m+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} to ${$#227M+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} damage and a high amount of threat.  Revenge must follow a block, dodge or parry.
+
 7384		Instantly overpower the enemy, causing weapon damage plus $#65s.  Only useable after the target dodges.  The Overpower cannot be blocked, dodged or parried.
 7386		Sunders the target's armor, reducing it by 90 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
 7396		Increases your attack speed by 10% for 30 sec.
@@ -1683,6 +1689,8 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 11585		Instantly overpower the enemy, causing weapon damage plus $#505s.  Only useable after the target dodges.  The Overpower cannot be blocked, dodged or parried.
 11596		Sunders the target's armor, reducing it by 360 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
 11597		Sunders the target's armor, reducing it by 450 per Sunder Armor and causes a high amount of threat.  Can be applied up to 5 times.  Lasts 30 sec.
+11600		Instantly counterattack an enemy for ${$#506m+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} to ${$#506M+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} damage and a high amount of threat.  Revenge must follow a block, dodge or parry.
+11601		Instantly counterattack an enemy for ${$#507m+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} to ${$#507M+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} damage and a high amount of threat.  Revenge must follow a block, dodge or parry.
 11604		Slams the opponent, causing weapon damage plus $#490s.
 11605		Slams the opponent, causing weapon damage plus $#508s.
 11608		A sweeping attack that does your weapon damage plus $#62s to the target and a second nearby enemy.
@@ -3460,6 +3468,7 @@ Deals ${18:22} damage every 1 sec to all tonks in front of you within 5 yards. A
 25123		While applied to target weapon it restores 15 mana to the caster every 5 seconds and increases the effect of healing spells by up to 30. Lasts for 30 minutes.
 25247		Allows you to look far into the distance.
 25286		A strong attack that increases melee damage by $#715s and causes a high amount of threat.
+25288		Instantly counterattack an enemy for ${$#716m+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} to ${$#716M+(($#?a71[(0.225)][(0.25)]*$#?a12797[($12797s1/100+1)][(1)])*$apm)} damage and a high amount of threat.  Revenge must follow a block, dodge or parry.
 25289		The warrior shouts, increasing the melee attack power of all party or raid members within 20 yards by $#717s.  Lasts 3 min.
 25290		Places a Blessing on the friendly target, restoring 40 mana every 5 seconds for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
 25291		Places a Blessing on the friendly target, increasing melee attack power by 133 for 1 |4hour:hrs;.  Players may only have one Blessing on them per Paladin at any one time.
