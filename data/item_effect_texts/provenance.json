@@ -721,7 +721,7 @@
     "talent points": 1399
   },
   "wowforever": {
-    "auras": 2623,
+    "auras": 2624,
     "book spells left out": {
       "1075": "$w",
       "1278934": "empty",
@@ -781,7 +781,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70532",
-    "effects of raw texts": 3059,
+    "effects of raw texts": 3060,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -805,7 +805,7 @@
       "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
       "SpellItemEnchantment": "5cab2410297859ad6f7a679af477c14b34c3754716d612e28fd9fabe30f68095",
       "SpellLevels": "4df662bc20c327dd5562071389264a830d6e800b1db967b4334b7ce1f6080045",
-      "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+      "SpellMisc": "10a931ac94aed435d93567962c7b415b5a94cb68ade5d6d39f939e86c26d6a5b",
       "SpellPower": "961cb9e302b17b54623880f3aa0888dd9c0e861975d15538b0e49859da81a677",
       "SpellRadius": "c45efa9792d9be30af61aac2e2499493834bc030f6a29d0c119be76f9fe336ed",
       "SpellRange": "30734ead3acfb44c57737ed7c9f8ff2feafda2fbffa291711d4c4afef989b1b3",
@@ -815,7 +815,7 @@
       "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6442,
+    "spells": 6443,
     "spells left out": {
       "$w": 6,
       "empty": 379,
