@@ -30,6 +30,8 @@ fn parse_recipe(row: &'static str) -> RecipeEntry {
         quantity,
         reagents,
         skill_up_line,
+        focus,
+        quality_items,
     ] = columns.as_slice()
     else {
         panic!("generated recipe row: {row}");
@@ -50,6 +52,11 @@ fn parse_recipe(row: &'static str) -> RecipeEntry {
         output_item_id,
         output_quantity: number(quantity),
         reagents: reagents.split(',').map(parse_reagent).collect(),
+        focus,
+        quality_items: quality_items
+            .split_terminator(',')
+            .map(|item| number(item) as u32)
+            .collect(),
     }
 }
 

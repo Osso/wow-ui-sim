@@ -4,9 +4,11 @@ use super::classic_crafting;
 use super::classic_profession_values::{
     self as values, Global, int_arg, push_checked, push_number, push_optional, push_text,
 };
+use crate::c_api::c_trade_skill_cooldown::push_recipe_cooldown;
 use crate::c_api::classic_professions::catalog::{self, Recipe};
 use crate::c_api::classic_professions::list::{self, List, Row};
 use crate::c_api::classic_professions::{self, Window};
+use crate::lua_api::globals::missing_surface::professions::is_trade_skill_linked;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::globals::real::texture_result::push_texture;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -54,7 +56,7 @@ const DETAILS: &[Global] = &[
 #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
 const LINKS: &[Global] = &[
     ("GetTradeSkillListLink", get_list_link),
-    ("IsTradeSkillLinked", is_linked),
+    ("IsTradeSkillLinked", is_trade_skill_linked),
     ("StopTradeSkillRepeat", classic_crafting::stop_repeat),
     ("TradeSkillOnlyShowMakeable", only_show_makeable),
 ];
@@ -233,8 +235,8 @@ fn select_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
 
 /// No modeled recipe has a cooldown.
 fn get_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
+    let recipe = recipe_argument(state)?.map(|recipe| recipe.spell);
+    push_recipe_cooldown(state, recipe)
 }
 
 fn get_icon(state: &mut LuaState) -> LuaResult<u32> {
@@ -401,11 +403,6 @@ fn get_list_link(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Links of other characters are not modeled.
 #[cfg(any(feature = "client-wrath", feature = "client-mists"))]
-fn is_linked(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
 #[cfg(feature = "client-mists")]
 fn only_show_skill_ups(state: &mut LuaState) -> LuaResult<u32> {
     let skill_ups = values::flag_arg(state, 1);

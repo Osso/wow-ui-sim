@@ -7,7 +7,8 @@ RECIPES selects the recipes. All values come from the DB2 tables of the client.
 
 An `R` row is a recipe: spell ID, name, trade skill category, yellow rank, grey
 rank, skill-ups, output item, output quantity, `item:count` reagents, skill line of
-the skill-up (0: the line of the ability). The reagents
+the skill-up (0: the line of the ability), spell focus, output items by quality (empty
+without quality tiers). The reagents
 are those of the spell, then the basic reagent slots in slot order. An item with
 quality tiers is the lowest tier. A `C` row is a category of a recipe, a parent of it,
 or a category of Mining: ID, parent, order, name, skill line, progress bar (1 or 0).
@@ -51,6 +52,12 @@ class Recipes:
         self.effects = grouped(tables.rows("SpellEffect"), "SpellID")
         self.reagents = tables.by_id("SpellReagents", "SpellID")
         self.crafting = tables.by_id("CraftingData")
+        focus = tables.by_id("SpellFocusObject")
+        self.focus = {
+            int(row["SpellID"]): focus[int(row["RequiresSpellFocus"])]["Name_lang"]
+            for row in tables.rows("SpellCastingRequirements")
+            if int(row["RequiresSpellFocus"]) in focus
+        }
         self.output_tiers = grouped(tables.rows("CraftingDataItemQuality"), "CraftingDataID")
         self.item_tiers = tables.by_id("ModifiedCraftingItem", "ItemID")
         self.spell_slots = grouped(tables.rows("ModifiedCraftingSpellSlot"), "SpellID")
@@ -76,8 +83,18 @@ class Recipes:
         item = int(self.crafting[crafting_data]["CraftedItemID"])
         if item:
             return item
-        tiers = (int(row["ItemID"]) for row in self.output_tiers[crafting_data])
-        return min(tiers, key=lambda tier: int(self.item_tiers[tier]["CraftingQualityID"]))
+        return self.tier_items(crafting_data)[0]
+
+    def tier_items(self, crafting_data):
+        """The items of the output, from the lowest quality to the highest."""
+        tiers = (int(row["ItemID"]) for row in self.output_tiers.get(crafting_data, ()))
+        return sorted(tiers, key=lambda tier: int(self.item_tiers[tier]["CraftingQualityID"]))
+
+    def quality_items(self, spell):
+        for effect in self.effects[spell]:
+            if effect["Effect"] == CRAFT_ITEM_EFFECT:
+                return self.tier_items(int(effect["EffectMiscValue_0"]))
+        return []
 
     def spell_reagents(self, spell):
         row = self.reagents.get(spell)
@@ -120,6 +137,8 @@ class Recipes:
             quantity,
             pairs,
             ability["SkillupSkillLineID"],
+            self.focus.get(spell, ""),
+            ",".join(map(str, self.quality_items(spell))),
         )
         return "\t".join(["R", *map(str, fields)])
 

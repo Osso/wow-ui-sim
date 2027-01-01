@@ -20,10 +20,9 @@ use super::{
     c_trade_skill_ui_is_recipe_craftable, c_trade_skill_ui_is_recipe_in_skill_line,
     c_trade_skill_ui_is_recipe_learned, c_trade_skill_ui_is_recipe_tracked,
     c_trade_skill_ui_is_runeforging, c_trade_skill_ui_is_trade_skill_guild,
-    c_trade_skill_ui_is_trade_skill_guild_member, c_trade_skill_ui_is_trade_skill_linked,
-    c_trade_skill_ui_is_trade_skill_ready, c_trade_skill_ui_open_trade_skill,
-    c_trade_skill_ui_set_profession_child_skill_line_id, c_trade_skill_ui_set_recipe_tracked,
-    ensure_namespace,
+    c_trade_skill_ui_is_trade_skill_guild_member, c_trade_skill_ui_is_trade_skill_ready,
+    c_trade_skill_ui_open_trade_skill, c_trade_skill_ui_set_profession_child_skill_line_id,
+    c_trade_skill_ui_set_recipe_tracked, ensure_namespace, is_trade_skill_linked, recipe_needs,
 };
 use crate::lua_api::methods::create_table;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -121,12 +120,12 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetRecipeOutputItemData",
         c_trade_skill_ui_get_recipe_output_item_data,
     ),
-    ("GetRecipeQualityItemIDs", stub_empty_table),
+    ("GetRecipeQualityItemIDs", recipe_needs::quality_item_ids),
     (
         "GetRecipeNumReagents",
         c_trade_skill_ui_get_recipe_num_reagents,
     ),
-    ("GetRecipeRequirements", stub_empty_table),
+    ("GetRecipeRequirements", recipe_needs::requirements),
     (
         "GetRecipeReagentInfo",
         c_trade_skill_ui_get_recipe_reagent_info,
@@ -145,6 +144,7 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetTradeSkillListLink",
         c_trade_skill_ui_get_trade_skill_list_link,
     ),
+    // No recipe of the table has another product for the other faction.
     ("GetFactionSpecificOutputItem", stub_nil),
     (
         "GetTradeSkillTexture",
@@ -168,7 +168,7 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "IsTradeSkillGuildMember",
         c_trade_skill_ui_is_trade_skill_guild_member,
     ),
-    ("IsTradeSkillLinked", c_trade_skill_ui_is_trade_skill_linked),
+    ("IsTradeSkillLinked", is_trade_skill_linked),
     ("IsTradeSkillReady", c_trade_skill_ui_is_trade_skill_ready),
     ("OpenTradeSkill", c_trade_skill_ui_open_trade_skill),
     ("CloseTradeSkill", c_trade_skill_ui_close_trade_skill),

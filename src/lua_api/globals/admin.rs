@@ -1412,6 +1412,7 @@ fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
         crate::c_api::crafting_tables::trade_skill_modifications::set_original_craft_recipe,
     )?;
     let b = crate::c_api::crafting_tables::trade_skill_targeting::register_admin(b)?;
+    let b = crate::lua_api::globals::missing_surface::professions::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     let b = crate::c_api::crafting_tables::trade_skill_operations::register_admin(b)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

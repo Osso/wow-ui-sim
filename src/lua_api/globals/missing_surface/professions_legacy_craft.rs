@@ -1,3 +1,4 @@
+use crate::c_api::c_trade_skill_cooldown::push_recipe_cooldown;
 use crate::c_api::crafting_execution::craft_recipe;
 use crate::lua_api::globals::profession_data;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
@@ -9,8 +10,6 @@ use rilua::{LuaResult, Val};
 
 use super::professions_tables::{item_icon, item_link_value, selected_profession, skill_rank};
 use super::selected_or_first_line;
-
-const LEGACY_CRAFT_TOOL_FOCUS: &str = "Anvil";
 
 type CraftGlobal = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
@@ -171,8 +170,8 @@ fn get_craft_description(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_craft_cooldown(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
-    Ok(1)
+    let recipe = legacy_craft_recipe(i32::from_stack(state, 1)?);
+    push_recipe_cooldown(state, recipe.map(|recipe| recipe.recipe_id as u32))
 }
 
 fn get_craft_num_reagents(state: &mut LuaState) -> LuaResult<u32> {
@@ -206,9 +205,17 @@ fn get_craft_reagent_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_craft_spell_focus(state: &mut LuaState) -> LuaResult<u32> {
-    let focus = create_string(state, LEGACY_CRAFT_TOOL_FOCUS);
+    let recipe = legacy_craft_recipe(i32::from_stack(state, 1)?);
+    let Some(focus) = recipe
+        .map(|recipe| recipe.focus)
+        .filter(|focus| !focus.is_empty())
+    else {
+        return Ok(0);
+    };
+    let is_near = borrow_state(state)?.crafting.is_near_focus(focus);
+    let focus = create_string(state, focus);
     state.push(focus);
-    state.push(Val::Bool(true));
+    state.push(Val::Bool(is_near));
     Ok(2)
 }
 

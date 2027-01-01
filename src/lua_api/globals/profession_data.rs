@@ -74,6 +74,10 @@ pub struct RecipeEntry {
     pub output_item_id: u32,
     pub output_quantity: i32,
     pub reagents: Vec<ReagentSlot>,
+    /// Spell focus such as an anvil; empty when none is needed.
+    pub focus: &'static str,
+    /// The products from the lowest quality to the highest; empty without quality tiers.
+    pub quality_items: Vec<u32>,
 }
 
 pub static PROFESSIONS: &[ProfessionInfo] = &[
