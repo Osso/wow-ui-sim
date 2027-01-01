@@ -53,11 +53,6 @@ const POST_LOAD_WORKAROUNDS: &[WorkaroundStep] = &[
         label: "patch_map_exploration_pin_mixin",
         apply: patch_map_exploration_pin_mixin,
     },
-    #[cfg(not(modern_retail_api))]
-    WorkaroundStep {
-        label: "patch_legacy_store_escape",
-        apply: patch_legacy_store_escape,
-    },
     #[cfg(feature = "client-mists")]
     WorkaroundStep {
         label: "mists::post_load",

@@ -9,11 +9,6 @@ pub(super) fn patch_damage_meter_initial_scrollbox_extent(env: &crate::lua_api::
     temporary::damage_meter_scrollbox::patch(env);
 }
 
-#[cfg(not(modern_retail_api))]
-pub(super) fn patch_legacy_store_escape(env: &crate::lua_api::WowLuaEnv) {
-    temporary::legacy_store_ui::patch_escape(env);
-}
-
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 pub(super) fn patch_fog_of_war_pin_mixin(env: &crate::lua_api::WowLuaEnv) {
     temporary::fog_of_war_pin::patch(env);
