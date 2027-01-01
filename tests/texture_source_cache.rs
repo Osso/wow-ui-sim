@@ -71,7 +71,7 @@ fn warm_source_checks_preserve_assignment_side_effects() {
         assert(t:SetTexture(path, false, true))
         assert(t:GetAtlas() == nil and t:GetTexture() == path)
         assert(not t:GetHorizTile() and not t:GetVertTile())
-        assert(not t:SetTexture(nil) and t:GetTexture() == nil)
+        assert(t:SetTexture(nil) == true and t:GetTexture() == nil)
         assert(t:SetTexture(path))
         assert(not t:SetTexture('') and t:GetTexture() == nil)
     "#,
@@ -105,7 +105,7 @@ fn warm_source_checks_preserve_secret_replacement_and_clear() {
         debug.setobjecttaint(public, 'CacheSecretProbe')
         public()
         assert(t:SetTexture(secretwrap(path)))
-        assert(not t:SetTexture(secretwrap(nil)))
+        assert(t:SetTexture(secretwrap(nil)))
         assert(t:GetTexture() == nil)
     "#,
     )

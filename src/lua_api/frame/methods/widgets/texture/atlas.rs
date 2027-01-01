@@ -425,7 +425,8 @@ pub(super) fn set_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    let success = check_texture_assignment(state, id, path.as_deref(), file_data_id, secret)?;
+    let resolves = check_texture_assignment(state, id, path.as_deref(), file_data_id, secret)?;
+    let success = resolves || texture_val.is_nil();
     let wrap_modes = [3, 4].map(|index| wrap_mode_arg(state, index).unwrap_or_default());
     let assignment = TextureAssignment {
         path,

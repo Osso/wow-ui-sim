@@ -2,8 +2,8 @@
 
 Shared `Texture:SetTexture` returns one non-nil boolean. The cached Retail
 `Blizzard_APIDocumentationGenerated/SimpleTextureBaseAPIDocumentation.lua:604-618`
-declares `success: bool`. Exact resolution and clear behavior below are simulator
-policy, not measured native parity.
+declares `success: bool`. Except for the result of nil, the resolution and clear
+behavior below is simulator policy, not measured native parity.
 
 ## What it must do
 
@@ -11,9 +11,10 @@ policy, not measured native parity.
   or files found through existing texture path resolution without decoding pixels.
 - [ ] Return false for unresolved assets. Keep existing texture assignment and
   argument handling; do not fabricate catalog entries or return unconditional true.
-- [ ] Clearing with nil, empty string, or numeric zero clears existing texture
-  state and returns false: no asset was applied, matching the result-policy style
-  of [SetAtlas](texture-atlas-application-result.md).
+- [ ] Nil clears the texture and returns true (Wowless `uiobjects.Texture.AtlasAndTextureState`
+  expects it on all clients; INFERRED for a secret nil).
+- [ ] An empty string or numeric zero clears the texture and returns false. Their
+  native result is UNKNOWN.
 - [ ] Original Wrath LFD renderer preserves known heroic and holiday backgrounds
   rather than always executing its missing-texture fallback.
 
