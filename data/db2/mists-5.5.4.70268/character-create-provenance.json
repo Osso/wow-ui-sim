@@ -34,6 +34,10 @@
     "NameGen.csv": {
       "url": "https://wago.tools/db2/NameGen/csv?build=5.5.4.70268",
       "sha256": "c7e60d7837073fbf7c64e0836b7b0232ce29e9a6f50612f535f9f2d7f1f844d8"
+    },
+    "FactionTemplate.csv": {
+      "url": "https://wago.tools/db2/FactionTemplate/csv?build=5.5.4.70268",
+      "sha256": "9442e590fad27e023c8a08be8f297421b66c70442d7fdb66653f85637b2e2ebb"
     }
   }
 }

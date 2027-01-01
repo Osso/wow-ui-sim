@@ -116,11 +116,7 @@ fn free_guid(roster: &[CharacterSlot]) -> String {
 }
 
 fn faction_name(race: &RaceRow) -> &'static str {
-    match race.alliance {
-        0 => "Alliance",
-        1 => "Horde",
-        _ => "",
-    }
+    race.faction().unwrap_or("")
 }
 
 /// An account row without identity and with no presence.

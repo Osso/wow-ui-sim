@@ -1,7 +1,11 @@
 //! Player identity globals backed by `SimState`.
 
+#[cfg(not(feature = "client-wrath"))]
+use crate::c_api::c_character_creation::race_faction_flags;
 use crate::lua_api::game_data::{RACE_DATA, class_info_by_index};
 use crate::lua_api::methods::{borrow_state, create_string};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::state::PlayerState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -29,6 +33,20 @@ fn faction_group_from_flags(flags: u32) -> i32 {
     }
 }
 
+/// The `FactionTemplate` flags of the player's race. The flags of the admin function win.
+#[cfg(not(feature = "client-wrath"))]
+fn player_faction_flags(player: &PlayerState) -> Option<u32> {
+    let race = RACE_DATA.get(player.race_index)?;
+    let (race_id, client_flags) = race_faction_flags(race.1)?;
+    let supplied = player.guild_faction_group_flags.get(&race_id).copied();
+    // A Pandaren who joined a faction has the race row 25 (flags 3) or 26 (flags 5).
+    let joined = player.joined_faction.map(|faction| match faction {
+        "Horde" => FACTION_GROUP_FLAG_1 | FACTION_GROUP_FLAG_4,
+        _ => FACTION_GROUP_FLAG_1 | FACTION_GROUP_FLAG_2,
+    });
+    supplied.or(joined).or(client_flags)
+}
+
 #[cfg(not(feature = "client-wrath"))]
 fn get_guild_faction_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = {
@@ -37,14 +55,7 @@ fn get_guild_faction_group(state: &mut LuaState) -> LuaResult<u32> {
         if !sim.player.present {
             return Ok(0);
         }
-        // INFERRED (simulator mapping): race indices select one-based host-table row keys.
-        let race_id = i32::try_from(sim.player.race_index)
-            .ok()
-            .and_then(|index| index.checked_add(1));
-        race_id
-            .and_then(|id| sim.player.guild_faction_group_flags.get(&id).copied())
-            .map(faction_group_from_flags)
-            .unwrap_or(-1)
+        player_faction_flags(&sim.player).map_or(-1, faction_group_from_flags)
     };
     state.push(Val::Num(group as f64));
     Ok(1)

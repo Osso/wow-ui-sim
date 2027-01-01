@@ -18,6 +18,8 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+#[cfg(classic_client_api)]
+pub(crate) use catalog::race_faction_flags;
 pub(crate) use catalog::{class, race_by_name};
 pub(crate) use events::{EventArg, LIST_EVENT, defer};
 pub(crate) use state::ClassicCreation;

@@ -459,21 +459,46 @@ fn test_guild_control_set_rank_does_not_error() {
 // GetGuildFactionGroup
 // ============================================================================
 
+/// `ChrRaces.FactionID` -> `FactionTemplate.FactionGroup` of each client: Alliance 3, Horde 5,
+/// Pandaren 1. Forever has no template row for the Blood Elf and the Pandaren, Era no such races.
+#[cfg(not(feature = "client-wrath"))]
 #[test]
-fn test_get_guild_faction_group_returns_default_faction() {
+fn guild_faction_group_follows_the_race_rows_of_the_client() {
     let env = env();
-    let faction: i32 = env.eval("return GetGuildFactionGroup()").unwrap();
-    // 9cae54e47d models the empty-default race-flag lookup on Retail, PTR and Forever
-    // (VERIFIED Retail R88ap; Forever INFERRED R88g9); no supplied row gives -1.
-    let expected = if cfg!(any(
-        feature = "retail-12-1-5",
-        feature = "client-wowforever"
-    )) {
-        -1
-    } else {
-        1
-    };
-    assert_eq!(faction, expected);
+    let has_later_races = !cfg!(any(feature = "client-wowforever", vanilla_client_api));
+    let later = |group: i32| if has_later_races { group } else { -1 };
+    // Race index, group. Index 8 is the Blood Elf (race ID 10), 12 the Pandaren (24).
+    let cases = [
+        (0, 1),
+        (1, 0),
+        (7, 0),
+        (8, later(0)),
+        (12, later(0)),
+        (99, -1),
+    ];
+    for (race_index, expected) in cases {
+        let group: i32 = env
+            .eval(&format!(
+                "A_Admin.SetPlayerRace({race_index}) return GetGuildFactionGroup()"
+            ))
+            .unwrap();
+        assert_eq!(group, expected, "race index {race_index}");
+    }
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-mists"))]
+#[test]
+fn guild_faction_group_of_a_pandaren_follows_the_joined_faction() {
+    let env = env();
+    for (choice, expected) in [(1, 0), (2, 1)] {
+        let group: i32 = env
+            .eval(&format!(
+                "A_Admin.SetPlayerRace(12) NeutralPlayerSelectFaction({choice}) \
+                 return GetGuildFactionGroup()"
+            ))
+            .unwrap();
+        assert_eq!(group, expected, "choice {choice}");
+    }
 }
 
 #[cfg(feature = "client-retail")]

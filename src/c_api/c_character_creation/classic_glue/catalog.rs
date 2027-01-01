@@ -7,12 +7,23 @@ pub(crate) struct RaceRow {
     pub(crate) file: &'static str,
     pub(crate) name: &'static str,
     pub(crate) name_female: &'static str,
-    /// 0 Alliance, 1 Horde, 2 neutral.
-    pub(super) alliance: u8,
+    /// `FactionTemplate.FactionGroup` of `ChrRaces.FactionID`: bit 1 Alliance, bit 2 Horde.
+    pub(super) faction_mask: u32,
     pub(super) classes: &'static [u32],
     /// Customization options for male and female, in client button order.
     pub(super) options: [[OptionRow; 5]; 2],
     pub(super) random_names: [&'static [&'static str]; 2],
+}
+
+impl RaceRow {
+    /// `None` for a neutral race.
+    pub(super) fn faction(&self) -> Option<&'static str> {
+        match self.faction_mask & 6 {
+            2 => Some("Alliance"),
+            4 => Some("Horde"),
+            _ => None,
+        }
+    }
 }
 
 pub(super) struct OptionRow {
@@ -58,6 +69,12 @@ pub(crate) fn race_by_name(name: &str) -> Option<&'static RaceRow> {
     RACES
         .iter()
         .find(|race| race.name == name || race.file == name)
+}
+
+/// The race ID and its `FactionTemplate` flags.
+#[cfg(classic_client_api)]
+pub(crate) fn race_faction_flags(file_name: &str) -> Option<(i32, Option<u32>)> {
+    race_by_name(file_name).map(|race| (race.id as i32, Some(race.faction_mask)))
 }
 
 pub(crate) fn class(id: u32) -> Option<&'static ClassRow> {

@@ -80,8 +80,12 @@ mod preview_intro;
 mod race_catalog;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 mod random_names;
+#[cfg(classic_client_api)]
+pub(crate) use classic_glue::race_faction_flags;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use race_catalog::{publish_player_character_data, race_id_of_file_name, race_identity};
+pub(crate) use race_catalog::{
+    publish_player_character_data, race_faction_flags, race_id_of_file_name, race_identity,
+};
 
 /// One racial ability row and its signed DB2 comparison key.
 #[derive(Clone, Debug, serde::Deserialize)]

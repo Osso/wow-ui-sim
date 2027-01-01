@@ -21,7 +21,6 @@ const GUILD_FACTION_GROUP_HORDE_SHORTCUT_OVERLAY: &str = r#"
     end
 "#;
 const GUILD_FACTION_GROUP_CONSTANT_ONE_FIXTURE: &str = r#"
-    A_Admin.SetGuildFactionGroupFlags(2, 4)
     A_Admin.SetPlayerRace(1)
     local ok, err = pcall(
         GuildFactionAssertTexture,
@@ -87,8 +86,6 @@ fn guild_news_pvp_texture_uses_player_faction_group(env: &WowLuaEnv) {
         r#"
         local newsFrame = CommunitiesFrame.GuildDetailsFrame.News
         assert(newsFrame, "GuildNews frame must be instantiated")
-        A_Admin.SetGuildFactionGroupFlags(2, 4)
-        A_Admin.SetGuildFactionGroupFlags(1, 2)
         local function assertPvpTexture(raceIndex, expectedTexture, label, flags)
             if flags then
                 A_Admin.SetGuildFactionGroupFlags(raceIndex + 1, flags)

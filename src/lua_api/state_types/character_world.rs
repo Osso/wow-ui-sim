@@ -413,7 +413,7 @@ pub struct PlayerState {
     pub displayed_race_id: Option<u32>,
     pub mirror_image: bool,
     pub returning_character: bool,
-    /// INFERRED (simulator mapping): host-supplied FactionTemplate flags keyed by one-based race ID; empty by default.
+    /// `FactionTemplate` flags by race ID that replace the client data; empty by default.
     pub guild_faction_group_flags: HashMap<i32, u32>,
     pub level: i32,
     /// Supplied effective-level field; zero selects the ordinary `level`, matching

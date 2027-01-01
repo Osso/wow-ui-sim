@@ -78,6 +78,11 @@ def random_names(tables: dict, race: str, sex: int) -> str:
     return "&[" + ", ".join(names) + "]"
 
 
+def faction_mask(tables: dict, race: dict) -> str:
+    templates = {row["ID"]: row["FactionGroup"] for row in tables["FactionTemplate"]}
+    return templates[race["FactionID"]]
+
+
 def race_row(tables: dict, race: dict, classes: list[int]) -> str:
     models = {
         int(row["Sex"]): row["ChrModelID"]
@@ -92,7 +97,7 @@ def race_row(tables: dict, race: dict, classes: list[int]) -> str:
         f"        file: {text(race['ClientFileString'])},\n"
         f"        name: {text(race['Name_lang'])},\n"
         f"        name_female: {text(race['Name_female_lang'])},\n"
-        f"        alliance: {race['Alliance']},\n"
+        f"        faction_mask: {faction_mask(tables, race)},\n"
         f"        classes: &{classes},\n"
         f"        options: [{options}],\n"
         f"        random_names: [{names}],\n"
