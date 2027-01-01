@@ -49,6 +49,23 @@ fn set_atlas_nil_clears_and_returns_no_values() {
         .unwrap();
 }
 
+/// The Wowless suite reads the file ID of an atlas.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn set_atlas_gives_the_file_id_of_its_file() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local texture = CreateFrame('Frame'):CreateTexture()
+            assert(texture:SetAtlas('questdaily'))
+            assert(texture:GetTexture() == 1121272, tostring(texture:GetTexture()))
+            assert(texture:GetTextureFileID() == 1121272)
+            "#,
+        )
+        .unwrap();
+}
+
 #[test]
 fn test_set_atlas_argument_validation_matches_retail() {
     WowLuaEnv::new()
