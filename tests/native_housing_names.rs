@@ -3,6 +3,25 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+/// INFERRED: no native function. Stock `Deprecated_12_0_5.lua` makes this wrapper, so the live
+/// list has it; no generated documentation of the three clients names it.
+#[cfg(modern_retail_api)]
+const STOCK_WRAPPER: &str = "C_HousingCatalog.CanDestroyEntry";
+
+/// The Retail list is of 12.1.7, the stock files of 12.1.5: the documentation of 12.1.5 does not
+/// have these names and no stock file reads them. Delete this list with the 12.1.7 stock files.
+#[cfg(modern_retail_api)]
+const LATER_THAN_RETAIL_STOCK: [&str; 8] = [
+    "C_CatalogShop.BypassAchievementRequirement",
+    "C_CatalogShop.ConfirmVCProductPurchase",
+    "C_CatalogShop.GetSelectionGroupInfo",
+    "C_CatalogShop.IsFinishedLoadingVirtualCurrencies",
+    "C_CatalogShop.OpenCatalogShopInteractionFromRewards",
+    "C_CatalogShop.PurchaseProductWithSelectedProducts",
+    "C_CatalogShop.ShouldDisplayUsesTemporaryCharactersWarningText",
+    "C_CatalogShop.ValidateOverrideShopInteraction",
+];
+
 #[cfg(modern_retail_api)]
 fn native_names() -> Vec<&'static str> {
     sim_data_profile::api_profile::API_NAMES
@@ -13,6 +32,8 @@ fn native_names() -> Vec<&'static str> {
                 .any(|prefix| name.starts_with(prefix))
         })
         .copied()
+        .filter(|name| *name != STOCK_WRAPPER)
+        .filter(|name| !cfg!(feature = "client-retail") || !LATER_THAN_RETAIL_STOCK.contains(name))
         .collect()
 }
 

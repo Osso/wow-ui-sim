@@ -72,6 +72,8 @@ fn housing_market_and_fixture_debug_return_contracts() {
         assert(C_HouseExterior.GetSelectedFixtureDebugInfo() == nil)
         assert(select('#', C_HouseExterior.GetHoveredFixtureDebugInfo()) == 1)
         assert(C_HouseExterior.GetHoveredFixtureDebugInfo() == nil)
+        assert(select('#', C_HousingDecor.GetSelectedDecorDebugInfo()) == 1)
+        assert(select('#', C_HousingCatalog.GetCatalogEntryDebugInfoForID(1)) == 1)
         assert(not pcall(C_HouseExterior.GetFixtureDebugInfoForGUID, {}))
         assert(not pcall(C_HouseExterior.GetFixtureDebugInfoForGUID))
     "#,

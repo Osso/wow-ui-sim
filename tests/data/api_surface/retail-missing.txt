@@ -11,9 +11,6 @@ C_CombatLogInternal.GetCurrentEventInfo # intentionally-unsupported: absent in t
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
-C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
-C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
-C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
