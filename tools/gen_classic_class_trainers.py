@@ -15,6 +15,7 @@ import json
 import re
 from pathlib import Path
 
+from class_ability_rows import CLASS_CATEGORY, class_ability_rows, rank_of, talent_spells
 from classic_db2 import (
     TREE_CLIENTS, SpellText, Tables,
     cache_argument, is_seasonal, race_mask,
@@ -23,7 +24,6 @@ from classic_db2 import (
 OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
 TEXT_PROVENANCE = OUTPUT.parent / "item_effect_texts/provenance.json"
 CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "src/client_profile.rs"
-CLASS_CATEGORY = "7"
 
 
 def level_cap(client):
@@ -43,15 +43,11 @@ def spells_without_text(client):
     return set(map(int, json.loads(TEXT_PROVENANCE.read_text())[client]["book spells left out"]))
 
 
-def talent_spells(tables):
-    return {int(t[f"SpellRank_{i}"]) for t in tables.rows("Talent") for i in range(9)} - {0}
-
-
 def class_abilities(tables):
     """(class ID, spell ID) to (SkillLineAbility row, skill line name)."""
     lines = tables.by_id("SkillLine")
     abilities = {}
-    for row in tables.rows("SkillLineAbility"):
+    for row in class_ability_rows(tables):
         line = lines.get(int(row["SkillLine"]), {})
         name = line.get("DisplayName_lang")
         spell = int(row["Spell"])
@@ -64,9 +60,8 @@ def class_abilities(tables):
     return abilities
 
 
-def rank_of(subtext):
-    match = re.fullmatch(r"Rank (\d+)", subtext)
-    return int(match.group(1)) if match else 0
+# Death Gate: the quest The Light of Dawn teaches it (warcraft.wiki.gg, Death_knight_abilities_(Classic)).
+QUEST_REWARDS = {50977}
 
 
 class Catalog:
@@ -88,6 +83,8 @@ class Catalog:
             key: min(spells, key=lambda spell: self.helper_order(key[0], spell))
             for key, spells in self.cast.items()
         }
+        self.main = {(class_id, self.name(spell), self.is_ranked(spell)) for class_id, spell in self.abilities
+                     if spell in self.costly or spell in self.talents}
         self.ranks = {}
         for (class_id, _, name, subtext), spell in self.cast.items():
             self.ranks.setdefault((class_id, name, rank_of(subtext)), spell)
@@ -107,6 +104,15 @@ class Catalog:
 
     def subtext(self, spell):
         return self.text.spells.get(spell, {}).get("NameSubtext_lang", "")
+
+    def is_ranked(self, spell):
+        return rank_of(self.subtext(spell)) > 0
+
+    def is_helper_by_rank(self, class_id, spell):
+        """A spell without a cost beside a cast spell or a talent with its name, when only one of
+        the two has a rank: 19993 `Flash of Light` beside 19750 `Flash of Light` Rank 1."""
+        return (spell not in self.costly
+                and (class_id, self.name(spell), not self.is_ranked(spell)) in self.main)
 
     def level(self, spell):
         row = self.levels.get(spell, {})
@@ -130,7 +136,8 @@ class Catalog:
     def teaches(self, class_id, spell):
         return (
             spell == self.cast[self.identity(class_id, spell)]
-            and spell not in self.talents
+            and spell not in self.talents | QUEST_REWARDS
+            and not self.is_helper_by_rank(class_id, spell)
             and self.trainable(class_id, spell)
         )
 

@@ -30,8 +30,9 @@ from pathlib import Path
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    OTHER_TEXT, aura_texts, book_spells, client_names, glyph_spells, pet_spells, raw_texts, replaced_texts, shared_spells,
-    spells_of_trait_texts, talent_spells, trainer_spells, unread_texts
+    OTHER_TEXT, aura_texts, book_spells, client_names, glyph_spells, linked_trainer_spells, pet_spells, raw_texts,
+    replaced_texts, shared_spells, spells_of_trait_texts, talent_spells, trainer_spells,
+    unread_texts
 )
 from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
@@ -722,11 +723,12 @@ def write_client(client, cache):
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
     book = book_spells(client) | trainer_spells(client) | pet_spells(tables) | glyph_spells(client)
-    spells |= book - shared_spells()
+    with_helpers = book | linked_trainer_spells(tables)
+    spells |= with_helpers - shared_spells()
     spells.update(int(row["SpellID"]) for row in tables.rows("ItemSetSpell"))
     found = changes(tables) if client in TALENT_CLIENTS else {}
     text.changeable = changeable_effects(tables, found)
-    auras = aura_texts(tables, spells | book | talent_spells(tables))
+    auras = aura_texts(tables, spells | with_helpers | talent_spells(tables))
     named = {int(spell) for aura in auras.values() for kind, spell in OTHER_TEXT.findall(aura) if kind == "desc"}
     spells |= named - shared_spells()
     texts = list(spell_rows(text, spells, replaced, left_out))

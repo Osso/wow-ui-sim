@@ -1,6 +1,6 @@
 {
   "era": {
-    "auras": 2203,
+    "auras": 2449,
     "book spells left out": {
       "17206": "empty",
       "17208": "empty",
@@ -66,7 +66,7 @@
       "8875": "empty"
     },
     "build": "1.15.9.70003",
-    "effects of raw texts": 1811,
+    "effects of raw texts": 2050,
     "game tables": {},
     "learn items": 351,
     "sha256": {
@@ -82,15 +82,18 @@
       "SpellEffect": "7f61c558042e0f95045dfcdd54f8bd8df8f33fb1e4e05aa0887871c3ffb7b0d1",
       "SpellLevels": "c852c8d3a169b5887d04407aaabdc570ad8d8f05331b8d816c518b5fdc8261f7",
       "SpellMisc": "ba4785728e61aef9df2345035873f444f22d372d4d215b8d64df8abe8d4c40eb",
+      "SpellName": "5ac8f81bc9b8aae4838c40cceb2e97bf5ca461838d9133eb2dd602cc7b0ebdd8",
+      "SpellPower": "da7bcf68a340b72d69ab4057e71cffb857b5a51b66e1c6594d21195c4f6dab2d",
       "SpellRadius": "ecd5df1314ac31d87919134f783e680ffcd2a540a013f006552da3f2972e0695",
       "SpellRange": "fce3afe3f2beafae959a9d0402ac5238efc0e02eaaf5cee8d2b3299fe78f4ec7",
       "SpellTargetRestrictions": "6c7486709a8276d597dafc59d045d2b1eb0ada6434eaf2a4683c6b2f3eae11a2",
-      "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b"
+      "SpellXDescriptionVariables": "4f59d9be48d98a22cd9527c1e2a982a403f5558b00bfa30d11bb4ffde5dbee0b",
+      "Talent": "5f654fcc5e20adf187618fc626770c79ef5292a7ea853da94cc33cef8d69bccb"
     },
     "source": "https://wago.tools/db2",
-    "spells": 7429,
+    "spells": 7619,
     "spells left out": {
-      "empty": 317,
+      "empty": 711,
       "no spell row": 353
     }
   },
@@ -324,7 +327,7 @@
     "talent points": 1399
   },
   "wowforever": {
-    "auras": 2623,
+    "auras": 2624,
     "book spells left out": {
       "1075": "$w",
       "1278934": "empty",
@@ -384,7 +387,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70532",
-    "effects of raw texts": 3059,
+    "effects of raw texts": 3060,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -408,7 +411,7 @@
       "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
       "SpellItemEnchantment": "5cab2410297859ad6f7a679af477c14b34c3754716d612e28fd9fabe30f68095",
       "SpellLevels": "4df662bc20c327dd5562071389264a830d6e800b1db967b4334b7ce1f6080045",
-      "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+      "SpellMisc": "10a931ac94aed435d93567962c7b415b5a94cb68ade5d6d39f939e86c26d6a5b",
       "SpellPower": "961cb9e302b17b54623880f3aa0888dd9c0e861975d15538b0e49859da81a677",
       "SpellRadius": "c45efa9792d9be30af61aac2e2499493834bc030f6a29d0c119be76f9fe336ed",
       "SpellRange": "30734ead3acfb44c57737ed7c9f8ff2feafda2fbffa291711d4c4afef989b1b3",
@@ -418,7 +421,7 @@
       "TraitDefinitionEffectPoints": "4f4822d6bdc074f51429326a81403fd62b078fa90f8a7a6b969cadd26ee2b768"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6442,
+    "spells": 6443,
     "spells left out": {
       "$w": 6,
       "empty": 379,
@@ -427,7 +430,7 @@
     "talent points": 644
   },
   "wrath": {
-    "auras": 3463,
+    "auras": 3960,
     "book spells left out": {
       "17206": "empty",
       "17208": "empty",
@@ -506,7 +509,7 @@
       "8875": "empty"
     },
     "build": "3.4.3.54261",
-    "effects of raw texts": 2682,
+    "effects of raw texts": 3139,
     "game tables": {},
     "learn items": 3417,
     "sha256": {
@@ -522,15 +525,18 @@
       "SpellEffect": "e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6",
       "SpellLevels": "7d80d59fe3535d82b3062e3f678d99413f06a44f5d1d39a9c65c1c7814599160",
       "SpellMisc": "5b930008789a6a82464047bdb6edae90c37559a42f5da7aa0e080aeaf1e7c7a8",
+      "SpellName": "1183871f95f17cc3579d4be48d31699cddc6771d9012002529cb642ed0ae2cd6",
+      "SpellPower": "02cb4b3569849f842a047de482e28ccef5bcace527ae81a27c3931120e41c29c",
       "SpellRadius": "ca1c3ece1a83a3ef2e303155902497e10b558b7fae658e1357387d51dbfe0345",
       "SpellRange": "02010e0df945486f2f3518ecbe31c0dc03d2bafc49b3abb29b5b8a8ff14b3af8",
       "SpellTargetRestrictions": "6fdc9457d9a331b9137fe7bfb85afa83b355cc060438d57ac811a627d53a71dd",
-      "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5"
+      "SpellXDescriptionVariables": "c3e1a016b25bd0f72637f6f0156c84cadaa96bb373028e1afcf7a29eba5e53f5",
+      "Talent": "1401f672d10a74ae4d1037ca32e8c037b5dba376960dbddcdc1cf890ef88e536"
     },
     "source": "https://wago.tools/db2",
-    "spells": 9143,
+    "spells": 9942,
     "spells left out": {
-      "empty": 268,
+      "empty": 491,
       "no spell row": 363
     }
   }

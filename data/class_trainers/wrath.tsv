@@ -2,10 +2,10 @@
 # Client build 3.4.3.53788, https://wago.tools/db2
 # SkillLine sha256 6e4f1e6c556da70d0753c9cf20c2083c4dff71436a755e3f4144e06ef95ad9a3
 # SkillLineAbility sha256 0d2f1b423de06311ab0e97b08297e1b781008f5302478cf3f4f7c606eca332f0
-# Spell sha256 0697e85dddee0f68d5541cdc001a988cad5af1bdbaf41f582ee5f93c43e1dd49
-# SpellAuraOptions sha256 0a7a5096b2181b7173fd900eb08ec46fe8067378b48f46b9b4a40860b5ac3ffe
+# Spell sha256 5836633f68ecb700d211d2775f47f5d9078301b53afeec8f21575e95ed9a1eaf
+# SpellAuraOptions sha256 d41eef4330a6d6e7507fe5e1cc7cbcb493f6d26dd51f2677243f9f408f4a7883
 # SpellDuration sha256 0538caf2e3fa45f2a3953680aec1bb7f853965427bbbedb0c5404988fa861cc2
-# SpellEffect sha256 e201efad5484f889f7f7f3122ed5895f9d07a52d60f6bbfbc9a3b10fbc7207c6
+# SpellEffect sha256 209d4898eee21b6ee0fe488ff2ababee41db3e21aaca5d50917c74fee4bbb813
 # SpellLevels sha256 7d80d59fe3535d82b3062e3f678d99413f06a44f5d1d39a9c65c1c7814599160
 # SpellMisc sha256 48937d6c028916ef75c57de0559603221eab3e0e066fc1c3f514d121d9518bc4
 # SpellName sha256 d78c8c02b7eddde9ad6b1cdc2ce910d059f0098ebc44d17d83b5aabf4b891544
@@ -21,7 +21,7 @@
 1	469	68	0		0	Fury
 1	676	18	0		0	Protection
 1	694	16	0		0	Arms
-1	772	4	0		0	Arms	Wounds the target causing them to bleed for 25 damage plus an additional ? (based on weapon damage) over 15 sec.
+1	772	4	0		0	Arms
 1	845	20	0		0	Fury
 1	871	28	0		0	Protection
 1	1160	14	0		0	Fury
@@ -43,9 +43,9 @@
 1	6190	24	1160		0	Fury
 1	6192	22	5242		0	Fury
 1	6343	6	0		0	Arms
-1	6546	10	772		0	Arms	Wounds the target causing them to bleed for 40 damage plus an additional ? (based on weapon damage) over 15 sec.
-1	6547	20	6546		0	Arms	Wounds the target causing them to bleed for 50 damage plus an additional ? (based on weapon damage) over 15 sec.
-1	6548	30	6547		0	Arms	Wounds the target causing them to bleed for 70 damage plus an additional ? (based on weapon damage) over 15 sec.
+1	6546	10	772		0	Arms
+1	6547	20	6546		0	Arms
+1	6548	30	6547		0	Arms
 1	6552	38	0		0	Fury
 1	6572	14	0		0	Protection
 1	6574	24	6572		0	Protection
@@ -69,9 +69,9 @@
 1	11565	40	11564		0	Arms
 1	11566	48	11565		0	Arms
 1	11567	56	11566		0	Arms
-1	11572	40	6548		0	Arms	Wounds the target causing them to bleed for 115 damage plus an additional ? (based on weapon damage) over 15 sec.
-1	11573	50	11572		0	Arms	Wounds the target causing them to bleed for 150 damage plus an additional ? (based on weapon damage) over 15 sec.
-1	11574	60	11573		0	Arms	Wounds the target causing them to bleed for 185 damage plus an additional ? (based on weapon damage) over 15 sec.
+1	11572	40	6548		0	Arms
+1	11573	50	11572		0	Arms
+1	11574	60	11573		0	Arms
 1	11578	46	6178		0	Arms
 1	11580	48	8205		0	Arms
 1	11581	58	11580		0	Arms
@@ -100,7 +100,7 @@
 1	23925	60	23924		0	Protection
 1	25202	62	11556		0	Fury
 1	25203	70	25202		0	Fury
-1	25208	68	11574		0	Arms	Wounds the target causing them to bleed for 215 damage plus an additional ? (based on weapon damage) over 15 sec.
+1	25208	68	11574		0	Arms
 1	25231	68	20569		0	Fury
 1	25234	65	20662		0	Fury
 1	25236	70	25234		0	Fury
@@ -121,14 +121,14 @@
 1	30356	70	25258		0	Protection
 1	30357	70	25269		0	Protection
 1	34428	6	0		0	Fury
-1	46845	71	25208		0	Arms	Wounds the target causing them to bleed for 315 damage plus an additional ? (based on weapon damage) over 15 sec.  If used while your target is above 75% health, Rend does 35% more damage.
+1	46845	71	25208		0	Arms
 1	47436	78	2048		0	Fury
 1	47437	79	25203		0	Fury
 1	47439	74	469		0	Fury
 1	47440	80	47439		0	Fury
 1	47449	72	30324		0	Arms
 1	47450	76	47449		0	Arms
-1	47465	76	46845		0	Arms	Wounds the target causing them to bleed for 380 damage plus an additional ? (based on weapon damage) over 15 sec.  If used while your target is above 75% health, Rend does 35% more damage.
+1	47465	76	46845		0	Arms
 1	47470	73	25236		0	Fury
 1	47471	80	47470		0	Fury
 1	47474	74	25242		0	Fury
@@ -159,11 +159,12 @@
 2	1026	22	647		0	Holy
 2	1032	40	10291		0	Protection
 2	1038	26	0		0	Protection
+2	1042	30	1026		0	Holy
 2	1044	18	0		0	Protection
 2	1152	8	0		0	Holy
 2	2800	30	633		0	Holy
 2	2812	50	0		0	Holy
-2	3472	38	0		0	Holy
+2	3472	38	1042		0	Holy
 2	4987	42	0		0	Holy
 2	5502	20	0		0	Holy
 2	5588	24	853		0	Protection
@@ -227,8 +228,6 @@
 2	20164	22	0		0	Protection
 2	20165	30	0		0	Holy
 2	20166	38	0		0	Holy
-2	20185	30	0		0	Holy
-2	20186	38	0		0	Holy
 2	20217	20	0		0	Protection
 2	20271	4	0		0	Retribution
 2	20772	48	10324		0	Holy
@@ -236,6 +235,8 @@
 2	20922	40	20116		0	Holy
 2	20923	50	20922		0	Holy
 2	20924	60	20923		0	Holy
+2	20927	50	20925	talent	0	Protection
+2	20928	60	20927		0	Protection
 2	20929	48	20473	talent	0	Holy
 2	20930	56	20929		0	Holy
 2	23214	40	0		1029	Mounts
@@ -270,7 +271,7 @@
 2	27154	69	10310		0	Holy
 2	27173	70	20924		0	Holy
 2	27174	64	20930		0	Holy
-2	27179	70	0		0	Protection
+2	27179	70	20928		0	Protection
 2	27180	68	24239		0	Retribution
 2	31789	14	0		0	Protection
 2	31801	64	0		1029	Retribution
@@ -420,6 +421,7 @@
 3	14325	58	14324		0	Marksmanship
 3	14326	30	1513		0	Beast Mastery
 3	14327	46	14326		0	Beast Mastery
+3	19263	60	0		0	Survival
 3	19801	60	0		0	Marksmanship
 3	19878	32	0		0	Survival
 3	19879	50	0		0	Survival
@@ -431,6 +433,11 @@
 3	20043	46	0		0	Beast Mastery
 3	20190	56	20043		0	Beast Mastery
 3	20736	12	0		0	Marksmanship
+3	20900	28	19434	talent	0	Marksmanship
+3	20901	36	20900		0	Marksmanship
+3	20902	44	20901		0	Marksmanship
+3	20903	52	20902		0	Marksmanship
+3	20904	60	20903		0	Marksmanship
 3	20909	42	19306	talent	0	Survival
 3	20910	54	20909		0	Survival
 3	24132	50	19386	talent	0	Survival
@@ -449,11 +456,12 @@
 3	27044	68	25296		0	Beast Mastery
 3	27045	68	20190		0	Beast Mastery
 3	27046	68	13544		0	Beast Mastery
-3	27065	70	0		0	Marksmanship
+3	27065	70	20904		0	Marksmanship
 3	27067	66	20910		0	Survival
 3	27068	70	24133		0	Survival
 3	34026	66	0		0	Beast Mastery
 3	34074	20	0		0	Beast Mastery
+3	34120	62	56641		0	Marksmanship
 3	34477	70	0		0	Survival
 3	34600	68	0		0	Survival
 3	36916	70	14271		0	Survival
@@ -473,7 +481,7 @@
 3	49048	80	49047		0	Marksmanship
 3	49049	75	27065		0	Marksmanship
 3	49050	80	49049		0	Marksmanship
-3	49051	71	0		0	Marksmanship
+3	49051	71	34120		0	Marksmanship
 3	49052	77	49051		0	Marksmanship
 3	49055	72	27023		0	Survival
 3	49056	78	49055		0	Survival
@@ -482,11 +490,18 @@
 3	49066	71	27025		0	Survival
 3	49067	77	49066		0	Survival
 3	49071	76	27045		0	Beast Mastery
+3	53271	75	0		0	Beast Mastery
 3	53338	76	14325		0	Marksmanship
 3	53339	80	36916		0	Survival
+3	53351	71	0		0	Marksmanship
 3	56641	50	0		0	Marksmanship
+3	58431	74	27022		0	Marksmanship
+3	58434	80	58431		0	Marksmanship
+3	60051	70	53301	talent	0	Survival
+3	60052	75	60051		0	Survival
+3	60053	80	60052		0	Survival
 3	60192	80	0		0	Survival
-3	61005	75	0		0	Marksmanship
+3	61005	75	53351		0	Marksmanship
 3	61006	80	61005		0	Marksmanship
 3	61846	74	0		0	Beast Mastery
 3	61847	80	61846		0	Beast Mastery
@@ -569,7 +584,7 @@
 4	25300	60	11281		0	Combat
 4	25302	60	11303		0	Combat
 4	26669	50	5277		0	Combat
-4	26679	64	0		0	Assassination	Finishing move that reduces the movement of the target by 50% for 6 sec and causes increased thrown weapon damage:\n   1 point  : ? - ? damage\n   2 points: ? - ? damage\n   3 points: ? - ? damage\n   4 points: ? - ? damage\n   5 points: ? - ? damage
+4	26679	64	0		0	Assassination
 4	26839	61	11290		0	Assassination
 4	26861	62	11294		0	Combat
 4	26862	70	26861		0	Combat
@@ -601,8 +616,8 @@
 4	48668	79	48667		0	Assassination
 4	48671	74	26867		0	Assassination
 4	48672	79	48671		0	Assassination
-4	48673	70	26679		0	Assassination	Finishing move that reduces the movement of the target by 50% for 6 sec and causes increased thrown weapon damage:\n   1 point  : ? - ? damage\n   2 points: ? - ? damage\n   3 points: ? - ? damage\n   4 points: ? - ? damage\n   5 points: ? - ? damage
-4	48674	76	48673		0	Assassination	Finishing move that reduces the movement of the target by 50% for 6 sec and causes increased thrown weapon damage:\n   1 point  : ? - ? damage\n   2 points: ? - ? damage\n   3 points: ? - ? damage\n   4 points: ? - ? damage\n   5 points: ? - ? damage
+4	48673	70	26679		0	Assassination
+4	48674	76	48673		0	Assassination
 4	48675	75	26884		0	Assassination
 4	48676	80	48675		0	Assassination
 4	48689	70	27441		0	Assassination
@@ -798,7 +813,6 @@
 5	32999	70	27681		0	Discipline
 5	33076	68	0		0	Holy
 5	34433	66	0		0	Shadow Magic
-5	34754	10	0		0	Holy
 5	34863	56	34861	talent	0	Holy
 5	34864	60	34863		0	Holy
 5	34865	65	34864		0	Holy
@@ -855,8 +869,12 @@
 5	48173	80	48172		0	Holy
 5	48299	73	25467		0	Shadow Magic
 5	48300	79	48299		0	Shadow Magic
+5	53005	70	47540	talent	0	Discipline
+5	53006	75	53005		0	Discipline
+5	53007	80	53006		0	Discipline
+5	53023	80	48045		0	Shadow Magic
 5	64843	80	0		0	Holy
-5	64844	80	0		0	Holy
+5	64901	80	0		0	Holy
 6	3714	61	0		0	Frost
 6	42650	80	0		0	Unholy
 6	43265	60	0		0	Unholy
@@ -867,7 +885,6 @@
 6	47476	59	0		0	Blood
 6	47528	57	0		0	Frost
 6	47568	75	0		0	Frost
-6	47632	55	0		0	Unholy
 6	48263	57	0		0	Frost
 6	48265	70	0		0	Unholy
 6	48707	68	0		0	Unholy
@@ -891,6 +908,11 @@
 6	49921	80	49920		0	Unholy
 6	49923	75	45463		0	Unholy
 6	49924	80	49923		0	Unholy
+6	49926	59	45902		0	Blood
+6	49927	64	49926		0	Blood
+6	49928	69	49927		0	Blood
+6	49929	74	49928		0	Blood
+6	49930	80	49929		0	Blood
 6	49936	67	43265		0	Unholy
 6	49937	73	49936		0	Unholy
 6	49938	80	49937		0	Unholy
@@ -900,6 +922,20 @@
 6	49998	56	0		0	Unholy
 6	49999	63	49998		0	Unholy
 6	50842	56	0		0	Blood
+6	51325	60	49158	talent	0	Unholy
+6	51326	70	51325		0	Unholy
+6	51327	75	51326		0	Unholy
+6	51328	80	51327		0	Unholy
+6	51409	70	49184	talent	0	Frost
+6	51410	75	51409		0	Frost
+6	51411	80	51410		0	Frost
+6	51416	60	49143	talent	0	Frost
+6	51417	65	51416		0	Frost
+6	51418	70	51417		0	Frost
+6	51419	75	51418		0	Frost
+6	51423	67	49020		0	Frost
+6	51424	73	51423		0	Frost
+6	51425	79	51424		0	Frost
 6	53323	40	0		0	Runeforging
 6	53331	40	0		0	Runeforging
 6	53342	40	0		0	Runeforging
@@ -907,9 +943,20 @@
 6	53428	55	0		0	Runeforging
 6	54446	40	0		0	Runeforging
 6	54447	40	0		0	Runeforging
+6	55258	59	55050	talent	0	Blood
+6	55259	64	55258		0	Blood
+6	55260	69	55259		0	Blood
+6	55261	74	55260		0	Blood
+6	55262	80	55261		0	Blood
+6	55265	67	55090	talent	0	Unholy
+6	55268	80	51419		0	Frost
+6	55270	73	55265		0	Unholy
+6	55271	79	55270		0	Unholy
+6	56222	65	0		0	Blood
 6	56815	67	0		0	Frost
 6	57330	65	0		0	Frost
 6	57623	75	57330		0	Frost
+6	61999	72	0		0	Unholy
 6	62158	40	0		0	Runeforging
 6	70164	40	0		0	Runeforging
 7	131	22	0		0	Enhancement
@@ -918,6 +965,7 @@
 7	332	6	0		0	Restoration
 7	370	12	0		0	Elemental Combat
 7	421	32	0		0	Elemental Combat
+7	526	16	0		0	Restoration
 7	529	8	0		0	Elemental Combat
 7	546	28	0		0	Enhancement
 7	547	12	332		0	Restoration
@@ -939,6 +987,7 @@
 7	2645	16	0		0	Enhancement
 7	2825	70	0		162	Enhancement
 7	2860	48	930		0	Elemental Combat
+7	2894	68	0		0	Elemental Combat
 7	3599	10	0		0	Elemental Combat
 7	3738	64	0		0	Enhancement
 7	5394	20	0		0	Restoration
@@ -1058,7 +1107,7 @@
 7	20610	36	20609		0	Restoration
 7	20776	48	20610		0	Restoration
 7	20777	60	20776		0	Restoration
-7	24398	62	0		0	Restoration
+7	24398	62	52138		0	Restoration
 7	25357	60	10396		0	Restoration
 7	25361	60	10442		0	Enhancement
 7	25391	63	25357		0	Restoration
@@ -1119,6 +1168,20 @@
 7	49279	80	49278		0	Enhancement
 7	49283	75	32594		0	Restoration
 7	49284	80	49283		0	Restoration
+7	51505	75	0		0	Elemental Combat
+7	51514	80	0		0	Elemental Combat
+7	51730	30	0		0	Restoration
+7	51988	40	51730		0	Restoration
+7	51991	50	51988		0	Restoration
+7	51992	60	51991		0	Restoration
+7	51993	70	51992		0	Restoration
+7	51994	80	51993		0	Restoration
+7	52127	20	0		0	Restoration
+7	52129	28	52127		0	Restoration
+7	52131	34	52129		0	Restoration
+7	52134	41	52131		0	Restoration
+7	52136	48	52134		0	Restoration
+7	52138	55	52136		0	Restoration
 7	55458	74	25423		0	Restoration
 7	55459	80	55458		0	Restoration
 7	57622	75	25528		0	Enhancement
@@ -1143,7 +1206,10 @@
 7	58739	80	58737		0	Enhancement
 7	58741	75	25560		0	Enhancement
 7	58745	80	58741		0	Enhancement
+7	58746	75	25574		0	Enhancement
+7	58749	80	58746		0	Enhancement
 7	58751	73	25509		0	Enhancement
+7	58753	78	58751		0	Enhancement
 7	58755	71	25567		0	Restoration
 7	58756	76	58755		0	Restoration
 7	58757	80	58756		0	Restoration
@@ -1151,20 +1217,28 @@
 7	58773	76	58771		0	Restoration
 7	58774	80	58773		0	Restoration
 7	58785	71	25489		0	Enhancement
-7	58790	80	0		0	Enhancement
+7	58789	76	58785		0	Enhancement
+7	58790	80	58789		0	Enhancement
 7	58794	71	25500		0	Enhancement
 7	58795	76	58794		0	Enhancement
 7	58796	80	58795		0	Enhancement
 7	58801	71	25505		0	Enhancement
 7	58803	76	58801		0	Enhancement
 7	58804	80	58803		0	Enhancement
-7	59156	70	0		0	Elemental Combat
+7	59156	70	51490	talent	0	Elemental Combat
 7	59158	75	59156		0	Elemental Combat
 7	59159	80	59158		0	Elemental Combat
-7	60043	80	0		0	Elemental Combat
+7	60043	80	51505		0	Elemental Combat
+7	61299	70	61295	talent	0	Restoration
+7	61300	75	61299		0	Restoration
+7	61301	80	61300		0	Restoration
 7	61649	75	25547		0	Elemental Combat
 7	61657	80	61649		0	Elemental Combat
+7	66842	30	0		0	Elemental Combat
+7	66843	40	0		0	Elemental Combat
+7	66844	50	0		0	Elemental Combat
 8	10	20	0		0	Frost
+8	66	68	0		0	Arcane
 8	116	4	0		0	Frost
 8	118	8	0		0	Arcane
 8	120	26	0		0	Frost
@@ -1301,9 +1375,9 @@
 8	11418	40	0		690	Arcane
 8	11419	50	0		1101	Arcane
 8	11420	50	0		690	Arcane
+8	12051	20	0		0	Arcane
 8	12485	10	0		0	Frost
 8	12486	10	12485		0	Frost
-8	12494	10	0		0	Frost
 8	12505	24	11366	talent	0	Fire
 8	12522	30	12505		0	Fire
 8	12523	36	12522		0	Fire
@@ -1357,6 +1431,7 @@
 8	28272	60	0		0	Arcane
 8	28609	60	10177		0	Frost
 8	28612	60	10145		0	Arcane
+8	30449	70	0		0	Arcane
 8	30451	64	0		0	Arcane
 8	30455	66	0		0	Frost
 8	30482	62	0		0	Fire
@@ -1471,6 +1546,7 @@
 9	755	12	0		0	Demonology
 9	980	8	0		0	Affliction
 9	1010	38	0		0	Affliction
+9	1014	18	980		0	Affliction
 9	1086	30	706		0	Demonology
 9	1088	20	705		0	Destruction
 9	1094	20	707		0	Destruction
@@ -1505,7 +1581,7 @@
 9	6205	22	1108		0	Affliction
 9	6213	32	5782		0	Affliction
 9	6215	56	6213		0	Affliction
-9	6217	28	0		0	Affliction
+9	6217	28	1014		0	Affliction
 9	6219	34	5740		0	Destruction
 9	6222	14	172		0	Affliction
 9	6223	24	6222		0	Affliction
@@ -1691,6 +1767,8 @@
 9	59170	70	50796	talent	0	Destruction
 9	59171	75	59170		0	Destruction
 9	59172	80	59171		0	Destruction
+9	60219	74	27250		0	Demonology
+9	60220	80	60219		0	Demonology
 9	61191	72	11726		0	Demonology
 9	61290	80	47897		0	Destruction
 11	99	10	0		0	Feral Combat
@@ -1945,7 +2023,7 @@
 11	48463	80	48462		0	Balance
 11	48464	72	26986		0	Balance
 11	48465	78	48464		0	Balance
-11	48466	80	27012		0	Balance
+11	48467	80	27012		0	Balance
 11	48468	80	27013		0	Balance
 11	48469	80	26990		0	Restoration
 11	48470	80	26991		0	Restoration
@@ -1967,6 +2045,7 @@
 11	48571	75	27002		0	Feral Combat
 11	48572	80	48571		0	Feral Combat
 11	48573	72	27003		0	Feral Combat
+11	48574	78	48573		0	Feral Combat
 11	48575	76	27004		0	Feral Combat
 11	48576	72	24248		0	Feral Combat
 11	48577	78	48576		0	Feral Combat
@@ -1977,8 +2056,20 @@
 11	49802	74	22570		0	Feral Combat
 11	49803	77	27006		0	Feral Combat
 11	49804	77	27007		0	Feral Combat
+11	50212	71	9846		0	Feral Combat
+11	50213	79	50212		0	Feral Combat
 11	50464	80	0		0	Restoration
+11	50763	80	50764		0	Restoration
+11	50764	69	50765		0	Restoration
+11	50765	60	50766		0	Restoration
+11	50766	48	50767		0	Restoration
+11	50767	36	50768		0	Restoration
+11	50768	24	50769		0	Restoration
+11	50769	12	0		0	Restoration
 11	52610	75	0		0	Feral Combat
+11	53199	70	48505	talent	0	Balance
+11	53200	75	53199		0	Balance
+11	53201	80	53200		0	Balance
 11	53223	60	50516	talent	0	Balance
 11	53225	70	53223		0	Balance
 11	53226	75	53225		0	Balance

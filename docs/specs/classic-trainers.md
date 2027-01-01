@@ -43,14 +43,36 @@ here each has its own row.
   `SpellPower` cost, so each rank is in the list once. Without a cost
   difference, a spell that a trainer can teach (level above 1, with a
   description) wins over a helper (`tools/test_gen_classic_class_trainers.py`).
+- INFERRED: a spell without a cost is also a helper when a spell with a cost, or a talent, has its
+  name and only one of the two has a rank. Era: 19993 `Flash of Light` ("Heals a friendly target
+  for 1."). Wrath: 20185, 20186, 34754, 64844, 47632 and 12494.
+- VERIFIED: `SkillLineAbility` gives some costly spells to no class (`ClassMask` 0). Hurricane Rank 5
+  on Wrath: 48467 has the cost and the channel and triggers 48466, as in the lower ranks, but only the
+  free 48466 has the class. INFERRED: such a spell is taught by the class of its skill line when its
+  rank is above 1 and the class has a spell or a talent with its name (Blood Strike 2 to 6, Aimed
+  Shot 2 to 6).
+- INFERRED: a spell without a class and without such a name is also of the class of its skill line
+  when the Mists client gives the same spell ID to that class (`data/spellbook/mists.tsv`): Spellsteal,
+  Invisibility, Evocation, Hex, Lava Burst, Water Shield, Revive, Master's Call and Hymn of Hope
+  on Wrath, Innervate and Evocation on Era. Its higher ranks follow.
+- Mists no longer has five trainer spells of the shaman, so `TRAINED` in `tools/class_ability_rows.py`
+  names them: Cure Toxins, Call of the Elements, Call of the Ancestors, Call of the Spirits (names checked with
+  warcraft.wiki.gg, `Shaman_abilities_(Classic)`) and Tranquil Air Totem on Era
+  (wowhead.com/classic/spell=25908). Their levels are those of the client tables.
+- Not taught: unused spells (Felfire, Frozen Rune Weapon), spells of tomes (the Polymorph variants, the
+  Dalaran versions), spells from a talent (Feral Charge, Metamorphosis) and from a quest (Eye of
+  Acherus; Death Gate, which is in the book), and second copies (the starting ranks 52372 to 52375, Freezing Arrow 60202).
+  The same rows make the Era and Wrath spellbooks (`tools/gen_classic_spellbook.py`).
+  Tests: `trainer_teaches_the_ranks_that_the_tables_give_to_no_class`,
+  `trainer_teaches_the_channeled_hurricane`, `trainer_teaches_the_spells_that_only_a_later_client_gives_to_the_class`. After a change of the trainer rows, run
+  `tools/gen_item_effect_texts.py` and then the trainer generator again: each reads output of the other.
 - INFERRED: price (12 copper x level x level). The client tables have no prices.
 - INFERRED: the previous rank is found by name and rank number; the selection
   of rows (no talent rank spells, no spell ID from 100000, no race-restricted
   spell) and the event order.
-- A spell without a spell text in the simulator (Rend and Deadly Throw on
-  Wrath: `book spells left out` in `data/item_effect_texts/provenance.json`)
-  has the text of the client tables, with `?` for each value that the simulator does
-  not have. Test: `a_description_has_the_value_of_the_spell_or_a_question_mark`.
+- A spell without a spell text in the simulator has the text of the client tables, with `?` for each
+  value that the simulator does not have. No row needs it now: Rend and Deadly Throw on Wrath have
+  their weapon damage. Test: `a_description_has_the_value_of_the_spell_or_a_question_mark`.
 
 ## Not modeled
 

@@ -23,10 +23,12 @@ its name and rank with another one is a triggered copy if its ID is higher. The 
 in INTERNAL are triggered or unused spells that the tables do not mark. Abilities of a
 line without a talent tab are in General.
 
+Era and Wrath: `class_ability_rows.py` gives a class to the class spells without one. INFERRED: of
+spells with one name and rank, the one with a cost is in the book.
+
 Era: Season of Discovery content and pet abilities are not listed. INFERRED: of a craft
 line (Poisons, Beast Training) only its own spell is listed, in General. INFERRED: a spell without rank whose
-name has a ranked spell in the class is a triggered copy, and so is a spell without
-cost that shares name and rank with a spell with cost. A talent name is one of the
+name has a ranked spell in the class is a triggered copy. A talent name is one of the
 talents of the same class.
 Forever: the talents are the spells of `TraitDefinition`, not of `Talent`. INFERRED:
 Season of Discovery content is an ID from 100000 that the Era tables also have; a
@@ -45,6 +47,7 @@ import argparse
 import re
 from pathlib import Path
 
+from class_ability_rows import class_ability_rows
 from classic_db2 import SEASONAL_LINES, SpellText, Tables, is_seasonal, race_mask
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,9 +130,10 @@ class Catalog:
             self.era_trained = {int(row["Spell"]) for row in era if row["AcquireMethod"] == LEARNED_FROM_TRAINER}
             self.granted = granted_spells(self.tables.rows("SpellEffect"))
         self.costly = set()
-        if client in ("era", "wowforever"):
+        if client in ("era", "wrath", "wowforever"):
             self.costly = {int(row["SpellID"]) for row in self.tables.rows("SpellPower")}
-        self.abilities = self.tables.rows("SkillLineAbility")
+        has_trainers = client in ("era", "wrath")
+        self.abilities = class_ability_rows(self.tables) if has_trainers else self.tables.rows("SkillLineAbility")
         self.mounts = {int(row["Spell"]) for row in self.abilities if int(row["SkillLine"]) == MOUNTS_LINE}
         self.icons = read_icons()
 

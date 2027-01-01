@@ -15,6 +15,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Holy Light Rank 2 is a level 6 spell.
 const HOLY_LIGHT_2: u32 = 639;
 const HOLY_LIGHT_2_COST: i64 = 6 * 6 * 12;
+/// Aimed Shot Rank 1 is a talent.
+const AIMED_SHOT_1: u32 = 19434;
 
 /// The learned event of Holy Light Rank 2. Its skill line is Holy, the second one after
 /// General; on Wrath it is the second tab of the stock spellbook.
@@ -114,15 +116,9 @@ fn the_description_has_the_amounts_and_the_digit_groups_of_the_spell_text() {
     );
 }
 
-/// The weapon damage of Rend has no value in the simulator; the level of Mind Soothe has one.
-#[test]
-fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
+/// Opens the trainer of a class with every service in the list.
+fn open_trainer_of(class: u32) -> WowLuaEnv {
     let env = open_trainer(0);
-    let (class, name, part) = if cfg!(feature = "client-wrath") {
-        (1, "Rend", "plus an additional ? (based on weapon damage)")
-    } else {
-        (5, "Mind Soothe", "targets level 55 or lower.")
-    };
     env.exec(&format!(
         r#"
         CloseTrainer()
@@ -130,14 +126,118 @@ fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
         A_Admin.OpenTrainer("Class")
         SetTrainerServiceTypeFilter("unavailable", 1)
         SetTrainerServiceTypeFilter("used", 1)
-        local text = GetTrainerServiceDescription(serviceIndex("{name}", "Rank 2"))
-        assert(text:find("{part}", 1, true), text)
         "#
     ))
     .unwrap();
+    env
 }
 
-/// The spell tables hold helper spells with the name and rank of a class spell.
+/// On Wrath the texts need the weapon damage of the character. The level of Mind Soothe is a value
+/// of the spell.
+#[test]
+fn a_description_has_the_value_of_the_spell_or_a_question_mark() {
+    let cases: &[(u32, &str, &str, &str)] = if cfg!(feature = "client-wrath") {
+        &[
+            (
+                1,
+                "Rend",
+                "Rank 2",
+                "plus an additional %d+ %(based on weapon damage%)",
+            ),
+            (4, "Deadly Throw", "Rank 1", "5 points: %d+ %- %d+ damage"),
+        ]
+    } else {
+        &[(5, "Mind Soothe", "Rank 2", "targets level 55 or lower%.")]
+    };
+    for (class, name, rank, pattern) in cases {
+        let env = open_trainer_of(*class);
+        env.exec(&format!(
+            r#"
+            local text = GetTrainerServiceDescription(assert(serviceIndex("{name}", "{rank}")))
+            assert(text:find("{pattern}") and not text:find("?", 1, true), text)
+            "#
+        ))
+        .unwrap();
+    }
+}
+
+/// `SkillLineAbility` has no class for these ranks. The trainer has the ranks of Aimed Shot when the
+/// character has the talent.
+#[test]
+fn trainer_teaches_the_ranks_that_the_tables_give_to_no_class() {
+    let env = open_trainer_of(3);
+    run(&env, r#"assert(not serviceIndex("Aimed Shot", "Rank 2"))"#);
+    env.state().borrow_mut().known_spells.insert(AIMED_SHOT_1);
+    run(
+        &env,
+        r#"
+        ClassTrainerFrame_Update()
+        for rank = 2, 6 do assert(serviceIndex("Aimed Shot", "Rank " .. rank), rank) end
+        local text = GetTrainerServiceDescription(serviceIndex("Aimed Shot", "Rank 2"))
+        assert(text:find("^An aimed shot that increases ranged damage by %d+"), text)
+    "#,
+    );
+}
+
+/// The tables give these spells to no class.
+#[test]
+fn trainer_teaches_the_spells_that_only_a_later_client_gives_to_the_class() {
+    let cases: &[(u32, &[(&str, &str, u32)])] = if cfg!(feature = "client-wrath") {
+        &[
+            (8, &[("Spellsteal", "", 70), ("Invisibility", "", 68)]),
+            (
+                7,
+                &[
+                    ("Hex", "", 80),
+                    ("Water Shield", "Rank 2", 28),
+                    ("Cure Toxins", "", 16),
+                ],
+            ),
+            (11, &[("Revive", "Rank 7", 80)]),
+        ]
+    } else {
+        &[
+            (11, &[("Innervate", "", 40)]),
+            (7, &[("Tranquil Air Totem", "", 50)]),
+        ]
+    };
+    for (class, spells) in cases {
+        let env = open_trainer_of(*class);
+        for (name, rank, level) in *spells {
+            run(
+                &env,
+                &format!(
+                    r#"
+                    local index = assert(serviceIndex("{name}", "{rank}"), "{name}")
+                    assert(GetTrainerServiceLevelReq(index) == {level}, GetTrainerServiceLevelReq(index))
+                    assert(GetTrainerServiceDescription(index) ~= "", "{name} has a text")
+                    "#
+                ),
+            );
+        }
+        env.exec(r#"assert(not serviceIndex("Felfire", ""))"#)
+            .unwrap();
+        assert_no_lua_errors(&env);
+    }
+}
+
+/// Hurricane Rank 5 is the channeled spell 48467, not the damage spell 48466 that it triggers.
+#[cfg(feature = "client-wrath")]
+#[test]
+fn trainer_teaches_the_channeled_hurricane() {
+    let env = open_trainer_of(11);
+    run(
+        &env,
+        r#"
+        local text = GetTrainerServiceDescription(assert(serviceIndex("Hurricane", "Rank 5")))
+        assert(text:find("causing %d+ Nature damage to enemies every 1 sec"), text)
+        assert(text:find("Druid must channel", 1, true), text)
+    "#,
+    );
+}
+
+/// The spell tables hold helper spells with the name of a class spell: with its rank, without a rank (19993 on Era),
+/// or with a rank that the class spell does not have (20185 on Wrath).
 #[test]
 fn trainer_lists_each_spell_rank_once() {
     let env = open_trainer(0);
@@ -152,6 +252,8 @@ fn trainer_lists_each_spell_rank_once() {
             seen[key] = true
         end
         assert(seen["Holy Light:Rank 2"])
+        assert(seen["Flash of Light:Rank 1"] and not seen["Flash of Light:"])
+        assert(not seen["Judgement of Light:Rank 1"])
     "#,
     );
 }
