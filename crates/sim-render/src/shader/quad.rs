@@ -1,7 +1,7 @@
 //! Quad vertex format and batching for GPU rendering.
 
 use iced::Rectangle;
-use sim_widget::widget::MASK_TEXTURE_LIMIT;
+use sim_widget::widget::DRAWN_MASK_LIMIT;
 use std::sync::{Arc, Mutex};
 
 const FLOAT2: wgpu::VertexFormat = wgpu::VertexFormat::Float32x2;
@@ -58,14 +58,14 @@ pub struct QuadVertex {
     pub mask_tex_index: i32,
     /// Mask texture UV coordinates (remapped to atlas during prepare).
     pub mask_tex_coords: [f32; 2],
-    /// `mask_tex_index` of the second and third mask of the region.
+    /// `mask_tex_index` of the masks after the first one.
     pub extra_mask_tex_index: [i32; EXTRA_MASKS],
-    /// `mask_tex_coords` of the second and third mask of the region.
+    /// `mask_tex_coords` of the masks after the first one.
     pub extra_mask_tex_coords: [[f32; 2]; EXTRA_MASKS],
 }
 
 /// Masks beyond the first one.
-pub const EXTRA_MASKS: usize = MASK_TEXTURE_LIMIT - 1;
+pub const EXTRA_MASKS: usize = DRAWN_MASK_LIMIT - 1;
 
 impl QuadVertex {
     /// Texture index and UV of the mask in `slot`, 0 being the first mask.
@@ -84,7 +84,7 @@ impl QuadVertex {
         // Field offsets in bytes (all f32=4 bytes, i32=4, u32=4):
         // position(8) tex_coords(8) color(16) tex_index(4) flags(4)
         // local_uv(8) mask_tex_index(4) mask_tex_coords(8)
-        // extra_mask_tex_index(8) extra_mask_tex_coords(16)
+        // extra_mask_tex_index(12) extra_mask_tex_coords(24)
         const ATTRIBUTES: &[wgpu::VertexAttribute] = &[
             vertex_attribute(0, 0, FLOAT2),                         // position
             vertex_attribute(8, 1, FLOAT2),                         // tex_coords
@@ -94,8 +94,9 @@ impl QuadVertex {
             vertex_attribute(40, 5, FLOAT2),                        // local_uv
             vertex_attribute(48, 6, wgpu::VertexFormat::Sint32),    // mask_tex_index
             vertex_attribute(52, 7, FLOAT2),                        // mask_tex_coords
-            vertex_attribute(60, 8, wgpu::VertexFormat::Sint32x2),  // extra_mask_tex_index
-            vertex_attribute(68, 9, wgpu::VertexFormat::Float32x4), // extra_mask_tex_coords
+            vertex_attribute(60, 8, wgpu::VertexFormat::Sint32x3),  // extra_mask_tex_index
+            vertex_attribute(72, 9, wgpu::VertexFormat::Float32x4), // extra_mask_tex_coords 0, 1
+            vertex_attribute(88, 10, FLOAT2),                       // extra_mask_tex_coords 2
         ];
 
         wgpu::VertexBufferLayout {

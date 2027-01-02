@@ -58,9 +58,10 @@ struct VertexInput {
     @location(5) local_uv: vec2<f32>,
     @location(6) mask_tex_index: i32,
     @location(7) mask_tex_coords: vec2<f32>,
-    // Second and third mask of the region: indices, and UVs in xy and zw.
-    @location(8) extra_mask_tex_index: vec2<i32>,
+    // The masks after the first one: indices, and UVs in xy, zw and the last vector.
+    @location(8) extra_mask_tex_index: vec3<i32>,
     @location(9) extra_mask_tex_coords: vec4<f32>,
+    @location(10) last_mask_tex_coords: vec2<f32>,
 }
 
 // Vertex output / Fragment input
@@ -74,8 +75,9 @@ struct VertexOutput {
     @location(4) @interpolate(linear) local_uv: vec2<f32>,
     @location(5) @interpolate(flat) mask_tex_index: i32,
     @location(6) @interpolate(linear) mask_tex_coords: vec2<f32>,
-    @location(7) @interpolate(flat) extra_mask_tex_index: vec2<i32>,
+    @location(7) @interpolate(flat) extra_mask_tex_index: vec3<i32>,
     @location(8) @interpolate(linear) extra_mask_tex_coords: vec4<f32>,
+    @location(9) @interpolate(linear) last_mask_tex_coords: vec2<f32>,
 }
 
 @vertex
@@ -95,6 +97,7 @@ fn vs_main(in: VertexInput) -> VertexOutput {
     out.mask_tex_coords = in.mask_tex_coords;
     out.extra_mask_tex_index = in.extra_mask_tex_index;
     out.extra_mask_tex_coords = in.extra_mask_tex_coords;
+    out.last_mask_tex_coords = in.last_mask_tex_coords;
 
     return out;
 }
@@ -326,6 +329,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     let extra_uv = in.extra_mask_tex_coords;
     mask_coverage *= extra_mask_coverage(extra_index.x, extra_uv.xy);
     mask_coverage *= extra_mask_coverage(extra_index.y, extra_uv.zw);
+    mask_coverage *= extra_mask_coverage(extra_index.z, in.last_mask_tex_coords);
     if blend_mode == BLEND_MODULATE {
         // A fully masked fragment has a neutral multiplicative color.
         return vec4f(mix(vec3f(1.0), color.rgb, mask_coverage), 1.0);

@@ -7,7 +7,7 @@ use iced::widget::shader::{self, Viewport};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use wow_ui_sim::widget::MASK_TEXTURE_LIMIT;
+use wow_ui_sim::widget::DRAWN_MASK_LIMIT;
 
 /// GPU prepare time since the last `take_prepare_time`, in nanoseconds.
 /// `prepare` runs inside iced's renderer without access to the app, so the
@@ -766,7 +766,7 @@ fn clear_pending_and_scale(vertices: &mut [crate::render::QuadVertex], scale: f3
             // Pending textures must remain invisible even in modes that ignore alpha.
             vertex.flags &= !0xff;
         }
-        for slot in 0..MASK_TEXTURE_LIMIT {
+        for slot in 0..DRAWN_MASK_LIMIT {
             let (mask_tex_index, _) = vertex.mask_mut(slot);
             if *mask_tex_index == -2 {
                 *mask_tex_index = -1;

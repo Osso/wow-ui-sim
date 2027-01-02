@@ -735,7 +735,7 @@ mod tests {
         for vertex in drawn {
             assert!(vertex.position[0] > 9.999);
             assert_eq!(vertex.mask_tex_index, -2);
-            assert_eq!(vertex.extra_mask_tex_index, [-2, -1]);
+            assert_eq!(vertex.extra_mask_tex_index, [-2, -1, -1]);
             let [u, _] = vertex.extra_mask_tex_coords[0];
             assert!((u - (vertex.position[0] - 10.0) / 20.0).abs() < 1e-5);
         }

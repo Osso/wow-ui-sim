@@ -517,9 +517,12 @@ pub struct LineAnchor {
     pub y_offset: f32,
 }
 
-/// Mask textures that one region keeps and draws with.
+/// Mask textures that `AddMaskTexture` gives one region.
 /// VERIFIED (clean-room 132): the ordinary limit of masks on a region.
 pub const MASK_TEXTURE_LIMIT: usize = 3;
+
+/// Masks that one region draws with: the own mask of `SetMask` and the added ones.
+pub const DRAWN_MASK_LIMIT: usize = MASK_TEXTURE_LIMIT + 1;
 
 /// Drawn changes of a Line region by `LineScale` and `LineTranslation`
 /// animations. Layout and `GetRect` do not use them.
