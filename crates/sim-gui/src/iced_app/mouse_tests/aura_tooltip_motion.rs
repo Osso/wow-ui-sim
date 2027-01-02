@@ -24,6 +24,31 @@ fn player_aura(id: i32) -> AuraInfo {
     }
 }
 
+/// Helpers of the test. They exist before any addon code runs, so they stay secure.
+fn define_inspection(app: &App) {
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            HoverTooltip = __secureenv.AuraContainerUtil.GetDefaultTooltip()
+            function HoverTooltipShown()
+                local shown = HoverTooltip:IsShown()
+                if issecretvalue(shown) then shown = secretunwrap(shown) end
+                return shown
+            end
+            function ShownAuraButton(container)
+                for index = 1, container:GetAuraGroupFrameCount('buffs') do
+                    local frame = container:GetAuraGroupFrame('buffs', index)
+                    local shown = frame:IsShown()
+                    if issecretvalue(shown) then shown = secretunwrap(shown) end
+                    if shown then return frame end
+                end
+            end
+            "#,
+        )
+        .expect("inspection helpers");
+}
+
 /// Addon code creates a player buff container at `x` whose buttons optionally
 /// disable mouse motion in `initializeFrame`.
 fn create_container(app: &App, global: &str, x: i32, disable_motion: bool) {
@@ -47,20 +72,6 @@ fn create_container(app: &App, global: &str, x: i32, disable_motion: bool) {
             end
             debug.setobjecttaint(addon, 'HoverAuraAddon')
             {global} = addon()
-            HoverTooltip = __secureenv.AuraContainerUtil.GetDefaultTooltip()
-            function HoverTooltipShown()
-                local shown = HoverTooltip:IsShown()
-                if issecretvalue(shown) then shown = secretunwrap(shown) end
-                return shown
-            end
-            function ShownAuraButton(container)
-                for index = 1, container:GetAuraGroupFrameCount('buffs') do
-                    local frame = container:GetAuraGroupFrame('buffs', index)
-                    local shown = frame:IsShown()
-                    if issecretvalue(shown) then shown = secretunwrap(shown) end
-                    if shown then return frame end
-                end
-            end
             "#
         ))
         .expect("addon creates a managed aura container");
@@ -81,6 +92,7 @@ fn managed_aura_button_tooltip_follows_hover_unless_motion_is_disabled() {
         env.state().borrow_mut().player.buffs = vec![player_aura(101)];
         env.fire_unit_aura_full_update("player").unwrap();
     }
+    define_inspection(&app);
     create_container(&app, "HoverDefault", 100, false);
     create_container(&app, "HoverNoMotion", 300, true);
     app.env.borrow().fire_on_update(0.016).unwrap();
@@ -91,7 +103,10 @@ fn managed_aura_button_tooltip_follows_hover_unless_motion_is_disabled() {
         .borrow()
         .exec(
             r#"
-            local button = ShownAuraButton(HoverDefault)
+            local container = HoverDefault
+            -- The global of the addon taints its reader; the test inspects as secure code.
+            debug.setstacktaint(nil)
+            local button = ShownAuraButton(container)
             assert(button:IsMouseMotionEnabled())
             assert(HoverTooltipShown(), 'hovering a managed AuraButton shows its tooltip')
             assert(HoverTooltip:IsOwned(button))
@@ -105,7 +120,10 @@ fn managed_aura_button_tooltip_follows_hover_unless_motion_is_disabled() {
         .borrow()
         .exec(
             r#"
-            local button = ShownAuraButton(HoverNoMotion)
+            local container = HoverNoMotion
+            -- The global of the addon taints its reader; the test inspects as secure code.
+            debug.setstacktaint(nil)
+            local button = ShownAuraButton(container)
             assert(not button:IsMouseMotionEnabled() and button:IsMouseClickEnabled())
             assert(not HoverTooltipShown(), 'motion-disabled AuraButtons get no tooltip')
             "#,
