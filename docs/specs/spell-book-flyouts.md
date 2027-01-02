@@ -34,5 +34,5 @@ Retail, PTR and Forever show some groups of spells as one item with a popup, for
 ## Code
 
 - `crates/sim-base/src/lua_api/globals/spellbook_data/flyouts.rs`: rows and the rules of the book.
-- `crates/sim-combat/src/c_api/c_flyout.rs`: queries.
+- `crates/sim-combat/src/c_api/flyout_info.rs`, `c_flyout.rs`: queries.
 - Tests: `tests/spell_book_flyouts.rs`.

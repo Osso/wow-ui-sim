@@ -1536,7 +1536,7 @@ pub(crate) fn get_flyout_info(state: &mut LuaState) -> LuaResult<u32> {
 pub fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let spell = u32::from_stack(state, 2)?;
-    let found = super::c_flyout::info(&*borrow_state(state)?, id)
+    let found = crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, id)
         .map(|info| info.slots.iter().any(|slot| slot.spell_id == spell));
     match found {
         Some(found) => {
@@ -1551,7 +1551,10 @@ pub fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn spell_flyout_info(state: &mut LuaState, flyout_id: u32) -> LuaResult<Option<SpellFlyoutInfo>> {
-    Ok(super::c_flyout::info(&*borrow_state(state)?, flyout_id))
+    Ok(crate::c_api::flyout_info::flyout_info(
+        &*borrow_state(state)?,
+        flyout_id,
+    ))
 }
 
 fn push_flyout_info(state: &mut LuaState, flyout: SpellFlyoutInfo) {
@@ -1588,8 +1591,10 @@ fn spell_flyout_slot(
     slot_index: usize,
 ) -> LuaResult<Option<SpellFlyoutSlot>> {
     let index = slot_index.saturating_sub(1);
-    Ok(super::c_flyout::info(&*borrow_state(state)?, flyout_id)
-        .and_then(|flyout| flyout.slots.get(index).cloned()))
+    Ok(
+        crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, flyout_id)
+            .and_then(|flyout| flyout.slots.get(index).cloned()),
+    )
 }
 
 fn push_flyout_slot_info(state: &mut LuaState, slot: SpellFlyoutSlot) {

@@ -284,7 +284,8 @@ mod source {
     }
 }
 
-/// Retail and PTR know the spells of their class catalogue.
+/// Retail and PTR know the spells of their class catalogue. The bar has those for which the player
+/// wears the item.
 #[cfg(not(any(
     feature = "client-wrath",
     feature = "client-mists",
@@ -295,6 +296,7 @@ mod source {
 mod source {
     use super::{HashMap, SimState, fill_page};
     use crate::lua_api::globals::spellbook_data::starter_class_actions;
+    use crate::spell_requirements::missing_worn_types;
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
 
@@ -304,10 +306,12 @@ mod source {
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
         let mut bar = HashMap::new();
-        fill_page(&mut bar, 1, starter_class_actions(sim));
+        let is_held = |spell: &u32| missing_worn_types(sim, *spell).is_none();
+        fill_page(&mut bar, 1, starter_class_actions(sim).filter(is_held));
         // The pages that a form shows.
         for page in 7..=10 {
             let spells = starter_class_actions(sim)
+                .filter(is_held)
                 .filter(|&spell| crate::spell_auto_place::has_page(spell, page));
             fill_page(&mut bar, page, spells);
         }

@@ -35,7 +35,6 @@ pub(crate) use sim_base::item_effect_texts::SPELLS;
 #[cfg(test)]
 pub(crate) use sim_base::item_effect_texts::SPELLS;
 pub(crate) use sim_base::item_effect_texts::aura_description;
-pub(crate) use sim_base::item_effect_texts::row;
 #[cfg(test)]
 use sim_base::item_effect_texts::row_end;
 pub use sim_base::item_effect_texts::spell_description;
