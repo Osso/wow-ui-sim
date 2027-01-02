@@ -673,8 +673,7 @@ pub fn push_item_equip_slot_line(
     let right = shown_item_type(item_id, kind);
     let color = Some(tooltip_detail_color(state));
     let (left, left_color, right) = if slot.is_empty() {
-        let Some(only) = right else { return };
-        match append_container_line(state, tooltip, item_id, only) {
+        match append_container_line(state, tooltip, item_id, kind) {
             Ok(false) => {}
             result => {
                 report_line_error(state, result.map(|_| ()));
@@ -682,6 +681,7 @@ pub fn push_item_equip_slot_line(
                 return;
             }
         }
+        let Some(only) = right else { return };
         if ACTIVE.uses_retail_model() && (kind.class, kind.subclass) == MOUNT_KIND {
             push_mount_line(state, tooltip, item_id, only);
             *next_index += 1;

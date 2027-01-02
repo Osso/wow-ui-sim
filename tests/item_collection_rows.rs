@@ -14,7 +14,10 @@ const HELPERS: &str = r#"
     function expectRow(data, text, color, lineType)
         local index, line = find(data, text)
         assert(index, "no row " .. text)
-        assert(line.leftColor:IsEqualTo(color), "color of " .. text)
+        local shown = {line.leftColor:GetRGB()}
+        for channel, value in ipairs({color:GetRGB()}) do -- a row has 8 bits for a channel
+            assert(math.abs(shown[channel] - value) < 1 / 255, "color of " .. text)
+        end
         assert(line.type == (lineType or 0), "type of " .. text)
         return index, line
     end
