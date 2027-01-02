@@ -329,6 +329,35 @@ fn register_race_id_from_name_glue(state: &mut LuaState, ns: GcRef<Table>) -> Lu
     )
 }
 
+/// The census of Retail 70688 has the first two on the login screens. Only the BlizzCon 2026 kiosk
+/// file of PTR and Forever calls the third one.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+const GLUE_MEMBERS: &[(&str, rilua::RustFn)] = &[
+    ("FinalizeReincarnation", finalize_reincarnation),
+    (
+        "GetClassIDFromName",
+        class_catalog::publish_class_id_from_name,
+    ),
+    #[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+    ("SetCharacterTemplateSetID", set_character_template_set_id),
+];
+
+/// INFERRED: a request to the server, as `CreateCharacter`. The simulator has no answer for it, so
+/// the dialog waits; its native effect is UNKNOWN.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn finalize_reincarnation(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
+/// INFERRED: selects the templates that the server offers. The simulator has no template sets, so
+/// only the number is checked.
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+fn set_character_template_set_id(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    i32::from_stack(state, 1)?;
+    Ok(0)
+}
+
 // VERIFIED (70688/70707): one float arg, clamp to [0,1] with
 // NaN/out-of-range becoming 0, store, zero returns, read back via getter.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -659,11 +688,11 @@ pub fn update_retail_and_forever_registration(
     }
 }
 
-/// Screen-gated race lookup + model-alpha getter: Glue-only on Retail
-/// and WowForever, absent (nil) in Game. Follows the same pattern as
+/// Screen-gated name lookups, model-alpha getter, reincarnation request and kiosk template set:
+/// Glue-only on Retail and WowForever, absent (nil) in Game. Follows the same pattern as
 /// `update_creation_policy_registration`.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub fn update_glue_race_lookup_registration(
+pub fn update_glue_lookup_registration(
     state: &mut LuaState,
     namespace: GcRef<Table>,
     is_glue: bool,
@@ -671,8 +700,15 @@ pub fn update_glue_race_lookup_registration(
     if is_glue {
         register_model_alpha_glue(state, namespace)?;
         register_race_id_from_name_glue(state, namespace)?;
+        for &(name, function) in GLUE_MEMBERS {
+            table_set_rust_fn_static(state, namespace, name, function)?;
+        }
     } else {
-        for member in ["GetModelAlpha", "GetRaceIDFromName"] {
+        let members = GLUE_MEMBERS.iter().map(|&(name, _)| name);
+        for member in ["GetModelAlpha", "GetRaceIDFromName"]
+            .into_iter()
+            .chain(members)
+        {
             table_set_static(state, Val::Table(namespace), member, Val::Nil);
         }
     }

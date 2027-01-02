@@ -10,6 +10,7 @@ use crate::lua_api::methods::{
     borrow_state, create_string, create_table, create_table_with_fields, table_set_num,
     table_set_static,
 };
+use crate::lua_bridge::FromStack;
 
 #[derive(Deserialize)]
 struct ClassCatalog {
@@ -85,6 +86,19 @@ pub(super) fn publish_available_classes(state: &mut LuaState) -> LuaResult<u32> 
         table_set_num(state, list_ref, (index + 1) as f64, row);
     }
     state.push(list);
+    Ok(1)
+}
+
+/// The ID of the class with this file name, 0 without one. INFERRED from `GetRaceIDFromName`: the
+/// case of ASCII letters does not count.
+pub(super) fn publish_class_id_from_name(state: &mut LuaState) -> LuaResult<u32> {
+    let wanted = String::from_stack(state, 1)?;
+    let classes = catalog().iter();
+    let found = classes
+        .filter(|(_, class)| class.file_name.eq_ignore_ascii_case(&wanted))
+        .map(|(&id, _)| id)
+        .min();
+    state.push(Val::Num(found.unwrap_or(0) as f64));
     Ok(1)
 }
 

@@ -18,7 +18,7 @@ pub(super) use sim_housing::c_api::c_character_creation::register_creation_restr
 use sim_housing::c_api::c_character_creation::update_creation_policy_registration;
 use sim_housing::c_api::c_character_creation::update_default_facing_registration;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-use sim_housing::c_api::c_character_creation::update_glue_race_lookup_registration;
+use sim_housing::c_api::c_character_creation::update_glue_lookup_registration;
 use sim_housing::c_api::c_character_creation::update_retail_and_forever_registration;
 use sim_housing::c_api::c_character_creation::update_starting_zone_choices_registration;
 #[cfg(feature = "retail-12-1-5")]
@@ -85,7 +85,7 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     modern_glue::update_registration(state, namespace, is_glue)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    update_glue_race_lookup_registration(state, namespace, is_glue)?;
+    update_glue_lookup_registration(state, namespace, is_glue)?;
     update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)
 }

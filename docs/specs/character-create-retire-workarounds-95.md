@@ -143,6 +143,14 @@ UNKNOWN (no Forever ChrRaces payload on the clean-room host), but
 even 1629 would still miss on Forever. Documented as native
 behaviour; not patched around, no Alliance-column fallback.
 
+`GetClassIDFromName`, `FinalizeReincarnation` and `SetCharacterTemplateSetID` exist only on the
+login and character screens. The census of Retail 70688 has the first two (VERIFIED there,
+INFERRED on PTR and Forever); only the BlizzCon 2026 kiosk file of PTR and Forever calls the third
+one, and Retail does not have it. INFERRED: `GetClassIDFromName` follows `GetRaceIDFromName`;
+`FinalizeReincarnation()` and `SetCharacterTemplateSetID(setID)` are requests without a result and
+without an effect here. `GetCurrentRaceMode` is not registered: the census does not have it, and
+only the method `KioskFrameMixin:GetRaceList` calls it, which no stock file uses.
+
 `GetRaceIDFromName` (VERIFIED Q5/Q12): ASCII case-insensitive match on
 one string column; first match in DB2 cursor order wins; cursor
 iteration order itself is UNKNOWN on both builds. Iteration uses the
