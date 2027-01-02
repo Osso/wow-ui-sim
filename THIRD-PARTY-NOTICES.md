@@ -9,6 +9,9 @@ Names, texts and tables of the game client (for example those that the provenanc
 name, some of them read through https://wago.tools) belong to Blizzard Entertainment, Inc. They are not
 under the license of wow-ui-sim. wow-ui-sim is not made or endorsed by Blizzard Entertainment.
 
+See [Origin of published data and notes](docs/data-origin.md) for the exact paths and fields, and
+for how to distinguish client strings and tables from third-party data and project notes.
+
 ## Community listfile
 
 - File: `data/wow-ui-sim-listfile.csv`, a part of the list; the release is in
@@ -29,10 +32,8 @@ under the license of wow-ui-sim. wow-ui-sim is not made or endorsed by Blizzard 
 - Files under `crates/sim-data-profile/data/`: `cvar_info_*.rs`, `cvar_profile_*.rs`,
   `widget_methods_*.rs`, `api_profile_*.rs`, `documented_*.rs`, `client_enums_classic.rs`.
 - Files under `crates/sim-event/src/`: `product_events.rs`, `valid_events.rs`.
-- Files under `src/`: `xml/warning_schema.rs`; in `lua_api/globals/`:
-  `strings/string_data/game_errors/*.rs`, `strings/string_data/game_enums.rs`,
-  `strings/string_data/more_strings.rs`, `strings/string_data/frame_tutorials.rs`,
-  `enum_data/constants_values.lua`, `enum_data/missing_enums.lua`.
+- Lua global and XML conversions: see the Wowless rows in the [data origin list](docs/data-origin.md#third-party)
+  for the defining files under `crates/sim-base/` and `crates/sim-system/`.
 - Commits that the file headers name: `69a3654e08305de6fd5ce3533faf7e5597135109`,
   `74352f0cca5771652346baf862081ec87ebbe129`, `3f355e4de3b285280555d8f2d140e9b508cf1c2c`,
   `10b4a6c1b19c05ca0e0742b8d904038bcf001b67`. The other files name no commit.
