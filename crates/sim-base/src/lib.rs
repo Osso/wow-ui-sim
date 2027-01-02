@@ -30,6 +30,7 @@ pub mod font;
 pub use sim_data_profile::global_strings;
 pub mod heirloom_upgrades;
 pub mod item_effect_texts;
+pub mod item_states;
 pub mod item_use_data;
 pub mod item_values;
 pub mod items;

@@ -11,9 +11,7 @@ Keys, colors, types and places are VERIFIED on Retail and Forever by the clean r
 - [ ] Cosmetic: "Cosmetic" (`TRANSMOGRIFY_COLOR`) behind the item level, and `ITEM_COSMETIC_LEARN` (green) in front of the sell price. When the player has the look, `ERR_COSMETIC_KNOWN` follows. An item is cosmetic by its armor subclass or by a supplied flag; `C_Item.IsCosmeticItem` gives the same answer.
 - [ ] Appearance, behind the sell price (`CONTEXT_FEEDBACK_COLOR`): the player does not have the look, or he has it from another item. An item without a row in the wardrobe data has no such row. INFERRED: no other condition hides it.
 
-## Gaps
-
-- The header and the name of an applied appearance, and the rows for a locked item, are not shown.
+The rows of an applied appearance and of a lock: [state rows](tooltip-item-state-rows.md).
 
 ## Tests
 
