@@ -10,7 +10,6 @@ pub mod enum_data;
 pub mod faction_probes;
 pub mod group_queries;
 pub mod instance_info;
-pub mod inventory_verbs;
 pub mod missing_surface;
 pub mod movement_probes;
 pub mod movement_verbs;
