@@ -78,7 +78,7 @@ fn mentorship_projects_policy_and_distinguishes_newcomer_from_restriction() {
 #[cfg(feature = "client-retail")]
 const MENTORSHIP: &str = r#"
     local api = C_PlayerMentorship
-    assert(api.GetMentorLevelRequirement() == nil)
+    assert(api.GetMentorLevelRequirement() == 90 and api.GetMentorRequirements()[1] == 978)
     A_Admin.SetPlayerMentorship([=[{
         "level":80,"requiredAchievements":[12544,18976],"optionalAchievements":[18706,40938],
         "optionalCompletionCount":1,"newcomer":false,"restricted":false

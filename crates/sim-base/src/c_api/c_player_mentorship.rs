@@ -1,13 +1,16 @@
-use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::c_api::item_descriptor::scaling::spell_level_range;
+use crate::client_profile::ACTIVE;
 
-/// "3000 Quests Completed". INFERRED from player news: since patch 9.1.5 a guide needs the maximum
-/// level, which the stock window reads from a nil level, and this achievement. The achievement table
-/// of Forever does not have it.
-fn guide_achievements() -> Vec<u32> {
-    match ACTIVE {
-        ClientProfile::WowForever => Vec::new(),
-        _ => vec![978],
+/// The requirements of a guide. VERIFIED (clean room answer 678): the client reads them from its tables.
+/// Retail and PTR: the `GlobalPlayerConditionSet` with `What` 22 has one `PlayerCondition`, 83160, with the
+/// achievement 978, no modifier tree and the content tuning 2145. Forever 70707 has neither row.
+fn guide_requirements() -> (Option<u32>, Vec<u32>) {
+    const CONTENT_TUNING: u32 = 2145;
+    if !ACTIVE.uses_retail_model() {
+        return (None, Vec::new());
     }
+    let range = spell_level_range(CONTENT_TUNING, ACTIVE.current_expansion_level());
+    (range.map(|(lowest, _)| lowest as u32), vec![978])
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -25,9 +28,10 @@ pub struct Mentorship {
 
 impl Default for Mentorship {
     fn default() -> Self {
+        let (level, required_achievements) = guide_requirements();
         Self {
-            level: None,
-            required_achievements: guide_achievements(),
+            level,
+            required_achievements,
             optional_achievements: Vec::new(),
             optional_completion_count: 0,
             newcomer: false,

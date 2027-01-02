@@ -1,12 +1,13 @@
 # Retail mentorship requirements
 
-`C_PlayerMentorship` of Retail, PTR and Forever exposes the account policy read by the original New Player Guide and the active-player newcomer and standing results. The policy's native upstream inputs are UNKNOWN (R88h136).
+`C_PlayerMentorship` of Retail, PTR and Forever exposes the account policy read by the original New Player Guide and the active-player newcomer and standing results.
 
 ## What it must do
 
 - [ ] `GetMentorLevelRequirement()` returns the supplied level, or one nil.
 - [ ] `GetMentorRequirements()` returns the ordered required and optional achievement arrays and the optional completion count, in that order.
-- [x] INFERRED from player news: the default policy of Retail and PTR is the maximum level (a nil level, which the stock window reads as such) and the achievement 978 "3000 Quests Completed". The achievement table of Forever 70707 does not have it, so the default list of Forever is empty and its guide window has nothing to name.
+- [x] The default requirements come from the client tables; no server message takes part (VERIFIED, clean-room answer 678). Retail and PTR: the set with `What` 22 has one condition, 83160, with the achievement 978 and the content tuning 2145, whose lowest level is the highest one of the expansion (90); it has no modifier tree, so no optional achievements and the count 0.
+- [x] Forever 70707 has no set with `What` 22 and no condition 83160, so it gives a nil level and `{}, {}, 0`. INFERRED: the stock guide window, which needs the first achievement, fails in the real client too. The window stays as it is.
 - [ ] `IsActivePlayerConsideredNewcomer()` and `IsMentorRestricted()` read separate, supplied booleans. Neither computes current mentorship status.
 
 **VERIFIED:** Retail `PlayerMentorshipDocumentation.lua:11,20,46,55` declares these shapes. `Blizzard_NewPlayerExperienceGuide/GuideFrame.lua:75,89,130` reads the criteria and standing independently; `Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua:101,178` reads newcomer state.
@@ -28,7 +29,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] Native criterion values and the standing/newcomer policy inputs.
+- [ ] The standing and newcomer policy inputs.
 
 ## Out of scope
 
