@@ -205,18 +205,7 @@ fn c_heirloom_player_has_heirloom(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_heirloom_get_heirloom_link(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
-    let link = borrow_state(state).ok().and_then(|sim| {
-        sim.world
-            .heirlooms
-            .iter()
-            .find(|heirloom| heirloom.item_id == item_id)
-            .map(|heirloom| {
-                format!(
-                    "|cff00ccff|Hitem:{}::::::::80:::::|h[{}]|h|r",
-                    heirloom.item_id, heirloom.name
-                )
-            })
-    });
+    let link = crate::c_api::c_heirloom::upgrades::heirloom_link(&*borrow_state(state)?, item_id);
     match link {
         Some(link) => {
             let lua_link = create_string(state, &link);

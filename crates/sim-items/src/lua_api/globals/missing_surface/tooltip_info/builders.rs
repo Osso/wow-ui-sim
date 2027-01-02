@@ -829,6 +829,7 @@ pub struct OwnedPresentation {
     /// Rows that the host supplied; they win over the sockets of the item.
     supplied_sockets: Vec<ItemSocketProjectionRow>,
     gems: [u32; 4],
+    bonus_lists: Vec<u32>,
     /// Permanent enchantment, 0 without one.
     enchantment: u32,
     pub temporary_enchant: Option<WeaponEnchant>,
@@ -882,6 +883,7 @@ impl OwnedPresentation {
         Self {
             supplied_sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
             gems: worn.map(EquippedItem::gem_ids).unwrap_or_default(),
+            bonus_lists: worn.map(EquippedItem::bonus_lists).unwrap_or_default(),
             enchantment: worn.map_or(0, EquippedItem::enchant_id),
             temporary_enchant: None,
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
@@ -932,6 +934,14 @@ impl<'a> ItemSource<'a> {
             ItemSource::Catalog => 0,
             ItemSource::Owned(owned) => owned.enchantment,
             ItemSource::Link(link) => link.enchant_id,
+        }
+    }
+
+    pub fn bonus_lists(self) -> &'a [u32] {
+        match self {
+            ItemSource::Catalog => &[],
+            ItemSource::Owned(owned) => &owned.bonus_lists,
+            ItemSource::Link(link) => link.bonus_lists(),
         }
     }
 
