@@ -5,7 +5,7 @@
 //! spell/index candidates and current-player pet names.
 
 #[cfg(modern_retail_api)]
-use crate::c_api::parse_numeric_string;
+use crate::c_api::helpers::parse_numeric_string;
 #[cfg(modern_retail_api)]
 use rilua::LuaResult;
 #[cfg(not(feature = "client-wrath"))]
