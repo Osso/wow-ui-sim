@@ -4,10 +4,8 @@
 //! `GetQuestLogSpecialItem` publishes an owned bag item for a supplied log
 //! index (multiple copies publish the inventory-search result, VERIFIED
 //! private-tooltip318-20261212/answer.md:13); `GetQuestPartyProgress`
-//! publishes only a host-supplied snapshot (NON-NATIVE model, gap:
-//! private-tooltip318-20261212/answer.md:18 builds rows from live party
-//! quest-progress state). Each populated case uses two distinct inputs so
-// a constant producer fails.
+//! reads the quest log and the party. Each populated case uses two distinct inputs so
+//! a constant producer fails.
 
 #![cfg(all(
     feature = "optional-tests",
@@ -223,80 +221,96 @@ fn quest_special_item_request_context_without_cache_record_publishes_nothing() {
     .unwrap();
 }
 
-#[test]
-fn forever_quest_party_progress_publishes_only_a_supplied_snapshot() {
-    use wow_ui_sim::c_api::quest_party_progress::{
-        QuestPartyProgressHeading, QuestPartyProgressParticipant, QuestPartyProgressRow,
-        QuestPartyProgressSnapshot, QuestPartyProgressText,
+/// A quest of the player with one open and one finished objective. Returns the GUID of `party1`.
+fn supply_party_quest(env: &WowLuaEnv, quest_id: i32) -> String {
+    use wow_ui_sim::c_api::quest_objectives::{QuestObjective, QuestObjectiveProgress};
+    use wow_ui_sim::lua_api::state::QuestLogEntry;
+    env.exec("A_Admin.SetPartySize(1)").unwrap();
+    let objective = |text: &str, objective_type: &str, num_fulfilled| QuestObjective {
+        text: text.into(),
+        objective_type: objective_type.into(),
+        finished: num_fulfilled == 3,
+        num_fulfilled,
+        num_required: 3,
+        criteria_id: None,
+        optional: false,
     };
+    let mut sim = env.state().borrow_mut();
+    let log = &mut sim.quest_log_entries;
+    let entry = QuestLogEntry::new_supplied(quest_id, "Supplied title".into(), false);
+    log.entries.push(entry);
+    log.objective_progress.insert(
+        quest_id,
+        QuestObjectiveProgress {
+            objectives: vec![
+                objective("1/3 Open", "progressbar", 1),
+                objective("3/3 Done", "monster", 3),
+            ],
+            percentage: Some(33.0),
+            declared_objective_count: None,
+        },
+    );
+    sim.party_members[0].guid.clone()
+}
+
+/// Reads rows as `type:text`, with the stock setter as the source of the function.
+const QUEST_ROWS: &str = r#"
+function ReadRows(data)
+    local rows = {}
+    for i, line in ipairs(data.lines) do rows[i] = line.type .. ':' .. line.leftText end
+    return table.concat(rows, '|')
+end
+local source = debug.getinfo(GameTooltip.SetQuestPartyProgress, 'S').source:gsub('\\', '/')
+assert(source:find('TooltipDataHandler.lua', 1, true), source)
+"#;
+
+#[test]
+fn quest_party_progress_follows_the_quest_log_and_the_party() {
     let env = full_env();
-    const QUEST_A: i32 = 990_701;
-    const QUEST_B: i32 = 990_702;
-    let snapshot =
-        |title: &str, member: &str, guid: &str, objective: &str| QuestPartyProgressSnapshot {
-            title: Some(QuestPartyProgressText {
-                text: title.to_string(),
-                color: (1.0, 0.0, 0.0),
-            }),
-            participants: vec![QuestPartyProgressParticipant {
-                heading: Some(QuestPartyProgressHeading {
-                    name: member.to_string(),
-                    guid: guid.to_string(),
-                    color: (0.0, 1.0, 0.0),
-                }),
-                exclude_when_ignoring_active_player: false,
-                rows: vec![QuestPartyProgressRow {
-                    text: objective.to_string(),
-                    color: (0.0, 1.0, 0.0),
-                    completed: false,
-                    num_required: Some(3),
-                    num_fulfilled: Some(1),
-                    progress_bar_percent: Some(33.0),
-                }],
-            }],
-        };
+    const QUEST: i32 = 990_701;
+    let member = supply_party_quest(&env, QUEST);
+    env.exec(QUEST_ROWS).unwrap();
+    env.exec(&format!(
+        r#"
+        local QUEST, MEMBER = {QUEST}, '{member}'
+        local player, other = UnitName('player'), UnitName('party1')
+        assert(select('#', C_TooltipInfo.GetQuestPartyProgress(990799)) == 0, 'unknown quest')
+        local data = C_TooltipInfo.GetQuestPartyProgress(QUEST)
+        assert(data.type == 24 and data.id == QUEST)
+        local expected = '17:Supplied title|18:' .. player .. '|8:1/3 Open|8:3/3 Done|18:'
+            .. other .. '|8:' .. QUEST_PROGRESS_TOOLTIP_NOT_ON_QUEST
+        assert(ReadRows(data) == expected, ReadRows(data))
+        local title, heading, open, done = unpack(data.lines)
+        assert(title.id == QUEST and heading.guid == UnitGUID('player'))
+        assert(data.lines[5].guid == MEMBER)
+        assert(open.completed == false and open.numRequired == 3 and open.numFulfilled == 1)
+        assert(open.progressBarPercent == 33 and open.wrapText == true)
+        assert(done.completed == true and done.progressBarPercent == nil)
+        assert(math.abs(done.leftColor.r - 128 / 255) < 0.01 and open.leftColor.r == 1)
+        assert(select('#', C_TooltipInfo.GetQuestPartyProgress(QUEST, true, true)) == 0,
+            'no other participant is on the quest')
+        "#
+    ))
+    .unwrap();
     {
         let mut sim = env.state().borrow_mut();
-        sim.quest_log_entries.party_progress.insert(
-            QUEST_A,
-            snapshot(
-                "First title",
-                "First member",
-                "Player-1-0001",
-                "First objective",
-            ),
-        );
-        sim.quest_log_entries.party_progress.insert(
-            QUEST_B,
-            snapshot(
-                "Second title",
-                "Second member",
-                "Player-1-0002",
-                "Second objective",
-            ),
-        );
+        let log = &mut sim.quest_log_entries;
+        log.party_quest_ids.entry(member).or_default().insert(QUEST);
+        let entry = log.entries.iter_mut().find(|entry| entry.quest_id == QUEST);
+        entry.unwrap().is_complete = true;
     }
     env.exec(&format!(
         r#"
-        local function requireSource(fn, suffix)
-            local source = debug.getinfo(fn, 'S').source:gsub('\\', '/')
-            assert(source:find(suffix, 1, true), source)
-        end
-        requireSource(GameTooltip.SetQuestPartyProgress, 'TooltipDataHandler.lua')
-        assert(select('#', C_TooltipInfo.GetQuestPartyProgress(990799)) == 0, 'absent snapshot publishes nothing')
-        local first = C_TooltipInfo.GetQuestPartyProgress({QUEST_A})
-        assert(first and first.type == 24 and first.id == {QUEST_A}, 'first supplied snapshot publishes')
-        assert(first.lines[1].type == 17 and first.lines[1].id == {QUEST_A}, 'title row carries the quest')
-        assert(first.lines[2].type == 18 and first.lines[2].guid == 'Player-1-0001', 'first participant publishes')
-        assert(first.lines[3].type == 8 and first.lines[3].numRequired == 3, 'first objective publishes')
-        local second = C_TooltipInfo.GetQuestPartyProgress({QUEST_B})
-        assert(second and second.id == {QUEST_B}, 'second supplied snapshot publishes')
-        assert(second.lines[2].guid == 'Player-1-0002', 'second participant replaces the first')
-        local omitted = C_TooltipInfo.GetQuestPartyProgress({QUEST_A}, true)
-        assert(omitted and omitted.lines[1].type == 18, 'omitTitle removes only the title row')
-        assert(omitted.lines[1].guid == 'Player-1-0001', 'omitTitle keeps the participant heading')
-        assert(omitted.lines[2].type == 8 and omitted.lines[2].numRequired == 3, 'omitTitle keeps the objective row')
-        assert(omitted.lines[2].leftText == 'First objective', 'omitTitle keeps the objective text')
+        local player, other = UnitName('player'), UnitName('party1')
+        local ready = '8:' .. QUEST_PROGRESS_TOOLTIP_QUEST_READY_FOR_TURN_IN
+        local onQuest = '8:' .. QUEST_PROGRESS_TOOLTIP_QUEST_ON_QUEST
+        local rows = ReadRows(C_TooltipInfo.GetQuestPartyProgress({QUEST}, true))
+        assert(rows == '18:' .. player .. '|' .. ready .. '|18:' .. other .. '|' .. onQuest, rows)
+        rows = ReadRows(C_TooltipInfo.GetQuestPartyProgress({QUEST}, true, true))
+        assert(rows == '18:' .. other .. '|' .. onQuest, rows)
+        A_Admin.SetPartySize(0)
+        rows = ReadRows(C_TooltipInfo.GetQuestPartyProgress({QUEST}))
+        assert(rows == '17:Supplied title|' .. ready, rows)
         "#
     ))
     .unwrap();

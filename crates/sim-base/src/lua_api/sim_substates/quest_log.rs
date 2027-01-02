@@ -223,9 +223,6 @@ pub struct QuestLogState {
     pub bounties_by_set: HashMap<i32, Vec<QuestBounty>>,
     /// Supplied active quest IDs keyed by represented party-member GUID.
     pub party_quest_ids: HashMap<String, HashSet<i32>>,
-    /// Non-native host-supplied party-progress snapshots; empty until supplied by the host.
-    pub party_progress:
-        HashMap<i32, crate::c_api::quest_party_progress::QuestPartyProgressSnapshot>,
     /// Host inputs for quest-ID request context, quest-cache fields and the
     /// selected inventory object. Native writer routes are not inferred.
     pub quest_special_item_inputs: crate::c_api::quest_special_item::QuestSpecialItemInputs,

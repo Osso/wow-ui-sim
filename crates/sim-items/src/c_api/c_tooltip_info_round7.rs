@@ -7,11 +7,13 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::tooltip_info::append_line;
 use crate::lua_api::globals::missing_surface::tooltip_info::build_item_interaction_cleansing_tooltip;
-use crate::lua_api::globals::missing_surface::tooltip_info::build_quest_party_progress_tooltip;
 use crate::lua_api::globals::missing_surface::tooltip_info::format_global_text;
 use crate::lua_api::globals::missing_surface::tooltip_info::global_text;
 use crate::lua_api::globals::missing_surface::tooltip_info::item_quality_color;
 use crate::lua_api::globals::missing_surface::tooltip_info::named_color;
+use crate::lua_api::globals::missing_surface::tooltip_info::quest_progress::{
+    QuestProgressQuery, quest_progress_tooltip,
+};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::create_string;
@@ -190,39 +192,19 @@ pub fn find_owned_quest_item(
     })
 }
 
-// Retail docs:833; INFERRED Forever from its declared getter input shape.
-// NON-NATIVE snapshot model (gap): VERIFIED
-// (private-tooltip318-20261212/answer.md:18) native rows are built from
-// live party quest-progress state (party session + player list); no
-// host-supplied rows are read beyond the 3 args. The simulator has no
-// live party quest-progress model, so it reads the host-supplied
-// snapshot below. Do not treat snapshot publication as native parity.
 pub fn publish_quest_party_progress(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = tooltip_getter_args::signed(state, 1, QUEST_PARTY_USAGE)?;
-    let omit_title = tooltip_getter_args::optional_bool(state, 2, QUEST_PARTY_USAGE)?;
-    let ignore_active_player = tooltip_getter_args::optional_bool(state, 3, QUEST_PARTY_USAGE)?;
+    let query = QuestProgressQuery {
+        quest_id: tooltip_getter_args::signed(state, 1, QUEST_PARTY_USAGE)?,
+        omit_title: tooltip_getter_args::optional_bool(state, 2, QUEST_PARTY_USAGE)?,
+        ignore_active_player: tooltip_getter_args::optional_bool(state, 3, QUEST_PARTY_USAGE)?,
+    };
     if !ACTIVE.shares_retail_12_api() {
         return no_values();
     }
-    let snapshot = borrow_state(state)?
-        .quest_log_entries
-        .party_progress
-        .get(&quest_id)
-        .cloned();
-    let Some(snapshot) = snapshot else {
+    let Some(tooltip) = quest_progress_tooltip(state, &query)? else {
         return no_values();
     };
-    let Some(data) = build_quest_party_progress_tooltip(
-        state,
-        quest_id,
-        omit_title,
-        ignore_active_player,
-        &snapshot,
-    )?
-    else {
-        return no_values();
-    };
-    state.push(data);
+    state.push(tooltip);
     Ok(1)
 }
 

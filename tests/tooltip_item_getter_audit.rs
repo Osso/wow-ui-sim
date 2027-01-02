@@ -5,10 +5,6 @@ mod tooltip_full_env_helpers;
 
 use wow_ui_sim::c_api::{
     ItemInteractionTooltipInput, ItemInteractionTooltipLine,
-    quest_party_progress::{
-        QuestPartyProgressHeading, QuestPartyProgressParticipant, QuestPartyProgressRow,
-        QuestPartyProgressSnapshot, QuestPartyProgressText,
-    },
     quest_special_item::{QuestSpecialItemCacheRecord, QuestSpecialItemObject},
     recipe_rank_tooltip::RecipeRankTooltipRecord,
 };
@@ -83,16 +79,6 @@ for _, case in ipairs({{1,990701,6948}, {2,990702,7005}}) do
     GameTooltip:SetQuestLogSpecialItem(case[1])
     local shown = GameTooltip:GetPrimaryTooltipData()
     assert(shown and shown.id == case[3], 'setter publishes supplied quest item')
-end
-"#;
-
-const QUEST_PARTY_ASSERTIONS: &str = r#"
-for _, case in ipairs({{990701,'First supplied objective'}, {990702,'Second supplied objective'}}) do
-    local direct = C_TooltipInfo.GetQuestPartyProgress(case[1])
-    assert(direct and direct.lines[1].leftText == case[2], 'getter selects supplied quest snapshot')
-    GameTooltip:SetQuestPartyProgress(case[1])
-    local shown = GameTooltip:GetPrimaryTooltipData()
-    assert(shown and shown.lines[1].leftText == case[2], 'setter publishes supplied quest snapshot')
 end
 "#;
 
@@ -214,42 +200,6 @@ fn seed_quest_bag_item(env: &wow_ui_sim::lua_api::WowLuaEnv, item_id: u32, slot:
     );
 }
 
-fn seed_party_snapshot(env: &wow_ui_sim::lua_api::WowLuaEnv, quest_id: i32, text: &str) {
-    let snapshot = QuestPartyProgressSnapshot {
-        title: Some(QuestPartyProgressText {
-            text: text.into(),
-            color: (1.0, 0.0, 0.0),
-        }),
-        participants: vec![party_participant(text)],
-    };
-    env.state()
-        .borrow_mut()
-        .quest_log_entries
-        .party_progress
-        .insert(quest_id, snapshot);
-}
-
-fn party_participant(text: &str) -> QuestPartyProgressParticipant {
-    let heading = QuestPartyProgressHeading {
-        name: "Member".into(),
-        guid: "Player-1".into(),
-        color: (0.2, 0.8, 0.3),
-    };
-    let row = QuestPartyProgressRow {
-        text: text.into(),
-        color: (0.2, 0.8, 0.3),
-        completed: false,
-        num_required: Some(2),
-        num_fulfilled: Some(1),
-        progress_bar_percent: Some(50.0),
-    };
-    QuestPartyProgressParticipant {
-        heading: Some(heading),
-        exclude_when_ignoring_active_player: false,
-        rows: vec![row],
-    }
-}
-
 fn seed_recipe_rank(env: &wow_ui_sim::lua_api::WowLuaEnv, recipe_id: i32, spell_id: u32) {
     env.state().borrow_mut().recipe_rank_tooltip_cache.insert(
         recipe_id,
@@ -355,15 +305,6 @@ fn selected_quest_special_item_getter_publishes_two_supplied_items() {
     seed_quest_item(&env, 1, 990701, 6948, 1);
     seed_quest_item(&env, 2, 990702, 7005, 2);
     env.exec(QUEST_SPECIAL_ASSERTIONS).unwrap();
-}
-
-#[test]
-fn selected_quest_party_getter_publishes_two_supplied_snapshots() {
-    let env = item_env();
-    env.exec("A_Admin.SetPartySize(1)").unwrap();
-    seed_party_snapshot(&env, 990701, "First supplied objective");
-    seed_party_snapshot(&env, 990702, "Second supplied objective");
-    env.exec(QUEST_PARTY_ASSERTIONS).unwrap();
 }
 
 #[test]

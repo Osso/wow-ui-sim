@@ -13,6 +13,7 @@ pub mod item_stat_lines;
 #[cfg(feature = "client-mists")]
 mod mists_currency;
 pub mod probes;
+pub mod quest_progress;
 pub mod recipe_rank;
 pub mod resolved_action;
 pub mod socket_lines;
@@ -34,7 +35,6 @@ use crate::lua_api::methods::val_to_string;
 use crate::lua_bridge::table_set_rust_fn_static;
 pub(crate) use builders::OwnedPresentation;
 pub(crate) use builders::build_item_interaction_cleansing_tooltip;
-pub(crate) use builders::build_quest_party_progress_tooltip;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;

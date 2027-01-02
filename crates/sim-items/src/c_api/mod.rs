@@ -197,7 +197,6 @@ pub mod owned_stock;
 pub mod profession_catalog;
 pub mod profession_spec_inputs;
 pub mod quest_objectives;
-pub mod quest_party_progress;
 pub mod quest_readiness;
 pub mod quest_special_item;
 pub mod ranged_slot;

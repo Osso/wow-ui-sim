@@ -82,7 +82,6 @@ pub mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
 pub mod quest_objectives;
-pub mod quest_party_progress;
 pub mod quest_readiness;
 pub mod quest_reward_spells;
 pub mod quest_special_item;
