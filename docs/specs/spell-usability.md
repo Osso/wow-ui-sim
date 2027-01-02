@@ -89,7 +89,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] A spell description conditional (`$?s`) reads the known spells of the active class on every client.
 - [ ] Higher ranks of a talent spell are not learned without a trainer visit.
 - [ ] Retail, PTR: a class other than paladin gets the active spells of its class tab. The paladin keeps the authored bar.
-- [ ] Forever: the paladin bar is authored from spells of the class table that the player knows at the default level; a spell above the level is not on it. Another class gets its first learned active spells, one rank for each name.
+- [ ] Forever: each class gets its first learned active spells, one rank for each name.
 - [ ] Forever: a trainer spell has `AcquireMethod` 0, a starting spell 2. A row with 3 is in the table only if the Era tables give it from a trainer and no other spell gives it (INFERRED: Tiger's Fury, Curse of Idiocy). The data has one specialization per class, so there are no off specialization tabs.
 
 ## Known gaps
@@ -99,7 +99,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
 - Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.
 - The override of a talent definition (`overrides_spell_id`) is not read, so a talent spell that replaces another one stays a book item of its own.
-- Forever: the class table has no taunt and no active mitigation spell for the paladin; the bar has Righteous Fury and Hammer of the Righteous in their places. Spells of the class table do not replace each other: all learned ranks stay known.
+- Forever: the class table has no taunt and no active mitigation spell for the paladin. Spells of the class table do not replace each other: all learned ranks stay known.
 
 No simulator state per spell exists for these native conditions, so they do not change the result:
 
