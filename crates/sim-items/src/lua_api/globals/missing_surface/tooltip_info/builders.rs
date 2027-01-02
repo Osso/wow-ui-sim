@@ -2,6 +2,7 @@ use super::super::LINE_TYPE_EQUIP_SLOT;
 use super::super::LINE_TYPE_ITEM_NAME;
 use super::super::LINE_TYPE_SPELL_NAME;
 use super::super::set_table_array;
+use super::item_collection_lines::append_container_line;
 use super::item_detail_lines::append_description_line;
 use super::item_detail_lines::append_open_hint;
 use crate::c_api::c_paper_doll_info::temporary_enchant;
@@ -673,6 +674,14 @@ pub fn push_item_equip_slot_line(
     let color = Some(tooltip_detail_color(state));
     let (left, left_color, right) = if slot.is_empty() {
         let Some(only) = right else { return };
+        match append_container_line(state, tooltip, item_id, only) {
+            Ok(false) => {}
+            result => {
+                report_line_error(state, result.map(|_| ()));
+                *next_index += 1;
+                return;
+            }
+        }
         if ACTIVE.uses_retail_model() && (kind.class, kind.subclass) == MOUNT_KIND {
             push_mount_line(state, tooltip, item_id, only);
             *next_index += 1;

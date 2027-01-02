@@ -3,6 +3,7 @@ pub use sim_base::c_api::item_overlay::ItemOverlayFlag;
 pub mod owned_context;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -82,10 +83,24 @@ fn query(state: &mut LuaState, flag: ItemOverlayFlag) -> LuaResult<u32> {
     let id = super::item_spell::parse_item_id_key(state, value);
     let result = {
         let sim = borrow_state(state)?;
-        id.is_some_and(|id| sim.item_overlay_flags.contains(&(id, flag)))
+        id.is_some_and(|id| match flag {
+            ItemOverlayFlag::Cosmetic => is_cosmetic(&sim, id),
+            _ => sim.item_overlay_flags.contains(&(id, flag)),
+        })
     };
     state.push(Val::Bool(result));
     Ok(1)
+}
+
+/// The cosmetic subclass of armor, or a supplied flag.
+pub(crate) fn is_cosmetic(sim: &SimState, item_id: u32) -> bool {
+    const COSMETIC_ARMOR: (u8, u8) = (4, 5);
+    let is_of_subclass = sim.item_info(item_id).is_some_and(|item| {
+        let kind = crate::items::detailed_item_kind(item);
+        (kind.class, kind.subclass) == COSMETIC_ARMOR
+    });
+    let flag = (item_id, ItemOverlayFlag::Cosmetic);
+    is_of_subclass || sim.item_overlay_flags.contains(&flag)
 }
 
 macro_rules! query_flag {

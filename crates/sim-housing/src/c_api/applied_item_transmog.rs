@@ -1,6 +1,5 @@
 //! The looks of individual inventory items: own, changed and shown.
 
-use crate::lua_api::globals::missing_surface::transmog_collection::item_look;
 use crate::lua_api::methods::{borrow_state, create_table, table_get, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -63,7 +62,10 @@ fn current_look(state: &mut LuaState) -> LuaResult<u32> {
 fn own_look(state: &LuaState, item_id: u32) -> LuaResult<AppliedTransmog> {
     let sim = borrow_state(state)?;
     Ok(AppliedTransmog {
-        appearance_id: item_look(&sim.world, item_id).map_or(0, |look| look.source_id),
+        appearance_id: sim
+            .world
+            .item_look(item_id)
+            .map_or(0, |look| look.source_id),
         ..AppliedTransmog::default()
     })
 }

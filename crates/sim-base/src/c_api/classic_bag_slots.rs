@@ -22,6 +22,10 @@ fn bag_capacity(item_id: u32) -> Option<(i32, i32)> {
     Some((slots, family))
 }
 
+pub fn bag_slot_count(item_id: u32) -> Option<i32> {
+    bag_capacity(item_id).map(|(slots, _)| slots)
+}
+
 pub fn is_bag(item_id: u32) -> bool {
     bag_capacity(item_id).is_some()
 }

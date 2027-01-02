@@ -1096,6 +1096,14 @@ impl WorldState {
         rows.any(|row| row.is_collected)
     }
 
+    /// The item's own look, without a changed appearance.
+    pub fn item_look(&self, item_id: u32) -> Option<&TransmogAppearance> {
+        self.transmog_appearances
+            .iter()
+            .filter(|appearance| appearance.item_id == item_id as i32)
+            .min_by_key(|appearance| appearance.item_mod_id)
+    }
+
     /// The nonblank text of one wardrobe search box.
     pub fn transmog_search(&self, kind: TransmogSearch) -> Option<&str> {
         self.transmog_search_text

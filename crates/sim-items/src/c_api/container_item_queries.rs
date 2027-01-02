@@ -70,10 +70,15 @@ fn set_names_for_slot(sim: &SimState, bag: i32, slot: i32) -> Vec<String> {
     let Some(item) = sim.bag_items.get(&(bag, slot)) else {
         return Vec::new();
     };
+    equipment_sets_of_item(sim, item.item_id)
+}
+
+/// The names of the equipment sets that hold this item.
+pub(crate) fn equipment_sets_of_item(sim: &SimState, item_id: u32) -> Vec<String> {
     sim.equipment_manager
         .sets
         .iter()
-        .filter(|set| set.item_ids.values().any(|id| *id == item.item_id))
+        .filter(|set| set.item_ids.values().any(|&id| id == item_id))
         .map(|set| set.name.clone())
         .collect()
 }

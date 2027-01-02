@@ -536,6 +536,9 @@ mod item_conduit_location;
 #[path = "../item_equip_by_name_consumer.rs"]
 mod item_equip_by_name_consumer;
 
+#[path = "../item_collection_rows.rs"]
+mod item_collection_rows;
+
 #[path = "../item_inventory_type.rs"]
 mod item_inventory_type;
 
