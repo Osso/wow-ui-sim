@@ -225,8 +225,8 @@ fn startup_omits_followup_blizzard_lua_errors() {
                     || record.message.contains("transmogLocation")
                     || record.message.contains("CommunitiesUtil.lua:217")
                     || record.message.contains("WarbandSceneCollection.lua:54")
-                    || record.message.contains("expected number, got nil at argument 1")
-                    || record.message.contains("expected number, got string at argument 1")
+                    || record.message.contains("(number expected, got n")
+                    || record.message.contains("(number expected, got string)")
             })
             .map(|record| {
                 let addon = record.addon_name.as_deref().unwrap_or("<none>");

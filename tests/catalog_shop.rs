@@ -117,7 +117,7 @@ fn catalog_shop_loads_and_populates_navigation_and_products(env: &WowLuaEnv) {
         .lua_errors
         .clone()
         .into_iter()
-        .filter(|message| message.contains("expected number, got nil at argument 1"))
+        .filter(|message| message.contains("(number expected, got n"))
         .collect();
 
     assert!(

@@ -106,7 +106,7 @@ fn catalog_shop_top_up_frame_show_and_hide_run_without_errors(env: &WowLuaEnv) {
     )
     .expect("CatalogShopTopUpFrame Show/Hide should run");
 
-    let known_numeric_layout_error = "expected number, got nil at argument 1";
+    let known_numeric_layout_error = "(number expected, got n";
     let known_scrollbox_view_gap = "ScrollBox.lua:675: attempt to index a nil value";
     let unexpected_errors: Vec<String> = env
         .state()

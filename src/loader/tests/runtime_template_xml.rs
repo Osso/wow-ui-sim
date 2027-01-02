@@ -693,7 +693,7 @@ fn test_catalog_shop_file_prefix_numeric_error_probe() {
         let targeted: Vec<_> = errors
             .into_iter()
             .skip(before)
-            .filter(|message| message.contains("expected number, got nil at argument 1"))
+            .filter(|message| message.contains("(number expected, got n"))
             .collect();
         let traces: Vec<String> = env
             .eval("return __catalog_shop_probe_traces")
@@ -787,7 +787,7 @@ fn test_catalog_shop_xml_numeric_error_without_main_onload() {
     let targeted: Vec<_> = errors
         .into_iter()
         .skip(before)
-        .filter(|message| message.contains("expected number, got nil at argument 1"))
+        .filter(|message| message.contains("(number expected, got n"))
         .collect();
     assert!(
         targeted.is_empty(),
