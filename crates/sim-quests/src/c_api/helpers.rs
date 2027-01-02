@@ -3,12 +3,6 @@ pub(crate) use sim_base::c_api::helpers::argument_table;
 pub(crate) use sim_base::c_api::helpers::bad_argument;
 #[cfg(modern_retail_api)]
 pub(crate) use sim_base::c_api::helpers::checked;
-#[cfg(any(
-    feature = "retail-12-1-0",
-    feature = "client-wowforever",
-    feature = "client-mists",
-    vanilla_client_api
-))]
 pub(crate) use sim_base::c_api::helpers::ensure_namespace;
 pub(crate) use sim_base::c_api::helpers::global_val;
 pub(crate) use sim_base::c_api::helpers::new_vector2;
