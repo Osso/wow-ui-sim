@@ -93,23 +93,39 @@ fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
     "#);
 }
 
-/// Auras of the Resolute, node 81600, teaches Devotion Aura, Crusader Aura and Concentration Aura.
+/// Demonic Circle, node 100941 of the warlock, teaches the circle and the teleport.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn the_spells_that_a_talent_teaches_are_known_and_in_the_book() {
     run(r#"
+        A_Admin.SetPlayerClass(9)
         A_Admin.ResetTalents()
-        local function checkAll(isLearned)
-            for _, aura in ipairs({ 465, 32223, 317920 }) do
-                check(aura, isLearned, isLearned, isLearned)
-            end
+        local function checkBoth(isLearned)
+            check(48018, isLearned, isLearned, isLearned)
+            check(48020, isLearned, isLearned, isLearned)
         end
-        checkAll(false)
-        A_Admin.SetTalentRank(81600, 1)
+        checkBoth(false)
+        A_Admin.SetTalentRank(100941, 1)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
-        checkAll(true)
+        checkBoth(true)
         A_Admin.ResetTalents()
-        checkAll(false)
+        checkBoth(false)
+    "#);
+}
+
+/// A condition grants Auras of the Resolute (node 81600) to each Paladin. It teaches Devotion Aura, Crusader Aura and
+/// Concentration Aura. No talent teaches Retribution Aura.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_granted_talent_gives_its_spells_without_a_purchase() {
+    run(r#"
+        A_Admin.ResetTalents()
+        for _, aura in ipairs({ 465, 32223, 317920 }) do
+            check(aura, true, true, true)
+        end
+        check(183435, false, false, false)
+        A_Admin.SetPlayerClass(9)
+        check(465, false, false, false)
     "#);
 }
 

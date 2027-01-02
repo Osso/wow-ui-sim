@@ -1,10 +1,11 @@
 //! The test of a `TraitCond` row (clean room answer 466).
-use super::spec_set_contains_spec;
+use super::{class_talent_tree_for_spec, spec_set_contains_spec};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::hero_talents::node_price;
 use crate::traits::{TRAIT_COND_DB, TRAIT_NODE_DB, TraitCondInfo, TraitNodeInfo};
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 /// `Enum.TraitConditionType`.
 const AVAILABLE: u32 = 0;
@@ -159,6 +160,22 @@ pub fn pool_is_met(
     sufficient.iter().any(|cond| is_met(cond))
         || (required.iter().all(|cond| is_met(cond))
             && (sufficient.is_empty() || !required.is_empty()))
+}
+
+/// The nodes in the class talent tree of a specialization that a condition can grant.
+pub(super) fn nodes_with_grants(spec: Option<u32>) -> &'static [u32] {
+    static NODES: LazyLock<HashMap<u32, Vec<u32>>> = LazyLock::new(|| {
+        let mut nodes = HashMap::<u32, Vec<u32>>::new();
+        for node in TRAIT_NODE_DB.values() {
+            if conditions(node, GRANTED).next().is_some() {
+                nodes.entry(node.tree_id).or_default().push(node.id);
+            }
+        }
+        nodes
+    });
+    let tree = spec.and_then(class_talent_tree_for_spec);
+    tree.and_then(|tree| NODES.get(&tree))
+        .map_or(&[], Vec::as_slice)
 }
 
 /// The own conditions of a node and those of its groups.
