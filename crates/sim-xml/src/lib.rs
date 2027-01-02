@@ -23,11 +23,12 @@ pub use template::{
     get_open_templates, get_registered_template_name, get_template, get_template_chain,
     get_template_info, get_template_lifecycle_flags, get_template_scope, get_texture_template,
     get_texture_template_size, has_child_object_template, has_texture_template, list_templates,
-    list_without_open_templates, missing_texture_template, register_actor_template,
-    register_anim_group_template, register_font_string_template, register_intrinsic_templates,
-    register_template, register_template_with_local_source, register_texture_template,
-    resolve_anim_group_inheritance, resolve_font_string_inheritance, resolve_font_string_template,
-    resolve_frame_parent, resolve_texture_inheritance, xml_template_names,
+    list_without_open_templates, missing_template_warnings, missing_texture_template,
+    register_actor_template, register_anim_group_template, register_font_string_template,
+    register_intrinsic_templates, register_template, register_template_with_local_source,
+    register_texture_template, resolve_anim_group_inheritance, resolve_font_string_inheritance,
+    resolve_font_string_template, resolve_frame_parent, resolve_texture_inheritance,
+    xml_template_names,
 };
 pub use types::{FrameChildElement, FrameXml, ScopedModifierXml, TemplateScope, UiXml, XmlElement};
 pub use types_animation::{AnimationElement, AnimationGroupXml, AnimationXml};

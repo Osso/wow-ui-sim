@@ -615,7 +615,11 @@ const LOOPING_REGION_CURSOR_XML: &str = r#"<Ui>
   </Frame>
 </Ui>"#;
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn load_source_location_warnings(addon: &str, files: &[(&str, &str)]) -> Vec<String> {
     let env = WowLuaEnv::new().expect("Lua environment");
     install_collector(&env);
@@ -1710,4 +1714,120 @@ fn xml_script_tag_outside_the_schema_warns() {
     );
     load_fixture(&env, &fixture);
     assert_eq!(drain_and_capture(&env), vec!["Unrecognized XML: OnSignal"]);
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const MISSING_FRAME_TEMPLATES: &str = r#"<Ui>
+  <Frame name="HalfTemplate" inherits="NoSuchParent, GoodTemplate" virtual="true">
+    <Size x="31" y="17"/>
+    <Frames>
+      <Frame parentKey="Inner" inherits="NoSuchInner"/>
+    </Frames>
+  </Frame>
+  <Frame name="GoodTemplate" virtual="true">
+    <KeyValues><KeyValue key="good" value="true" type="boolean"/></KeyValues>
+    <Scripts><OnLoad>GoodLoads = (GoodLoads or 0) + 1</OnLoad></Scripts>
+  </Frame>
+  <Frame name="MissingOwner" inherits="NoSuchFrame, GoodTemplate">
+    <Frames>
+      <Frame parentKey="Child" inherits="NoSuchChild"/>
+    </Frames>
+  </Frame>
+  <Frame name="HalfOwner" inherits="HalfTemplate"/>
+</Ui>"#;
+
+/// Clean-room answer 682: the frame is made, and the warning has the place of the node with the
+/// bad `inherits`, also when that node is a template. Its declaration gives no warning.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn an_xml_frame_with_an_unknown_template_is_made_with_a_warning() {
+    let mut warnings =
+        load_source_location_warnings("FrameTypoProbe", &[("probe.xml", MISSING_FRAME_TEMPLATES)]);
+    warnings.sort();
+    let expected = [
+        (2, "NoSuchParent"),
+        (5, "NoSuchInner"),
+        (12, "NoSuchFrame"),
+        (14, "NoSuchChild"),
+    ];
+    let mut expected = expected.map(|(line, name)| {
+        format!(
+            "Interface/AddOns/FrameTypoProbe/probe.xml:{line} Couldn't find inherited node: {name}"
+        )
+    });
+    expected.sort();
+    assert_eq!(warnings, expected);
+}
+
+/// Clean-room answer 682, points 1 to 4.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn create_frame_refuses_an_unknown_template() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    install_collector(&env);
+    let files = [("probe.xml", MISSING_FRAME_TEMPLATES)];
+    let toc = "## Title: FrameTypoProbe\nprobe.xml\n";
+    load_fixture(&env, &write_fixture("FrameTypoProbe", toc, &files));
+    drain_and_capture(&env);
+    env.exec(
+        "assert(MissingOwner.good and MissingOwner.Child and HalfOwner.good and HalfOwner.Inner)",
+    )
+    .expect("the XML frames exist");
+    // A chunk of its own: to read a global of the addon taints the rest of the chunk.
+    env.exec(
+        r#"
+        CapturedWarnings = {}
+        GoodLoads = 0
+        local function refused(list, text, frameType)
+            local ok, message = pcall(CreateFrame, frameType or "Frame", "RefusedFrame", nil, list)
+            assert(not ok and message == text, tostring(message))
+            assert(RefusedFrame == nil and GoodLoads == 0, "nothing of the frame exists")
+        end
+        local missing = "CreateFrame(): Couldn't find inherited node '%s'\nNo Lua Taint"
+        for _, list in ipairs({ "Missing", "GoodTemplate, Missing", "Missing,AlsoMissing" }) do
+            refused(list, missing:format(list))
+        end
+        -- The frame type is checked last.
+        refused("Missing", missing:format("Missing"), "NoSuchType")
+
+        local ok, message = pcall(CreateFrameWithOptions,
+            { frameType = "Frame", name = "RefusedFrame", inherits = { "GoodTemplate", "Missing" } })
+        assert(not ok and message:find("^CreateFrameWithOptions%(%): Couldn't find inherited node '"), message)
+        assert(RefusedFrame == nil and GoodLoads == 0)
+
+        local function addon()
+            return pcall(CreateFrame, "Frame", nil, nil, "Missing")
+        end
+        debug.setobjecttaint(addon, "TypoAddon")
+        ok, message = addon()
+        assert(not ok and message == "CreateFrame(): Couldn't find inherited node 'Missing'\nLua Taint: TypoAddon",
+            tostring(message))
+
+        -- An unknown name in the template itself does not stop the frame.
+        local half = CreateFrame("Frame", nil, nil, "HalfTemplate")
+        assert(half.good and half.Inner and half:GetWidth() == 31 and GoodLoads == 1)
+        "#,
+    )
+    .expect("check the refusals");
+    let mut warnings = drain_and_capture(&env);
+    warnings.sort();
+    assert_eq!(
+        warnings,
+        [
+            "Couldn't find inherited node: NoSuchInner",
+            "Couldn't find inherited node: NoSuchParent",
+        ]
+    );
 }

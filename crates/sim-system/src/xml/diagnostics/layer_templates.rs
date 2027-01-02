@@ -1,4 +1,5 @@
-//! Carry the pre-region status cursor to the template lookup at load time.
+//! Carry the place of an `inherits` to the template lookup at load time: the line of a frame,
+//! the pre-region status cursor of a layered region.
 
 use super::{Node, XmlDiagnosticContext};
 use crate::xml::{FrameChildElement, FrameElement, FrameXml, LayerElement, LayersXml, XmlElement};
@@ -18,6 +19,9 @@ pub(in crate::xml) fn annotate_top_level(
 }
 
 fn annotate_frame(node: &Node, frame: &mut FrameXml, context: XmlDiagnosticContext<'_>) {
+    if frame.inherits.is_some() {
+        frame.inherited_node_prefix = Some(context.message(node.line, String::new()));
+    }
     // The typed parser drops duplicate Size nodes. Match only tags that can contain layers.
     let mut siblings = node.children.iter();
     let mut next_node = |tag: &str| siblings.find(|node| node.name == tag);

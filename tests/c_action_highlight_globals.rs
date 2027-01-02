@@ -192,7 +192,7 @@ fn get_action_button_for_id_returns_named_global() {
     let (named, missing): (Option<String>, bool) = env
         .eval(
             r#"
-            CreateFrame("Button", "ActionButton7", nil, "SecureActionButtonTemplate")
+            CreateFrame("Button", "ActionButton7", nil)
             local btn = GetActionButtonForID(7)
             local missing_btn = GetActionButtonForID(99)
             return btn and btn:GetName(), missing_btn == nil

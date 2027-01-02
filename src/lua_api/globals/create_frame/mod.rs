@@ -86,7 +86,7 @@ fn create_frame_from_args(state: &mut LuaState, args: CreateFrameArgs) -> LuaRes
 fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs) -> LuaResult<u32> {
     ensure_untainted_creation_allowed(state, &args.frame_type)?;
     let fire_on_load = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
-    let scope = template_scope::requested_scope(state, &mut args, fire_on_load)?;
+    let scope = args.template_scope;
     let (parent_id, parent_explicit) = resolve_parent_id(state, args.parent_val)?;
     #[cfg(feature = "forbidden-aspects")]
     let parent_val = args.parent_val;
@@ -100,6 +100,7 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
         let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
         if fire_on_load {
             record_creation_site(state, frame_id)?;
+            template_scope::warn_missing_templates(state, args.inherits.as_deref(), None);
         }
         template_scope::apply_full_lockdown(state, frame_id, scope)?;
         let inherits = runtime_inherits.as_deref();
@@ -141,6 +142,7 @@ pub(crate) use template_chain::resolve_named_handler;
 pub(crate) use template_chain::scripts_support_fast_install;
 pub(crate) use template_chain::template_source;
 pub(crate) use template_chain::validate_optional_child_template;
+pub(crate) use template_scope::warn_missing_templates;
 
 fn apply_runtime_frame_templates(
     state: &mut LuaState,

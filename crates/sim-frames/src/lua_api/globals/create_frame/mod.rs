@@ -104,8 +104,6 @@ pub fn enumerate_frames(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) use template_chain::has_named_font_global;
 pub(crate) use template_chain::unknown_child_template;
 pub struct CreateFrameArgs {
-    /// The Lua function that error texts name.
-    function: &'static str,
     pub frame_type: String,
     widget_type: WidgetType,
     pub name: Option<String>,
@@ -114,6 +112,7 @@ pub struct CreateFrameArgs {
     pub id: Option<i32>,
     pub template_initializer: Val,
     pub forbidden: bool,
+    pub template_scope: crate::xml::TemplateScope,
     pub initial_flags: Option<InitialFrameFlags>,
 }
 
@@ -220,7 +219,7 @@ const CREATE_FRAME_USAGE: &str =
     r#"Usage: CreateFrame("frameType" [, "name"] [, parent] [, "template"] [, id])"#;
 
 /// The order of the tests is VERIFIED (clean-room answer 435): the types of the arguments, the
-/// parent, the empty type, the tainted caller, then the frame type.
+/// parent, the empty type, the tainted caller, the templates (answer 682), then the frame type.
 pub fn parse_create_frame_args(
     state: &mut LuaState,
     forbidden: bool,
@@ -238,17 +237,20 @@ pub fn parse_create_frame_args(
         .then_some(stack_val(state, 3))
         .unwrap_or(Val::Nil);
     check_parent(state, parent_val)?;
-    let inherits = val_to_string(state, stack_val(state, 4));
+    let mut inherits = val_to_string(state, stack_val(state, 4));
     let id = parse_frame_id(stack_val(state, 5));
     let template_initializer = parse_template_initializer(state, stack_val(state, 6))?;
     // The text for an empty type is UNKNOWN: it gets the one of an unknown type.
     if forbidden && !frame_type.is_empty() && !rilua::api::state_is_secure(state) {
         return Err(template_scope::tainted_refusal(state, "CreateFrame"));
     }
+    if frame_type.is_empty() {
+        resolve_runtime_widget_type(state, &frame_type)?;
+    }
+    let template_scope = template_scope::requested_scope(state, "CreateFrame", &mut inherits)?;
     emit_unknown_frame_type_warning(state, &frame_type);
     let widget_type = resolve_runtime_widget_type(state, &frame_type)?;
     Ok(CreateFrameArgs {
-        function: "CreateFrame",
         frame_type,
         widget_type,
         name,
@@ -257,6 +259,7 @@ pub fn parse_create_frame_args(
         id,
         template_initializer,
         forbidden,
+        template_scope,
         initial_flags: None,
     })
 }

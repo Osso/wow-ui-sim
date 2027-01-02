@@ -250,7 +250,7 @@ fn action_button_key_dispatch_casts_once_through_button_down() {
     env.exec(
         r#"
         A_Admin.SetActionSlot(1, 19750)
-        local button = CreateFrame("Button", "ActionButton1", UIParent, "SecureActionButtonTemplate")
+        local button = CreateFrame("Button", "ActionButton1", UIParent)
         button.action = 1
         button:SetButtonState("NORMAL")
 

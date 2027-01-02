@@ -24,11 +24,21 @@ pub struct TemplateEntry {
     pub declaration_taint: Option<String>,
 }
 
+/// A name in `inherits` that no XML node has.
+#[derive(Clone, Debug)]
+struct MissingTemplate {
+    name: String,
+    /// The template with the bad `inherits`; `None` for the list itself.
+    owner: Option<Arc<TemplateEntry>>,
+}
+
 #[derive(Default)]
 struct TemplateRegistry {
     entries: HashMap<String, Arc<TemplateEntry>>,
     entries_ci: HashMap<String, String>,
     chain_cache: HashMap<String, Arc<Vec<Arc<TemplateEntry>>>>,
+    /// For each list of `chain_cache` that reaches unknown names: these names.
+    missing_cache: HashMap<String, Arc<Vec<MissingTemplate>>>,
     lifecycle_cache: HashMap<String, (bool, bool)>,
 }
 
@@ -108,6 +118,7 @@ pub fn register_template_with_local_source(
         );
         registry.entries_ci.insert(lower, name.to_string());
         registry.chain_cache.clear();
+        registry.missing_cache.clear();
         registry.lifecycle_cache.clear();
     });
 }
@@ -326,11 +337,53 @@ pub fn get_template_chain(names: &str) -> Arc<Vec<Arc<TemplateEntry>>> {
         return cached;
     }
 
-    let chain = Arc::new(collect_chain(&listed_templates(&key)));
+    let names = listed_templates(&key);
+    let chain = Arc::new(collect_chain(&names));
+    let missing = find_missing_templates(&names, &chain);
     with_template_registry_mut(|registry| {
+        if !missing.is_empty() {
+            registry
+                .missing_cache
+                .insert(key.clone(), Arc::new(missing));
+        }
         registry.chain_cache.insert(key, Arc::clone(&chain));
     });
     chain
+}
+
+fn find_missing_templates(names: &[&str], chain: &[Arc<TemplateEntry>]) -> Vec<MissingTemplate> {
+    let is_missing =
+        |name: &&str| !name.starts_with(BEING_APPLIED) && !has_child_object_template(name);
+    let missing = |name: &str, owner: Option<&Arc<TemplateEntry>>| MissingTemplate {
+        name: name.to_string(),
+        owner: owner.cloned(),
+    };
+    let listed = names.iter().copied().filter(is_missing);
+    let mut found: Vec<_> = listed.map(|name| missing(name, None)).collect();
+    for entry in chain {
+        let inherits = entry.frame.inherits.as_deref().unwrap_or_default();
+        let parents = split_names(inherits).filter(is_missing);
+        found.extend(parents.map(|name| missing(name, Some(entry))));
+    }
+    found
+}
+
+/// The warnings of the client for the unknown names that the list `names` reaches. `prefix` is
+/// the place of the list itself. VERIFIED (clean-room answer 682) on Retail and Forever.
+pub fn missing_template_warnings(names: &str, prefix: Option<&str>) -> Vec<String> {
+    let key = names.trim();
+    // This fills the cache of the missing names.
+    get_template_chain(key);
+    let missing = with_template_registry(|registry| registry.missing_cache.get(key).cloned());
+    let message = |template: &MissingTemplate| {
+        let prefix = match &template.owner {
+            Some(owner) => owner.frame.inherited_node_prefix.as_deref(),
+            None => prefix,
+        };
+        let prefix = prefix.unwrap_or_default();
+        format!("{prefix}Couldn't find inherited node: {}", template.name)
+    };
+    missing.map_or_else(Vec::new, |missing| missing.iter().map(message).collect())
 }
 
 /// The `parent` that the templates of a list give: from left to right, each before its own
@@ -603,6 +656,7 @@ pub fn clear_templates() {
         registry.entries.clear();
         registry.entries_ci.clear();
         registry.chain_cache.clear();
+        registry.missing_cache.clear();
         registry.lifecycle_cache.clear();
     });
 

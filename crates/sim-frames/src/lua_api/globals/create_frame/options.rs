@@ -24,7 +24,6 @@ pub fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFra
         hidden: is_truthy(table_get_str(state, options, "hidden")),
     };
     Ok(CreateFrameArgs {
-        function: FUNCTION,
         frame_type,
         widget_type,
         name,
@@ -32,6 +31,7 @@ pub fn decode_options(state: &mut LuaState, options: Val) -> LuaResult<CreateFra
         inherits,
         id,
         template_initializer: Val::Nil,
+        template_scope: Default::default(),
         forbidden: is_truthy(table_get_str(state, options, "forbidden")),
         initial_flags: Some(initial_flags),
     })

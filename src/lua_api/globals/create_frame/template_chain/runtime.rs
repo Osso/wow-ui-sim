@@ -1,5 +1,6 @@
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::create_frame::log_uncreatable_xml_type;
+use crate::lua_api::globals::create_frame::warn_missing_templates;
 use crate::lua_api::globals::real::source_location::record_element_line;
 use crate::lua_api::methods::borrow_lua;
 use crate::lua_api::methods::borrow_state;
@@ -140,6 +141,8 @@ fn create_template_child_frame(
     let child_id =
         instantiate_template_child(state, creation_parent, frame, widget_type_name, &child_name)?;
     record_element_line(&mut *borrow_state_mut(state)?, child_id, frame);
+    let prefix = frame.inherited_node_prefix.as_deref();
+    warn_missing_templates(state, frame.inherits.as_deref(), prefix);
     apply_child_template_properties(state, child_id, frame, intrinsic, subst_parent)?;
     finalize_runtime_template_child(
         state,

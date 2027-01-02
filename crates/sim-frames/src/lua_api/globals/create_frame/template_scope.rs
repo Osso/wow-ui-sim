@@ -1,12 +1,13 @@
 //! `CreateFrame` with templates that a `ScopedModifier` marks `forbidden` or `fullLockdown`.
 //! See docs/specs/forbidden-template-scope.md.
-use super::CreateFrameArgs;
 use super::template_use::refuse_template_in_use;
 use crate::lua_api::globals::real::source_location::with_caller_position;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::taint::runtime_error_with_taint;
 use crate::widget::ForbiddenCreation;
-use crate::xml::{TemplateScope, get_template_scope};
+use crate::xml::{
+    TemplateScope, get_template_scope, has_child_object_template, missing_template_warnings,
+};
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, LuaResult, runtime_error};
 
@@ -14,30 +15,46 @@ use rilua::{LuaError, LuaResult, runtime_error};
 /// error; for each name the order is: not found, recursive, tainted caller of a marked template.
 /// VERIFIED (request 436), also that the templates that these inherit do not count.
 /// An XML frame has the marks of its own scope only (request 85, INFERRED).
+/// The text of an unknown name has the whole list. VERIFIED (answer 682) on Retail and Forever.
 pub fn requested_scope(
     state: &LuaState,
-    args: &mut CreateFrameArgs,
-    called_from_lua: bool,
+    function: &str,
+    template_list: &mut Option<String>,
 ) -> LuaResult<TemplateScope> {
     let mut combined = TemplateScope::default();
-    let Some(inherits) = args.inherits.take_if(|_| called_from_lua) else {
+    let called_from_lua = borrow_state(state)?.suppress_runtime_on_load_depth == 0;
+    let Some(inherits) = template_list.take_if(|_| called_from_lua) else {
         return Ok(combined);
     };
     let names = template_names(&inherits);
     let secure = rilua::api::state_is_secure(state);
     for name in &names {
-        // A name that is not registered is ignored here; the client refuses it first.
-        refuse_template_in_use(state, args.function, name)?;
+        // UNKNOWN on the other clients, where the name is ignored.
+        if crate::xml::runtime().create_frame_taint && !has_child_object_template(name) {
+            let message = format!("{function}(): Couldn't find inherited node '{inherits}'");
+            return Err(creation_error(state, message));
+        }
+        refuse_template_in_use(state, function, name)?;
         let scope = get_template_scope(name).unwrap_or_default();
         if !secure && (scope.forbidden || scope.full_lockdown) {
-            return Err(tainted_refusal(state, args.function));
+            return Err(tainted_refusal(state, function));
         }
         combined.forbidden |= scope.forbidden;
         combined.full_lockdown |= scope.full_lockdown;
     }
     // The template chain splits at commas only.
-    args.inherits = Some(names.join(", "));
+    *template_list = Some(names.join(", "));
     Ok(combined)
+}
+
+/// Warn about the unknown names that the list of a new frame reaches. The frame stays.
+pub fn warn_missing_templates(state: &mut LuaState, inherits: Option<&str>, prefix: Option<&str>) {
+    let Some(inherits) = inherits.filter(|_| crate::xml::runtime().create_frame_taint) else {
+        return;
+    };
+    for warning in missing_template_warnings(inherits, prefix) {
+        crate::lua_api::warnings::queue_operation_warning_state(state, warning);
+    }
 }
 
 /// The client splits the list at spaces and commas. VERIFIED (request 436).

@@ -154,6 +154,9 @@ pub struct FrameXml {
     /// Line of the element, added by the parser.
     #[serde(rename = "@wowline", default)]
     pub source_line: Option<usize>,
+    /// `<file>:<line> ` for the warning about a missing template of `inherits`.
+    #[serde(skip)]
+    pub inherited_node_prefix: Option<String>,
     #[serde(rename = "@name")]
     pub name: Option<String>,
     #[serde(rename = "@parent")]

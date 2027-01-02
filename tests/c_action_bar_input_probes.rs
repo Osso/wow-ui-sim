@@ -16,7 +16,7 @@ fn env() -> WowLuaEnv {
 fn install_button(env: &WowLuaEnv, name: &str, slot: u32) {
     env.exec(&format!(
         r#"
-        local f = CreateFrame("Button", "{name}", nil, "SecureActionButtonTemplate")
+        local f = CreateFrame("Button", "{name}", nil)
         f.action = {slot}
         f:SetButtonState("NORMAL")
         "#
@@ -135,7 +135,7 @@ fn multi_action_button_down_dispatches_via_action_buttons_table() {
         .eval(
             r#"
             local bar = CreateFrame("Frame", "MultiBarBottomLeft")
-            local btn = CreateFrame("Button", "MultiBarBottomLeftButton1", bar, "SecureActionButtonTemplate")
+            local btn = CreateFrame("Button", "MultiBarBottomLeftButton1", bar)
             btn.action = 13
             btn:SetButtonState("NORMAL")
             bar.actionButtons = { [1] = btn }
@@ -155,7 +155,7 @@ fn multi_action_button_up_releases_pushed_state() {
         .eval(
             r#"
             local bar = CreateFrame("Frame", "MultiBarBottomLeft")
-            local btn = CreateFrame("Button", "MultiBarBottomLeftButton1", bar, "SecureActionButtonTemplate")
+            local btn = CreateFrame("Button", "MultiBarBottomLeftButton1", bar)
             btn.action = 13
             btn:SetButtonState("NORMAL")
             bar.actionButtons = { [1] = btn }

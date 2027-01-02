@@ -1,5 +1,5 @@
 use super::create_frame_from_args;
-use super::template_scope::tainted_refusal;
+use super::template_scope::{requested_scope, tainted_refusal};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -13,11 +13,12 @@ pub(super) fn create_frame_with_options(state: &mut LuaState) -> LuaResult<u32> 
             "CreateFrameWithOptions: options must be a table",
         ));
     }
-    let args = decode_options(state, options)?;
+    let mut args = decode_options(state, options)?;
     // The first line is VERIFIED on Retail, INFERRED on PTR and Forever (item 79). The taint line
     // is INFERRED (request 436).
     if args.forbidden && !rilua::api::state_is_secure(state) {
         return Err(tainted_refusal(state, FUNCTION));
     }
+    args.template_scope = requested_scope(state, FUNCTION, &mut args.inherits)?;
     create_frame_from_args(state, args)
 }
