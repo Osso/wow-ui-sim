@@ -90,6 +90,7 @@ fn a_talent_listener_reports_its_error() {
     let env = env();
     env.exec(
         r#"
+        A_Admin.ResetTalents()
         nodeEvents = 0
         local frame = CreateFrame("Frame")
         frame:RegisterEvent("TRAIT_NODE_CHANGED")

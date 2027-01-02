@@ -337,6 +337,7 @@ fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
         let env = load_helper_ui();
         env.exec(
             r#"
+            A_Admin.ResetTalents()
             PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
             PlayerSpellsFrame:Show()
             local frame = PlayerSpellsFrame.TalentsFrame
