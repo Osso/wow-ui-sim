@@ -22,9 +22,10 @@ fn main() {
         );
     }
     let tests = project_root().join("tests");
-    let sources = discover_prefork_full_ui_sources(&tests);
-    let cases = collect_prefork_full_ui_cases(&sources);
-    generate_integration_test_harness(&needed_modules(&tests, &sources, &cases));
+    let mut files = BTreeMap::new();
+    let sources = discover_prefork_full_ui_sources(&tests, &mut files);
+    let cases = collect_prefork_full_ui_cases(&sources, &files);
+    generate_integration_test_harness(&needed_modules(&tests, &files, &cases));
     generate_prefork_full_ui_registry(cases);
 }
 
@@ -32,15 +33,15 @@ fn main() {
 /// A module that is missing here is a compile error of `prefork_full_ui`.
 fn needed_modules(
     tests: &Path,
-    sources: &[PreforkFullUiSource],
+    files: &BTreeMap<PathBuf, ParsedSource>,
     cases: &[PreforkFullUiCase],
 ) -> BTreeSet<String> {
     let mut names: BTreeSet<_> = read_source(&tests.join("prefork_full_ui.rs"))
         .split(|character| !modules::is_name_character(character))
         .map(str::to_owned)
         .collect();
-    for source in sources {
-        names.extend(modules::used_names(&read_source(&source.path)));
+    for file in files.values() {
+        names.extend(file.names.iter().cloned());
     }
     names.extend(cases.iter().map(|case| case.root().to_owned()));
     names
@@ -124,7 +125,10 @@ fn generate_prefork_full_ui_registry(cases: Vec<PreforkFullUiCase>) {
     std::fs::write(registry_path, contents).expect("write prefork full-UI registry");
 }
 
-fn discover_prefork_full_ui_sources(tests_dir: &Path) -> Vec<PreforkFullUiSource> {
+fn discover_prefork_full_ui_sources(
+    tests_dir: &Path,
+    files: &mut BTreeMap<PathBuf, ParsedSource>,
+) -> Vec<PreforkFullUiSource> {
     let mut sources = BTreeSet::new();
     let top_level = modules::test_modules(&project_root())
         .into_iter()
@@ -139,7 +143,7 @@ fn discover_prefork_full_ui_sources(tests_dir: &Path) -> Vec<PreforkFullUiSource
 
         for sibling_path in sibling_sources {
             let module_path = module_path_for_test_source(tests_dir, &sibling_path);
-            insert_prefork_full_ui_source(&mut sources, sibling_path, module_path);
+            insert_prefork_full_ui_source(&mut sources, files, sibling_path, module_path);
         }
     }
     sources.into_iter().collect()
@@ -147,6 +151,7 @@ fn discover_prefork_full_ui_sources(tests_dir: &Path) -> Vec<PreforkFullUiSource
 
 fn insert_prefork_full_ui_source(
     sources: &mut BTreeSet<PreforkFullUiSource>,
+    files: &mut BTreeMap<PathBuf, ParsedSource>,
     source_path: PathBuf,
     module_path: String,
 ) {
@@ -158,33 +163,51 @@ fn insert_prefork_full_ui_source(
         return;
     }
 
-    let contents = read_source(&source.path);
-    for (child_path, child_module_name) in path_declared_modules(&source.path, &contents) {
+    let file = files
+        .entry(source.path.clone())
+        .or_insert_with(|| parse_source(&source.path));
+    for (child_path, child_module_name) in file.children.clone() {
         let child_module_path = format!("{}::{child_module_name}", source.module_path);
-        insert_prefork_full_ui_source(sources, child_path, child_module_path);
+        insert_prefork_full_ui_source(sources, files, child_path, child_module_path);
     }
 }
 
-fn path_declared_modules(source_path: &Path, source: &str) -> Vec<(PathBuf, String)> {
-    // Parsing every test source took about 4 s of this script's 6 s run. Only a
-    // `#[path]` attribute can declare a module here, so skip the other files.
-    if !mentions_path_attribute(source) {
-        return Vec::new();
+#[derive(Default)]
+struct ParsedSource {
+    names: Vec<String>,
+    children: Vec<(PathBuf, String)>,
+    markers: Vec<PreforkFullUiMarker>,
+}
+
+fn parse_source(path: &Path) -> ParsedSource {
+    let text = read_source(path);
+    let mut parsed = ParsedSource {
+        names: modules::used_names(&text).collect(),
+        ..Default::default()
+    };
+    let paths = mentions_path_attribute(&text);
+    let markers = text.contains("prefork_full_ui_case");
+    if !paths && !markers {
+        return parsed;
     }
-    let file = syn::parse_file(source).unwrap_or_else(|error| {
+    let file = syn::parse_file(&text).unwrap_or_else(|error| {
         panic!(
             "parse candidate prefork full-UI source {}: {error}",
-            source_path.display()
+            path.display()
         )
     });
-
-    file.items
-        .iter()
-        .filter_map(|item| match item {
-            Item::Mod(item_mod) => path_declared_module(source_path, item_mod),
-            _ => None,
-        })
-        .collect()
+    for item in file.items {
+        match item {
+            Item::Mod(module) if paths => {
+                parsed.children.extend(path_declared_module(path, &module))
+            }
+            Item::Macro(item) if markers && is_prefork_full_ui_marker(&item) => parsed
+                .markers
+                .push(parse_prefork_full_ui_marker(path, item)),
+            _ => {}
+        }
+    }
+    parsed
 }
 
 /// Finds `#[path` or `#![path`, with optional whitespace between the tokens.
@@ -236,23 +259,22 @@ fn discover_rust_sources(directory: &Path) -> Vec<PathBuf> {
     sources
 }
 
-fn collect_prefork_full_ui_cases(sources: &[PreforkFullUiSource]) -> Vec<PreforkFullUiCase> {
+fn collect_prefork_full_ui_cases(
+    sources: &[PreforkFullUiSource],
+    files: &BTreeMap<PathBuf, ParsedSource>,
+) -> Vec<PreforkFullUiCase> {
     let mut cases = Vec::new();
     let mut sources_by_case_name = BTreeMap::new();
     for source in sources {
         println!("cargo:rerun-if-changed={}", source.path.display());
-        let contents = read_source(&source.path);
-        if !contents.contains("prefork_full_ui_case") {
-            continue;
-        }
-        for marker in parse_prefork_full_ui_markers(&source.path, &contents) {
+        for marker in &files[&source.path].markers {
             let full_name = format!("{}::{}", source.module_path, marker.function_name);
             reject_duplicate_prefork_case(&mut sources_by_case_name, &full_name, &source.path);
             cases.push(PreforkFullUiCase {
-                attributes: marker.attributes,
+                attributes: marker.attributes.clone(),
                 full_name,
                 module_path: source.module_path.clone(),
-                function_name: marker.function_name,
+                function_name: marker.function_name.clone(),
                 source_path: source.path.clone(),
             });
         }
@@ -327,25 +349,6 @@ fn module_path_for_test_source(tests_dir: &Path, source_path: &Path) -> String {
         "prefork marker cannot live in tests/mod.rs"
     );
     components.join("::")
-}
-
-fn parse_prefork_full_ui_markers(source_path: &Path, source: &str) -> Vec<PreforkFullUiMarker> {
-    let file = syn::parse_file(source).unwrap_or_else(|error| {
-        panic!(
-            "parse candidate prefork full-UI source {}: {error}",
-            source_path.display()
-        )
-    });
-
-    file.items
-        .into_iter()
-        .filter_map(|item| match item {
-            Item::Macro(item_macro) if is_prefork_full_ui_marker(&item_macro) => {
-                Some(parse_prefork_full_ui_marker(source_path, item_macro))
-            }
-            _ => None,
-        })
-        .collect()
 }
 
 fn is_prefork_full_ui_marker(item_macro: &ItemMacro) -> bool {
