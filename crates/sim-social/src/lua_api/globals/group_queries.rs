@@ -34,7 +34,6 @@ pub mod relationships;
 pub mod raid_assignments;
 use super::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
 use super::unit_misc::identity_output;
-use crate::lua_api::SimState;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, table_get, table_set,
