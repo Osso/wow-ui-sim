@@ -990,7 +990,7 @@ mod heal_prediction {
     fn supplied_heals_and_absorbs_reach_the_calculator_with_its_limits() {
         env()
             .exec(
-                r#"
+                r##"
                 A_Admin.SetPartySize(1)
                 A_Admin.SetPlayerHealth(700, 1000)
                 A_Admin.SetIncomingHeal("player", "player", 100)
@@ -1027,7 +1027,7 @@ mod heal_prediction {
 
                 A_Admin.SetIncomingHeal("player", "party1", 0)
                 assert(UnitGetIncomingHeals("player") == 100)
-                "#,
+                "##,
             )
             .expect("supplied heal prediction");
     }
