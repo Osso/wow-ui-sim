@@ -1435,7 +1435,8 @@ def certify_artifacts(current, previous, source_before, artifacts, snapshot):
     current["rejected_artifacts"] = []
     errors = []
     for record in current["reported_artifacts"]:
-        if not target_is_requested(current.get("cargo"), record):
+        # A later command can request a target that this one only compiled as a dependency.
+        if record.get("fresh") is not False and not target_is_requested(current.get("cargo"), record):
             continue
         if not is_repo_artifact(current, record):
             continue

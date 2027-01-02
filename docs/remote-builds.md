@@ -526,7 +526,8 @@ Certificates for unreported
 outputs retain their original input hashes across unrelated builds. A `fresh=true`
 record must match its own certificate, including its complete input set and output
 bytes, even when the slot-wide content diff is empty. A missing certificate fails
-closed. Rust Fastbuild writes an rlib after its Cargo record; the worker adds the rlib that
+closed. A program that Cargo compiles for an integration test gets its certificate in that
+build, although the command does not name it. Rust Fastbuild writes an rlib after its Cargo record; the worker adds the rlib that
 lies beside the reported metadata. Certificates also record the lock closure digest. The digest
 of a build script covers only the `build-dependencies`. The worker rereads
 `Cargo.lock` for each requested repository output that reaches lock validation.

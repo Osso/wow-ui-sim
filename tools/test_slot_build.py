@@ -3513,16 +3513,16 @@ class LockClosureTransitionTests(unittest.TestCase):
         self.assertEqual(receipt["result"], "success")
         return receipt
 
-    def execute(self, fresh):
+    def execute(self, fresh, kind="lib", cargo=("fake-compiler",)):
         (self.slot / ".owner").write_text("test-owner")
         request = self.slot / "request.json"
         receipt = self.slot / "receipt.json"
         request.write_text(json.dumps({"slot": str(self.slot), "worktree": str(self.tree),
             "owner": "test-owner", "unit": "fixture", "receipt": str(receipt),
-            "cargo": ["fake-compiler"]}))
+            "cargo": list(cargo)}))
         record = {"reason": "compiler-artifact", "package_id": self.package_id,
                   "manifest_path": str(self.tree / "Cargo.toml"),
-                  "target": {"name": "probe", "kind": ["lib"]},
+                  "target": {"name": "probe", "kind": [kind]},
                   "filenames": [str(self.output)], "executable": None, "fresh": fresh}
         error = None
         with patch.object(self.module, "read_package_roots", return_value={
@@ -4101,6 +4101,18 @@ version = "1.0.0"
         error, receipt = self.execute(True)
         self.assertIsNotNone(error)
         self.assertEqual(receipt["result"], "stale-artifacts")
+
+    def test_program_compiled_for_integration_tests_is_certified_for_a_later_build(self):
+        self.setup_transition("middle")
+        self.change_lock("middle")
+        # Cargo compiles the program for an integration test and reports it with the test.
+        self.output.write_bytes(b"compiled for the test")
+        error, _ = self.execute(False, kind="bin", cargo=["cargo", "test", "--test", "integration"])
+        self.assertIsNone(error, error)
+        error, receipt = self.execute(True, kind="bin", cargo=["cargo", "build", "--bin", "probe"])
+        self.assertIsNone(error, error)
+        self.assertEqual(receipt["result"], "success")
+        self.assertTrue(self.output.exists())
 
     def test_legacy_and_current_lock_bytes_in_one_pass_reject_changed_closure(self):
         self.setup_transition("middle")
