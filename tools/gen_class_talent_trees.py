@@ -59,8 +59,8 @@ def hero_currencies(tables):
 
 
 def node_prices(tables):
-    """(node, price of a rank) for the nodes whose price is not 1, in the currencies that a
-    condition with a spent amount counts."""
+    """(node, (currency, price of a rank)) for the nodes whose price is not 1, in the currencies
+    that a condition with a spent amount counts."""
     counted = {
         int(row["TraitCurrencyID"]) for row in tables.rows("TraitCond") if int(row["SpentAmountRequired"])
     } - {0}
@@ -83,7 +83,7 @@ def node_prices(tables):
         for row in tables.rows("TraitNodeXTraitCost")
         if int(row["TraitCostID"]) in prices
     }
-    return one_value_per_key({(node, price) for node, _, price in rows if price != 1})
+    return one_value_per_key({(node, (currency, price)) for node, currency, price in rows if price != 1})
 
 
 def one_value_per_key(pairs):
@@ -92,9 +92,9 @@ def one_value_per_key(pairs):
     return sorted(pairs)
 
 
-def static_lines(name, comment, pairs):
+def static_lines(name, comment, pairs, value_type="u32"):
     rows = [f"    ({key}, {value})," for key, value in pairs]
-    return ["", f"/// {comment}", f"pub static {name}: &[(u32, u32)] = &[", *rows, "];"]
+    return ["", f"/// {comment}", f"pub static {name}: &[(u32, {value_type})] = &[", *rows, "];"]
 
 
 def mainline_lines(tables):
@@ -104,8 +104,9 @@ def mainline_lines(tables):
         *static_lines("HERO_TREE_CURRENCIES", "(hero tree, currency) of Retail and PTR.", hero_currencies(tables)),
         *static_lines(
             "NODE_PRICES",
-            "(node, price of a rank) of Retail and PTR, where a condition counts the price and it is not 1.",
+            "(node, (currency, price of a rank)) of Retail and PTR, where a condition counts the price and it is not 1.",
             node_prices(tables),
+            "(u32, u32)",
         ),
     ]
 

@@ -27,14 +27,19 @@ pub fn class_tree_for_class(class_id: u32) -> Option<u32> {
 
 /// The cost of one rank of a node.
 pub fn node_price(node: u32) -> u32 {
-    value_for_key(NODE_PRICES, node).unwrap_or(1)
+    value_for_key(NODE_PRICES, node).map_or(1, |(_, price)| price)
+}
+
+/// The currency of a node whose rank does not cost 1.
+pub fn priced_node_currency(node: u32) -> Option<u32> {
+    value_for_key(NODE_PRICES, node).map(|(currency, _)| currency)
 }
 
 pub fn hero_tree_currency(sub_tree_id: u32) -> Option<u32> {
     value_for_key(HERO_TREE_CURRENCIES, sub_tree_id)
 }
 
-fn value_for_key(rows: &[(u32, u32)], key: u32) -> Option<u32> {
+fn value_for_key<V: Copy>(rows: &[(u32, V)], key: u32) -> Option<V> {
     let index = rows.binary_search_by_key(&key, |row| row.0).ok()?;
     Some(rows[index].1)
 }
