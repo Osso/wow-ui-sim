@@ -95,8 +95,8 @@ pub fn set_talent_selection(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn reset_talents(state: &mut LuaState) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    st.talents.clear_ranks();
-    st.talents.node_selections.clear();
+    let mut sim = borrow_state_mut(state)?;
+    sim.talents.reset_talents();
+    sim.usability_watch.mark_dirty();
     Ok(0)
 }

@@ -344,13 +344,6 @@ impl TalentState {
         }
     }
 
-    /// Clear all purchased ranks and cached spent totals.
-    pub fn clear_ranks(&mut self) {
-        self.node_ranks.clear();
-        self.currency_spent.clear();
-        self.persist_active_loadout_state();
-    }
-
     /// Update a node's selected entry.
     pub fn set_node_selection(&mut self, node_id: u32, entry_id: Option<u32>) {
         let Some(entry_id) = entry_id else {
@@ -567,6 +560,40 @@ impl TalentState {
             })
             .collect()
     }
+
+    pub fn is_starter_build_active(&self) -> bool {
+        self.starter_build_configs.contains(&self.active_config_id)
+    }
+
+    pub fn set_starter_build_active(&mut self, is_active: bool) {
+        if is_active {
+            self.starter_build_configs.insert(self.active_config_id);
+        } else {
+            self.starter_build_configs.remove(&self.active_config_id);
+        }
+    }
+
+    /// Commits the starter build of the active specialization for the points of this level.
+    pub fn commit_starter_build(&mut self, level: i32) {
+        let currencies = &self.node_currency_map;
+        let loadout = starter_build::loadout_at_level(self.active_spec_id, level, currencies);
+        self.apply_loadout_state(&loadout);
+        self.persist_active_loadout_state();
+        self.commit_active_config();
+    }
+
+    pub fn commit_active_config(&mut self) {
+        self.committed_config_states
+            .insert(self.active_config_id, self.active_loadout_state());
+    }
+
+    /// The character has no bought talents, and the starter build is off.
+    pub fn reset_talents(&mut self) {
+        self.set_starter_build_active(false);
+        self.apply_loadout_state(&default_loadout_state_for_spec(self.active_spec_id));
+        self.persist_active_loadout_state();
+        self.commit_active_config();
+    }
 }
 
 /// The loads and commits of the loadouts of `C_ClassTalents`.
@@ -609,32 +636,6 @@ impl TalentState {
         self.apply_loadout_state(&loaded);
         self.persist_active_loadout_state();
         Some(raised_nodes(&loaded, &current))
-    }
-
-    pub fn is_starter_build_active(&self) -> bool {
-        self.starter_build_configs.contains(&self.active_config_id)
-    }
-
-    pub fn set_starter_build_active(&mut self, is_active: bool) {
-        if is_active {
-            self.starter_build_configs.insert(self.active_config_id);
-        } else {
-            self.starter_build_configs.remove(&self.active_config_id);
-        }
-    }
-
-    /// Commits the starter build of the active specialization for the points of this level.
-    pub fn commit_starter_build(&mut self, level: i32) {
-        let currencies = &self.node_currency_map;
-        let loadout = starter_build::loadout_at_level(self.active_spec_id, level, currencies);
-        self.apply_loadout_state(&loadout);
-        self.persist_active_loadout_state();
-        self.commit_active_config();
-    }
-
-    pub fn commit_active_config(&mut self) {
-        self.committed_config_states
-            .insert(self.active_config_id, self.active_loadout_state());
     }
 }
 

@@ -338,6 +338,7 @@ fn test_can_purchase_rank_tracks_live_node_gating() {
 /// Buys one rank for a currency of tree 790 as a player does: a choice node gets its first entry.
 #[cfg(not(feature = "client-wowforever"))]
 const BUY_HELPERS: &str = r#"
+    A_Admin.ResetTalents()
     local config = ACTIVE_CONFIG
     local function spentOf(id)
         for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
@@ -850,7 +851,9 @@ fn the_starter_build_gives_only_steps_that_can_be_bought() {
         local config = C_ClassTalents.GetActiveConfigID()
         local inTree = {}
         for _, node in ipairs(C_Traits.GetTreeNodes(790)) do inTree[node] = true end
-        C_Traits.ResetTree(config, 790)
+        for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
+            C_Traits.ResetTreeByCurrency(config, 790, currency.traitCurrencyID)
+        end
         local steps, choices = 0, 0
         local node, entry = C_ClassTalents.GetNextStarterBuildPurchase()
         while node do

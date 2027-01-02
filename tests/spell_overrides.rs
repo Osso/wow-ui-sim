@@ -18,6 +18,7 @@ fn run(lua: &str) {
 const TALENT_SCRIPT: &str = r#"
     BASE, TALENT, NODE = 26573, 414113, 93523
     A_Admin.SetSpec(1)
+    A_Admin.ResetTalents()
     A_Admin.SetActionSlot(1, BASE)
     BASE_TEXTURE = GetActionTexture(1)
     A_Admin.SetActionSlot(2, TALENT)
@@ -74,6 +75,7 @@ fn a_talent_replaces_a_known_base_only_and_only_for_its_specialization() {
     run(r#"
         local get, BASE, TALENT = C_Spell.GetOverrideSpell, 31884, 389539
         local PROTECTION, RETRIBUTION = 66, 70
+        A_Admin.ResetTalents()
         A_Admin.SetTalentRank(81497, 1)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
         assert(not C_SpellBook.IsSpellKnown(BASE), "the fixture needs an unknown base")
