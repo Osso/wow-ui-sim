@@ -75,6 +75,8 @@ fn open_catalog(supply: &str) -> WowLuaEnv {
 /// The listed names after the code and one update loop.
 fn listed_after(env: &WowLuaEnv, code: &str) -> String {
     env.exec(code).unwrap();
+    // The search box reports its text in the next frame.
+    env.fire_on_update(0.1).unwrap();
     env.process_timers().unwrap();
     env.eval("return listedSet()").unwrap()
 }
@@ -175,4 +177,161 @@ fn entry_info_has_the_supplied_filter_data() {
         "#,
     )
     .unwrap();
+}
+
+fn supply_seating_category(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::c_housing::catalog::{
+        HousingCatalogCategoryRecord, HousingCatalogSubcategoryRecord,
+    };
+    let modes = vec![1, 2];
+    let mut state = env.state().borrow_mut();
+    let catalog = &mut state.housing.catalog;
+    let category = |order_index, name: &str, subcategory_ids| HousingCatalogCategoryRecord {
+        order_index,
+        name: Some(name.into()),
+        icon: None,
+        subcategory_ids,
+        any_stored_entries: true,
+        editor_mode_contexts: modes.clone(),
+    };
+    catalog
+        .categories
+        .insert(5, category(1, "Seating", vec![51, 52]));
+    catalog
+        .categories
+        .insert(6, category(2, "Lighting", vec![]));
+    for (id, name) in [(51, "Chairs"), (52, "Benches")] {
+        catalog.subcategories.insert(
+            id,
+            HousingCatalogSubcategoryRecord {
+                order_index: id,
+                parent_category_id: 5,
+                name: Some(name.into()),
+                icon: None,
+                any_stored_entries: true,
+                editor_mode_contexts: modes.clone(),
+            },
+        );
+    }
+}
+
+fn open_furnished_catalog() -> WowLuaEnv {
+    let env = common::panel_fixtures::setup_env();
+    supply_seating_category(&env);
+    env.exec(OPEN_CATALOG).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetHousingCatalogFilterGroups([=[[
+            {"groupID":31,"groupName":"Material","tags":[
+                {"tagID":8,"tagName":"Wood","orderIndex":1,"anyAssociatedEntries":true},
+                {"tagID":9,"tagName":"Stone","orderIndex":2,"anyAssociatedEntries":true}]},
+            {"groupID":32,"groupName":"Style","tags":[
+                {"tagID":40,"tagName":"Elven","orderIndex":1,"anyAssociatedEntries":true},
+                {"tagID":41,"tagName":"Orcish","orderIndex":2,"anyAssociatedEntries":true}]}]]=])
+        supply(1, 'Élégant Chair', { categoryIDs = '[5]', subcategoryIDs = '[51]',
+            dataTagsByID = '{"8":"Wood","40":"Elven"}' })
+        supply(2, 'Stone Bench', { categoryIDs = '[5]', subcategoryIDs = '[52]',
+            dataTagsByID = '{"9":"Stone","41":"Orcish"}' })
+        supply(3, 'Lamp', { categoryIDs = '[6]', dataTagsByID = '{"9":"Stone","40":"Elven"}' })
+        supply(4, 'Plain', {})
+        openCatalog()
+        function clickCategory(id)
+            local frame = assert(catalog.Categories.categoryFramesByID[id], 'no category ' .. id)
+            frame:Click()
+        end
+        function clickSubcategory(id)
+            for frame in catalog.Categories.subcategoryPool:EnumerateActive() do
+                if frame.ID == id then return frame:Click() end
+            end
+            error('no subcategory ' .. id)
+        end
+        function search(text)
+            catalog.SearchBox:SetFocus()
+            catalog.SearchBox:SetText(text)
+        end
+        "#,
+    )
+    .unwrap();
+    env.process_timers().unwrap();
+    env
+}
+
+const ALL_FURNITURE: &str = "Lamp,Plain,Stone Bench,Élégant Chair";
+
+#[test]
+fn stock_category_list_selects_the_entries_of_a_category() {
+    let env = open_furnished_catalog();
+    assert_eq!(listed_after(&env, ""), ALL_FURNITURE);
+    assert_eq!(listed_after(&env, "clickCategory(6)"), "Lamp");
+}
+
+#[test]
+fn stock_subcategory_list_selects_the_entries_of_a_subcategory() {
+    let env = open_furnished_catalog();
+    let seating = listed_after(&env, "clickCategory(5)");
+    assert_eq!(seating, "Stone Bench,Élégant Chair");
+    assert_eq!(listed_after(&env, "clickSubcategory(52)"), "Stone Bench");
+}
+
+#[test]
+fn stock_search_box_selects_by_name_category_and_tag() {
+    let env = open_furnished_catalog();
+    for (text, expected) in [
+        ("elegant", "Élégant Chair"),
+        ("seating", "Stone Bench,Élégant Chair"),
+        ("benches", "Stone Bench"),
+        ("stone", "Lamp,Stone Bench"),
+        ("stone -bench", "Lamp"),
+        ("lamp|chair", "Lamp,Élégant Chair"),
+        ("nothing", ""),
+        ("", ALL_FURNITURE),
+    ] {
+        let listed = listed_after(&env, &format!("search('{text}')"));
+        assert_eq!(listed, expected, "{text}");
+    }
+}
+
+#[test]
+fn stock_tag_filter_selects_entries_with_an_active_tag_of_each_group() {
+    let env = open_furnished_catalog();
+    let stone = listed_after(&env, "press('Wood', 'Material')");
+    assert_eq!(stone, "Lamp,Stone Bench");
+    assert_eq!(listed_after(&env, "press('Orcish', 'Style')"), "Lamp");
+    assert_eq!(listed_after(&env, "press('Stone', 'Material')"), "");
+    env.exec("press(CHECK_ALL, 'Material')").unwrap();
+    let elven = listed_after(&env, "");
+    assert_eq!(elven, "Lamp,Élégant Chair");
+    assert_eq!(
+        listed_after(&env, "press(CHECK_ALL, 'Style')"),
+        ALL_FURNITURE
+    );
+}
+
+#[test]
+fn stock_catalog_lists_only_the_base_variant() {
+    use wow_ui_sim::c_api::c_housing::catalog::{
+        HousingCatalogEntryVariantID, HousingCatalogVariantRecord,
+    };
+    let env = open_catalog("supply(1, 'Chair', {})");
+    let entry_type = env
+        .eval("return Enum.HousingCatalogEntryType.Decor")
+        .unwrap();
+    env.state().borrow_mut().housing.catalog.variants.insert(
+        HousingCatalogEntryVariantID {
+            record_id: 1,
+            entry_type,
+            variant_identifier: 77,
+        },
+        HousingCatalogVariantRecord {
+            num_stored: 1,
+            destroyable_instance_count: 1,
+            dye_slots: Vec::new(),
+        },
+    );
+    assert_eq!(
+        listed_after(&env, "catalog.catalogSearcher:RunSearch()"),
+        "Chair"
+    );
+    let variants = listed_after(&env, "catalog.catalogSearcher:SetBaseVariantOnly(false)");
+    assert_eq!(variants, "Chair,Chair");
 }

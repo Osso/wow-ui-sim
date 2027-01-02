@@ -103,6 +103,9 @@ pub struct HousingCatalogSubcategoryRecord {
     pub editor_mode_contexts: Vec<i32>,
 }
 
+/// `Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID`.
+pub const ALL_CATEGORY_ID: i32 = 18;
+
 /// Per-environment input; Default supplies no records or fallback data.
 #[derive(Clone, Debug, Default)]
 pub struct HousingCatalogState {
@@ -124,9 +127,8 @@ impl HousingCatalogState {
     /// INFERRED: the gameplay catalog must have the original consumer's All
     /// category even when the player owns nothing. Raw input defaults stay empty.
     pub fn initialize_login(&mut self) {
-        // HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID (18).
         self.categories
-            .entry(18)
+            .entry(ALL_CATEGORY_ID)
             .or_insert_with(|| HousingCatalogCategoryRecord {
                 order_index: 0,
                 name: Some("All".into()),

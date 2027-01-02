@@ -5063,6 +5063,7 @@ dependencies = [
 name = "sim-housing"
 version = "0.1.0"
 dependencies = [
+ "icu_normalizer",
  "rilua",
  "serde",
  "serde_json",

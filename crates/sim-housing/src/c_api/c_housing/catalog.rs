@@ -1,3 +1,4 @@
+pub use sim_base::c_api::c_housing::catalog::ALL_CATEGORY_ID;
 pub use sim_base::c_api::c_housing::catalog::HousingCatalogCategoryRecord;
 pub use sim_base::c_api::c_housing::catalog::HousingCatalogEntryID;
 pub use sim_base::c_api::c_housing::catalog::HousingCatalogEntryPresentation;
@@ -20,6 +21,7 @@ mod preview_cart;
 pub mod products;
 pub mod queries;
 mod search;
+mod search_text;
 mod snapshot;
 pub mod storage;
 

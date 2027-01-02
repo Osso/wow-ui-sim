@@ -1,13 +1,17 @@
 //! Which catalog entries a searcher selects. The rules are in
 //! `docs/specs/housing-catalog-variants.md`.
 
+use super::search_text::{SearchText, fold};
 use super::{
-    HousingCatalogEntryID, HousingCatalogEntryPresentation, HousingCatalogEntryRecord,
-    HousingCatalogEntryVariantID, HousingCatalogState,
+    ALL_CATEGORY_ID, HousingCatalogEntryID, HousingCatalogEntryPresentation,
+    HousingCatalogEntryRecord, HousingCatalogEntryVariantID, HousingCatalogState,
 };
-use crate::lua_api::methods::table_get_static;
+use crate::lua_api::methods::{table_get_num, table_get_static, val_to_string};
 use rilua::Val;
 use rilua::vm::state::LuaState;
+
+/// INFERRED: `SetHousingCatalogBaseEntry` supplies the base variant with this identifier.
+const BASE_VARIANT: i32 = 0;
 
 /// The parameters of a searcher, with the field names of `searcher.lua`.
 pub(super) struct SearchParameters {
@@ -18,18 +22,43 @@ pub(super) struct SearchParameters {
     collected: bool,
     uncollected: bool,
     stored_only: bool,
+    base_variant_only: bool,
+    category_id: Option<i32>,
+    subcategory_id: Option<i32>,
+    text: SearchText,
+    /// For each tag group with an inactive tag, the tags that are active.
+    tag_groups: Vec<Vec<i32>>,
 }
 
 /// An entry with its display data; an entry without them has the documented defaults.
-struct Candidate {
+struct Candidate<'a> {
     id: HousingCatalogEntryVariantID,
     stored: u32,
     placed: u32,
-    presentation: HousingCatalogEntryPresentation,
+    name: &'a str,
+    presentation: &'a HousingCatalogEntryPresentation,
 }
 
 impl SearchParameters {
     pub(super) fn read(state: &mut LuaState, table: Val) -> Self {
+        let number = |value| match value {
+            Val::Num(number) => Some(number as i32),
+            _ => None,
+        };
+        let category_id = number(table_get_static(state, table, "filteredCategoryID"));
+        let subcategory_id = number(table_get_static(state, table, "filteredSubcategoryID"));
+        let text = table_get_static(state, table, "searchText");
+        let text = val_to_string(state, text).unwrap_or_default();
+        let tag_groups = table_get_static(state, table, "tagGroups");
+        let tag_groups = read_sequence(state, tag_groups)
+            .into_iter()
+            .map(|tags| {
+                read_sequence(state, tags)
+                    .into_iter()
+                    .filter_map(number)
+                    .collect()
+            })
+            .collect();
         let mut flag = |field| table_get_static(state, table, field) == Val::Bool(true);
         Self {
             customizable_only: flag("CustomizableOnly"),
@@ -39,13 +68,34 @@ impl SearchParameters {
             collected: flag("Collected"),
             uncollected: flag("Uncollected"),
             stored_only: flag("StoredOnly"),
+            base_variant_only: flag("BaseVariantOnly"),
+            category_id: category_id.filter(|id| *id != ALL_CATEGORY_ID),
+            subcategory_id,
+            text: SearchText::parse(&text),
+            tag_groups,
         }
     }
 
-    fn select(&self, entry: &Candidate) -> bool {
-        self.select_kind(&entry.presentation)
-            && self.select_location(&entry.presentation)
+    fn select(&self, catalog: &HousingCatalogState, entry: &Candidate) -> bool {
+        (!self.base_variant_only || entry.id.variant_identifier == BASE_VARIANT)
+            && self.select_kind(entry.presentation)
+            && self.select_location(entry.presentation)
             && self.select_ownership(entry)
+            && self.select_category(entry.presentation)
+            && self.select_tags(entry.presentation)
+            && self.text.matches(&text_fields(catalog, entry))
+    }
+
+    fn select_category(&self, entry: &HousingCatalogEntryPresentation) -> bool {
+        let has = |ids: &[i32], id: Option<i32>| id.is_none_or(|id| ids.contains(&id));
+        has(&entry.category_ids, self.category_id)
+            && has(&entry.subcategory_ids, self.subcategory_id)
+    }
+
+    fn select_tags(&self, entry: &HousingCatalogEntryPresentation) -> bool {
+        self.tag_groups
+            .iter()
+            .all(|tags| tags.iter().any(|tag| entry.data_tags.contains_key(tag)))
     }
 
     fn select_kind(&self, entry: &HousingCatalogEntryPresentation) -> bool {
@@ -75,16 +125,46 @@ pub(super) fn find_entries(
     catalog: &HousingCatalogState,
     parameters: &SearchParameters,
 ) -> Vec<HousingCatalogEntryVariantID> {
+    let no_data = HousingCatalogEntryPresentation::default();
     catalog
         .variants
         .keys()
-        .map(|id| candidate(catalog, *id))
-        .filter(|entry| parameters.select(entry))
+        .map(|id| candidate(catalog, *id, &no_data))
+        .filter(|entry| parameters.select(catalog, entry))
         .map(|entry| entry.id)
         .collect()
 }
 
-fn candidate(catalog: &HousingCatalogState, id: HousingCatalogEntryVariantID) -> Candidate {
+/// The names that the documentation of `SetSearchText` lists.
+fn text_fields(catalog: &HousingCatalogState, entry: &Candidate) -> Vec<String> {
+    let categories = entry.presentation.category_ids.iter();
+    let categories = categories.filter_map(|id| catalog.categories.get(id)?.name.as_ref());
+    let subcategories = entry.presentation.subcategory_ids.iter();
+    let subcategories = subcategories.filter_map(|id| catalog.subcategories.get(id)?.name.as_ref());
+    categories
+        .chain(subcategories)
+        .chain(entry.presentation.data_tags.values())
+        .map(String::as_str)
+        .chain([entry.name])
+        .map(fold)
+        .collect()
+}
+
+fn read_sequence(state: &LuaState, sequence: Val) -> Vec<Val> {
+    let Val::Table(sequence) = sequence else {
+        return Vec::new();
+    };
+    (1..)
+        .map(|index| table_get_num(state, sequence, f64::from(index)))
+        .take_while(|value| *value != Val::Nil)
+        .collect()
+}
+
+fn candidate<'a>(
+    catalog: &'a HousingCatalogState,
+    id: HousingCatalogEntryVariantID,
+    no_data: &'a HousingCatalogEntryPresentation,
+) -> Candidate<'a> {
     let entry_id = HousingCatalogEntryID {
         record_id: id.record_id,
         entry_type: id.entry_type,
@@ -99,10 +179,7 @@ fn candidate(catalog: &HousingCatalogState, id: HousingCatalogEntryVariantID) ->
         stored: count(|record| record.total_num_stored)
             .saturating_add(count(|record| record.remaining_redeemable)),
         placed: count(|record| record.total_num_placed),
-        presentation: catalog
-            .presentations
-            .get(&entry_id)
-            .cloned()
-            .unwrap_or_default(),
+        name: record.map_or("", |record| &record.name),
+        presentation: catalog.presentations.get(&entry_id).unwrap_or(no_data),
     }
 }

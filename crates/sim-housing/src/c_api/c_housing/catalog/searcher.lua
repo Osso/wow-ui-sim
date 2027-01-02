@@ -47,7 +47,21 @@ return function()
     state[name] = default
   end
 
+  -- A group whose tags are all active does not restrict the search.
+  local function restricting_tag_groups()
+    local groups = {}
+    for _, tags in pairs(state.tagStatus) do
+      local active, restricts = {}, false
+      for tagID, enabled in pairs(tags) do
+        if enabled then active[#active + 1] = tagID else restricts = true end
+      end
+      if restricts then groups[#groups + 1] = active end
+    end
+    return groups
+  end
+
   local function refresh()
+    state.tagGroups = restricting_tag_groups()
     state.searchItems = publish_items()
     state.searchResults = publish_items(state)
     state.inProgress = false

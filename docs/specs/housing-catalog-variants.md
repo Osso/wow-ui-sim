@@ -15,6 +15,10 @@ Bounded 12.0.5 catalog identity contract from [retained changes](../../data/patc
 - [x] `CustomizableOnly` excludes entries without `canCustomize`, and `FirstAcquisitionBonusOnly` those whose `firstAcquisitionBonus` is 0 (`HousingCatalogSearcherAPIDocumentation.lua`: "entries that cannot be customized (ie dyed) will be excluded", "excludes any entries that do not reward house xp"). **INFERRED:** an entry without these data is excluded too.
 - [x] `AllowedIndoors` includes entries with `isAllowedIndoors`, `AllowedOutdoors` those with `isAllowedOutdoors` (same file). **INFERRED:** both together do not restrict the search, so an entry without these data stays in the default list.
 - [x] `Collected` includes entries that are in storage or placed, `Uncollected` the others; neither gives an empty result. `StoredOnly` keeps entries with an instance in storage. Storage is `totalNumStored` plus `remainingRedeemable`, whose documentation says "unredeemed instances of this entry that exist in storage". **INFERRED:** unredeemed instances count for both filters, and `StoredOnly` looks at the entry, not at the single variant stack.
+- [x] A filtered category selects entries with its ID in `categoryIDs`, a subcategory those with its ID in `subcategoryIDs`; the All category (18) does not restrict.
+- [x] The search text looks at name, category names, subcategory names and data tags, without regard to case and accents, and takes the tokens `"`, `-` and `|` (same file, `SetSearchText`). **INFERRED:** `"a phrase"` is one term, `-term` excludes, `|` separates alternatives, a space joins terms that must all be found, in any field, and a term can be a part of a word.
+- [x] A tag group selects entries that have any of its active tags in `dataTagsByID` ("only entries that match Any of the tags in the group", `SetAllInFilterTagGroup`). **INFERRED:** a group whose tags are all active does not restrict, each other group must match, and a group without an active tag gives an empty result.
+- [x] `BaseVariantOnly` keeps the variant identifier 0, which `A_Admin.SetHousingCatalogBaseEntry` supplies. **INFERRED:** the documentation calls the identifier a hash and gives no value for the base variant.
 - [x] `GetCatalogEntryInfo` has `isAllowedIndoors`, `isAllowedOutdoors`, `size`, `quality`, `categoryIDs`, `subcategoryIDs` and `dataTagsByID`. `A_Admin.SetHousingCatalogBaseEntry` takes them; without input they are false, 0, nil and empty tables.
 - [x] `GetNumSearchItems` counts the searched entries, not the results (same file: "the total number of entries being searched through").
 - [ ] `GetCatalogEntryVariantInfo(entryVariantID)` reads explicitly different `numStored` and `dyeSlots` for each compound key; no invented product/name/legacy `variantID` fields. `numStored` is storage input, never a destroyability policy.
@@ -145,7 +149,7 @@ Host-installed guard success/rejection is bounded simulator proof, not retail se
 ## Known gaps (current cycle)
 
 - [ ] Parent producer compilation, repaired 14/14 grouped GREEN and saved zero-error startup passed; bounded independent acceptance is recorded below; later batch19 count work awaits separate verifier and docs reconciliation. Actual prerequisite RED and historical 13/14 fixture failure are retained above.
-- [ ] Distinct source/results are implemented; the filters other than `CustomizableOnly` and `FirstAcquisitionBonusOnly`, sorting and owned-instance count semantics remain unmodeled. Existing filter method names do not establish matching behavior.
+- [ ] Distinct source/results are implemented; the editor mode filter, sorting and owned-instance count semantics remain unmodeled. Existing filter method names do not establish matching behavior.
 - [ ] Complete base metadata/aggregates and secure access to secret selectors are missing. Strict public raw integer selectors and conservative secret rejection are simulator limits, not native range/coercion/access claims.
 - [ ] Overlapping variant/base seed assertions were replaced by explicit fixtures at `05ca7dff0`; coverage is retained, not deleted. Historical deprecated tests target the excluded ByRecordID wrapper; current retail cache no longer ships that addon. No other test references the replaced seeded query outputs. Customize selection remains a separate temporary fixture.
 - [ ] ByItem/ByRecordID explicit base producers are implemented above after parent 0/12 RED; current producer compilation/GREEN and two new controls remain unrun. Generated item-name resolution is implemented through the shared ItemInfo converter; exact native matching, duplicate-ID winner and nonempty deprecated owned-field wrapper parity remain unresolved. Category-name providers remain excluded. Retained seeds do not supply fallback data to implemented variant/base-info queries/searchers.
@@ -153,7 +157,7 @@ Host-installed guard success/rejection is bounded simulator proof, not retail se
 ## Out of scope
 
 - Destroy mutation, destroyable counts, aggregate/search count policies, storage events and placement selection: source deltas establish types, not mutation/emission/count/placement policy.
-- All other search filters, category/subcategory ownership predicates and sorting: intentionally filter-free fixtures; no invented matching semantics.
+- The editor mode filter and category/subcategory ownership predicates: no matching semantics.
 - Storefront/cart/exterior/customize-selection behavior and legacy wrapper migration: unrelated owners retained, not declared authoritative catalog data.
 - Native parity, loaded UI acceptance, new broad checks/builds, delegation, push and whole-row completion: not authorized or established in this reconciliation.
 

@@ -15,6 +15,7 @@ pub use sim_base::lua_api::methods::registry_get;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use sim_base::lua_api::methods::registry_set;
 pub use sim_base::lua_api::methods::table_get;
+pub use sim_base::lua_api::methods::table_get_num;
 pub use sim_base::lua_api::methods::table_get_static;
 pub use sim_base::lua_api::methods::table_set;
 pub(crate) use sim_base::lua_api::methods::table_set_num;
