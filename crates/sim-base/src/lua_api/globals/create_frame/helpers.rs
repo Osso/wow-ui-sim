@@ -162,17 +162,12 @@ fn resolve_default_mixin_path(state: &mut LuaState, path: &str) -> Val {
         return addon_local;
     }
 
-    let scoped_or_global = resolve_scoped_or_global_path(state, path);
-    if scoped_or_global != Val::Nil {
-        return scoped_or_global;
-    }
-
-    let secureenv = registry_get(state, "__secureenv");
-    resolve_table_path(state, secureenv, path)
+    resolve_xml_global(state, path)
 }
 
 /// The global that a generated XML chunk names in a `mixin` or a `KeyValue`: raw reads, as in the
-/// client (answer 384). The XML of a secure addon looks into the secure environment first.
+/// client (answer 384). Only the XML of a secure addon looks into the secure environment, and there
+/// first.
 pub fn resolve_xml_global(state: &mut LuaState, path: &str) -> Val {
     let secure_addon =
         borrow_state(state).is_ok_and(|sim| sim.loading_addon_secure_env == Some(true));
@@ -186,7 +181,7 @@ pub fn resolve_xml_global(state: &mut LuaState, path: &str) -> Val {
     resolve_scoped_or_global_path(state, path)
 }
 
-pub(super) fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) -> Val {
+fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) -> Val {
     let scoped_env = {
         borrow_state(state)
             .ok()
@@ -198,16 +193,7 @@ pub(super) fn resolve_scoped_or_global_path(state: &mut LuaState, path: &str) ->
             return current;
         }
     }
-    resolve_global_path(state, path)
-}
-
-pub(super) fn resolve_global_path(state: &mut LuaState, path: &str) -> Val {
-    let current = resolve_table_path(state, Val::Table(state.global), path);
-    if current != Val::Nil {
-        return current;
-    }
-    let secureenv = registry_get(state, "__secureenv");
-    resolve_table_path(state, secureenv, path)
+    resolve_table_path(state, Val::Table(state.global), path)
 }
 
 pub(super) fn resolve_local_template_path(state: &mut LuaState, path: &str) -> Val {

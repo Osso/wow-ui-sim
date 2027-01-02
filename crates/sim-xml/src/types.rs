@@ -356,6 +356,9 @@ pub struct FrameXml {
     pub use_forbidden_object_table: bool,
     #[serde(skip)]
     pub allow_untainted_creation: bool,
+    /// The add-on of the declaration has `UseSecureEnvironment`.
+    #[serde(skip)]
+    pub secure_env: bool,
     #[serde(skip)]
     pub template_scope: TemplateScope,
     /// Nested dynamic intrinsic instantiations found in this frame's subtree.

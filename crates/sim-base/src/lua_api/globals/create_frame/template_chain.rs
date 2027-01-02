@@ -1,8 +1,9 @@
 use super::helpers::apply_frame_mixins;
-use super::helpers::resolve_global_path;
 use super::helpers::resolve_local_template_path;
+use super::helpers::resolve_xml_global;
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::frame_ref;
@@ -120,7 +121,24 @@ pub fn with_template_source<T>(
     apply: impl FnOnce(&mut LuaState) -> LuaResult<T>,
 ) -> LuaResult<T> {
     let source = template_source(state, entry)?;
-    with_source(state, source.as_deref(), apply)
+    with_template_environment(state, entry, |state| {
+        with_source(state, source.as_deref(), apply)
+    })
+}
+
+/// Look up the global names of a template in the environment of its declaration, also when the
+/// template is applied after its add-on has loaded or by another add-on.
+pub fn with_template_environment<T>(
+    state: &mut LuaState,
+    entry: &crate::xml::TemplateEntry,
+    apply: impl FnOnce(&mut LuaState) -> LuaResult<T>,
+) -> LuaResult<T> {
+    let previous = borrow_state_mut(state)?
+        .loading_addon_secure_env
+        .replace(entry.frame.secure_env);
+    let result = apply(state);
+    borrow_state_mut(state)?.loading_addon_secure_env = previous;
+    result
 }
 
 /// The key and the value of an entry as Lua values, or `None` if the client skips the entry.
@@ -148,7 +166,7 @@ fn xml_value_to_val(state: &mut LuaState, value: XmlValue<'_>) -> Val {
         XmlValue::Number(number) => Val::Num(number),
         XmlValue::Boolean(boolean) => Val::Bool(boolean),
         XmlValue::Text(text) => create_string(state, text),
-        XmlValue::Global(path) => resolve_global_path(state, path),
+        XmlValue::Global(path) => resolve_xml_global(state, path),
         XmlValue::Local(path) => resolve_local_template_path(state, path),
     }
 }

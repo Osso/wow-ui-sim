@@ -67,11 +67,13 @@ pub(super) fn current_loading_addon_name(env: &LoaderEnv<'_>) -> Option<String> 
         .map(|a| a.folder_name.clone())
 }
 
-/// Keep the state of the `ScopedModifier` around the declaration with the template.
+/// Keep the environment of the add-on and the state of the `ScopedModifier` around the declaration
+/// with the template.
 fn record_loading_scope(env: &LoaderEnv<'_>, registered: &mut crate::xml::FrameXml) {
     let state = env.state().borrow();
     registered.use_forbidden_object_table = state.loading_use_forbidden_object_table;
     registered.allow_untainted_creation = state.loading_allow_untainted_creation;
+    registered.secure_env = state.loading_addon_secure_env == Some(true);
     registered.template_scope = crate::xml::TemplateScope {
         forbidden: state.widgets.forbidden_creation == Some(ForbiddenCreation::XmlScope),
         full_lockdown: state.loading_full_lockdown,
