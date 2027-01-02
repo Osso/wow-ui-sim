@@ -28,6 +28,7 @@ pub struct DirtyStrataRebuildParams<'a> {
     pub message_frames: &'a HashMap<u64, wow_ui_sim::lua_api::MessageFrameData>,
     pub tooltip_data: &'a HashMap<u64, TooltipRenderData>,
     pub quest_blobs: &'a HashMap<u64, wow_ui_sim::lua_api::state::QuestBlobState>,
+    pub unit_pins: Option<&'a crate::iced_app::strata_emit::UnitPinMap>,
     pub elapsed_secs: f64,
 }
 
@@ -89,6 +90,7 @@ struct StrataRenderContext<'a> {
     message_frames: &'a HashMap<u64, wow_ui_sim::lua_api::MessageFrameData>,
     tooltip_data: &'a HashMap<u64, TooltipRenderData>,
     quest_blobs: &'a HashMap<u64, wow_ui_sim::lua_api::state::QuestBlobState>,
+    unit_pins: Option<&'a crate::iced_app::strata_emit::UnitPinMap>,
     elapsed_secs: f64,
 }
 
@@ -209,6 +211,7 @@ fn frame_quad_emit<'a>(
         message_frames: Some(ctx.message_frames),
         tooltip_data: Some(ctx.tooltip_data),
         quest_blobs: Some(ctx.quest_blobs),
+        unit_pins: ctx.unit_pins,
         registry: ctx.registry,
         elapsed_secs: ctx.elapsed_secs,
         eff_alpha: params.entry.eff_alpha,
@@ -533,6 +536,7 @@ pub fn rebuild_dirty_strata_batches_for_registry(
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,
                 quest_blobs: params.quest_blobs,
+                unit_pins: params.unit_pins,
                 elapsed_secs: params.elapsed_secs,
             },
         },

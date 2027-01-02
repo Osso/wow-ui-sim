@@ -84,6 +84,7 @@ mod quest_log_selection;
 #[cfg(feature = "client-wrath")]
 #[path = "c_map/seeded_rects.rs"]
 mod rect_source;
+pub mod unit_pins;
 mod user_waypoint;
 pub mod world_position;
 #[cfg(classic_client_api)]

@@ -188,6 +188,57 @@ fn notify_inspect_queues_inspect_ready_for_player_guid() {
     assert_eq!(event_log::take(&env), [expected]);
 }
 
+/// A bag button shows every count above 0.
+#[cfg(modern_retail_api)]
+#[test]
+fn an_equipped_bag_has_no_count() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let (item, count): (bool, i32) = env
+        .eval(
+            r#"
+            local slot = C_Container.ContainerIDToInventoryID(1)
+            return GetInventoryItemID("player", slot) ~= nil, GetInventoryItemCount("player", slot)
+        "#,
+        )
+        .unwrap();
+    assert!(item);
+    assert_eq!(count, 0);
+}
+
+/// A quiver counts its arrows, an empty slot gives 1, and a slot that does not exist no value.
+#[cfg(modern_retail_api)]
+#[test]
+fn inventory_item_count_depends_on_the_kind_of_slot() {
+    // Class 11 in the item table of each modern client; most old quivers are plain bags on Retail.
+    const QUIVER: u32 = 2002;
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let slot: i32 = env
+        .eval("return C_Container.ContainerIDToInventoryID(1)")
+        .unwrap();
+    {
+        let mut state = env.state().borrow_mut();
+        let bag = state.bag_info.get_mut(&1).expect("the first bag");
+        bag.item_id = Some(QUIVER);
+        bag.inventory_slot = Some(slot);
+        state.player.equipped_items.remove(&slot);
+        state.player.equipped_items.remove(&2);
+    }
+    env.exec(&format!(
+        r##"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(1, 1, 2512, 200)
+        A_Admin.AddBagItem(1, 2, 2512, 50)
+        assert(GetInventoryItemCount("player", {slot}) == 250)
+        assert(GetInventoryItemCount("player", 5) == 1, "a worn item")
+        assert(GetInventoryItemCount("player", 2) == 1, "an empty slot")
+        assert(select("#", GetInventoryItemCount("player", 500)) == 0)
+        "##
+    ))
+    .unwrap();
+}
+
 #[test]
 fn notify_inspect_ignores_uninspectable_target() {
     let env = env();

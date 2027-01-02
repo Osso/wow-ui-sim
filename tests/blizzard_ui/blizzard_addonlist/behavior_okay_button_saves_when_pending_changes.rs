@@ -18,15 +18,8 @@ fn okay_button_saves_pending_changes_and_reloads_when_needed() {
         ): (bool, bool, bool, i64, bool) = env
             .eval(
                 r#"
-                local function FindToggleableAddonIndex()
-                    for index = 1, C_AddOns.GetNumAddOns() do
-                        if C_AddOns.GetAddOnName(index) ~= "__BuiltIn" then
-                            return index
-                        end
-                    end
-                end
-
-                local addonIndex = FindToggleableAddonIndex()
+                A_Admin.RegisterTestAddon("PendingChangeProbe")
+                local addonIndex = C_AddOns.GetNumAddOns()
                 C_AddOns.EnableAddOn(addonIndex)
                 AddonList.startStatus[addonIndex] = true
 

@@ -185,14 +185,6 @@ fn paint_styled_text(
     style: &TextStyle,
     colors: &[sim_render::wow_markup::InlineColorChange],
 ) {
-    emit_outline_text_pass(
-        batch,
-        glyph_atlas,
-        font_system,
-        pass,
-        style.outline,
-        style.color[3],
-    );
     emit_shadow_text_pass(
         batch,
         glyph_atlas,
@@ -200,6 +192,14 @@ fn paint_styled_text(
         pass,
         style.shadow,
         style.shadow_offset,
+    );
+    emit_outline_text_pass(
+        batch,
+        glyph_atlas,
+        font_system,
+        pass,
+        style.outline,
+        style.color[3],
     );
     let paint = TextPaint::inline(style.color, colors);
     emit_glyph_paint(batch, glyph_atlas, font_system, pass, paint);
@@ -268,14 +268,6 @@ fn paint_prepared_text(
     pass: &TextPassContext<'_>,
     request: &PreparedBufferTextRequest<'_>,
 ) {
-    emit_outline_text_pass(
-        batch,
-        glyph_atlas,
-        font_system,
-        pass,
-        request.outline,
-        request.color[3],
-    );
     emit_shadow_text_pass(
         batch,
         glyph_atlas,
@@ -283,6 +275,14 @@ fn paint_prepared_text(
         pass,
         request.shadow_color,
         request.shadow_offset,
+    );
+    emit_outline_text_pass(
+        batch,
+        glyph_atlas,
+        font_system,
+        pass,
+        request.outline,
+        request.color[3],
     );
     let (_, colors) = sim_render::wow_markup::strip_markup_with_colors(
         request.marked_text,

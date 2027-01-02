@@ -966,12 +966,12 @@ fn write_game_account_meta(state: &mut LuaState, t: Val, ga: &BnetGameAccount) {
         Val::Num(ga.game_account_id as f64),
     );
     table_set(state, t, "wowProjectID", Val::Num(ga.wow_project_id as f64));
-    table_set(
-        state,
-        t,
-        "timerunningSeasonID",
-        Val::Num(ga.timerunning_season_id as f64),
-    );
+    // No season is nil: the friends list marks each name that has a value.
+    let season = match ga.timerunning_season_id {
+        0 => Val::Nil,
+        season => Val::Num(season as f64),
+    };
+    table_set(state, t, "timerunningSeasonID", season);
     table_set(state, t, "regionID", Val::Num(ga.region_id as f64));
     table_set(state, t, "playerGuid", player_guid);
 }

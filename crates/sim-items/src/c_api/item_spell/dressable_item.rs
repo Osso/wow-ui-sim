@@ -29,9 +29,9 @@ pub fn is_dressable_item(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED on Mists (clean-room answer 162): every item with an inventory type. An item without a
 /// type can still be dressable through its spell effects there; the simulator gives false.
 ///
-/// UNKNOWN on Era, Anniversary and Wrath: every equipment type with a visible model. Neck (2),
+/// INFERRED on Retail, PTR and Forever, UNKNOWN on Era, Anniversary and Wrath: every equipment type with a visible model. Neck (2),
 /// finger (11), trinket (12), bag (18), ammo (24), quiver (27) and relic (28) have none.
-fn is_dressable_type(inventory_type: u8) -> bool {
+pub(super) fn is_dressable_type(inventory_type: u8) -> bool {
     if ACTIVE == ClientProfile::Mists {
         inventory_type != 0
     } else {

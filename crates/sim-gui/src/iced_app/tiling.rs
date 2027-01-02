@@ -4,6 +4,8 @@ use crate::render::{BlendMode, QuadBatch};
 use iced::{Point, Rectangle, Size};
 use wow_ui_sim::widget::WrapMode;
 
+/// A request for the part `uvs` of a texture, and the coordinates inside this part. A mirrored
+/// range (negative size, `SetTexCoord(0, 1, 1, 0)`) requests the same part and mirrors inside it.
 pub(super) fn crop_path_for_subregion(tex_path: &str, uvs: &Rectangle) -> (String, Rectangle) {
     let is_full = (uvs.x).abs() < 0.001
         && (uvs.y).abs() < 0.001
@@ -12,13 +14,21 @@ pub(super) fn crop_path_for_subregion(tex_path: &str, uvs: &Rectangle) -> (Strin
     if is_full {
         return (tex_path.to_string(), *uvs);
     }
-    let left = uvs.x;
-    let right = uvs.x + uvs.width;
-    let top = uvs.y;
-    let bottom = uvs.y + uvs.height;
+    let (left, right, u, width) = crop_axis(uvs.x, uvs.width);
+    let (top, bottom, v, height) = crop_axis(uvs.y, uvs.height);
     let crop_key = format!("{tex_path}@crop:{left:.6},{right:.6},{top:.6},{bottom:.6}");
-    let full_uvs = Rectangle::new(Point::ORIGIN, Size::new(1.0, 1.0));
-    (crop_key, full_uvs)
+    let crop_uvs = Rectangle::new(Point::new(u, v), Size::new(width, height));
+    (crop_key, crop_uvs)
+}
+
+/// The ascending range of one axis, and the start and size inside the cropped part.
+fn crop_axis(start: f32, size: f32) -> (f32, f32, f32, f32) {
+    let end = start + size;
+    if size < 0.0 {
+        (end, start, 1.0, -1.0)
+    } else {
+        (start, end, 0.0, 1.0)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -267,7 +277,7 @@ fn standard_tile_config(
     alpha: f32,
 ) -> StandardTileConfig {
     let (cropped_path, cropped_uvs) = crop_path_for_subregion(tex_path, uvs);
-    let (tile_w, tile_h) = tile_dimensions(f, cropped_uvs.width, cropped_uvs.height);
+    let (tile_w, tile_h) = tile_dimensions(f, cropped_uvs.width.abs(), cropped_uvs.height.abs());
 
     StandardTileConfig {
         cropped_path,
@@ -669,6 +679,23 @@ mod tests {
         assert_eq!(config.tile_w, 128.0);
         assert_eq!(config.tile_h, 128.0);
         assert_eq!(config.tint, [0.25, 0.5, 0.75, 0.4]);
+    }
+
+    /// The top tabs of the macro window turn the tab art over with `SetTexCoord(0, 1, 1, 0.25)`.
+    #[test]
+    fn mirrored_tile_crops_the_same_part_and_mirrors_inside_it() {
+        let uvs = Rectangle::new(Point::new(0.25, 0.75), Size::new(0.5, -0.25));
+
+        let (path, inner) = crop_path_for_subregion("Interface/Test", &uvs);
+
+        assert_eq!(
+            path,
+            "Interface/Test@crop:0.250000,0.750000,0.500000,0.750000"
+        );
+        assert_eq!(
+            inner,
+            Rectangle::new(Point::new(0.0, 1.0), Size::new(1.0, -1.0))
+        );
     }
 
     #[test]

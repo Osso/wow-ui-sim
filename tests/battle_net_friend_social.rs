@@ -22,7 +22,8 @@ fn custom_title_friend_names_are_kept_per_friend() {
         )
         .unwrap();
     assert_eq!(names, ("Raid Tank".to_string(), true));
-    env.exec("C_BattleNet.SetCustomTitleFriendName(1, nil)").unwrap();
+    env.exec("C_BattleNet.SetCustomTitleFriendName(1, nil)")
+        .unwrap();
     let cleared: bool = env
         .eval("return C_BattleNet.GetCustomTitleFriendName(1) == nil")
         .unwrap();
@@ -46,6 +47,20 @@ fn friend_tags_publish_through_account_info() {
         .eval("return #C_BattleNet.GetFriendAccountInfo(2).friendTags")
         .unwrap();
     assert_eq!(remaining, 0);
+}
+
+/// The friends list puts the timerunning icon before each name that has a season.
+#[test]
+fn a_friend_outside_timerunning_has_no_season() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let (name, no_season): (String, bool) = env
+        .eval(
+            "local game = C_BattleNet.GetFriendAccountInfo(1).gameAccountInfo \
+             return game.characterName, game.timerunningSeasonID == nil",
+        )
+        .unwrap();
+    assert_eq!((name.as_str(), no_season), ("Eldric", true));
 }
 
 const INVITES_FOR: &str = r#"

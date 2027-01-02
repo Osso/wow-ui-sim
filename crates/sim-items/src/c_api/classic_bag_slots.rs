@@ -6,6 +6,7 @@ use crate::lua_api::state::classic_bag_layout::FIRST_BANK_BAG;
 use crate::lua_api::state::classic_bag_layout::layout;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+pub(crate) use sim_base::c_api::classic_bag_slots::bag_count;
 pub(crate) use sim_base::c_api::classic_bag_slots::bag_of_slot;
 pub(crate) use sim_base::c_api::classic_bag_slots::bag_slot_count;
 pub(crate) use sim_base::c_api::classic_bag_slots::mirrored_item;

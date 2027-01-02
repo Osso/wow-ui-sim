@@ -980,6 +980,7 @@ mod tests {
                 message_frames: None,
                 tooltip_data: None,
                 quest_blobs: None,
+                unit_pins: None,
                 registry: &state.widgets,
                 elapsed_secs: 0.,
                 eff_alpha: 1.,

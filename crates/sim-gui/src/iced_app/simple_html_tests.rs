@@ -149,6 +149,7 @@ fn rendered_html(app: &App) -> QuadBatch {
             message_frames: None,
             tooltip_data: None,
             quest_blobs: None,
+            unit_pins: None,
             registry: &state.widgets,
             elapsed_secs: 0.0,
             eff_alpha: 1.0,

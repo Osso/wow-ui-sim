@@ -27,9 +27,7 @@ fn original_leave_instance_button_observes_supplied_party_policy() {
         button:GetParent():Show()
         button:Show()
         assert(button:IsVisible())
-        A_Admin.SetPartyPolicyFlags(true, false, true, true)
-        assert(C_PartyInfo.AllowedToDoPartyConversion(true))
-        assert(not C_PartyInfo.AllowedToDoPartyConversion(false))
+        A_Admin.SetPartyPolicyFlags(true, true)
         assert(C_PartyInfo.IsPartyInJailersTower())
     "#,
     )
@@ -38,9 +36,7 @@ fn original_leave_instance_button_observes_supplied_party_policy() {
     env.exec("assert(CompactRaidFrameManagerLeaveInstanceGroupButton:GetText() == INSTANCE_WALK_IN_LEAVE)").unwrap();
     env.exec(
         r#"
-        A_Admin.SetPartyPolicyFlags(false, true, false, false)
-        assert(not C_PartyInfo.AllowedToDoPartyConversion(true))
-        assert(C_PartyInfo.AllowedToDoPartyConversion(false))
+        A_Admin.SetPartyPolicyFlags(false, false)
         assert(not C_PartyInfo.IsPartyInJailersTower())
     "#,
     )
@@ -50,6 +46,30 @@ fn original_leave_instance_button_observes_supplied_party_policy() {
         "assert(CompactRaidFrameManagerLeaveInstanceGroupButton:GetText() == INSTANCE_PARTY_LEAVE)",
     )
     .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn the_leader_of_a_party_may_convert_it_in_one_direction() {
+    env()
+        .exec(
+            r#"
+            local function allowed()
+                return C_PartyInfo.AllowedToDoPartyConversion(true),
+                    C_PartyInfo.AllowedToDoPartyConversion(false)
+            end
+            A_Admin.SetPartySize(0)
+            local raid, party = allowed()
+            assert(raid == false and party == false)
+            A_Admin.SetPartySize(4)
+            raid, party = allowed()
+            assert(raid == true and party == false)
+            C_PartyInfo.ConvertToRaid()
+            raid, party = allowed()
+            assert(raid == false and party == true)
+        "#,
+        )
+        .unwrap();
 }
 
 fn fired(env: &WowLuaEnv, name: &str) -> bool {

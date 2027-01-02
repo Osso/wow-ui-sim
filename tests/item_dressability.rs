@@ -114,6 +114,16 @@ const SECURITY_CONTRACT: &str = r#"
 const REAL_ITEM: u32 = 6948;
 const UNCATALOGUED_ITEM: u32 = 901001;
 
+/// A click with the dress-up key opens the dressing room for armor, not for a ring.
+#[test]
+fn armor_is_dressable_without_a_supplied_value() {
+    let dressable: (bool, bool) = WowLuaEnv::new()
+        .unwrap()
+        .eval("return C_Item.IsDressableItemByID(2852), C_Item.IsDressableItemByID(2933)")
+        .unwrap();
+    assert_eq!(dressable, (true, false));
+}
+
 #[test]
 fn item_dressability_projects_explicit_numeric_and_link_booleans() {
     let env = WowLuaEnv::new().expect("supplied dressability environment");

@@ -22,6 +22,7 @@ use super::tooltip::TooltipRenderData;
 pub type MessageFrameMap =
     std::collections::HashMap<u64, wow_ui_sim::lua_api::message_frame::MessageFrameData>;
 pub type TooltipDataMap = std::collections::HashMap<u64, TooltipRenderData>;
+pub use super::quad_builders::unit_pins::UnitPinMap;
 pub type QuestBlobMap = std::collections::HashMap<u64, wow_ui_sim::lua_api::state::QuestBlobState>;
 
 fn chain_effective_alpha_from(
@@ -91,6 +92,7 @@ fn emit_render_list_entry(
             message_frames: params.message_frames,
             tooltip_data: params.tooltip_data,
             quest_blobs: params.quest_blobs,
+            unit_pins: params.unit_pins,
             registry: params.registry,
             elapsed_secs: params.elapsed_secs,
             eff_alpha,
@@ -141,6 +143,7 @@ pub(super) struct SingleStrataEmit<'a> {
     message_frames: Option<&'a MessageFrameMap>,
     tooltip_data: Option<&'a TooltipDataMap>,
     quest_blobs: Option<&'a QuestBlobMap>,
+    unit_pins: Option<&'a UnitPinMap>,
     elapsed_secs: f64,
 }
 
@@ -355,6 +358,7 @@ pub struct RegistryQuadBatchParams<'a, 'font> {
     pub message_frames: Option<&'a MessageFrameMap>,
     pub tooltip_data: Option<&'a TooltipDataMap>,
     pub quest_blobs: Option<&'a QuestBlobMap>,
+    pub unit_pins: Option<&'a UnitPinMap>,
     pub strata_buckets: &'a [Vec<u64>],
     /// The UI clock of the picture, in seconds: cooldowns and fading messages use it.
     pub elapsed_secs: f64,
@@ -375,6 +379,7 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
             message_frames: None,
             tooltip_data: None,
             quest_blobs: None,
+            unit_pins: None,
             strata_buckets,
             elapsed_secs: 0.0,
         }
@@ -415,6 +420,11 @@ impl<'a, 'font> RegistryQuadBatchParams<'a, 'font> {
 
     pub fn quest_blobs(mut self, quest_blobs: Option<&'a QuestBlobMap>) -> Self {
         self.quest_blobs = quest_blobs;
+        self
+    }
+
+    pub fn unit_pins(mut self, unit_pins: Option<&'a UnitPinMap>) -> Self {
+        self.unit_pins = unit_pins;
         self
     }
 }
@@ -488,6 +498,7 @@ fn emit_cached_strata(
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,
                 quest_blobs: params.quest_blobs,
+                unit_pins: params.unit_pins,
                 elapsed_secs: params.elapsed_secs,
             },
         );

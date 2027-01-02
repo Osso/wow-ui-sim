@@ -9,6 +9,7 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::state::LuaState};
+use sim_base::lua_api::state_types::runtime::user_addon_places;
 use std::path::{Path, PathBuf};
 
 #[path = "c_addons_characters.rs"]
@@ -59,7 +60,8 @@ pub fn register_addon_actions_blocked(state: &mut LuaState) {
 pub fn addon_index_from_value(state: &LuaState, addon: Val) -> Option<usize> {
     match addon {
         Val::Num(index) if index.is_finite() && index.fract() == 0.0 && index >= 1.0 => {
-            Some(index as usize - 1)
+            let sim = borrow_state(state).ok()?;
+            user_addon_places(&sim.addons).nth(index as usize - 1)
         }
         Val::Str(_) => {
             let name = val_to_string(state, addon)?;
@@ -204,7 +206,7 @@ pub fn c_addons_get_addon_local_table(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn c_addons_get_num_addons(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.addons.len() as f64;
+    let count = user_addon_places(&borrow_state(state)?.addons).count() as f64;
     state.push(Val::Num(count));
     Ok(1)
 }
@@ -275,7 +277,7 @@ pub fn c_addons_disable_all_addons(state: &mut LuaState) -> LuaResult<u32> {
 fn set_all_addons_enabled(state: &mut LuaState, enabled: bool) -> LuaResult<u32> {
     let characters = Characters::from_argument(state, &*borrow_state(state)?, 1);
     let mut sim = borrow_state_mut(state)?;
-    let addons = 0..sim.addons.len();
+    let addons: Vec<usize> = user_addon_places(&sim.addons).collect();
     set_enabled(&mut sim, addons, &characters, enabled);
     Ok(0)
 }
@@ -419,16 +421,11 @@ fn addon_security_status(addon: &crate::lua_api::AddonInfo) -> String {
         return security.clone();
     }
 
-    if addon_is_secure_by_default(addon) {
-        "SECURE".to_string()
-    } else {
+    if addon.is_user_addon() {
         "INSECURE".to_string()
+    } else {
+        "SECURE".to_string()
     }
-}
-
-fn addon_is_secure_by_default(addon: &crate::lua_api::AddonInfo) -> bool {
-    addon.folder_name == "__BuiltIn"
-        || crate::blizzard_ui_sync::is_builtin_addon_folder(&addon.folder_name)
 }
 
 /// `C_AddOns.GetAddOnDependencies(indexOrName) → ...string`

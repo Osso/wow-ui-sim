@@ -290,6 +290,7 @@ fn dirty_strata_params<'a>(
         message_frames: &state.message_frames,
         tooltip_data,
         quest_blobs: &state.quest_blobs,
+        unit_pins: None,
         elapsed_secs,
     }
 }

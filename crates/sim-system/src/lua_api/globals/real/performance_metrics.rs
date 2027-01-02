@@ -6,6 +6,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::state_types::runtime::user_addon_places;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "GetFramerate", get_framerate)?;
@@ -100,7 +101,10 @@ fn addon_usage(state: &mut LuaState, memory: bool) -> LuaResult<f64> {
 
 fn resolve_addon_index(state: &mut LuaState) -> LuaResult<Option<usize>> {
     match Val::from_stack(state, 1)? {
-        Val::Num(index) => Ok((index >= 1.0).then_some(index as usize - 1)),
+        Val::Num(index) if index >= 1.0 => {
+            let sim = borrow_state(state)?;
+            Ok(user_addon_places(&sim.addons).nth(index as usize - 1))
+        }
         Val::Str(_) => {
             let name = String::from_stack(state, 1)?;
             Ok(borrow_state(state)?

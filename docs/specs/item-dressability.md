@@ -23,9 +23,9 @@ Source: `crates/sim-items/src/c_api/item_spell/dressable_item.rs`. Tests: `tests
 
 ### Approved host input
 
-- [ ] Each environment starts with empty explicit per-item boolean records; an absent record yields false. Generated metadata, equipment/consumable sets, ownership and mount relations do not seed or infer this classification.
+- [ ] Each environment starts with empty explicit per-item boolean records. Without a record the inventory type of the item decides, as on the classic clients (INFERRED), so `DressUpItemLink` opens the dressing room for armor. Equipment/consumable sets, ownership and mount relations do not change it.
 - [ ] Supplied true and supplied false project directly through numeric identity and corresponding supported item links. Neither projection requires a generated catalog entry, appearance record, or 3D model.
-- [ ] Host insertion, replacement and removal are visible on the next query; removal restores the false miss. Inputs remain isolated between environments and do not mutate mount relations or equipment/consumable classification.
+- [ ] Host insertion, replacement and removal are visible on the next query; removal restores the value of the inventory type. Inputs remain isolated between environments and do not mutate mount relations or equipment/consumable classification.
 
 ### Real consumer
 

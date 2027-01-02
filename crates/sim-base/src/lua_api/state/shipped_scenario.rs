@@ -9,6 +9,8 @@ use sim_inventory::BagInfo;
 
 #[cfg(feature = "client-retail")]
 mod delve_background;
+#[cfg(feature = "client-wowforever")]
+mod forever;
 #[cfg(feature = "client-retail")]
 mod honor;
 #[cfg(feature = "client-mists")]
@@ -114,6 +116,7 @@ impl SimState {
         self.talents.seed_camelot_primary_config();
         self.skill_info.lines = vec![forever_defense_line(level * 5)];
         crate::c_api::c_major_factions::legacy_track::set_progress(self, 1);
+        self.seed_forever_reputation();
     }
 
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

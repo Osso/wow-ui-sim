@@ -30,6 +30,7 @@ The tests of this spec were written without a build and have not run, so no item
 
 ### Rendering
 
+- [ ] A tiled part of a file that is turned over (left above right, or top above bottom) repeats the same part, mirrored. The top tabs of a window use it.
 - [ ] A `CLAMP` + `LINEAR` quad has no sampling flag, and its vertices do not change.
 - [ ] `NEAREST` draws the colour of the texel that holds the sample point.
 - [ ] `LINEAR` and `NEAREST` draw level 0, also in a smaller picture. `TRILINEAR` draws a mix of two [mip levels](bc-mip-levels.md) of the file, with anisotropy 1 (answer 367).

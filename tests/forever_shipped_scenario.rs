@@ -19,6 +19,23 @@ fn shipped_forever_character_has_a_capped_defense_skill() {
     assert_eq!(skill, (100, 0), "level 20");
 }
 
+#[test]
+fn shipped_forever_character_has_factions() {
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local names = {}
+        for index = 1, C_Reputation.GetNumFactions() do
+            names[index] = C_Reputation.GetFactionDataByIndex(index).name
+        end
+        assert(names[1] == 'Alliance' and names[5] == 'Stormwind', table.concat(names, ','))
+        assert(C_Reputation.GetFactionDataByID(72).currentStanding == 5450)
+        "#,
+    )
+    .unwrap();
+}
+
 const SCENARIO_PANELS: &str = r#"
     ToggleWorldMap()
     assert(WorldMapFrame:IsVisible())

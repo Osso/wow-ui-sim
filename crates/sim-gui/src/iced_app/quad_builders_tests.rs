@@ -46,6 +46,7 @@ fn button_highlight_frame_with<'a>(
         message_frames: None,
         tooltip_data: None,
         quest_blobs: None,
+        unit_pins: None,
         registry,
         elapsed_secs: 0.0,
         eff_alpha: 1.0,
@@ -67,6 +68,26 @@ fn registry_with_button_highlight(locked: bool) -> WidgetRegistry {
     registry.register(button);
     registry.register(highlight);
     registry
+}
+
+/// The body of a new mail lies on a parchment: the box itself has no ground and no border.
+#[test]
+fn a_bare_edit_box_draws_no_box_with_and_without_focus() {
+    let mut registry = WidgetRegistry::new();
+    let mut edit_box = Frame::new(WidgetType::EditBox, None, None);
+    edit_box.id = 1;
+    registry.register(edit_box);
+    for focused in [false, true] {
+        registry.get_mut_visual(1).unwrap().editbox_focused = focused;
+        let widget = registry.get(1).unwrap();
+        let mut batch = QuadBatch::new();
+        emit_frame_quads(
+            &mut batch,
+            &mut None,
+            button_highlight_frame_with(&registry, widget),
+        );
+        assert!(batch.vertices.is_empty());
+    }
 }
 
 #[test]
@@ -638,6 +659,7 @@ fn tooltip_line_fontstrings_do_not_render_as_generic_fontstrings() {
         message_frames: None,
         tooltip_data: None,
         quest_blobs: None,
+        unit_pins: None,
         registry: &registry,
         elapsed_secs: 0.0,
         eff_alpha: 1.0,

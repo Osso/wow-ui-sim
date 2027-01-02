@@ -12,15 +12,8 @@ fn cancel_button_resets_pending_addon_changes() {
         let (disabled_before_cancel, enabled_after_cancel, save_flag_cleared): (bool, bool, bool) =
             env.eval(
                 r#"
-                local function FindToggleableAddonIndex()
-                    for index = 1, C_AddOns.GetNumAddOns() do
-                        if C_AddOns.GetAddOnName(index) ~= "__BuiltIn" then
-                            return index
-                        end
-                    end
-                end
-
-                local addonIndex = FindToggleableAddonIndex()
+                A_Admin.RegisterTestAddon("PendingChangeProbe")
+                local addonIndex = C_AddOns.GetNumAddOns()
                 C_AddOns.EnableAddOn(addonIndex)
                 C_AddOns.SaveAddOns()
                 AddonList.startStatus[addonIndex] = true

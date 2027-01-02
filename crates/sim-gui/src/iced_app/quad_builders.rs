@@ -41,6 +41,9 @@ mod radial;
 #[path = "quad_builders_sampling.rs"]
 mod sampling;
 
+#[path = "quad_builders_unit_pins.rs"]
+pub(super) mod unit_pins;
+
 #[path = "quad_builders_textures.rs"]
 mod textures;
 pub(super) use textures::{
@@ -447,6 +450,7 @@ pub struct FrameQuadEmit<'a> {
     pub tooltip_data: Option<&'a std::collections::HashMap<u64, TooltipRenderData>>,
     pub quest_blobs:
         Option<&'a std::collections::HashMap<u64, wow_ui_sim::lua_api::state::QuestBlobState>>,
+    pub unit_pins: Option<&'a unit_pins::UnitPinMap>,
     pub registry: &'a wow_ui_sim::widget::WidgetRegistry,
     pub elapsed_secs: f64,
     pub eff_alpha: f32,
@@ -478,13 +482,16 @@ pub fn emit_frame_quads(
         backdrop::emit_backdrop_quads(batch, frame.bounds, frame.widget, frame.eff_alpha);
     }
     dispatch_widget_quads(batch, text_ctx, &frame);
+    let turned_pins = unit_pins::emit_unit_pins(batch, &frame);
     let map = region_transform(frame.registry, frame.id, frame.bounds);
     if let Some(map) = &map {
         transform_vertices(&mut batch.vertices[vert_before..], map);
     }
     let cut = apply_region_masks(batch, &frame, map.as_ref(), vert_before);
-    let triangles =
-        cut || draws_cooldown_edge(&frame) || draws_deformed(frame.widget, map.as_ref());
+    let triangles = cut
+        || turned_pins
+        || draws_cooldown_edge(&frame)
+        || draws_deformed(frame.widget, map.as_ref());
     clip_region_quads(batch, &frame, triangles, vert_before);
     radial::cut_radial_progress(batch, &frame, map.as_ref(), vert_before);
 
@@ -559,9 +566,7 @@ fn dispatch_other_quads(
             super::simple_html_render::emit_simple_html(batch, text_ctx, frame)
         }
         WidgetType::CheckButton => button::emit_checkbutton_quads(batch, text_ctx, frame),
-        WidgetType::EditBox => {
-            button::emit_editbox_with_text(batch, frame.bounds, widget, text_ctx, alpha)
-        }
+        WidgetType::EditBox => button::emit_editbox(batch, frame.bounds, widget, text_ctx, alpha),
         WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, frame),
         WidgetType::Line => {
             super::quad_builders_line::build_line_quads(batch, widget, frame.registry, alpha)

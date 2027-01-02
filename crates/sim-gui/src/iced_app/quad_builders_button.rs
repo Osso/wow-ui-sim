@@ -300,20 +300,6 @@ fn is_ui_panel_button_atlas(path: &str) -> bool {
         || lower.ends_with("interface/buttons/ui-panel-button-highlight")
 }
 
-/// Build quads for an EditBox widget.
-pub(super) fn build_editbox_quads(
-    batch: &mut QuadBatch,
-    bounds: Rectangle,
-    f: &wow_ui_sim::widget::Frame,
-    alpha: f32,
-) {
-    if !f.children_keys.is_empty() {
-        return;
-    }
-    batch.push_solid(bounds, [0.06, 0.06, 0.08, 0.9 * alpha]);
-    batch.push_border(bounds, 1.0, [0.3, 0.25, 0.15, alpha]);
-}
-
 /// The pushed state comes from the mouse or from SetButtonState.
 fn is_button_pressed(button: &wow_ui_sim::widget::Frame) -> bool {
     ButtonState::of(button) == ButtonState::Pushed
@@ -454,25 +440,9 @@ pub(super) fn emit_checkbutton_quads(
     }
 }
 
-/// EditBox with text insets.
-pub(super) fn emit_editbox_with_text(
-    batch: &mut QuadBatch,
-    bounds: Rectangle,
-    f: &wow_ui_sim::widget::Frame,
-    text_ctx: &mut Option<(
-        &mut wow_ui_sim::render::font::WowFontSystem,
-        &mut crate::render::glyph::GlyphAtlas,
-    )>,
-    alpha: f32,
-) {
-    build_editbox_quads(batch, bounds, f, alpha);
-    emit_editbox_presentation(batch, bounds, f, text_ctx, alpha);
-    if f.editbox_focused {
-        batch.push_border(bounds, 1.0, [1.0, 0.85, 0.30, 0.85 * alpha]);
-    }
-}
-
-fn emit_editbox_presentation(
+/// The input text of an EditBox with its selection and caret. The client draws no box and no
+/// focus border: an EditBox without regions or a backdrop is only its text.
+pub(super) fn emit_editbox(
     batch: &mut QuadBatch,
     bounds: Rectangle,
     f: &wow_ui_sim::widget::Frame,
