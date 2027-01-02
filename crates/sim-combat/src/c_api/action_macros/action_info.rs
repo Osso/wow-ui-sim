@@ -7,6 +7,7 @@ use crate::lua_api::SimState;
 use crate::lua_api::methods::borrow_state;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::companions::companion_of_spell;
 
 /// The second and the third value after `"macro"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +39,9 @@ pub fn macro_action_info(
 /// The native value of an item or a mount is the zero-based slot, not its ID.
 fn shown_values(sim: &SimState, slot: u32, target: MacroTarget) -> Option<MacroActionInfo> {
     let (id, subtype) = match target {
-        MacroTarget::Spell(spell) if is_mount_spell(sim, spell) => (slot - 1, "MOUNT"),
+        MacroTarget::Spell(spell) if companion_of_spell(sim, spell).is_some() => {
+            (slot - 1, "MOUNT")
+        }
         MacroTarget::Spell(spell) => (spell, "spell"),
         MacroTarget::Item(item) => {
             selected_use_spell(item)?;
@@ -47,8 +50,4 @@ fn shown_values(sim: &SimState, slot: u32, target: MacroTarget) -> Option<MacroA
         MacroTarget::EquipmentSet(_) => return None,
     };
     Some(MacroActionInfo { id, subtype })
-}
-
-fn is_mount_spell(sim: &SimState, spell: u32) -> bool {
-    sim.world.mounts.iter().any(|mount| mount.spell_id == spell)
 }

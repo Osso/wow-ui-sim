@@ -94,6 +94,9 @@ fn a_charger_of_the_paladin_is_no_companion() {
         A_Admin.SetActionSlot(2, 458)
         checkValues("spell 254471", GetActionInfo(1))
         checkValues("companion 458 MOUNT", GetActionInfo(2))
+        local macro = CreateMacro("Ride", "134400", "/cast Valorous Charger", false)
+        A_Admin.SetMacroActionSlot(3, macro)
+        checkValues("macro 254471 spell", GetActionInfo(3))
         "#,
     );
 }

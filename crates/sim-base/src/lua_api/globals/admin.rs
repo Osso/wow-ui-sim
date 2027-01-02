@@ -147,6 +147,17 @@ pub fn publish_learned_spell(
     placed: &Placement,
 ) -> LuaResult<()> {
     announce_learned_spell(state, id)?;
+    publish_placement(state, id, bars, placed)?;
+    notify_classic_spells_changed(state, bars)
+}
+
+/// The changed action slots and the slots where the client puts the spell.
+pub fn publish_placement(
+    state: &mut LuaState,
+    id: u32,
+    bars: &BarChanges,
+    placed: &Placement,
+) -> LuaResult<()> {
     publish_slot_changes(state, &bars.slots)?;
     let on_bar = placed
         .slots
@@ -162,7 +173,7 @@ pub fn publish_learned_spell(
             &[id, slot, position].map(|number| Val::Num(f64::from(number))),
         )?;
     }
-    notify_classic_spells_changed(state, bars)
+    Ok(())
 }
 
 /// The learned event of the spellbook, sent before `SPELLS_CHANGED` as for a bought spell

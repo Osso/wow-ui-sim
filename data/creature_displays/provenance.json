@@ -1,0 +1,17 @@
+{
+  "ptr": {
+    "build": "12.1.7.70493",
+    "displays": 121987,
+    "CreatureDisplayInfo sha256": "2610c10e04b94defcb5b7a317e8aa60ba3915b921fbafb2dc4d7693c71c6c179"
+  },
+  "retail": {
+    "build": "12.1.5.70783",
+    "displays": 121188,
+    "CreatureDisplayInfo sha256": "dba933dc70e936ffef2fd0877eb384068d816fb1e91adf4bf167a4ec349b6e7b"
+  },
+  "wowforever": {
+    "build": "1.60.1.70707",
+    "displays": 14221,
+    "CreatureDisplayInfo sha256": "16f661179d23e8a9045e2bd2ad7030f6e3d6f8664af48fa3369f6231df99f717"
+  }
+}

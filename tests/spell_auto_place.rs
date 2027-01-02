@@ -192,10 +192,45 @@ fn a_warband_spell_is_placed_as_its_flyout_only_once() {
         assert(kind == "flyout" and id == 235, tostring(kind) .. " " .. tostring(id))
         expect(onFlyout, "")
 
+        C_CVar.SetCVar("AutoPushSpellToActionBar", "0") -- does not stop the event of a flyout
         A_Admin.LearnSpell(460905)
         expect(pushed, "431280,2,2")
         expect(onFlyout, "460905,2,2")
     "#);
+}
+
+/// Delver's Dirigible (mount 2144, spell 446052) asks for a slot, also with the setting off.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_new_mount_with_the_push_flag_is_placed() {
+    let env = WowLuaEnv::new().expect("environment");
+    {
+        let mut sim = env.state().borrow_mut();
+        let mut dirigible = sim.world.mounts[0].clone();
+        (dirigible.mount_id, dirigible.spell_id) = (2144, 446052);
+        dirigible.is_collected = false;
+        sim.world.mounts.push(dirigible);
+    }
+    env.exec(HELPERS).expect("helpers");
+    env.exec(
+        r#"
+        C_CVar.SetCVar("AutoPushSpellToActionBar", "0")
+        clearPageOne()
+        A_Admin.SetMountCollected(6, false)
+        record()
+        A_Admin.SetMountCollected(6, true)
+        expect(pushed, "")
+        A_Admin.SetMountCollected(2144, true)
+        expect(pushed, "446052,1,1")
+        finishIntro(446052, 1)
+        expect(changed, "1")
+        A_Admin.SetMountCollected(2144, true) -- not new
+        A_Admin.SetMountCollected(2144, false)
+        A_Admin.SetMountCollected(2144, true) -- on a bar
+        expect(pushed, "446052,1,1")
+        "#,
+    )
+    .expect("mount placement");
 }
 
 /// The talent Frostfire Bolt (431044) replaces Frostbolt (116).

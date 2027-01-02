@@ -1,11 +1,12 @@
 # Learned spells on the action bars
 
-A newly learned spell goes to empty action slots by itself. Evidence: clean room answers 275 C and 276 (Mists, Retail) and 545 (PTR, Forever). Era and Anniversary follow Forever (INFERRED: their code was not readable, but the client has the setting, the event and the intro function). Wrath places nothing (INFERRED: its stock UI has no intro animation and no event for one).
+A newly learned spell goes to empty action slots by itself. Evidence: clean room answers 275 C and 276 (Mists, Retail) and 545 (PTR, Forever), 717 (flyouts, mounts). Era and Anniversary follow Forever (INFERRED: their code was not readable, but the client has the setting, the event and the intro function). Wrath places nothing (INFERRED: its stock UI has no intro animation and no event for one).
 
 ## Which spells
 
 - [ ] Only a spell that the player did not know. On Retail and PTR a spell of the class catalogue is known (INFERRED).
-- [ ] Nothing if the CVar `AutoPushSpellToActionBar` is `0`.
+- [ ] Nothing if the CVar `AutoPushSpellToActionBar` is `0`, except a mount with the push flag and the event of a flyout that is on a slot already (VERIFIED, clean room answer 717).
+- [ ] Retail and PTR: a newly collected mount with the flag 0x200 of its `Mount` row asks for a slot (VERIFIED, 717). INFERRED: not with the flag 0x100 (the two Soar mounts), and the events come after `COMPANION_LEARNED`.
 - [ ] Nothing for a spell that is on a slot already, on any page. PTR and Forever look at slots 1-180, or at 181-360 with the gamepad interface.
 - [ ] A spell that replaces a known spell takes its slots and gets no other slot.
 - [ ] Retail and PTR: nothing for the spell of a talent that replaces another spell, while the other spell is on a slot (VERIFIED, clean room answers 276 and 710).
@@ -22,7 +23,7 @@ A newly learned spell goes to empty action slots by itself. Evidence: clean room
 - [ ] The seeded bar uses the same masks for the pages of the forms. On Wrath, Era and Anniversary these pages are a copy of page 1.
 - [ ] A slot of a deleted macro is empty (INFERRED).
 
-- [ ] Retail and PTR: a spell with the third column `flyout` (431280 and 460905, flyout 235) is placed as its flyout. INFERRED: the flyout must be in the catalog of `A_Admin.SetSpellFlyouts` and known; else the spell itself is placed.
+- [ ] Retail and PTR: a spell with the third column `flyout` (431280 and 460905, flyout 235) is placed as its flyout. INFERRED: the flyout must be in the catalog of `A_Admin.SetSpellFlyouts`; else the spell itself is placed. The flyout must be known, its member spells need not be; the spell must be a member and have bit 0x40 of `Attributes[15]` (VERIFIED, 717).
 
 ## Events and `SetBarSlotFromIntro`
 

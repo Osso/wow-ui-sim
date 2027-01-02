@@ -1,7 +1,7 @@
 //! The place of a newly learned spell on the action bars.
 //! Data: `tools/gen_auto_place.py`. See `docs/specs/spell-auto-place.md`.
 
-use crate::c_api::action_macros::{clear_slot, macro_at_action_slot};
+use crate::c_api::action_macros::{clear_slot, is_pushed_mount, macro_at_action_slot};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::CollectionAction;
@@ -62,14 +62,15 @@ pub struct Placement {
     pub flyout_slot: Option<u32>,
 }
 
-pub(crate) fn place(sim: &mut SimState, spell: u32) -> Placement {
+pub fn place(sim: &mut SimState, spell: u32) -> Placement {
     if !may_place(sim, spell) {
         return Placement::default();
     }
     let flyout_slot = slot_of_its_flyout(sim, spell);
-    let slots = match flyout_slot {
-        Some(_) => Vec::new(),
-        None => select_slots(sim, spell),
+    let slots = if flyout_slot.is_none() && asks_for_a_slot(sim, spell) {
+        select_slots(sim, spell)
+    } else {
+        Vec::new()
     };
     Placement { slots, flyout_slot }
 }
@@ -108,7 +109,12 @@ fn is_searched(sim: &SimState, slot: u32) -> bool {
 
 fn is_on_the_bars(sim: &SimState, spell: u32) -> bool {
     let mut slots = sim.action_bars.iter();
+    let mut others = sim.action_collections.iter();
     slots.any(|(&slot, &placed)| placed == spell && is_searched(sim, slot))
+        || others.any(|(&slot, action)| {
+            matches!(action, CollectionAction::Mount { spell_id, .. } if *spell_id == spell)
+                && is_searched(sim, slot)
+        })
 }
 
 /// The flyout that stands on a bar for this spell. INFERRED: the known flyout of the catalog.
@@ -151,10 +157,14 @@ fn replaced_spell_is_on_the_bars(_sim: &SimState, _spell: u32) -> bool {
 }
 
 fn may_place(sim: &SimState, spell: u32) -> bool {
-    crate::spell_lookup::has_bit(PLACEABLE, spell)
-        && sim.cvars.get("AutoPushSpellToActionBar").as_deref() != Some("0")
+    (crate::spell_lookup::has_bit(PLACEABLE, spell) || is_pushed_mount(spell))
         && !is_on_the_bars(sim, spell)
         && !replaced_spell_is_on_the_bars(sim, spell)
+}
+
+/// VERIFIED (clean-room 717): the setting stops neither these mounts nor the event of a flyout.
+fn asks_for_a_slot(sim: &SimState, spell: u32) -> bool {
+    is_pushed_mount(spell) || sim.cvars.get("AutoPushSpellToActionBar").as_deref() != Some("0")
 }
 
 struct PlacementRow {

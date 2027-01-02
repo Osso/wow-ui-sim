@@ -16,6 +16,8 @@ use crate::lua_api::state_defaults::toy_data;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::admin::{change_and_compare_bars, publish_placement};
+use sim_base::spell_auto_place;
 use std::collections::HashSet;
 
 // ── Transmog & collections ────────────────────────────────────────────────────
@@ -278,27 +280,41 @@ pub fn uncollect_mount(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn update_mount_collection(state: &mut LuaState, mount_id: u32, collected: bool) -> LuaResult<u32> {
-    let [before, after] = {
-        let mut st = borrow_state_mut(state)?;
-        let before = mount_spells(&st).len();
-        let mut mounts = st.world.mounts.iter_mut();
-        let mount = mounts
-            .find(|mount| mount.mount_id == mount_id)
-            .ok_or_else(|| {
-                runtime_error(format!(
-                    "A_Admin: mount {mount_id} is not in the mount journal"
-                ))
-            })?;
-        mount.is_collected = collected;
-        mount.is_usable = collected;
-        st.usability_watch.mark_dirty();
-        [before, mount_spells(&st).len()]
-    };
+    let before = mount_spells(&*borrow_state(state)?).len();
+    let (changed, bars) = change_and_compare_bars(state, |sim| {
+        let (spell, is_new) = write_mount_collection(sim, mount_id, collected)?;
+        let placed = is_new.then(|| spell_auto_place::place(sim, spell));
+        Some((spell, placed.unwrap_or_default()))
+    })?;
+    let (spell, placed) = changed.ok_or_else(|| {
+        runtime_error(format!(
+            "A_Admin: mount {mount_id} is not in the mount journal"
+        ))
+    })?;
+    let after = mount_spells(&*borrow_state(state)?).len();
     if after != before {
         publish_list_change(state, after > before)?;
     }
+    // INFERRED order: after the event of the list.
+    publish_placement(state, spell, &bars, &placed)?;
     publish_mount_usability_changed(state)?;
     Ok(0)
+}
+
+/// Returns the spell of the mount and whether the mount is new. `None`: no such mount.
+fn write_mount_collection(
+    sim: &mut SimState,
+    mount_id: u32,
+    collected: bool,
+) -> Option<(u32, bool)> {
+    let mut mounts = sim.world.mounts.iter_mut();
+    let mount = mounts.find(|mount| mount.mount_id == mount_id)?;
+    let is_new = collected && !mount.is_collected;
+    mount.is_collected = collected;
+    mount.is_usable = collected;
+    let spell = mount.spell_id;
+    sim.usability_watch.mark_dirty();
+    Some((spell, is_new))
 }
 
 fn publish_mount_usability_changed(state: &mut LuaState) -> LuaResult<()> {
