@@ -5,7 +5,8 @@
 - [ ] Order: name, guild, owner of the pet, level, class, faction, PvP. A fact that the state does not have gives no row.
 - [ ] The name row has type 2 and `unitToken`. The name of the player has the selected title inside.
 - [ ] The guild row shows for the player only: the state has no guild of another unit.
-- [ ] The pet has the row `UNITNAME_TITLE_PET` with type 16 and the name of the player. Its creature type is not in the state.
+- [ ] The pet has the row `UNITNAME_TITLE_PET` with type 16 and the name of the player. Its level row has the creature type that `A_Admin.SetPet({ ..., creatureTypeID })` supplies; without one the row has only the level.
+- [ ] `UnitPercentHealthFromGUID` and `UnitTokenFromGUID` know the GUID of the pet, so the stock health bar below the tooltip shows its health.
 - [ ] One row has level, race and kind: `TOOLTIP_UNIT_LEVEL`, `_RACE`, `_TYPE` or `_RACE_TYPE`. The race of a creature is its creature type.
 - [ ] Kind: `CORPSE` for a dead unit, else `PLAYER` for a player, `BOSS` for a world boss, `ELITE` for an elite or rare elite creature.
 - [ ] The level is `??` for a world boss. INFERRED: also for an enemy 10 or more levels above the player.

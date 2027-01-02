@@ -11,7 +11,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_api::state::TargetInfo;
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, LuaResult, Val};
-use sim_base::lua_api::globals::group_queries::existing_unit_level;
+use sim_base::lua_api::globals::group_queries::{existing_unit_level, unit_creature_type};
 use sim_base::lua_api::globals::missing_surface::tooltip_info::unit::active_party_member;
 pub(crate) use sim_base::lua_api::globals::missing_surface::tooltip_info::unit::unit_guid;
 use sim_base::lua_api::globals::unit_api::pet_name;
@@ -104,13 +104,13 @@ fn party_tooltip_info(member: &PartyMember, fallback_race_index: usize) -> UnitT
     }
 }
 
-/// The pet of the player. Its creature type is not in the state. Classic clients keep the payload without rows.
+/// The pet of the player. Classic clients keep the payload without rows.
 fn pet_tooltip_info(sim: &SimState) -> Option<UnitTooltipInfo> {
     let has_rows = crate::client_profile::ACTIVE.shares_retail_12_api() && sim.pet.icon.is_some();
     has_rows.then(|| UnitTooltipInfo {
         name: pet_name(sim),
         level: existing_unit_level(sim, "pet"),
-        race: String::new(),
+        race: unit_creature_type(sim, "pet").unwrap_or_default(),
         class_name: String::new(),
         color: class_color(0),
     })

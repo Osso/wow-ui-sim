@@ -55,10 +55,17 @@ fn the_pet_frame_shows_the_supplied_pet() {
         assert(select(2, PetFrameHealthBar:GetMinMaxValues()) == 400)
         assert(PetFrameManaBar:GetValue() == 60)
         assert(select(2, PetFrameManaBar:GetMinMaxValues()) == 100)
-        assert(UnitLevel("pet") == 12 and UnitHealth("player") ~= 300)
+        assert(UnitHealth("player") ~= 300)
         assert(PetPortrait:GetTexture() ~= nil)
         "#,
     );
+    // On Retail the pet has the level of its owner.
+    let level = if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+        env.eval("return UnitLevel('player')").unwrap()
+    } else {
+        12
+    };
+    assert_eq!(env.eval::<i32>("return UnitLevel('pet')").unwrap(), level);
     let has_happiness = !cfg!(any(feature = "client-mists", feature = "client-retail"));
     let happiness_shown: bool = env.eval(HAPPINESS_SHOWN).unwrap();
     assert_eq!(happiness_shown, has_happiness);

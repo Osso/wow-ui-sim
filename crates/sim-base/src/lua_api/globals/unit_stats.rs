@@ -80,7 +80,7 @@ fn player_stats(player: &PlayerState) -> UnitStats {
 /// The stats of the player at the level that `UnitLevel("pet")` returns.
 pub fn pet_stats(sim: &SimState) -> UnitStats {
     let stats = player_stats(&sim.player);
-    let level = sim.pet.vitals.as_ref().map_or(stats.level, |pet| pet.level);
+    let level = super::group_queries::pet_level(sim);
     UnitStats { level, ..stats }
 }
 

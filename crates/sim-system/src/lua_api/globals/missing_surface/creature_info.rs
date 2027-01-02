@@ -12,7 +12,6 @@ use rilua::{LuaResult, Val};
 
 const CREATURE_CLASS_INFO_HASH_FIELDS: usize = 3;
 const CREATURE_RACE_INFO_HASH_FIELDS: usize = 3;
-const CREATURE_TYPE_INFO_HASH_FIELDS: usize = 2;
 const CREATURE_FACTION_INFO_HASH_FIELDS: usize = 3;
 
 pub fn register_creature_info_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -41,13 +40,13 @@ pub fn register_creature_info_surface(state: &mut LuaState) -> LuaResult<()> {
         state,
         table_ref,
         "GetCreatureTypeIDs",
-        c_creature_info_get_creature_type_ids,
+        crate::c_api::creature_type::type_ids,
     )?;
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetCreatureTypeInfo",
-        c_creature_info_get_creature_type_info,
+        crate::c_api::creature_type::type_info,
     )?;
     table_set_rust_fn_static(
         state,
@@ -96,51 +95,6 @@ fn c_creature_info_get_race_info(state: &mut LuaState) -> LuaResult<u32> {
     table_set_static(state, info, "raceName", race_name);
     table_set_static(state, info, "clientFileString", client_file);
     table_set_static(state, info, "raceID", Val::Num(race_id as f64));
-    state.push(info);
-    Ok(1)
-}
-
-fn c_creature_info_get_creature_type_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let ids = create_table(state);
-    if let Val::Table(table_ref) = &ids {
-        for (index, value) in (1_i32..=10).enumerate() {
-            if let Some(table) = state.gc.tables.get_mut(*table_ref) {
-                let _ = table.raw_set(
-                    Val::Num((index + 1) as f64),
-                    Val::Num(value as f64),
-                    &state.gc.string_arena,
-                );
-            }
-        }
-    }
-    state.push(ids);
-    Ok(1)
-}
-
-fn c_creature_info_get_creature_type_info(state: &mut LuaState) -> LuaResult<u32> {
-    let creature_type_id = i32::from_stack(state, 1).unwrap_or(0);
-    let creature_type_name = match creature_type_id {
-        1 => "Beast",
-        2 => "Dragonkin",
-        3 => "Demon",
-        4 => "Elemental",
-        5 => "Undead",
-        6 => "Critter",
-        7 => "Humanoid",
-        8 => "Mechanical",
-        9 => "Not specified",
-        10 => "Other",
-        _ => "Unknown",
-    };
-    let info = create_table_with_capacity(state, CREATURE_TYPE_INFO_HASH_FIELDS);
-    let name = create_string(state, creature_type_name);
-    table_set_static(state, info, "name", name);
-    table_set_static(
-        state,
-        info,
-        "creatureTypeID",
-        Val::Num(creature_type_id as f64),
-    );
     state.push(info);
     Ok(1)
 }

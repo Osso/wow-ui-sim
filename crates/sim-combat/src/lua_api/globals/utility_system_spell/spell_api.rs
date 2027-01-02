@@ -190,7 +190,7 @@ fn unit_percent_health_from_guid(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(not(feature = "client-wrath"))]
 pub fn guid_unit_token(state: &LuaState, guid: &str) -> Option<String> {
     let sim = borrow_state(state).ok()?;
-    let fixed = ["player", "target", "focus", "mouseover"].map(String::from);
+    let fixed = ["player", "pet", "target", "focus", "mouseover"].map(String::from);
     let party = (1..=4).map(|index| format!("party{index}"));
     let raid = (1..=40).map(|index| format!("raid{index}"));
     fixed.into_iter().chain(party).chain(raid).find(|unit| {

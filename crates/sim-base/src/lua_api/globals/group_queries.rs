@@ -89,12 +89,35 @@ pub fn titled_player_name(st: &crate::lua_api::state::SimState) -> String {
     }
 }
 
+/// On Retail and PTR the pet has the level of its owner. INFERRED: on the other clients a pet
+/// gains its own levels, so the supplied level counts.
+pub fn pet_level(st: &crate::lua_api::state::SimState) -> i32 {
+    let own = st.pet.vitals.as_ref().map(|pet| pet.level);
+    own.filter(|_| !crate::client_profile::ACTIVE.uses_retail_model())
+        .unwrap_or(st.player.level)
+}
+
+/// The creature type of a unit that exists. INFERRED: each player is a humanoid. The pet has the
+/// supplied type, if the host knows one.
+pub fn unit_creature_type(st: &crate::lua_api::state::SimState, unit: &str) -> Option<String> {
+    if !unit_exists_in_state(st, unit) {
+        return None;
+    }
+    if canonical_unit(st, unit) == "pet" {
+        let found = st.pet.creature_type_id;
+        let found = found.and_then(crate::c_api::creature_type::by_id)?;
+        return Some(found.name.to_string());
+    }
+    let record = super::targeting_verbs::unit_record(st, unit);
+    Some(record.map_or_else(
+        || "Humanoid".to_string(),
+        |record| record.creature_type.clone(),
+    ))
+}
+
 pub fn existing_unit_level(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
     let level = match canonical_unit(st, unit) {
-        "pet" => {
-            let pet = st.pet.vitals.as_ref();
-            Some(pet.map_or(st.player.level, |pet| pet.level))
-        }
+        "pet" => Some(pet_level(st)),
         "player" | "vehicle" => Some(st.player.level),
         "target" => st.current_target.as_ref().map(|target| target.level),
         "focus" => st.current_focus.as_ref().map(|target| target.level),
