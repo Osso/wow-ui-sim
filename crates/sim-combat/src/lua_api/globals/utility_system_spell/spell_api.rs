@@ -485,11 +485,9 @@ fn hides_ended_cast(slot: CastSlot) -> bool {
         || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath
 }
 
-/// The rank text, which only the 3.3.5 tuple has.
+/// The rank text, which only the 3.3.5 tuple has; `None` for a spell without a client record.
+/// INFERRED: such a cast gives no values on every client.
 fn read_cast_subtext(cast: &crate::lua_api::game_data::CastingState) -> Option<&'static str> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return Some("");
-    }
     crate::lua_api::spellcast_events::spell_name_and_rank(cast.spell_id).map(|(_, rank)| rank)
 }
 

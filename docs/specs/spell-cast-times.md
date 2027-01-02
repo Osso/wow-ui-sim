@@ -143,6 +143,8 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   Forever 1.60.1.70707, Mists, Wrath and Era.
 - The Wrath values are from build 3.4.3.53788. The tool source has no table of
   3.3.5a (12340); a difference between the two builds is UNVERIFIED.
+- INFERRED: `UnitCastingInfo` and `UnitChannelInfo` give no values for a spell without a
+  client record.
 - `isTradeSkill` of `UnitCastingInfo` and `UnitChannelInfo` is `SpellMisc.Attributes[0]`
   bit 0x20 of the spell: true for a recipe, false for gathering, Disenchant and a spell
   without a row (clean room answer 282, VERIFIED on Retail, PTR, Mists and Forever;
