@@ -14,7 +14,7 @@ fn patch_12_0_0_publication_sweep(env: &WowLuaEnv) {
         row_count: 1010,
         register_env: "P1200_SWEEP_REGISTER",
         out_env: "P1200_SWEEP_OUT",
-        later_registers: [sweep_registers::after("12.0.0"), &[include_str!("data/retail_sweep_expectation_corrections.json")]].concat().leak(),
+        later_registers: sweep_registers::after("12.0.0"),
     });
 }
 }

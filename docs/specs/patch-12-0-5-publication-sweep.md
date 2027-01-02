@@ -9,7 +9,7 @@ A data-driven breadth probe covers every entry in the [12.0.5 wikitext register]
 - [x] Probe all rows in one fully loaded cached Game environment and compare the non-ok ID set exactly with `tests/data/patch_12_0_5_sweep_known_gaps.json`.
 - [x] Apply later-patch supersession against the 12.0.7 then 12.1.0 wikitext registers, in that order. The latest add/remove row wins. The rule is in the [12.0.7 spec](patch-12-0-7-publication-sweep.md#later-patch-supersession-rule).
 
-Five rows are superseded: `lastLockedDelvesCompanionAbilities` (removed again in 12.1.0), `nameplateShowFriends` (re-added in 12.1.0), `C_Spell.GetMawPowerBorderAtlasBySpellID` (removed again in 12.0.7; its deprecation fallback is accepted), `unlockedExpansionLandingPages` (re-added in 12.0.7) and `C_UnitAuras.RemovePrivateAuraAppliedSound` (removed in 12.1.0).
+Three rows are superseded: `lastLockedDelvesCompanionAbilities` (removed again in 12.1.0), `C_Spell.GetMawPowerBorderAtlasBySpellID` (removed again in 12.0.7; its deprecation fallback is accepted) and `C_UnitAuras.RemovePrivateAuraAppliedSound` (removed in 12.1.0). `nameplateShowFriends` and `unlockedExpansionLandingPages` were added again later, but the present client does not have them ([corrections](patch-12-0-7-publication-sweep.md#later-patch-supersession-rule)).
 
 ## Implementation inventory
 

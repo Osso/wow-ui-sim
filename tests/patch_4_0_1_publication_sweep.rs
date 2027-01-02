@@ -16,7 +16,7 @@ fn patch_4_0_1_publication_sweep(env: &WowLuaEnv) {
             .as_array().unwrap().len(),
         register_env: "P401_SWEEP_REGISTER",
         out_env: "P401_SWEEP_OUT",
-        later_registers: [sweep_registers::after("4.0.1"), &[include_str!("data/retail_sweep_expectation_corrections.json")]].concat().leak(),
+        later_registers: sweep_registers::after("4.0.1"),
     });
 }
 }

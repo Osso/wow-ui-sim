@@ -17,11 +17,11 @@ The Retail profile builds the 12.1.0 surface, so a 12.0.7 row can only be judged
 - 12.0.7 removed, later re-added → expect publication, recorded the same way.
 - A later `changed` row does not alter publication.
 
-Matching is by exact symbol string. Today no 12.0.7 row has a later add/remove, so every expectation follows its own direction.
+Matching is by exact symbol string. The corrections register removes four 12.0.7 CVars: `unlockedExpansionLandingPages`, `Aftermath`, `AftermathCallstacks` and `enableMemoryTrap`.
 
 An event is published when `RegisterEvent` accepts it, or, for a callback-only event, when `RegisterEventCallback` accepts it.
 
-`tests/data/retail_sweep_expectation_corrections.json` is a last later register for names that the current Retail surface has and no patch register records. Each entry states its source.
+`tests/data/retail_sweep_expectation_corrections.json` is the last later register of every Retail sweep (`sweep_registers::after`). It has the names whose presence in the current Retail client differs from the patch registers, in both directions. Each entry states its source.
 
 ## Implementation inventory
 
