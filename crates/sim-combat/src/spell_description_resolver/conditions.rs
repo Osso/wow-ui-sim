@@ -227,9 +227,21 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
         "diff" => is(&|id| sim.world.instance_difficulty == id as i32),
         "ml" => Some(sim.player_xp.is_max_level),
         "fac" => Some(sim.player.is_horde()),
-        "e" | "p" | "pc" | "ws" | "we" => Some(false),
+        "e" => is(&|effect| is_effect_active(sim, effect)),
+        // GAP: `pc` is a player condition, `ws` a world state, `we` an expression of them, `p` a list of the server.
+        "p" | "pc" | "ws" | "we" => Some(false),
         _ => None,
     }
+}
+
+/// VERIFIED (answer 365, 1b): the effect, from 0, is active in the aura whose text is shown. INFERRED: an effect is active
+/// when its supplied amount is not 0. Without supplied amounts none is: the table has an amount for an effect of a talent
+/// too, as the damage reduction of Fade.
+fn is_effect_active(sim: &Reader, effect: u32) -> bool {
+    let amounts = sim.aura.and_then(|aura| aura.points).unwrap_or(&[]);
+    amounts
+        .get(effect as usize)
+        .is_some_and(|amount| *amount != 0.0)
 }
 
 /// INFERRED: the player has the spell of a glyph while a socket has the glyph. The texts of 151

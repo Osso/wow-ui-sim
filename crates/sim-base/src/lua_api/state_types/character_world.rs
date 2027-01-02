@@ -197,6 +197,11 @@ impl CharacterStats {
     pub fn mastery_pct(&self) -> f64 {
         self.mastery_rating as f64 / 130.0
     }
+    /// INFERRED (player guides): half of the damage bonus.
+    pub fn versatility_reduction_pct(&self) -> f64 {
+        self.versatility_pct() / 2.0
+    }
+
     pub fn versatility_pct(&self) -> f64 {
         self.versatility_rating as f64 / 205.0
     }

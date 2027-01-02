@@ -1,4 +1,4 @@
-use super::{Reader, references};
+use super::Reader;
 pub(super) use sim_base::spell_description_resolver::unread_tokens::Failures;
 
 /// Why a token has no value.
@@ -25,11 +25,7 @@ pub(super) fn report(reader: &Reader, token: &str) {
 /// `#<name>` and `#{...}` are the marks of `tools/spell_conditions.py` for a variable that the spell does not define and
 /// for an expression with one.
 fn cause(token: &str) -> Cause {
-    let fails = match token.strip_prefix('@') {
-        Some(name) => references::fails_in_client(name),
-        None => token.starts_with("#<") || token.starts_with("#{"),
-    };
-    if fails {
+    if ["@", "#<", "#{"].iter().any(|mark| token.starts_with(mark)) {
         Cause::Client
     } else {
         Cause::Simulator

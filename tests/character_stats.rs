@@ -145,6 +145,25 @@ fn test_combat_rating_versatility_positive() {
     assert!(vers > 0, "vers rating={vers}");
 }
 
+/// Player guides: a rating gives half as much damage reduction as damage.
+#[cfg(not(any(
+    feature = "client-mists",
+    feature = "client-wrath",
+    feature = "client-era",
+    feature = "client-anniversary"
+)))]
+#[test]
+fn versatility_gives_half_as_much_damage_reduction() {
+    let env = env();
+    env.state().borrow_mut().player.stats.versatility_rating = 410;
+    let bonuses: (f64, f64, f64) = env
+        .eval("return GetCombatRatingBonus(29), GetCombatRatingBonus(31), GetCombatRatingBonusForCombatRatingValue(31, 820)")
+        .unwrap();
+    assert_eq!(bonuses, (2.0, 1.0, 2.0));
+    let rating: i32 = env.eval("return GetCombatRating(31)").unwrap();
+    assert_eq!(rating, 410);
+}
+
 #[test]
 fn test_combat_rating_bonus_is_percentage() {
     let env = env();

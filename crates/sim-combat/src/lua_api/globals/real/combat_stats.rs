@@ -22,6 +22,7 @@ enum Rating {
     Haste,
     Mastery,
     Versatility,
+    VersatilityReduction,
     Speed,
     Lifesteal,
     Avoidance,
@@ -69,7 +70,7 @@ const MAINLINE_RATINGS: RatingTable = &[
     (21, Rating::Avoidance),
     (26, Rating::Mastery),
     (29, Rating::Versatility),
-    (31, Rating::Versatility),
+    (31, Rating::VersatilityReduction),
 ];
 
 const RATINGS: RatingTable = match ACTIVE {
@@ -98,7 +99,7 @@ impl Rating {
             Self::Crit => stats.crit_rating,
             Self::Haste => stats.haste_rating,
             Self::Mastery => stats.mastery_rating,
-            Self::Versatility => stats.versatility_rating,
+            Self::Versatility | Self::VersatilityReduction => stats.versatility_rating,
             Self::Speed => stats.speed_rating,
             Self::Lifesteal => stats.leech_rating,
             Self::Avoidance => stats.avoidance_rating,
@@ -111,6 +112,7 @@ impl Rating {
             Self::Haste => stats.haste_pct(),
             Self::Mastery => stats.mastery_pct(),
             Self::Versatility => stats.versatility_pct(),
+            Self::VersatilityReduction => stats.versatility_reduction_pct(),
             Self::Speed | Self::Lifesteal | Self::Avoidance => {
                 percent_for_value(Some(self), f64::from(self.value(stats)))
             }
@@ -124,6 +126,7 @@ fn percent_for_value(rating: Option<Rating>, value: f64) -> f64 {
         Some(Rating::Haste) => HASTE_RATING_PER_PERCENT,
         Some(Rating::Mastery) => MASTERY_RATING_PER_PERCENT,
         Some(Rating::Versatility) => VERSATILITY_RATING_PER_PERCENT,
+        Some(Rating::VersatilityReduction) => 2.0 * VERSATILITY_RATING_PER_PERCENT,
         Some(Rating::Speed | Rating::Lifesteal | Rating::Avoidance) | None => {
             OTHER_RATING_PER_PERCENT
         }

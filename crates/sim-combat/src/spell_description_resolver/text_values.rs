@@ -336,11 +336,9 @@ pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
 /// with their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of
 /// it. Returns the length that is written. None: a token that the client does not fail.
 fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
-    if let Some(name) = token.strip_prefix('@') {
-        return references::fails_in_client(name).then(|| {
-            out.push('$');
-            0
-        });
+    if token.starts_with('@') {
+        out.push('$');
+        return Some(0);
     }
     let marked = token.strip_prefix('#')?;
     if marked.starts_with('<') {

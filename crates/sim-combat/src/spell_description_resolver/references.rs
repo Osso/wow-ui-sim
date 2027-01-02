@@ -33,6 +33,7 @@ enum Name {
     Class,
     ClassSpec,
     VersatilityDamage,
+    VersatilityReduction,
     Currency,
     /// A value that the simulator does not have (LATER): 0, as for a row that the player does not have.
     Zero,
@@ -42,8 +43,6 @@ enum Name {
     Nothing,
     /// The client has the name, but the token fails.
     Fails,
-    /// A value that the simulator does not have (LATER); the text leaves the token out.
-    Missing,
 }
 
 const NAMES: [(&str, Name); 24] = [
@@ -61,8 +60,7 @@ const NAMES: [(&str, Name); 24] = [
     ("class", Name::Class),
     ("classspec", Name::ClassSpec),
     ("versadmg", Name::VersatilityDamage),
-    // LATER: the simulator has no value for the damage reduction.
-    ("versadmgred", Name::Missing),
+    ("versadmgred", Name::VersatilityReduction),
     ("currency", Name::Currency),
     ("adataelem", Name::Zero),
     ("cdataelem", Name::Zero),
@@ -96,11 +94,6 @@ fn of_client(name: &str, kind: Name) -> Option<Name> {
     .then_some(kind)
 }
 
-/// Whether `name...` behind `$@`, a token without a text here, has none in the client too.
-pub(super) fn fails_in_client(text: &str) -> bool {
-    !matches!(name_at_start(text), Some((Name::Missing, _)))
-}
-
 /// The text of `@name...`, the part behind a `$`, and its length. None: the token has no text.
 pub(super) fn read(reader: &Reader, spell_id: u32, token: &str) -> Option<(String, usize)> {
     let text = token.strip_prefix('@')?;
@@ -109,7 +102,7 @@ pub(super) fn read(reader: &Reader, spell_id: u32, token: &str) -> Option<(Strin
     let (id, digits) = parse_number_prefix(behind);
     let id = id.unwrap_or(0);
     let (text, length) = match name {
-        Name::Fails | Name::Missing => return None,
+        Name::Fails => return None,
         Name::Switch => switch(reader, spell_id, behind),
         Name::RankSwitch => choose(reader, spell_id, reader.rank.into(), behind),
         Name::ExpandKey => expandable_text(reader, spell_id, behind)?,
@@ -151,19 +144,19 @@ fn player_text(reader: &Reader, name: Name) -> String {
         }
         Name::ClassSpec => specialization_name(conditions::active_specialization(reader)),
         Name::LootSpec => specialization_name(conditions::loot_specialization(reader)),
-        Name::VersatilityDamage => {
-            let percent = format!("{:.2}", player.stats.versatility_pct());
-            // VERIFIED (answer 378, a) on Retail, PTR, Mists and Forever: only Retail removes the zeros at the end.
-            if ACTIVE != ClientProfile::Retail {
-                return percent;
-            }
-            percent
-                .trim_end_matches('0')
-                .trim_end_matches('.')
-                .to_owned()
-        }
+        Name::VersatilityDamage => percent_text(player.stats.versatility_pct()),
+        Name::VersatilityReduction => percent_text(player.stats.versatility_reduction_pct()),
         _ => String::new(),
     }
+}
+
+/// VERIFIED (answer 378, a) on Retail, PTR, Mists and Forever: only Retail removes the zeros at the end.
+fn percent_text(percent: f64) -> String {
+    let text = format!("{percent:.2}");
+    if ACTIVE != ClientProfile::Retail {
+        return text;
+    }
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
 /// The text of another spell, with the amounts of that spell. VERIFIED: the direct reference to the current spell is

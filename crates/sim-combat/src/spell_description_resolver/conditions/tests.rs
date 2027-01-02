@@ -312,3 +312,24 @@ fn a_condition_without_all_pairs_loses_only_its_mark() {
         check_text(text, &[(player_with(1, &[137_005]), want)]);
     }
 }
+
+#[test]
+fn an_effect_of_the_shown_aura_is_active_with_a_supplied_amount() {
+    let sim = SimState::default();
+    let shows = |points: Option<&[f64]>, condition: &str| {
+        let shown = ShownAura {
+            points,
+            ..own_aura(OTHER)
+        };
+        let reader = Reader {
+            aura: Some(shown),
+            ..Reader::new(&sim)
+        };
+        holds(&reader, condition)
+    };
+    let amounts: Option<&[f64]> = Some(&[5.0, 0.0, -10.0]);
+    for (condition, want) in [("e0", true), ("e1", false), ("e2", true), ("e3", false)] {
+        assert_eq!(shows(amounts, condition), want, "{condition}");
+        assert!(!shows(None, condition), "{condition}");
+    }
+}

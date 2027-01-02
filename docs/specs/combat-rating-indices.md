@@ -18,7 +18,7 @@
 | Mainline | Retail, PTR, Forever | `Mainline/PaperDollFrame.lua`, `Camelot/PaperDollFrame.lua` |
 
 - **INFERRED:** Era and Anniversary use the TBC set, which has the Wrath numbers. They load `Vanilla/PaperDollFrame.lua` (`Blizzard_CharacterFrame.toc`, game type `vanilla`), which has no `CR_*` constant and does not call these functions.
-- **UNKNOWN:** the different percentage of index 31. The simulator gives the same percentage for 29 and 31.
+- **INFERRED** (player guides): the percentage of index 31 is half of the one of 29. The rating is the same.
 
 ## Code and tests
 

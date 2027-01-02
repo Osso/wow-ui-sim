@@ -41,7 +41,6 @@ fn the_longest_name_counts_and_an_unknown_one_stays() {
             ("a $@classy b", "a Paladiny b"),
             ("a $@auradesc12 b", "a $@auradesc12 b"),
             ("a $@Class b", "a $@Class b"),
-            ("a $@versadmgred b", "a b"),
             ("a $@null b", "a  b"),
             ("a$@traitentryrank12 $@cdataelem3", "a0 0"),
         ],
@@ -160,18 +159,36 @@ fn a_tooltip_reference_goes_to_the_tooltip() {
 fn the_versatility_is_a_percentage_in_a_text_and_a_fraction_in_an_expression() {
     let mut sim = SimState::default();
     for (rating, retail, other, amount) in [
-        (0, "0", "0.00", "200"),
-        (410, "2", "2.00", "204"),
-        (717, "3.5", "3.50", "207"),
+        (0, ["0", "0"], ["0.00", "0.00"], "200"),
+        (410, ["2", "1"], ["2.00", "1.00"], "204"),
+        (717, ["3.5", "1.75"], ["3.50", "1.75"], "207"),
     ] {
         sim.player.stats.versatility_rating = rating;
         let is_retail = ACTIVE == ClientProfile::Retail;
-        let percent = if is_retail { retail } else { other };
+        let [percent, reduction] = if is_retail { retail } else { other };
         check(
             &Reader::new(&sim),
-            &[("$@versadmg", percent), ("${200*(1+$@versadmg)}", amount)],
+            &[
+                ("$@versadmg", percent),
+                ("$@versadmgred", reduction),
+                ("${200*(1+$@versadmg)}", amount),
+            ],
         );
     }
+}
+
+#[test]
+fn the_range_of_a_text_is_the_largest_one_for_a_hostile_target() {
+    let sim = SimState::default();
+    // Charge has 8 to 25 yards, and no client has the other spell.
+    check(
+        &Reader::new(&sim),
+        &[
+            ("$100r $100R1 yds", "25 25 yds"),
+            ("${$100r+1}", "26"),
+            ("$r", "0"),
+        ],
+    );
 }
 
 #[test]

@@ -490,6 +490,12 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         POWER_COST => f64::from(crate::c_api::spell_affordability::table_cost(
             sim, spell_id,
         )?),
+        // VERIFIED on Retail, PTR, Forever and Mists (answer 501, 2): both letters have the maximum for a hostile target.
+        // GAP: the range modifiers of the player.
+        'r' | 'R' => crate::spell_ranges::spell_range(spell_id)
+            .hostile
+            .maximum
+            .into(),
         'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' | 'v' | 'V' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
