@@ -5,7 +5,7 @@ use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::state::SimState;
 use crate::weapon_damage::{MAIN_HAND_SLOT, OFF_HAND_SLOT, has_weapon, player_damage};
 use sim_input::TargetInfo;
-#[cfg(not(modern_retail_api))]
+#[cfg(any(not(modern_retail_api), feature = "client-wowforever"))]
 pub mod weapon_skill;
 
 /// Snapshot of the stats we expose for a unit. Every field is derivable
