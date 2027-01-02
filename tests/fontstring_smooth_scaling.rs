@@ -104,6 +104,36 @@ fn smooth_scaling_turns_pixel_rounding_off_for_good() {
         .unwrap();
 }
 
+/// Answer 288: a changed value keeps the sizes and the rectangle until the next measurement.
+#[test]
+fn smooth_scaling_keeps_the_rectangle() {
+    let env = env();
+    env.exec(
+        r#"
+        Smooth = CreateFrame('Frame', nil, UIParent):CreateFontString()
+        Smooth:SetFont('Fonts\\FRIZQT__.TTF', 12 * 1.1)
+        Smooth:SetPoint('CENTER', UIParent)
+        Smooth:SetText('Smooth scaling')
+        "#,
+    )
+    .unwrap();
+    env.state().borrow_mut().ensure_layout_rects();
+    env.exec("SmoothRect = {Smooth:GetRect()}; Smooth:SetSmoothScaling(true)")
+        .unwrap();
+    assert!(!env.state().borrow().widgets.has_pending_layout_work());
+    env.exec(
+        r#"
+        assert(#SmoothRect == 4 and Smooth:GetSmoothScaling())
+        for index, value in ipairs({Smooth:GetRect()}) do
+            assert(value == SmoothRect[index], index .. ': ' .. value .. ' vs ' .. SmoothRect[index])
+        end
+        Smooth:SetText('Smooth scaling!')
+        assert(math.abs(Smooth:GetHeight() - 13.2) < .001, Smooth:GetHeight())
+        "#,
+    )
+    .unwrap();
+}
+
 /// Answer 214: the smooth flag is not the pixel rounding flag. `is` checks the
 /// getter and the line height: 13 is rounded, 13.2 is not.
 const SMOOTH_FLAG_TABLE: &str = r#"
