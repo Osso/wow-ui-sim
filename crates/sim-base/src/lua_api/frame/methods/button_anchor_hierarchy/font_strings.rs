@@ -1,3 +1,6 @@
+use crate::lua_api::globals::font_strings_collection::fonts::{
+    SHADOW_COLOR_KEYS, TEXT_COLOR_KEYS, font_fields,
+};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::registry_table_or_create;

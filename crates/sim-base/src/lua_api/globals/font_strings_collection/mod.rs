@@ -18,4 +18,5 @@
 //! - `C_PetJournal::GetPetInfoByPetID / GetPetInfoBySpeciesID`: lookup by ID.
 
 pub mod colors;
+pub mod fonts;
 pub mod mount_journal;

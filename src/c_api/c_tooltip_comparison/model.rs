@@ -7,7 +7,7 @@ use super::ComparisonItem;
 use super::bag_partner::find_bag_partners;
 use super::worn::worn_items_for;
 use crate::global_strings::get_global_string;
-use crate::item_values::stats::{TotalKind, rating_per_percent, totals};
+use crate::item_values::stats::{TotalKind, totals};
 use crate::items::ItemInfo;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
@@ -21,7 +21,7 @@ use sim_combat::c_api::c_tooltip_comparison::model::accumulate;
 use sim_combat::c_api::c_tooltip_comparison::model::is_left_out;
 use sim_combat::c_api::c_tooltip_comparison::model::resolve;
 use sim_combat::c_api::c_tooltip_comparison::model::selected_equipment;
-pub(super) use sim_combat::c_api::c_tooltip_comparison::model::upgraded_copy_guid;
+use sim_items::item_values::stats::rating_per_percent;
 
 pub(super) fn select(
     state: &LuaState,

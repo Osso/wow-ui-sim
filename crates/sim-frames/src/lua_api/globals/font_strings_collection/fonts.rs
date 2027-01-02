@@ -18,6 +18,10 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table as RiluaTable;
 use rilua::vm::value::Userdata;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+pub(crate) use sim_base::lua_api::globals::font_strings_collection::fonts::font_get;
+use sim_base::lua_api::globals::font_strings_collection::fonts::{
+    SHADOW_COLOR_KEYS, TEXT_COLOR_KEYS, font_fields,
+};
 
 use std::collections::HashSet;
 
@@ -34,25 +38,6 @@ const NAMED_FONTS_REGISTRY_KEY: &str = "__wow_named_font_objects";
 const FONT_FIELDS: usize = 21;
 
 // ── Low-level field helpers ───────────────────────────────────────────────────
-
-/// The private fields of a Font. They are the environment of the userdata at
-/// slot 0, so that `pairs` does not show them. Nil for another value.
-pub(crate) fn font_fields(state: &LuaState, font: Val) -> Val {
-    let Val::Table(font) = font else {
-        return Val::Nil;
-    };
-    let token = state.gc.tables.get(font).map(|table| table.get_int(0));
-    let Some(Val::Userdata(token)) = token else {
-        return Val::Nil;
-    };
-    let fields = state.gc.userdata.get(token).and_then(|token| token.env());
-    fields.map_or(Val::Nil, Val::Table)
-}
-
-pub(crate) fn font_get(state: &mut LuaState, font: Val, key: &'static str) -> Val {
-    let fields = font_fields(state, font);
-    table_get_static(state, fields, key)
-}
 
 fn font_set(state: &mut LuaState, font: Val, key: &'static str, value: Val) {
     let fields = font_fields(state, font);
@@ -628,19 +613,6 @@ fn font_shadow_info(state: &mut LuaState, font: Val) -> Val {
     shadow
 }
 
-const TEXT_COLOR_KEYS: [&str; 4] = [
-    "__textColorR",
-    "__textColorG",
-    "__textColorB",
-    "__textColorA",
-];
-const SHADOW_COLOR_KEYS: [&str; 4] = [
-    "__shadowColorR",
-    "__shadowColorG",
-    "__shadowColorB",
-    "__shadowColorA",
-];
-
 fn font_color(state: &mut LuaState, font: Val, keys: [&'static str; 4]) -> Val {
     let channels = keys.map(|key| font_f64_static(state, font, key));
     crate::c_api::c_ui_color::new_color(state, channels)
@@ -719,7 +691,7 @@ fn copy_font_fields(state: &mut LuaState, dest: Val, src: Val) {
 }
 
 /// The parts of an XML Font that no method sets.
-pub(crate) fn set_xml_font_fields(
+pub fn set_xml_font_fields(
     state: &mut LuaState,
     name: &str,
     can_be_user_scaled: bool,

@@ -4,7 +4,7 @@ use super::levels::at_level;
 use super::{WEAPON, reads_the_row};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, get_item};
-pub(crate) use forever::rating_per_percent;
+pub use forever::rating_per_percent;
 use sim_data_profile::item_value_table::{LevelTable, RowStat, client_table};
 mod forever;
 

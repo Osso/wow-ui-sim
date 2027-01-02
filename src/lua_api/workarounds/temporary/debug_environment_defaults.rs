@@ -1,4 +1,6 @@
+#[cfg(feature = "client-wrath")]
 pub(crate) use sim_loading::lua_api::workarounds::temporary::debug_environment_defaults::apply_bootstrap;
+
 // Wrath has no callstack heights.
 #[cfg(all(test, not(feature = "client-wrath")))]
 mod tests {

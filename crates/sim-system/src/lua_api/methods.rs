@@ -49,20 +49,6 @@ pub fn borrow_lua(state: &LuaState) -> LuaResult<Rc<std::cell::RefCell<rilua::Lu
         .ok_or_else(|| runtime_error("missing WowLuaEnv lua handle"))
 }
 
-pub fn get_frame_env_for_debug(state: &mut LuaState) -> LuaResult<u32> {
-    let frame_id = frame_id_from_stack(state, 1)?;
-    let fields = get_or_create_frame_fields(state, frame_id);
-    let env = create_table(state);
-    if let Val::Table(env_ref) = env {
-        if let Some(table) = state.gc.tables.get_mut(env_ref) {
-            let _ = table.raw_set(Val::Num(1.0), fields, &state.gc.string_arena);
-        }
-        state.gc.barrier_back(env_ref);
-    }
-    state.push(env);
-    Ok(1)
-}
-
 /// Publish the frame-ref cache under the legacy debug alias.
 pub fn publish_frame_ref_cache_alias(state: &mut LuaState) {
     let cache = frame_ref_cache(state);

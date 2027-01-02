@@ -1,6 +1,4 @@
 use super::ItemIdentity;
-use crate::c_api::item_location::ItemSlot;
-use crate::c_api::item_spell::item_equip::find_identity_slot;
 use crate::lua_api::state::SimState;
 
 pub fn owned_comparison_level(sim: &SimState, identity: &ItemIdentity) -> Option<u16> {

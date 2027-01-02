@@ -107,7 +107,6 @@ Nested re-entry sees the active transaction: `C_AddOns.LoadAddOn()` returns succ
 
 - [frame-data-flow.md](../../frame-data-flow.md) — parallel systems, __index order, Mixin flow, event dispatch, creation sequence, pitfalls
 - [methods.rs](../../../src/lua_api/methods.rs) — frame ref cache and frame-field compatibility behavior
-- [shared_bootstrap.lua](../../../crates/sim-system/src/lua_api/env_init/shared_bootstrap.lua) — `debug.getfenv(frame)` compatibility view
 - [xml_frame_codegen.rs](../../../src/loader/xml_frame_codegen.rs) — reuses pre-created UIParent/WorldFrame objects for their XML definitions
 - [c_addons_runtime.rs](../../../src/c_api/c_addons_runtime.rs) — enters runtime dependency loads through the shared loading transaction
 - [addon.rs](../../../src/loader/addon.rs) — owns loading transaction commit and RAII cleanup

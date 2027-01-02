@@ -1,5 +1,5 @@
-use crate::c_api::item_spell::item_guid::item_guid_at;
 use sim_base::c_api::c_tooltip_comparison::ItemIdentity;
+use sim_base::c_api::item_spell::item_guid::item_guid_at;
 pub mod change_rows;
 pub mod model;
 pub mod worn;

@@ -3,6 +3,7 @@
 
 pub mod bonus;
 pub mod link;
+mod plain;
 pub mod scaling;
 pub mod tables;
 

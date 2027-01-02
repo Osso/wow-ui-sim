@@ -26,8 +26,8 @@ if debuglocals == nil then
   end
 end
 "#;
-#[cfg(feature = "client-wrath")]
 
+#[cfg(feature = "client-wrath")]
 pub fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let defaults = lua.load_bytes(DEBUGLOCALS_LUA.as_bytes(), "=(string)")?;
     lua.call_function(&defaults, &[])?;

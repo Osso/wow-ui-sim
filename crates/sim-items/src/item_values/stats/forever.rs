@@ -27,7 +27,7 @@ const RATINGS: [(u8, f64, &str); 7] = [
 ];
 
 /// The rating for 1% of the stat with this global string. Forever shows such a stat in percent.
-pub(crate) fn rating_per_percent(stat_name: &str) -> Option<f64> {
+pub fn rating_per_percent(stat_name: &str) -> Option<f64> {
     let mut ratings = RATINGS.iter().filter(|_| IS_FOREVER);
     let found = ratings.find(|(kind, ..)| global_name(*kind).as_deref() == Some(stat_name));
     found.map(|&(_, rating, _)| rating)

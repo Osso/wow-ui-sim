@@ -9,6 +9,7 @@ use sim_loading::c_api::c_addons::c_addons_runtime::index_load_with_declarations
 use sim_loading::c_api::c_addons::c_addons_runtime::is_addon_loaded_by_name;
 use sim_loading::c_api::c_addons::c_addons_runtime::is_addon_loading_by_name;
 use sim_loading::c_api::c_addons::c_addons_runtime::missing_runtime_addon_error;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 pub(super) fn load_runtime_addon(state: &mut LuaState, addon_name: &str) -> Result<(), LoadError> {

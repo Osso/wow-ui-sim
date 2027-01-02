@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 /// Written by `tools/gen_plain_item_scaling.py`: each item ID is the distance to the one before it.
-const SCALING: &str = include_str!("../../../data/item-descriptor/plain-scaling.tsv");
+const SCALING: &str = include_str!("../../../../../data/item-descriptor/plain-scaling.tsv");
 
 /// The bonus type (49 or 51) and the scaling config of each item that has a default scaling list.
 static SCALING_BY_ITEM: LazyLock<HashMap<u32, (u8, i32)>> =

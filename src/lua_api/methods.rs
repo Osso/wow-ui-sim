@@ -26,7 +26,6 @@ pub use sim_base::lua_api::methods::table_set_static;
 pub use sim_base::lua_api::methods::val_to_string;
 pub use sim_system::lua_api::methods::borrow_lua;
 pub use sim_system::lua_api::methods::call_function;
-pub(crate) use sim_system::lua_api::methods::get_frame_env_for_debug;
 pub use sim_system::lua_api::methods::publish_frame_ref_cache_alias;
 #[cfg(test)]
 mod tests {

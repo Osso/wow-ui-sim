@@ -3,11 +3,9 @@
 use crate::lua_api::frame::methods::{
     button_anchor_hierarchy, core_state, map_frames, misc, text_attribute_event, widgets,
 };
-use crate::lua_api::methods::get_frame_env_for_debug;
 use crate::lua_api::methods::registry_set;
 use crate::lua_api::methods::table_set_static;
 use crate::lua_bridge::stack_val;
-use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::{LuaApiMut, Val};
 pub(crate) use sim_system::lua_api::env_init::frames::init_builtin_frames;
 use sim_system::lua_api::env_init::frames::mirror_child_key;

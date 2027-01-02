@@ -1,4 +1,3 @@
-use crate::lua_api::globals::font_strings_collection::fonts::set_xml_font_fields;
 use crate::widget::ForbiddenCreation;
 use crate::xml::FrameXml;
 use crate::xml::XmlElement;
@@ -406,7 +405,7 @@ pub fn build_roman_font_overrides(name: &str, font_family: &crate::xml::FontFami
 }
 
 /// Find the roman alphabet member's font definition.
-fn find_roman_font(font_family: &crate::xml::FontFamilyXml) -> Option<&crate::xml::FontXml> {
+pub fn find_roman_font(font_family: &crate::xml::FontFamilyXml) -> Option<&crate::xml::FontXml> {
     font_family
         .members
         .iter()
