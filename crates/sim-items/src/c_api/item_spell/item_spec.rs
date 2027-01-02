@@ -1,10 +1,13 @@
 //! Item-specialization membership over cached derived records (WM37, WM42).
 
 use crate::lua_api::methods::{borrow_state_mut, create_table, table_set_num};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
+use crate::specializations::spec_by_id;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 pub use sim_base::c_api::item_spell::item_spec::ItemSpecRecord;
+use sim_base::spell_description_resolver::conditions::active_specialization;
 
 fn numeric_id(value: Val, name: &str) -> LuaResult<i32> {
     match value {
@@ -27,19 +30,14 @@ fn record_contains_spec(record: &ItemSpecRecord, class: i32, spec: i32) -> bool 
         if spec != 0 {
             i64::from(*id) == i64::from(spec)
         } else {
-            crate::specializations::spec_by_id(*id).map_or(0, |info| info.class_id as i32) == class
+            spec_by_id(*id).map_or(0, |info| info.class_id as i32) == class
         }
     });
     matched || !record.reject_unmatched
 }
 
 /// INFERRED: collections class/spec filters reuse item specialization metadata.
-pub fn matches_collection_filter(
-    sim: &crate::lua_api::state::SimState,
-    item: u32,
-    class: i32,
-    spec: i32,
-) -> bool {
+pub fn matches_collection_filter(sim: &SimState, item: u32, class: i32, spec: i32) -> bool {
     if class == 0 && spec == 0 {
         return true;
     }
@@ -89,22 +87,40 @@ fn player_item_contains_spec(
     if !sim.player.present {
         return Ok(false);
     }
+    let record = cached_record(&mut sim, item);
+    Ok(record.is_none_or(|record| record_contains_spec(record, class, spec)))
+}
+
+fn cached_record(sim: &mut SimState, item: u32) -> Option<&ItemSpecRecord> {
     let level = sim.player.level;
     let key = (item, level_band(level));
-    if !sim.item_spec_records.contains_key(&key) {
-        let built = (level != 0)
-            .then(|| super::item_spec_derive::derive_record(item, level))
-            .flatten();
-        let Some(record) = built else {
-            return Ok(true);
-        };
+    if level != 0 && !sim.item_spec_records.contains_key(&key) {
+        let record = super::item_spec_derive::derive_record(item, level)?;
         sim.item_spec_records.insert(key, record);
     }
-    Ok(record_contains_spec(
-        &sim.item_spec_records[&key],
-        class,
-        spec,
-    ))
+    sim.item_spec_records.get(&key)
+}
+
+/// The names of the specializations of the player's class that the item is for, empty when it is for
+/// the active one. VERIFIED (clean-room answer 708).
+pub fn other_specializations(sim: &mut SimState, item: u32) -> Vec<&'static str> {
+    const ORDER_OF_NO_SPECIALIZATION: u32 = 4;
+    let class = sim.player.class_index;
+    let active = active_specialization(sim).map(|spec| spec.id);
+    let Some(record) = cached_record(sim, item) else {
+        return Vec::new();
+    };
+    let ids = &record.specialization_ids;
+    let is_silent = record.no_traits_and_specializations || record.item_flag_27;
+    if is_silent || active.is_some_and(|active| ids.contains(&active)) {
+        return Vec::new();
+    }
+    let specs = ids.iter().filter_map(|&id| spec_by_id(id));
+    specs
+        .filter(|spec| spec.class_id as i32 == class)
+        .filter(|spec| spec.order_index != ORDER_OF_NO_SPECIALIZATION)
+        .map(|spec| spec.name)
+        .collect()
 }
 
 /// WM48: serialize a fresh stable filtered subsequence of the shared record.
@@ -116,21 +132,6 @@ pub(super) fn get_item_spec_info(state: &mut LuaState) -> LuaResult<u32> {
         crate::c_api::c_game_rules::key_from_name(state, "CharacterlessLogin");
     let filtered = {
         let mut sim = borrow_state_mut(state)?;
-        let level = sim.player.level;
-        let key = (item, level_band(level));
-        if !sim.item_spec_records.contains_key(&key) {
-            let Some(record) = (level != 0)
-                .then(|| super::item_spec_derive::derive_record(item, level))
-                .flatten()
-            else {
-                return Ok(0);
-            };
-            sim.item_spec_records.insert(key, record);
-        }
-        let record = &sim.item_spec_records[&key];
-        if record.no_traits_and_specializations || record.item_flag_27 {
-            return Ok(0);
-        }
         let class = if sim
             .game_rules
             .rules
@@ -142,6 +143,12 @@ pub(super) fn get_item_spec_info(state: &mut LuaState) -> LuaResult<u32> {
         } else {
             sim.player.class_index
         };
+        let Some(record) = cached_record(&mut sim, item) else {
+            return Ok(0);
+        };
+        if record.no_traits_and_specializations || record.item_flag_27 {
+            return Ok(0);
+        }
         let bonding = super::item_spec_derive::item_bonding(item);
         record
             .specialization_ids

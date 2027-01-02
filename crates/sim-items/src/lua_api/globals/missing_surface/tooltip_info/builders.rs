@@ -930,6 +930,8 @@ pub fn with_owned_item_level(item: &items::ItemInfo, level: Option<u32>) -> item
 #[derive(Clone, Copy)]
 pub enum ItemSource<'a> {
     Catalog,
+    /// An item of the quest window or the quest log.
+    Quest,
     Owned(&'a OwnedPresentation),
     Link(&'a ParsedItemLink),
 }
@@ -938,13 +940,13 @@ impl<'a> ItemSource<'a> {
     pub fn owned(self) -> Option<&'a OwnedPresentation> {
         match self {
             ItemSource::Owned(owned) => Some(owned),
-            ItemSource::Catalog | ItemSource::Link(_) => None,
+            ItemSource::Catalog | ItemSource::Quest | ItemSource::Link(_) => None,
         }
     }
 
     pub fn link(self) -> Option<&'a ParsedItemLink> {
         match self {
-            ItemSource::Catalog => None,
+            ItemSource::Catalog | ItemSource::Quest => None,
             ItemSource::Owned(owned) => owned.link.as_ref(),
             ItemSource::Link(link) => Some(link),
         }
@@ -961,7 +963,7 @@ impl<'a> ItemSource<'a> {
 
     pub fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         match self {
-            ItemSource::Catalog => socket_rows(item, [0; 4], 0),
+            ItemSource::Catalog | ItemSource::Quest => socket_rows(item, [0; 4], 0),
             ItemSource::Owned(owned) => owned.sockets_of(item),
             ItemSource::Link(link) => socket_rows(item, link.gem_ids(), 0),
         }

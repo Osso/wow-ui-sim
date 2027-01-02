@@ -59,6 +59,10 @@ use sim_items::lua_api::globals::missing_surface::tooltip_info::item_collection_
     append_appearance_feedback, append_cosmetic_mark, append_cosmetic_use, append_equipment_sets,
     append_toy_lines,
 };
+use sim_items::lua_api::globals::missing_surface::tooltip_info::item_condition_lines::{
+    append_disenchant_hint, append_inactive_effects, append_other_specializations,
+    append_pvp_item_level, append_random_enchantment, append_socket_hint,
+};
 use sim_items::lua_api::globals::missing_surface::tooltip_info::item_state_lines::{
     append_applied_transmog, append_crafting_quality, append_lock, append_refund_time,
     append_upgrade_level,
@@ -119,6 +123,16 @@ pub(super) fn tooltip_for_item_info(
     build_item_tooltip(state, item_id, item, None, ItemSource::Catalog)
 }
 
+/// The tooltip of an item of the quest window or the quest log.
+#[cfg(modern_retail_api)]
+pub(crate) fn tooltip_for_quest_item(
+    state: &mut LuaState,
+    item_id: u32,
+    item: &items::ItemInfo,
+) -> Val {
+    build_item_tooltip(state, item_id, item, None, ItemSource::Quest)
+}
+
 /// The item keeps the level of `item`.
 pub(super) fn tooltip_for_owned_item_info(
     state: &mut LuaState,
@@ -159,7 +173,7 @@ fn build_item_tooltip(
     // The new link that the client builds.
     let link = match source {
         ItemSource::Link(link) => Some(item_link_for_parsed(item, link)),
-        ItemSource::Catalog | ItemSource::Owned(_) => None,
+        ItemSource::Catalog | ItemSource::Quest | ItemSource::Owned(_) => None,
     };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     stamp_data_instance(state, tooltip);
@@ -203,12 +217,19 @@ fn populate_item_tooltip_lines(
     let is_bound = source.owned().is_some_and(|owned| owned.is_bound);
     push_stats_and_resistances(state, tooltip, item_id, item, is_bound, &mut next_index);
     append_enchantments(state, tooltip, source);
+    let random = append_random_enchantment(state, tooltip, item_id, item, source);
+    report_line_error(state, random);
     append_gem_rows(state, tooltip, item_id, item, source);
-    append_effects_and_requirements(state, tooltip, item_id, item, owned);
+    let inactive = append_inactive_effects(state, tooltip, item_id, item);
+    report_line_error(state, inactive);
+    append_effects_and_requirements(state, tooltip, item_id, item, source);
     let quality = append_crafting_quality(state, tooltip, item_id, source.link());
     report_line_error(state, quality);
     append_closing_lines(state, tooltip, item_id, item, source);
-    append_collection_lines(state, tooltip, item_id, owned.is_some());
+    let hints = append_disenchant_hint(state, tooltip, item_id, item, source.link())
+        .and_then(|()| append_socket_hint(state, tooltip, item, source));
+    report_line_error(state, hints);
+    append_collection_lines(state, tooltip, item_id, source);
     if let Some(seconds) = owned.and_then(|owned| owned.refund_seconds) {
         let refund = append_refund_time(state, tooltip, seconds);
         report_line_error(state, refund);
@@ -258,11 +279,18 @@ fn append_gem_rows(
 }
 
 /// The rows between the open hint and the sell price.
-fn append_collection_lines(state: &mut LuaState, tooltip: Val, item_id: u32, is_owned: bool) {
-    if is_owned {
+fn append_collection_lines(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    source: ItemSource<'_>,
+) {
+    if source.owned().is_some() {
         let sets = append_equipment_sets(state, tooltip, item_id);
         report_line_error(state, sets);
     }
+    let specializations = append_other_specializations(state, tooltip, item_id, source);
+    report_line_error(state, specializations);
     let cosmetic = append_cosmetic_use(state, tooltip, item_id);
     report_line_error(state, cosmetic);
 }
@@ -285,12 +313,13 @@ fn append_effects_and_requirements(
     tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
-    owned: Option<&OwnedPresentation>,
+    source: ItemSource<'_>,
 ) {
+    let owned = source.owned();
     let lines = table_get(state, tooltip, "lines");
     let effects_first = crate::client_profile::ACTIVE.shares_retail_12_api();
     if !effects_first {
-        let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
+        let requirements = append_requirement_lines(state, tooltip, item_id, item, source);
         report_line_error(state, requirements);
     }
     let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
@@ -303,8 +332,10 @@ fn append_effects_and_requirements(
         push_item_effect_lines(state, lines, item_id, item, charges_left, &mut next_index);
     let set = append_item_set_lines(state, tooltip, item_id);
     report_line_error(state, set);
+    let pvp_level = append_pvp_item_level(state, tooltip, item, source.link());
+    report_line_error(state, pvp_level);
     if effects_first {
-        let requirements = append_requirement_lines(state, tooltip, item_id, item, owned);
+        let requirements = append_requirement_lines(state, tooltip, item_id, item, source);
         report_line_error(state, requirements);
     }
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
