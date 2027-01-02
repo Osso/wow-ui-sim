@@ -235,12 +235,13 @@ fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn the_active_loadout_picked_again_drops_staged_talents(env: &WowLuaEnv) {
+    crate::common::save_loadout(env, "Own build");
     replay(env, &format!("{PICK_LOADOUT}{}", r#"
         PlayerSpellsUtil.OpenToClassTalentsTab()
         A_Admin.AdvanceTime(.3)
         local frame = PlayerSpellsFrame.TalentsFrame
         local config = frame:GetConfigID()
-        local loadout = C_ClassTalents.GetConfigIDsBySpecID(PlayerUtil.GetCurrentSpecID())[2]
+        local loadout = C_ClassTalents.GetConfigIDsBySpecID(PlayerUtil.GetCurrentSpecID())[1]
         -- A character without a loadout loses its talents.
         pickLoadout(frame, loadout, 1)
         local messages = 0
@@ -353,6 +354,7 @@ fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn a_loadout_of_the_dropdown_is_applied_and_stays_selected(env: &WowLuaEnv) {
+    crate::common::save_loadout(env, "Own build");
     replay(env, &format!("{PICK_LOADOUT}{}", r#"
         PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.3)
         local frame = PlayerSpellsFrame.TalentsFrame
@@ -370,7 +372,7 @@ fn a_loadout_of_the_dropdown_is_applied_and_stays_selected(env: &WowLuaEnv) {
         assert(C_Traits.CommitConfig(active))
         A_Admin.AdvanceTime(.3)
 
-        local loadout = C_ClassTalents.GetConfigIDsBySpecID(spec)[2]
+        local loadout = C_ClassTalents.GetConfigIDsBySpecID(spec)[1]
         pickLoadout(frame, loadout, 1)
         assert(not frame:IsCommitInProgress() and not frame:HasAnyConfigChanges())
         assert(C_Traits.GetNodeInfo(active, node).ranksPurchased == 0)

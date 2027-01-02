@@ -44,25 +44,23 @@ fn get_active_config_id_returns_protection_default() {
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
+fn a_loadout_belongs_to_the_specialization_that_saved_it() {
     let env = env();
-    let (holy, prot, ret): (Vec<i32>, Vec<i32>, Vec<i32>) = env
-        .eval(
-            r#"
-            local function array(tbl)
-                local out = {}
-                for i = 1, #tbl do out[i] = tbl[i] end
-                return out
-            end
-            return array(C_ClassTalents.GetConfigIDsBySpecID(65)),
-                   array(C_ClassTalents.GetConfigIDsBySpecID(66)),
-                   array(C_ClassTalents.GetConfigIDsBySpecID(70))
-            "#,
-        )
-        .unwrap();
-    assert_eq!(holy, vec![101, 102]);
-    assert_eq!(prot, vec![201, 202]);
-    assert_eq!(ret, vec![301, 302]);
+    let ids = |spec: u32| -> Vec<i32> {
+        env.eval(&format!(
+            "return C_ClassTalents.GetConfigIDsBySpecID({spec})"
+        ))
+        .unwrap()
+    };
+    assert_eq!(ids(66), Vec::<i32>::new(), "no loadout at the start");
+    let first = crate::common::save_loadout(&env, "First");
+    let second = crate::common::save_loadout(&env, "Second");
+    env.exec("A_Admin.SetSpec(1)").unwrap();
+    let holy = crate::common::save_loadout(&env, "Holy build");
+    assert_eq!(
+        (ids(65), ids(66), ids(70)),
+        (vec![holy], vec![first, second], vec![])
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -291,6 +289,7 @@ fn initialize_view_loadout_drives_trait_node_spec_visibility() {
 fn get_node_info_uses_config_spec_visibility_over_stale_view_spec() {
     let env = env();
     crate::common::learn_hero_talents(&env);
+    crate::common::save_loadout(&env, "Protection build");
     let prot_visible: bool = env
         .eval(
             r#"
@@ -519,8 +518,15 @@ fn a_specialization_change_sends_each_event_once() {
         A_Admin.SetManualClock(100)
         A_Admin.SetSpec(3)
         checkSent(100070)
+        "#,
+    )
+    .unwrap();
+    let loadout = crate::common::save_loadout(&env, "Retribution build");
+    env.exec(&format!("LOADOUT = {loadout}")).unwrap();
+    env.exec(
+        r#"
         A_Admin.SetSpec(3)
-        assert(C_ClassTalents.LoadConfig(301, true) == Enum.LoadConfigResult.NoChangesNecessary)
+        assert(C_ClassTalents.LoadConfig(LOADOUT, true) == Enum.LoadConfigResult.NoChangesNecessary)
         assert(C_ClassTalents.GetActiveConfigID() == 100070)
         assert(#SENT == 0)
         A_Admin.SetSpec(1)
@@ -579,18 +585,31 @@ const LOADOUT_HELPERS: &str = r#"
     assert(NODE, "no visible node without ranks")
 "#;
 
+/// `LOADOUT` is a loadout with the committed ranks, `OTHER` one of another specialization.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn env_with_loadouts() -> WowLuaEnv {
+    let env = env();
+    env.exec("A_Admin.SetSpec(1)").unwrap();
+    let other = crate::common::save_loadout(&env, "Other specialization");
+    env.exec("A_Admin.SetSpec(2)").unwrap();
+    let loadout = crate::common::save_loadout(&env, "First loadout");
+    env.exec(&format!("LOADOUT, OTHER = {loadout}, {other}"))
+        .unwrap();
+    env.exec(LOADOUT_HELPERS).unwrap();
+    env
+}
+
 /// Clean-room answer 473: the active config, a config of another specialization and an unknown
 /// number are errors. They keep the staged ranks and send no event.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_refused_load_keeps_the_staged_ranks() {
-    let env = env();
-    env.exec(LOADOUT_HELPERS).unwrap();
+    let env = env_with_loadouts();
     env.exec(
         r#"
         A_Admin.SetTalentRank(NODE, 1)
         takeSent()
-        for _, id in ipairs({CONFIG, 101, 987654}) do
+        for _, id in ipairs({CONFIG, OTHER, 987654}) do
             for _, apply in ipairs({false, true}) do
                 local result, message, learned = C_ClassTalents.LoadConfig(id, apply)
                 assert(result == Enum.LoadConfigResult.Error, id)
@@ -609,13 +628,12 @@ fn a_refused_load_keeps_the_staged_ranks() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_load_first_rolls_back_the_staged_ranks() {
-    let env = env();
-    env.exec(LOADOUT_HELPERS).unwrap();
+    let env = env_with_loadouts();
     env.exec(
         r#"
         A_Admin.SetTalentRank(NODE, 1)
         takeSent()
-        local result, message, learned = C_ClassTalents.LoadConfig(202, false)
+        local result, message, learned = C_ClassTalents.LoadConfig(LOADOUT, false)
         assert(result == Enum.LoadConfigResult.NoChangesNecessary, result)
         assert(message == nil and next(learned) == nil)
         assert(ranks(NODE) == 0 and not C_Traits.ConfigHasStagedChanges(CONFIG))
@@ -624,7 +642,7 @@ fn a_load_first_rolls_back_the_staged_ranks() {
             .. "TRAIT_TREE_CURRENCY_INFO_UPDATED,TRAIT_TREE_CHANGED")
         SENT = {}
 
-        assert(C_ClassTalents.LoadConfig(202, false) == Enum.LoadConfigResult.NoChangesNecessary)
+        assert(C_ClassTalents.LoadConfig(LOADOUT, false) == Enum.LoadConfigResult.NoChangesNecessary)
         assert(takeSent() == "TRAIT_TREE_CHANGED:" .. TREE)
         "#,
     )
@@ -702,8 +720,7 @@ fn a_reset_of_one_currency_reports_the_whole_tree() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_loadout_is_copied_into_the_active_config() {
-    let env = env();
-    env.exec(LOADOUT_HELPERS).unwrap();
+    let env = env_with_loadouts();
     env.exec(
         r#"
         -- The new loadout has the committed ranks of the active config, with NODE.
@@ -718,16 +735,16 @@ fn a_loadout_is_copied_into_the_active_config() {
         r#"
         local ids = C_ClassTalents.GetConfigIDsBySpecID()
         WITH_NODE = ids[#ids]
-        assert(#ids == 3 and C_Traits.GetConfigInfo(WITH_NODE).name == "With the node")
+        assert(#ids == 2 and C_Traits.GetConfigInfo(WITH_NODE).name == "With the node")
         takeSent()
 
-        local result, _, learned = C_ClassTalents.LoadConfig(202, false)
+        local result, _, learned = C_ClassTalents.LoadConfig(LOADOUT, false)
         assert(result == Enum.LoadConfigResult.Ready, result)
         assert(ranks(NODE) == 0 and C_Traits.ConfigHasStagedChanges(CONFIG))
         assert(next(learned) == nil, "no rank rises")
         assert(takeSent() == "TRAIT_TREE_CHANGED:" .. TREE)
 
-        assert(C_ClassTalents.LoadConfig(202, true) == Enum.LoadConfigResult.LoadInProgress)
+        assert(C_ClassTalents.LoadConfig(LOADOUT, true) == Enum.LoadConfigResult.LoadInProgress)
         assert(ranks(NODE) == 0 and not C_Traits.ConfigHasStagedChanges(CONFIG))
         assert(not takeSent():find("TRAIT_CONFIG_UPDATED"))
         assert(C_ClassTalents.LoadConfig(WITH_NODE, true) == Enum.LoadConfigResult.Error)
@@ -754,17 +771,16 @@ fn a_loadout_is_copied_into_the_active_config() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_save_stores_the_active_ranks_in_the_loadout() {
-    let env = env();
-    env.exec(LOADOUT_HELPERS).unwrap();
+    let env = env_with_loadouts();
     env.exec(
         r#"
         local listener = CreateFrame("Frame")
         listener:RegisterEvent("PLAYER_TALENT_UPDATE")
         listener:SetScript("OnEvent", function(_, event) table.insert(SENT, event) end)
-        NAME = C_Traits.GetConfigInfo(202).name
+        NAME = C_Traits.GetConfigInfo(LOADOUT).name
         A_Admin.SetTalentRank(NODE, 1)
         takeSent()
-        assert(C_ClassTalents.SaveConfig(202) == true)
+        assert(C_ClassTalents.SaveConfig(LOADOUT) == true)
         assert(takeSent() == "", "the call sends no event")
         "#,
     )
@@ -779,13 +795,13 @@ fn a_save_stores_the_active_ranks_in_the_loadout() {
         r#"
         local sent = takeSent()
         assert(sent == "TRAIT_NODE_CHANGED:" .. NODE .. ",TRAIT_TREE_CURRENCY_INFO_UPDATED:" .. TREE
-            .. ",TRAIT_CONFIG_UPDATED:202{last}", sent)
+            .. ",TRAIT_CONFIG_UPDATED:" .. LOADOUT .. "{last}", sent)
         assert(ranks(NODE) == 1 and C_Traits.ConfigHasStagedChanges(CONFIG))
-        assert(C_Traits.GetConfigInfo(202).name == NAME)
+        assert(C_Traits.GetConfigInfo(LOADOUT).name == NAME)
         assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == nil)
 
         assert(C_Traits.RollbackConfig(CONFIG) and ranks(NODE) == 0)
-        local result, _, learned = C_ClassTalents.LoadConfig(202, false)
+        local result, _, learned = C_ClassTalents.LoadConfig(LOADOUT, false)
         assert(result == Enum.LoadConfigResult.Ready, result)
         assert(#learned == 1 and learned[1] == NODE and ranks(NODE) == 1)
         "#
@@ -798,14 +814,13 @@ fn a_save_stores_the_active_ranks_in_the_loadout() {
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn a_refused_save_changes_nothing() {
-    let env = env();
-    env.exec(LOADOUT_HELPERS).unwrap();
+    let env = env_with_loadouts();
     env.exec(
         r#"
-        assert(C_ClassTalents.SaveConfig(202) == false, "the ranks are equal")
+        assert(C_ClassTalents.SaveConfig(LOADOUT) == false, "the ranks are equal")
         A_Admin.SetTalentRank(NODE, 1)
         takeSent()
-        for _, id in ipairs({987654, CONFIG, 101}) do
+        for _, id in ipairs({987654, CONFIG, OTHER}) do
             assert(C_ClassTalents.SaveConfig(id) == false, id)
         end
         "#,
@@ -842,7 +857,7 @@ fn the_stored_selection_starts_empty_and_survives_a_delete() {
         local own = ids[#ids]
         C_ClassTalents.UpdateLastSelectedSavedConfigID(66, own)
         assert(C_ClassTalents.DeleteConfig(own))
-        assert(#C_ClassTalents.GetConfigIDsBySpecID(66) == 2)
+        assert(#C_ClassTalents.GetConfigIDsBySpecID(66) == 0)
         assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == own)
         C_ClassTalents.UpdateLastSelectedSavedConfigID(66)
         assert(C_ClassTalents.GetLastSelectedSavedConfigID(66) == nil)
@@ -881,11 +896,13 @@ fn the_first_talent_group_keeps_its_config() {
 fn an_unknown_config_shows_no_talents_of_the_present_specialization() {
     let env = env();
     crate::common::learn_hero_talents(&env);
+    let loadout = crate::common::save_loadout(&env, "Protection build");
+    env.exec(&format!("LOADOUT = {loadout}")).unwrap();
     env.exec(
         r#"
         local protectionNode = 99838
         assert(C_Traits.GetNodeInfo(100066, protectionNode).isVisible)
-        assert(C_Traits.GetNodeInfo(201, protectionNode).isVisible)
+        assert(C_Traits.GetNodeInfo(LOADOUT, protectionNode).isVisible)
         assert(not C_Traits.GetNodeInfo(987654, protectionNode).isVisible)
         "#,
     )

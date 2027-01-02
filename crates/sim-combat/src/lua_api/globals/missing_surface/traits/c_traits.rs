@@ -244,7 +244,8 @@ fn optional_trait_u32(value: u32) -> Val {
 fn c_traits_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
     let _tree_id = i32::from_stack(state, 2)?;
-    if let Some(spec_id) = talent_state::seeded_config_spec_id(config_id) {
+    let spec_id = borrow_state(state)?.talents.spec_of_config(config_id);
+    if let Some(spec_id) = spec_id {
         borrow_state_mut(state)?
             .talents
             .initialize_view_loadout(spec_id, None);

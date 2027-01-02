@@ -416,8 +416,10 @@ fn a_learned_spell_is_announced_at_the_next_refresh() {
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
+    let env = event_env();
+    crate::common::save_loadout(&env, "Without Sentinel");
     run(
-        &event_env(),
+        &env,
         r#"
         A_Admin.SetTalentRank(81497, 1)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
@@ -425,7 +427,7 @@ fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
         refresh()
         log, changes = {}, {}
         local loadouts = C_ClassTalents.GetConfigIDsBySpecID(66)
-        assert(C_ClassTalents.LoadConfig(loadouts[2], true) == Enum.LoadConfigResult.LoadInProgress)
+        assert(C_ClassTalents.LoadConfig(loadouts[1], true) == Enum.LoadConfigResult.LoadInProgress)
         refresh()
         assert(C_SpellBook.IsSpellKnown(389539) == false)
         expectChange(2, 'false,false')

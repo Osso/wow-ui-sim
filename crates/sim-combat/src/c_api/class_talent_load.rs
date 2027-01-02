@@ -4,7 +4,7 @@
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
-use crate::lua_api::talent_state::{TalentState, seeded_loadout_ids};
+use crate::lua_api::talent_state::TalentState;
 use crate::lua_bridge::FromStack;
 use crate::traits::{TRAIT_NODE_DB, TRAIT_TREE_DB};
 use rilua::vm::state::LuaState;
@@ -70,14 +70,8 @@ fn can_load(talents: &TalentState, loadout_id: i32) -> bool {
 /// A saved loadout of the present specialization. The active config is none.
 pub(crate) fn is_own_loadout(talents: &TalentState, loadout_id: i32) -> bool {
     let spec_id = talents.active_spec_id;
-    let is_loadout = seeded_loadout_ids(spec_id).any(|id| id == loadout_id);
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    let is_loadout = is_loadout
-        || talents
-            .saved_loadouts
-            .ids_for_spec(spec_id)
-            .any(|id| id == loadout_id);
-    is_loadout
+    let mut loadouts = talents.saved_loadouts.ids_for_spec(spec_id);
+    loadouts.any(|id| id == loadout_id)
 }
 
 /// The stock window marks its commit as started after `LoadConfig` returns and waits for this

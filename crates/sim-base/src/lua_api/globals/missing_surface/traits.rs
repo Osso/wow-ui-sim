@@ -229,11 +229,8 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
     if inspect_talents::is_inspect_config(config_id) {
         return inspect_talents::inspected_spec(sim);
     }
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-    if let Some(spec_id) = sim.talents.saved_loadouts.spec_for_id(config_id) {
-        return Some(spec_id);
-    }
-    talent_state::seeded_config_spec_id(config_id)
+    sim.talents
+        .spec_of_config(config_id)
         .or_else(|| current_spec_id_from_sim(sim).filter(|_| is_config_without_spec(config_id)))
 }
 

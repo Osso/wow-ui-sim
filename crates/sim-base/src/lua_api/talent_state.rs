@@ -34,21 +34,6 @@ impl ParkedConfig {
     }
 }
 
-/// (loadout, specialization) of the saved loadouts of the default character. Forever has
-/// its own specializations and no named loadouts.
-pub const NAMED_LOADOUTS: &[(i32, u32)] = if cfg!(feature = "client-wowforever") {
-    &[]
-} else {
-    &[
-        (101, 65),
-        (102, 65),
-        (201, 66),
-        (202, 66),
-        (301, 70),
-        (302, 70),
-    ]
-};
-
 /// The active config of a specialization has the number of the specialization plus this. The
 /// number is the simulator's own choice. Forever's specializations are far from all other
 /// config numbers.
@@ -67,25 +52,10 @@ pub(crate) fn active_config_of_spec(spec_id: u32) -> Option<i32> {
         .then_some(FIRST_ACTIVE_CONFIG + spec_id as i32)
 }
 
-pub fn seeded_loadout_ids(spec_id: u32) -> impl Iterator<Item = i32> {
-    let rows = NAMED_LOADOUTS.iter();
-    rows.filter_map(move |&(config_id, spec)| (spec == spec_id).then_some(config_id))
-}
-
-/// The active config and the seeded loadouts of a specialization.
-fn seeded_config_ids(spec_id: u32) -> impl Iterator<Item = i32> {
-    active_config_of_spec(spec_id)
-        .into_iter()
-        .chain(seeded_loadout_ids(spec_id))
-}
-
-/// The specialization of a seeded config. `None` for each other number.
-pub fn seeded_config_spec_id(config_id: i32) -> Option<u32> {
-    let named = NAMED_LOADOUTS.iter().find(|row| row.0 == config_id);
-    named.map(|row| row.1).or_else(|| {
-        let spec_id = u32::try_from(config_id.checked_sub(FIRST_ACTIVE_CONFIG)?).ok()?;
-        active_config_of_spec(spec_id).map(|_| spec_id)
-    })
+/// The specialization whose active config this is. `None` for each other number.
+pub fn spec_of_active_config(config_id: i32) -> Option<u32> {
+    let spec_id = u32::try_from(config_id.checked_sub(FIRST_ACTIVE_CONFIG)?).ok()?;
+    active_config_of_spec(spec_id).map(|_| spec_id)
 }
 
 fn build_currency_maps() -> (HashMap<u32, u32>, HashMap<u32, u32>) {
@@ -167,8 +137,9 @@ fn default_loadout_state_for_spec(active_spec_id: u32) -> TalentLoadoutState {
 
 fn default_loadout_states_for_spec(active_spec_id: u32) -> HashMap<i32, TalentLoadoutState> {
     let state = default_loadout_state_for_spec(active_spec_id);
-    seeded_config_ids(active_spec_id)
-        .map(|config_id| (config_id, state.clone()))
+    active_config_of_spec(active_spec_id)
+        .map(|config_id| (config_id, state))
+        .into_iter()
         .collect()
 }
 
@@ -496,9 +467,6 @@ impl TalentState {
         self.view_spec_id = None;
         self.view_level = None;
         self.is_starter_build_active = false;
-        for seeded in seeded_config_ids(spec_id) {
-            self.ensure_config_state(seeded);
-        }
         self.activate_config(config_id);
     }
 
@@ -509,6 +477,15 @@ impl TalentState {
         {
             self.view_loadout = TalentLoadoutState::default();
         }
+    }
+
+    /// The specialization of an active config or of a saved loadout.
+    pub fn spec_of_config(&self, config_id: i32) -> Option<u32> {
+        #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+        if let Some(spec_id) = self.saved_loadouts.spec_for_id(config_id) {
+            return Some(spec_id);
+        }
+        spec_of_active_config(config_id)
     }
 
     /// Change to the config of another specialization or talent group. This selects no loadout.

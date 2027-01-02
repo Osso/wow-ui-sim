@@ -19,7 +19,7 @@ The cases in `tests/retail_visible_ui_9.rs` use the selected original controls a
 
 ## Sources
 
-- [Talents panel contracts](../../specs/talents-panel.md) — staged Apply and named loadouts.
+- [Talents panel contracts](../../specs/talents-panel.md) — staged Apply and saved loadouts.
 - [Keystone interaction](../../specs/keystone-interaction.md) and [challenge run](../../specs/challenge-mode-run.md) — selected key and active-run state.
 - [Evoker Essence recharge](../../specs/evoker-essence-recharge.md) — partial power and supplied starting points.
 - [Spell tooltip composition](../../specs/tooltip-spell-composition.md) — shared token resolution and amount limits.

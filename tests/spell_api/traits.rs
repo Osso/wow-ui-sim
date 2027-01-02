@@ -199,7 +199,7 @@ fn test_traits_get_condition_info_exposes_condition_shape() {
     let result: String = env
         .eval(
             r#"
-            local configID = 201
+            local configID = C_ClassTalents.GetActiveConfigID()
             local treeID = C_Traits.GetConfigInfo(configID).treeIDs[1]
             for _, nodeID in ipairs(C_Traits.GetTreeNodes(configID, treeID)) do
                 local node = C_Traits.GetNodeInfo(configID, nodeID)
@@ -256,7 +256,7 @@ fn a_condition_shows_its_flags() {
 fn test_traits_get_condition_info_unknown_returns_nil() {
     let env = env();
     let is_nil: bool = env
-        .eval("return C_Traits.GetConditionInfo(201, 999999999) == nil")
+        .eval("return C_Traits.GetConditionInfo(C_ClassTalents.GetActiveConfigID(), 999999999) == nil")
         .unwrap();
     assert!(is_nil);
 }

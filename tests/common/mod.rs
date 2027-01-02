@@ -660,6 +660,21 @@ pub fn learn_hero_talents(env: &WowLuaEnv) {
     env.exec("A_Admin.SetPlayerLevel(80)").unwrap();
 }
 
+/// Saves the active talents as a new loadout of the active specialization and returns its number.
+pub fn save_loadout(env: &WowLuaEnv, name: &str) -> i32 {
+    env.exec(&format!(
+        "assert(C_ClassTalents.RequestNewConfig('{name}'))"
+    ))
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.eval(&format!(
+        "local ids = C_ClassTalents.GetConfigIDsBySpecID()
+         assert(C_Traits.GetConfigInfo(ids[#ids]).name == '{name}')
+         return ids[#ids]"
+    ))
+    .unwrap()
+}
+
 /// Give `GameTooltip` its data setters (`SetSpellByID`, ...). They are native methods on Wrath,
 /// Mists and Era; Retail, PTR and Forever take them from the original `TooltipDataHandlerMixin`.
 pub fn add_tooltip_data_setters(env: &WowLuaEnv) {

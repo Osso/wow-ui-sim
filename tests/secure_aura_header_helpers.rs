@@ -553,20 +553,18 @@ fn assert_loadout_applied(env: &WowLuaEnv, active: i32, spec_id: u32, loadout: i
 pub(crate) fn assert_seeded_helper_switch_lifecycle() {
     let env = load_helper_ui_for_spec(2);
     crate::common::learn_hero_talents(&env);
+    let by_name = crate::common::save_loadout(&env, "Protection build");
     listen_for_helper_lifecycle(&env);
     env.exec(
         r#"
         PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
         PlayerSpellsFrame:Show()
-        local configs = C_ClassTalents.GetConfigIDsBySpecID(66)
-        assert(#configs == 2 and configs[2] == 202)
-        assert(C_Traits.GetConfigInfo(202).name == 'Protection Mythic+')
         CommitAnyRank()
-        RunAddonHelper(ClassTalentHelper.SwitchToLoadoutByName, 'Protection Mythic+')
+        RunAddonHelper(ClassTalentHelper.SwitchToLoadoutByName, 'Protection build')
     "#,
     )
     .expect("the helper starts the load of the named loadout");
-    assert_loadout_applied(&env, 100_066, 66, 202);
+    assert_loadout_applied(&env, 100_066, 66, by_name);
     assert_spec_switch_completes(
         &env,
         "RunAddonHelper(ClassTalentHelper.SwitchToSpecializationByName, 'Holy')",
@@ -574,19 +572,18 @@ pub(crate) fn assert_seeded_helper_switch_lifecycle() {
         65,
         100_065,
     );
+    crate::common::save_loadout(&env, "Holy first");
+    let by_index = crate::common::save_loadout(&env, "Holy second");
     env.exec(
         r#"
         PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
         PlayerSpellsFrame:Show()
-        local configs = C_ClassTalents.GetConfigIDsBySpecID(65)
-        assert(#configs == 2 and configs[2] == 102)
-        assert(C_Traits.GetConfigInfo(102).name == 'Holy Raid')
         CommitAnyRank()
         RunAddonHelper(ClassTalentHelper.SwitchToLoadoutByIndex, 2)
     "#,
     )
     .expect("index helper retains current specialization loadout ordering");
-    assert_loadout_applied(&env, 100_065, 65, 102);
+    assert_loadout_applied(&env, 100_065, 65, by_index);
     assert_spec_switch_completes(
         &env,
         "RunAddonHelper(ClassTalentHelper.SwitchToSpecializationByIndex, 3)",

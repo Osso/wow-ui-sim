@@ -592,7 +592,8 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
             .view_spec_id
             .and_then(class_talent_tree_for_spec);
     }
-    talent_state::seeded_config_spec_id(config_id)
+    sim.talents
+        .spec_of_config(config_id)
         .and_then(class_talent_tree_for_spec)
         .or_else(|| {
             configs::is_loaded_combat_config(&sim, config_id)

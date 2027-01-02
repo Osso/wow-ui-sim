@@ -63,15 +63,10 @@ pub(super) fn get_config_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// UNKNOWN: the stored name of a config that is no combat config. It is empty here.
 fn config_name(id: i32, kind: i32) -> &'static str {
-    match id {
-        101 => "Holy Mythic+",
-        102 => "Holy Raid",
-        201 => "Protection Raid",
-        202 => "Protection Mythic+",
-        301 => "Retribution Raid",
-        302 => "Retribution Mythic+",
-        _ if kind == COMBAT && id != VIEW_CONFIG_ID => "Default Loadout",
-        _ => "",
+    if kind == COMBAT && id != VIEW_CONFIG_ID {
+        "Default Loadout"
+    } else {
+        ""
     }
 }
 
@@ -100,7 +95,7 @@ fn is_combat_config(sim: &SimState, id: i32) -> bool {
     if id == VIEW_CONFIG_ID {
         return sim.talents.view_spec_id.is_some();
     }
-    talent_state::seeded_config_spec_id(id).is_some() || is_loaded_combat_config(sim, id)
+    talent_state::spec_of_active_config(id).is_some() || is_loaded_combat_config(sim, id)
 }
 
 /// The active config, or the config of a talent group on Forever.
@@ -189,17 +184,10 @@ fn combat_config_ids(sim: &SimState) -> Vec<i32> {
         .collect()
 }
 
-/// The seeded and the saved loadouts of a specialization, without the active config.
-#[cfg(any(modern_retail_api, feature = "client-mists"))]
-pub(super) fn loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> Vec<i32> {
-    talent_state::seeded_loadout_ids(spec_id)
-        .chain(saved_loadout_ids(sim, spec_id))
-        .collect()
-}
-
+/// The saved loadouts of a specialization, without the active config.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn saved_loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> impl Iterator<Item = i32> {
-    sim.talents.saved_loadouts.ids_for_spec(spec_id)
+pub(super) fn loadout_ids(sim: &SimState, spec_id: u32) -> Vec<i32> {
+    sim.talents.saved_loadouts.ids_for_spec(spec_id).collect()
 }
 
 /// The other clients have no saved loadouts here.
@@ -207,8 +195,8 @@ fn saved_loadout_ids(sim: &crate::lua_api::SimState, spec_id: u32) -> impl Itera
     any(modern_retail_api, feature = "client-mists"),
     not(any(feature = "retail-12-1-5", feature = "client-wowforever"))
 ))]
-fn saved_loadout_ids(_sim: &crate::lua_api::SimState, _spec_id: u32) -> impl Iterator<Item = i32> {
-    std::iter::empty()
+pub(super) fn loadout_ids(_sim: &SimState, _spec_id: u32) -> Vec<i32> {
+    Vec::new()
 }
 
 fn profession_config_ids(sim: &SimState) -> Vec<i32> {

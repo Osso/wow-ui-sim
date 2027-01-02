@@ -276,15 +276,15 @@ fn test_trait_config_mapping_names_the_active_config() {
         .unwrap();
         return;
     }
+    crate::common::save_loadout(&env, "Protection build");
     env.exec(
         r#"
         local active = C_ClassTalents.GetActiveConfigID()
         local treeID = C_Traits.GetConfigInfo(active).treeIDs[1]
-        for _, loadout in ipairs(C_ClassTalents.GetConfigIDsBySpecID(66)) do
-            assert(C_ClassTalents.LoadConfig(loadout, false) ~= Enum.LoadConfigResult.Error)
-            assert(C_ClassTalents.GetActiveConfigID() == active)
-            assert(C_Traits.GetConfigInfo(loadout).treeIDs[1] == treeID)
-        end
+        local loadout = C_ClassTalents.GetConfigIDsBySpecID(66)[1]
+        assert(C_ClassTalents.LoadConfig(loadout, false) ~= Enum.LoadConfigResult.Error)
+        assert(C_ClassTalents.GetActiveConfigID() == active)
+        assert(C_Traits.GetConfigInfo(loadout).treeIDs[1] == treeID)
         "#,
     )
     .unwrap();

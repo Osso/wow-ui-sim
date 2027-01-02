@@ -11,7 +11,7 @@ use crate::lua_api::globals::missing_surface::traits::configs::{
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::methods::{create_string, table_get};
-use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, highest_seeded_config_id};
+use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, highest_active_config_id};
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -106,7 +106,7 @@ fn allocate_loadout_id(talents: &TalentState) -> Option<i32> {
         .config_states
         .keys()
         .copied()
-        .chain([highest_seeded_config_id()])
+        .chain([highest_active_config_id()])
         .chain(saved_ids)
         .max()?
         .checked_add(1)
