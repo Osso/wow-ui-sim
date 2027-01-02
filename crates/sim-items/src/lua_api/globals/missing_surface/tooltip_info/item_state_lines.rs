@@ -72,7 +72,7 @@ pub fn append_crafting_quality(
     item_id: u32,
     link: Option<&ParsedItemLink>,
 ) -> LuaResult<()> {
-    let modifiers = link.map_or(&[][..], |link| &link.modifiers);
+    let modifiers = link.map_or(&[][..], |link| &link.descriptor.modifiers);
     let crafted = modifiers
         .iter()
         .find(|modifier| modifier.key == MODIFIER_CRAFTING_QUALITY && modifier.value != 0);
