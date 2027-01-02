@@ -11,18 +11,21 @@ Code: `crates/sim-base/src/c_api/item_descriptor/{plain,scaling,bonus,detailed,t
 - [ ] The level of an item that follows the player is that for the player in tooltips of a link, and that for level 90 in the other readers.
 - A link with bonus lists takes the lists of the link only, then the curve.
 - [x] The tables have each curve that a bonus list of type 11 or 13 names. Test: `a_bonus_list_gives_the_public_level_of_its_version` in `plain.rs`.
-- [ ] The first bonus list 3524 of a link is a marker: the lists of the bonus trees of the item for the context of the link go behind the lists of the link. `GetItemByID` and `SetItemByID` with a context that is not zero do the same. See below.
+- [x] The first bonus list 3524 of a link is a marker: the lists of the bonus trees of the item for the context of the link go behind the lists of the link. `GetItemByID` and `SetItemByID` with a context that is not zero do the same. See below.
 - A row that the host supplied keeps its level when the link has no bonus lists.
 
 ## Bonus trees and the Encounter Journal
 
 VERIFIED on Retail (clean-room answers 679c and 683). Code: `trees.rs`, `crates/sim-base/src/c_api/map_difficulty.rs`, `encounter_journal/loot.rs`. Data: `data/item-bonus-trees`, written by `tools/gen_item_bonus_trees.py`. Tests: `the_bonus_trees_give_the_public_level_of_each_difficulty` and `a_preview_has_no_random_stats` in `plain.rs`, `c_encounter_journal_probes::the_loot_link_has_the_level_of_the_difficulty`.
 
-- [ ] The walk takes each node that fits the context, the group of contexts, the keystone level and the slot, depth first. The last selector wins; it gives the list from the level of the row to the selected level, then the list of the quality.
-- [ ] The link of `GetLootInfoByIndex` has the bonus list 3524 alone and the context of the selected difficulty: that of `MapDifficulty` when it has one, else that of `Difficulty`; 21 becomes 0. `GetLootInfo` has context 0.
-- [ ] Modifier 28 of this link is the content tuning of the item, or that of the instance. It is absent when both are 0.
-- [ ] `SetPreviewMythicPlusLevel` sets the keystone level of the walk, at least 2 except at the difficulties 14 to 17. It starts at 2.
-- [ ] INFERRED: the walk leaves out the random upgrades of a dropped item: Speed, Leech, Avoidance, Indestructible, an extra socket, Warforged. The client has no known rule that excludes them (clean-room answer 687). Reason: the server rolls them for a drop, with a chance of about 10 % each according to players. In the data, each of these lists has a row of type 9 with the value 12.
+- [x] The walk takes each node that fits the context, the group of contexts, the keystone level and the slot, depth first. The last selector wins; it gives the list from the level of the row to the selected level, then the list of the quality.
+- [x] The link of `GetLootInfoByIndex` has the bonus list 3524 alone and the context of the selected difficulty. `GetLootInfo` has context 0.
+- [ ] This context is that of `MapDifficulty` when it has one, else that of `Difficulty`; 21 becomes 0.
+- [x] Modifier 28 of this link is the content tuning. `GetLootInfo` has none.
+- [ ] It is the tuning of the item, or that of the instance. It is absent when both are 0.
+- [x] `SetPreviewMythicPlusLevel` sets the keystone level of the walk, at least 2. It starts at 2.
+- [ ] The difficulties 14 to 17 have no lowest keystone level.
+- [x] INFERRED: the walk leaves out the random upgrades of a dropped item: Speed, Leech, Avoidance, Indestructible, an extra socket, Warforged. The client has no known rule that excludes them (clean-room answer 687). Reason: the server rolls them for a drop, with a chance of about 10 % each according to players. In the data, each of these lists has a row of type 9 with the value 12.
 - INFERRED: the item flag of the tree flags 8 and 16 is 0x200 in the second flag column of `ItemSparse`.
 - Gaps: conduits, Azerite levels, context 108, replacement of trees by events, tree flags 0x20 and 0x40 (no row has them), the context picker of `MapDifficulty`, an encounter that sets the keystone level, the fourth argument of `GetItemByID`, the line `ITEM_RANDOM_ENCHANT` that the marker permits (its other conditions are UNKNOWN), and a public picture of a journal tooltip as a proof for the random upgrades.
 - The other clients have the link with the item ID only. UNKNOWN: their fields.
