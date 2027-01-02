@@ -50,7 +50,7 @@ fn seeded_paladin_exposes_its_forms() {
     let expected = if LEARNS_FROM_CLASS_DATA {
         "Devotion Aura,Retribution Aura,Concentration Aura"
     } else {
-        "Devotion Aura,Crusader Aura,Retribution Aura"
+        "Devotion Aura,Crusader Aura,Concentration Aura"
     };
     assert_eq!((count, names.as_str()), (3, expected));
 }

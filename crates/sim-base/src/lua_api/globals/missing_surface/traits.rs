@@ -184,8 +184,8 @@ struct CommittedTalent {
     rank: u32,
 }
 
-/// The committed ranks of the active class talents. A staged rank does not count before the commit.
-/// Known gap: a rank that a condition grants gives no spell.
+/// The committed ranks of the active class talents, with the ranks that a condition grants. A staged rank does not
+/// count before the commit.
 fn committed_talents(sim: &crate::lua_api::SimState) -> impl Iterator<Item = CommittedTalent> {
     let talents = &sim.talents;
     let loadout = talents.committed_loadout_state(talents.active_config_id);
@@ -201,14 +201,16 @@ fn committed_talents(sim: &crate::lua_api::SimState) -> impl Iterator<Item = Com
             },
         };
         let hero_subtree = ranks.hero_subtree();
-        loadout
-            .node_ranks
+        let granted = conditions::nodes_with_grants(ranks.character.spec);
+        let purchased = loadout.node_ranks.keys();
+        granted
             .iter()
-            .filter_map(|(id, &rank)| Some((TRAIT_NODE_DB.get(id)?, rank)))
-            .filter(move |(node, _)| belongs_to_active_talents(node, ranks.character, hero_subtree))
-            .flat_map(move |(node, rank)| {
+            .chain(purchased.filter(|&id| !granted.contains(id)))
+            .filter_map(|id| TRAIT_NODE_DB.get(id))
+            .filter(move |&node| belongs_to_active_talents(node, ranks.character, hero_subtree))
+            .flat_map(move |node| {
                 let selected = loadout.node_selections.get(&node.id);
-                node_talents(node, selected, rank)
+                node_talents(node, selected, ranks.owned(node))
             })
     })
 }

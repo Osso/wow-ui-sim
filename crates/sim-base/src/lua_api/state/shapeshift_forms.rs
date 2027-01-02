@@ -679,6 +679,7 @@ mod source {
     const TRAVEL_FORM: u32 = 783;
     const STEALTH: u32 = 1784;
     const WARRIOR_STANCES: [u32; 3] = [386_164, 386_208, 386_196];
+    const PALADIN_AURAS: [u32; 4] = [465, 32223, 183435, 317_920];
 
     /// VERIFIED data: Cat and Bear Form have aura 36 with the form. INFERRED: the aura 443 of
     /// Stealth sets form 30, and Travel Form has the form of its ground spell. The auras of the
@@ -702,9 +703,8 @@ mod source {
         }
     }
 
-    /// The listed spells of all classes, and Concentration Aura.
+    /// The listed spells of all classes.
     pub(super) fn is_form_spell(spell_id: u32) -> bool {
-        const PALADIN_AURAS: [u32; 4] = [465, 32223, 183435, 317_920];
         form_id(spell_id) != 0
             || PALADIN_AURAS.contains(&spell_id)
             || WARRIOR_STANCES.contains(&spell_id)
@@ -733,7 +733,7 @@ mod source {
     pub(super) fn forms_of_player(sim: &SimState) -> Vec<ShapeshiftForm> {
         let spells: &[u32] = match sim.player.class_index {
             1 => &WARRIOR_STANCES,
-            2 => return paladin_auras(),
+            2 => return known_paladin_auras(sim),
             4 => &[STEALTH],
             11 => &[768, 5487, TRAVEL_FORM],
             _ => &[],
@@ -741,27 +741,13 @@ mod source {
         spells.iter().copied().filter_map(class_form).collect()
     }
 
-    fn paladin_auras() -> Vec<ShapeshiftForm> {
-        let auras = [
-            (465, "Devotion Aura"),
-            (32223, "Crusader Aura"),
-            (183435, "Retribution Aura"),
-        ];
-        Vec::from(auras.map(|(id, name)| paladin_aura(id, name)))
-    }
-
-    fn paladin_aura(spell_id: u32, fallback_name: &str) -> ShapeshiftForm {
-        let texture =
-            get_spell_icon(spell_id).and_then(crate::manifest_interface_data::get_texture_path);
-        ShapeshiftForm {
-            name: get_spell_name(spell_id).unwrap_or(fallback_name).to_owned(),
-            texture: texture
-                .unwrap_or("Interface/Icons/INV_Misc_QuestionMark")
-                .to_owned(),
-            spell_id,
-            is_active: false,
-            is_castable: true,
-        }
+    fn known_paladin_auras(sim: &SimState) -> Vec<ShapeshiftForm> {
+        use crate::lua_api::globals::spellbook_data::player_knows_spell;
+        let auras = PALADIN_AURAS.into_iter();
+        auras
+            .filter(|&aura| player_knows_spell(sim, aura))
+            .filter_map(class_form)
+            .collect()
     }
 
     fn class_form(spell_id: u32) -> Option<ShapeshiftForm> {

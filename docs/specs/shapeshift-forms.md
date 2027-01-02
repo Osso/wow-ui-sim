@@ -11,7 +11,7 @@
 - [ ] Wrath, Mists, Era, Anniversary and Forever: the list holds the known spells of the table. INFERRED: a table spell can be learned and has a shapeshift aura, or has bit 0x10 of `SpellMisc.Attributes_2` (paladin auras and seals, hunter aspects, death knight presences).
 - [ ] INFERRED: the order is `SpellShapeshift.StanceBarOrder` (0 without a record), then the spell ID.
 - [ ] INFERRED: only the last known rank of a chain is in the list. The chain is `SkillLineAbility.SupercedesSpell`; Mists also has `SpecializationSpells.OverridesSpellID`.
-- [ ] Retail and PTR keep a scenario list for each class (INFERRED membership and order).
+- [ ] Retail and PTR keep a scenario list for each class (INFERRED membership and order). A Paladin has only the auras of the list that the player knows.
 - [ ] The list follows a change of class, level, race, specialization and known spells. A form that stays in the list stays active. A form of an imported action bar counts as known, also for another class, until the next import.
 - [ ] INFERRED: a new higher rank of the active form becomes the active form in the same step, with its buff.
 - [ ] `UPDATE_SHAPESHIFT_FORMS` follows `SPELLS_CHANGED` and only when the list changed. A class change on Retail, PTR and Forever always sends it.

@@ -4,7 +4,7 @@ The shared class-change producer selects the active class's forms for the origin
 
 ## What it must do
 
-- [ ] Selecting Warrior or Druid replaces the Paladin aura buttons with the class's forms. Selecting Paladin restores the Paladin fixture.
+- [ ] Selecting Warrior or Druid replaces the Paladin aura buttons with the class's forms. Selecting Paladin shows the auras that the player knows.
 - [ ] Use the spell catalogue for icon and name. Battle, Defensive and Berserker Stance and Cat, Bear and Travel Form use the Retail spell IDs, not the Camelot rank IDs.
 - [ ] INFERRED: The standard Retail scenario provides those forms in the simulator's order. Native learned-spell, specialization, level and talent gates are UNKNOWN.
 
