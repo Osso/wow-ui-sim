@@ -9,10 +9,12 @@ use crate::{
     lua_api::methods::borrow_state_mut,
     lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static},
 };
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use rilua::Val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use sim_base::c_api::c_tts_settings::LanguageProficiency;
 
