@@ -214,8 +214,9 @@ fn a_pickup_with_a_spell_on_the_cursor_makes_the_cursor_empty() {
 
 #[test]
 fn an_addon_in_combat_changes_no_cursor_and_no_action() {
+    let env = env();
     run(
-        &env(),
+        &env,
         r#"
         function pickup() PickupCompanion("MOUNT", 1) end
         function place() PlaceAction(1) end
@@ -226,6 +227,12 @@ fn an_addon_in_combat_changes_no_cursor_and_no_action() {
         A_Admin.SetInCombat(true)
         pickup()
         assert(GetCursorInfo() == nil)
+        "#,
+    );
+    // The read of `pickup` taints its chunk, so the secure pickup has its own one.
+    run(
+        &env,
+        r#"
         PickupCompanion("MOUNT", 1)
         assert(GetCursorInfo() == "companion")
         place()
