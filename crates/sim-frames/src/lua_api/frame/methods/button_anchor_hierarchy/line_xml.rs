@@ -3,10 +3,8 @@
 use super::anchors::{edit_line_ends, line_end_slot};
 use super::shared::opt_f32;
 use crate::lua_api::SimState;
-use crate::lua_api::globals::template::direct::{
-    starts_with_parent_key, warn_anchor_binding_failure,
-};
-use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
+use crate::lua_api::globals::template::direct::{key_object, warn_anchor_binding_failure};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{FromStack, stack_val};
 use crate::widget::{AnchorPoint, LineAnchor, WidgetRegistry};
 use rilua::vm::state::LuaState;
@@ -27,10 +25,17 @@ pub fn finish_line_end_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let is_start = stack_val(state, 2) == Val::Bool(true);
     let authored = read_authored_end(state)?;
-    let mut sim = borrow_state_mut(state)?;
     if let Some(authored) = authored {
-        apply_authored_end(&mut sim, id, is_start, &authored);
+        let target = end_target(state, id, &authored)?;
+        apply_authored_end(
+            &mut *borrow_state_mut(state)?,
+            id,
+            is_start,
+            &authored,
+            target,
+        );
     }
+    let mut sim = borrow_state_mut(state)?;
     apply_default_end(&mut sim, id, is_start);
     Ok(0)
 }
@@ -54,8 +59,14 @@ fn read_authored_end(state: &mut LuaState) -> LuaResult<Option<AuthoredEnd>> {
 }
 
 /// A failed assignment reports its diagnostic and is not retried.
-fn apply_authored_end(sim: &mut SimState, id: u64, is_start: bool, end: &AuthoredEnd) {
-    match end_target(&sim.widgets, id, end) {
+fn apply_authored_end(
+    sim: &mut SimState,
+    id: u64,
+    is_start: bool,
+    end: &AuthoredEnd,
+    target: Result<u64, String>,
+) {
+    match target {
         Ok(target_id) => {
             let anchor = LineAnchor {
                 point: end.point,
@@ -71,7 +82,26 @@ fn apply_authored_end(sim: &mut SimState, id: u64, is_start: bool, end: &Authore
     }
 }
 
-fn end_target(widgets: &WidgetRegistry, line: u64, end: &AuthoredEnd) -> Result<u64, String> {
+fn end_target(
+    state: &mut LuaState,
+    line: u64,
+    end: &AuthoredEnd,
+) -> LuaResult<Result<u64, String>> {
+    let key_target = match &end.relative_key {
+        Some(key) => walk_relative_key(state, line, key)?,
+        None => line,
+    };
+    let sim = borrow_state(state)?;
+    Ok(checked_end_target(&sim.widgets, line, end, key_target))
+}
+
+/// `key_target` is the object that the `relativeKey` names, if there is one.
+fn checked_end_target(
+    widgets: &WidgetRegistry,
+    line: u64,
+    end: &AuthoredEnd,
+    key_target: u64,
+) -> Result<u64, String> {
     let parent = || {
         let parent = widgets.get(line).and_then(|frame| frame.parent_id);
         parent.ok_or_else(|| "Couldn't find relative frame: $parent".to_string())
@@ -87,7 +117,7 @@ fn end_target(widgets: &WidgetRegistry, line: u64, end: &AuthoredEnd) -> Result<
             let target = target.ok_or_else(|| format!("Couldn't find relative frame: {name}"))?;
             (target, name)
         }
-        (None, Some(key)) => (walk_relative_key(widgets, line, key), key),
+        (None, Some(key)) => (key_target, key),
     };
     if target == line {
         return Err(format!("anchored to itself: {reference}"));
@@ -97,18 +127,11 @@ fn end_target(widgets: &WidgetRegistry, line: u64, end: &AuthoredEnd) -> Result<
 
 /// The walk starts at the Line and keeps the last region it resolved when a
 /// component is missing.
-fn walk_relative_key(widgets: &WidgetRegistry, line: u64, key: &str) -> u64 {
+fn walk_relative_key(state: &mut LuaState, line: u64, key: &str) -> LuaResult<u64> {
     key.split('.')
         .filter(|segment| !segment.is_empty())
-        .fold(line, |current, segment| {
-            let next = widgets.get(current).and_then(|frame| {
-                if starts_with_parent_key(segment) {
-                    frame.parent_id
-                } else {
-                    frame.children_keys.get(segment).copied()
-                }
-            });
-            next.unwrap_or(current)
+        .try_fold(line, |current, segment| {
+            Ok(key_object(state, current, segment)?.unwrap_or(current))
         })
 }
 

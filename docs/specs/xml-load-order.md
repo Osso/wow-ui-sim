@@ -23,7 +23,7 @@ Evidence: file order is VERIFIED for Forever, INFERRED for Retail and UNKNOWN fo
 - The `text` of a FontString is set once, before its own `OnLoad`; a text that the `OnLoad` sets stays (clean-room answer 475 Q3).
 - An inherited `OnLoad` or `OnShow` runs for an XML frame from each `<Scripts>` block of the template, not only from the first.
 - An XML anchor finds its target once, when the loader processes it. VERIFIED for Retail (clean-room request 176), INFERRED for the other clients:
-  - `relativeKey`: a missing last part gives the last object that resolved. A key that resolves to nothing drops the anchor with the level-1 warning `<object>: Couldn't find relative key: <key>`.
+  - `relativeKey`: a missing last part gives the last object that resolved. A part names the object in the Lua field. INFERRED: a button slot of the same name (`NormalTexture`) counts only when the field holds no object. A key that resolves to nothing drops the anchor with the level-1 warning `<object>: Couldn't find relative key: <key>`.
   - `relativeTo`: `$parent` is expanded, then the global name must exist. If not, the anchor is dropped with `<object>: Couldn't find relative frame: <attribute as written>`.
   - An unnamed object is `Unknown` in the warning. A target that the file creates later does not change the anchor.
 - The anchors of every node of the chain stay, base first and the element last; a later node replaces only the same point. `setAllPoints="true"` on a node first removes all earlier points, and a node that also has `<Anchors>` ignores it (clean-room answer 475 Q1: VERIFIED on Retail, Forever and Mists, INFERRED for the other clients and for `CreateFrame`).
