@@ -34,7 +34,10 @@ const GLOBALS: &[(&str, rilua::RustFn)] = &[
 const CONNECTION_GLOBALS: &[(&str, rilua::RustFn)] = &[
     ("IsConnectedToServer", is_connected_to_server),
     ("GetServerName", get_server_name),
-    ("GetPlayersOnServer", get_players_on_server),
+    (
+        "GetPlayersOnServer",
+        super::glue_connection::get_players_on_server,
+    ),
     (
         "IsCharacterListUpdateRequested",
         is_character_list_update_requested,
@@ -228,13 +231,6 @@ fn is_connected_to_server(state: &mut LuaState) -> LuaResult<u32> {
 fn get_server_name(state: &mut LuaState) -> LuaResult<u32> {
     push_string(state, DEFAULT_REALM_NAME);
     push_repeated(state, Val::Bool(false), 2);
-    Ok(3)
-}
-
-/// The simulator has no server population, so the faction counts stay hidden.
-fn get_players_on_server(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    push_repeated(state, Val::Num(0.0), 2);
     Ok(3)
 }
 

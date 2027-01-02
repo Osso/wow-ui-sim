@@ -5257,7 +5257,8 @@ fn original_character_template_tray_tracks_supplied_catalog() {
             assert(debug.getinfo(CharacterTemplatesFrame_Update, 'S').source:find('CharacterSelect.lua', 1, true))
             assert(IsConnectedToServer())
             CharacterTemplatesFrame_Update()
-            return CharacterTemplatesFrame:IsShown()
+            PlayersOnServer_Update()
+            return CharacterTemplatesFrame:IsShown() and not PlayersOnServer:IsShown()
         "#).unwrap();
         assert_eq!(actual, available);
     }

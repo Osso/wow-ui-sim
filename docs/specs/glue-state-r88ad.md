@@ -82,6 +82,8 @@ INFERRED: the names are absent in the game.
 - [ ] Choice of this project: the simulator uses `connectedToWoW` for that flag, so
   it is set on the character screens and clear on the login screen. The realm has
   the name `SimRealm` and the number 1 if `GlueServerState` has none.
+- [ ] `GetPlayersOnServer` gives false, 0 and 0: the simulator has no server
+  population, so the stock character list does not show the two counts.
 - [x] VERIFIED: `GetMinimumExpansionLevel` publishes the shared state as one number.
   The update routine stores a differing value and then fires
   `MIN_EXPANSION_LEVEL_UPDATED` with no payload; an equal value does nothing
