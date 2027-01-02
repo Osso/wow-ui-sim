@@ -5,8 +5,7 @@
 //! Contract: `docs/specs/scenario-presentation.md`.
 
 use super::information::{
-    area_name, asked_step, current_spells, current_step, number, push_spells, related_step,
-    step_by_id, step_flags,
+    area_name, asked_step, current_spells, number, push_spells, related_step, step_flags,
 };
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{argument_table, set_table_array};
@@ -174,7 +173,9 @@ fn get_bonus_step_reward_quest_id(state: &mut LuaState) -> LuaResult<u32> {
             "Usage: C_Scenario.GetBonusStepRewardQuestID(stepID)",
         ));
     };
-    let quest_id = step_by_id(&borrow_state(state)?.scenario, step_id)
+    let quest_id = borrow_state(state)?
+        .scenario
+        .step(step_id)
         .and_then(|step| step.bonus_reward_quest_id)
         .unwrap_or(0);
     state.push(number(quest_id));
@@ -213,7 +214,11 @@ fn active_bonus_steps(scenario: &ScenarioState) -> Vec<i32> {
 /// A step applies to all steps (related step 0) or only while its related step is current.
 fn applies_now(sim: &SimState, step_id: i32) -> bool {
     let related = related_step(sim, step_id);
-    related == 0 || current_step(&sim.scenario).is_some_and(|step| step.step_id == related)
+    related == 0
+        || sim
+            .scenario
+            .active_step()
+            .is_some_and(|step| step.step_id == related)
 }
 
 fn push_numbers(state: &mut LuaState, values: [i32; 3]) {

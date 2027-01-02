@@ -105,8 +105,8 @@ fn set_text(state: &mut LuaState, table: Val, key: &'static str, text: &str) {
 
 pub(super) fn asked_step(scenario: &ScenarioState, step_id: Option<i32>) -> Option<&ScenarioStep> {
     match step_id {
-        Some(step_id) => step_by_id(scenario, step_id),
-        None => current_step(scenario),
+        Some(step_id) => scenario.step(step_id),
+        None => scenario.active_step(),
     }
 }
 
@@ -127,7 +127,10 @@ pub(super) fn step_flags(
     let entries = &sim.scenario_presentation.shown_bonus_steps;
     let shown = entries.get(&step.step_id).copied();
     let related = related_step(sim, step.step_id);
-    let for_current = current_step(&sim.scenario).is_some_and(|step| step.step_id == related);
+    let for_current = sim
+        .scenario
+        .active_step()
+        .is_some_and(|step| step.step_id == related);
     [
         step_failed(sim, step.step_id),
         bonus,
@@ -138,11 +141,8 @@ pub(super) fn step_flags(
 
 /// The spells of the current step, also when the caller asks for a different step.
 pub(super) fn current_spells(sim: &SimState) -> Vec<u32> {
-    let spells = &sim.scenario_presentation.step_spells;
-    current_step(&sim.scenario)
-        .and_then(|step| spells.get(&step.step_id))
-        .cloned()
-        .unwrap_or_default()
+    let presentation = &sim.scenario_presentation;
+    presentation.current_spells(&sim.scenario).to_vec()
 }
 
 /// An array of `{ spellID, <name>, <icon> }`; it stays on the stack. The name is empty without a
@@ -170,15 +170,6 @@ pub(super) fn push_spells(
 pub(super) fn related_step(sim: &SimState, step_id: i32) -> i32 {
     let related = &sim.scenario_presentation.related_steps;
     related.get(&step_id).copied().unwrap_or(0)
-}
-
-pub(super) fn current_step(scenario: &ScenarioState) -> Option<&ScenarioStep> {
-    let current = scenario.in_scenario.then_some(scenario.current_step)?;
-    step_by_id(scenario, current)
-}
-
-pub(super) fn step_by_id(scenario: &ScenarioState, step_id: i32) -> Option<&ScenarioStep> {
-    scenario.steps.iter().find(|step| step.step_id == step_id)
 }
 
 pub(super) fn number(value: i32) -> Val {
