@@ -12,6 +12,7 @@
 - [ ] Mists, Era and Anniversary have the global `ConvertToParty()`, which the stock `Classic/UnitPopupButtons_Shared.lua` calls. It shares the function of `C_PartyInfo.ConvertToParty()`. No stock file of Wrath names it.
 - [ ] `ConvertToParty` converts only a raid that the player leads. Retail, PTR and Forever need 2 to 5 members and refuse a tainted call in combat lockdown with `ADDON_ACTION_BLOCKED`. A failed group check is silent.
 - [ ] `ConvertToParty` returns no Lua values and gives, in this order: the system chat line `ERR_RAID_CONVERTED_TO_PARTY`, `GROUP_ROSTER_UPDATE`, `PLAYER_ROLES_ASSIGNED`.
+- [ ] `C_PartyInfo.AllowedToDoPartyConversion(toRaid)` is true exactly when `ConvertToRaid` or `ConvertToParty` converts the group, so the "Convert To Raid" button of the Raid tab works for the leader. INFERRED.
 - [ ] Return no Lua values. A conversion gives, in this order: the system chat line `ERR_PARTY_CONVERTED_TO_RAID`, `GROUP_ROSTER_UPDATE`, `PLAYER_ROLES_ASSIGNED`. It keeps the raid marks and gives no `RAID_TARGET_UPDATE`, `PARTY_LEADER_CHANGED`, `GROUP_JOINED` or `RAID_ROSTER_UPDATE`.
 - [ ] On Retail, PTR and Forever the [difficulty lines](difficulty-selection.md#retail-ptr-and-forever) follow the conversion line at once (answers 459 and 540).
 - [ ] Wrath gives only its roster event; the other messages of 3.3.5 are UNKNOWN.
@@ -33,6 +34,7 @@ Evidence: clean-room answers 458, item 1, and 459 (Mists 70631, Retail 70688, Fo
 ## Tests asserting this spec
 
 - `tests/party_convert_to_raid.rs` — selected Retail and Forever `Blizzard_UnitPopup` consumers, exact source path, return count and observable group-reader changes.
+- `tests/c_party_info_probes.rs` — the answer of `AllowedToDoPartyConversion` without a group, in a party and in a raid.
 - `tests/named_script_functions.rs` — all clients: order of the messages of both directions, leader, level, member count, the refusal in combat, and the group queries of a converted party of five.
 
 ## Known gaps (current cycle)

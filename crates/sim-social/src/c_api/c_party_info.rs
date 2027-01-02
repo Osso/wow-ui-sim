@@ -13,6 +13,8 @@ use sim_base::c_api::c_party_info::is_loot_method_available;
 
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::globals::group_queries::active_party_count;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::lua_api::globals::group_verbs::{can_convert_to_party, can_convert_to_raid};
 use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::borrow_state;
 #[cfg(not(feature = "retail-12-0-7"))]
@@ -69,9 +71,9 @@ fn allowed_to_convert(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = {
         let sim = borrow_state(state)?;
         if to_raid {
-            sim.party_policy_flags.to_raid
+            can_convert_to_raid(&sim)
         } else {
-            sim.party_policy_flags.to_party
+            can_convert_to_party(&sim)
         }
     };
     state.push(Val::Bool(allowed));
@@ -114,20 +116,14 @@ fn set_can_form_cross_faction(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_party_policy_flags(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::stack_val;
-    let [
-        Val::Bool(to_raid),
-        Val::Bool(to_party),
-        Val::Bool(in_jailers_tower),
-        Val::Bool(walk_in),
-    ] = [1, 2, 3, 4].map(|index| stack_val(state, index))
+    let [Val::Bool(in_jailers_tower), Val::Bool(walk_in)] =
+        [1, 2].map(|index| stack_val(state, index))
     else {
         return Err(rilua::runtime_error(
-            "A_Admin.SetPartyPolicyFlags: expected four booleans",
+            "A_Admin.SetPartyPolicyFlags: expected two booleans",
         ));
     };
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-    sim.party_policy_flags.to_raid = to_raid;
-    sim.party_policy_flags.to_party = to_party;
     sim.party_policy_flags.in_jailers_tower = in_jailers_tower;
     sim.party_policy_flags.walk_in = walk_in;
     Ok(0)

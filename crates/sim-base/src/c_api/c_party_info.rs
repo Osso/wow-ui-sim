@@ -65,8 +65,6 @@ pub struct InstanceAbandonVoteState {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[derive(Default)]
 pub struct PartyPolicyFlags {
-    pub to_raid: bool,
-    pub to_party: bool,
     pub in_jailers_tower: bool,
     pub walk_in: bool,
     pub can_form_cross_faction: bool,
