@@ -516,7 +516,6 @@ pub mod voice_provider_enum;
 pub mod c_tts_settings;
 pub mod helpers;
 pub mod number_argument;
-pub(crate) use helpers::parse_numeric_string;
 #[cfg(feature = "retail-12-0-0")]
 pub mod patch_retired_members;
 pub mod restricted_actions;
