@@ -8,7 +8,7 @@ mod plain;
 pub mod scaling;
 pub mod tables;
 
-pub(crate) use detailed::detailed_level;
+pub use detailed::detailed_level;
 pub use link::ParsedItemLink;
 pub(crate) use link::{LinkCharacter, parse_bounded_item_link};
 pub(crate) use plain::plain_level;

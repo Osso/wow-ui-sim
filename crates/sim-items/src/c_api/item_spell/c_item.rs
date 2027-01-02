@@ -6,7 +6,9 @@ use super::helpers::item_subclass_name;
 use super::item_bound;
 use super::item_type::equip_location_token;
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
-use crate::c_api::item_descriptor::ParsedItemLink;
+use crate::c_api::item_descriptor::{
+    ItemDescriptor, ParsedItemLink, detailed_level, parse_bounded_item_link,
+};
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::{ItemInfo, ItemKind};

@@ -7,7 +7,7 @@ use crate::lua_api::SimState;
 
 const SCALING_LEVEL: u8 = 9;
 
-pub(crate) struct DetailedLevel {
+pub struct DetailedLevel {
     pub actual: u16,
     /// The level of the `ItemSparse` row, before the curve of the era.
     pub sparse: u16,
@@ -15,7 +15,7 @@ pub(crate) struct DetailedLevel {
 
 /// `None` for an unknown item. The level of the player does not count, and neither does the
 /// default bonus tree: only the level and the bonus lists of the link.
-pub(crate) fn detailed_level(
+pub fn detailed_level(
     sim: &SimState,
     link: &ParsedItemLink,
 ) -> Result<Option<DetailedLevel>, String> {

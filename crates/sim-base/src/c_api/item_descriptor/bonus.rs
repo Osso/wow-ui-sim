@@ -206,20 +206,6 @@ impl Accumulator {
     }
 }
 
-/// The level state of an item without bonus lists.
-pub(super) fn plain_accumulator(item_id: u32) -> Result<Accumulator, String> {
-    let mut accumulator = Accumulator::empty();
-    apply_plain_scaling(item_id, &mut accumulator)?;
-    Ok(accumulator)
-}
-
-fn apply_plain_scaling(item_id: u32, accumulator: &mut Accumulator) -> Result<(), String> {
-    match super::plain::scaling_row(item_id) {
-        Some(row) => apply_family_config_row(&row, accumulator),
-        None => Ok(()),
-    }
-}
-
 /// The state after the bonus lists of the link.
 pub(super) fn linked_accumulator(
     descriptor: &ItemDescriptor,
@@ -239,7 +225,7 @@ pub(super) fn apply(
     item: &mut ItemInfo,
     player_level: i32,
 ) -> Result<(), String> {
-    let mut accumulator = linked_accumulator(descriptor, item)?;
+    let accumulator = linked_accumulator(descriptor, item)?;
     if accumulator.quality_applied {
         item.quality = accumulator.quality;
     }
@@ -250,9 +236,6 @@ pub(super) fn apply(
     item.socket_types = accumulator.sockets;
     if let Some(level) = accumulator.required_level {
         item.required_level = u16::from(level);
-    }
-    if !descriptor.has_bonus_lists() {
-        apply_plain_scaling(descriptor.item_id, &mut accumulator)?;
     }
     let scaling = tables::item_scaling(descriptor.item_id);
     let level = scaling::resolve_level(

@@ -1,7 +1,7 @@
 //! WM97: selected descriptors are distinct from parsed link/request fields.
 //! Native evidence: 70688; catalog and bonus records: pinned 70391.
 
-pub use sim_base::c_api::item_descriptor::ItemDescriptor;
+pub use sim_base::c_api::item_descriptor::{ItemDescriptor, detailed_level};
 pub mod bonus;
 pub mod link;
 pub mod relic;
