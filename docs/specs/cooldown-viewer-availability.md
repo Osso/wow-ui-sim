@@ -6,7 +6,7 @@
 
 - [ ] Return exactly two non-nil values: boolean `isAvailable`, string `failureReason`.
 - [x] Retail and PTR: player condition set 34 ([key of a set](encounter-journal-availability.md)) decides. VERIFIED rows: level 10, else false and "Requires level 10". Without a player: false and "".
-- [ ] Forever has no set 34, and its native answer is not known. Until then it gives `(false, "Availability not supplied")`; this is simulator policy.
+- [x] Forever has no set 34 (rows of 1.60.1.71139), so it is available to each character. VERIFIED (answer 677): a set without a row passes.
 - [x] A supplied answer replaces the condition.
 - [ ] Preserve supplied boolean and exact reason, including empty strings, Unicode and whitespace; infer nothing from class/spec, cooldown catalog, settings or UI presence.
 - [ ] Read live environment state on every query, including retained function references; isolate environments.

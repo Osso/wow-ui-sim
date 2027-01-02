@@ -152,12 +152,13 @@ fn damage_meter_without_supplied_answer_follows_the_player_condition() {
             .unwrap()
     };
     let answer = |available, reason: &str| (available, reason.to_owned());
-    let expected = if cfg!(feature = "client-wowforever") {
-        (answer(false, ""), answer(false, ""))
+    // Forever has no such condition.
+    let below = if cfg!(feature = "client-wowforever") {
+        answer(true, "")
     } else {
-        (answer(false, "Requires level 10"), answer(true, ""))
+        answer(false, "Requires level 10")
     };
-    assert_eq!((read(9), read(10)), expected);
+    assert_eq!((read(9), read(10)), (below, answer(true, "")));
 }
 
 #[test]

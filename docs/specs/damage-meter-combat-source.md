@@ -14,7 +14,7 @@ Bounded contract for `structures-DamageMeterCombatSource-639` (12.0.5). Cached R
 
 ### Explicit simulator policy — inferred, not native-verified
 
-- [x] Without a supplied answer, player condition set 36 ([key of a set](encounter-journal-availability.md)) decides the availability on Retail and PTR. VERIFIED rows: level 10, else false and "Requires level 10". Forever has no set 36: false and "", its native answer is not known.
+- [x] Without a supplied answer, player condition set 36 ([key of a set](encounter-journal-availability.md)) decides the availability on Retail and PTR. VERIFIED rows: level 10, else false and "Requires level 10". Forever has no set 36, and a set without a row passes.
 - [ ] Input defaults to no available sessions, no type bindings, no aggregate or detail records. Availability is independent of combat data; `IsDamageMeterAvailable` returns bool/string, matching both non-nilable documented returns.
 - [ ] Session/meter aggregates are keyed by explicit `(session ID, meter enum value)`; detail inputs are separately keyed by session/meter and optional source GUID/creature ID. No derivation from player identity, combat simulation, or enum validity. All fixture numbers/names are deliberate test input, not native facts.
 - [ ] Session types map to IDs only through explicit input. `Overall=0`, `Current=1`, `Expired=2` are repository enum ordering, not implicit aliases. Compatibility `GetCurrentCombatSessionID` reads only the Current binding and returns nil when absent; this helper is registered today but absent from inspected documentation.

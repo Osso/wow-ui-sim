@@ -4,7 +4,6 @@
 //! table starts empty; callers (tests, future spec/talent models) populate it.
 
 use super::helpers::{ensure_namespace, set_table_array};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_table, table_set};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -19,7 +18,7 @@ use rilua::{LuaResult, Val, runtime_error};
 pub use sim_base::c_api::c_cooldown_viewer::CooldownViewerCooldown;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use sim_base::c_api::c_cooldown_viewer::GroupBuffItem;
-use sim_base::c_api::player_conditions::requires_level_10;
+use sim_base::c_api::player_conditions::{COOLDOWN_VIEWER, player_condition_set};
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CooldownViewer")?;
@@ -234,16 +233,12 @@ fn invalid_group_buff_field(key: &str) -> rilua::LuaError {
     runtime_error(format!("A_Admin.SetGroupBuffItems: invalid {key}"))
 }
 
-/// The supplied answer, else the player condition set 34 of Retail and PTR. Forever has no such set, and its
-/// native answer is not known.
+/// The supplied answer, else the player condition of the client.
 fn availability(sim: &SimState) -> (bool, String) {
     if let Some(supplied) = &sim.cooldown_viewer_availability {
         return (supplied.is_available, supplied.failure_reason.clone());
     }
-    let (available, reason) = match ACTIVE {
-        ClientProfile::Retail | ClientProfile::Ptr => requires_level_10(sim),
-        _ => (false, "Availability not supplied"),
-    };
+    let (available, reason) = player_condition_set(sim, COOLDOWN_VIEWER);
     (available, reason.to_owned())
 }
 

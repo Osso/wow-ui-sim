@@ -89,7 +89,7 @@ fn cfactory_m2_forever_cooldown_viewer_reports_supplied_availability() {
     env.exec(
         r#"
         local available, reason = C_CooldownViewer.IsCooldownViewerAvailable()
-        assert(available == false and type(reason) == 'string')
+        assert(available == true and reason == '')
     "#,
     )
     .unwrap();
