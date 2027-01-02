@@ -316,6 +316,9 @@ mod cinematic_summary;
 #[path = "../class_icon_atlas_render.rs"]
 mod class_icon_atlas_render;
 
+#[path = "../class_outfits.rs"]
+mod class_outfits;
+
 #[path = "../classic_chat_button_frame.rs"]
 mod classic_chat_button_frame;
 

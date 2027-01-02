@@ -7,14 +7,21 @@ use std::collections::HashMap;
 
 #[cfg(not(feature = "client-wowforever"))]
 mod authored_looks;
+pub(super) mod class_outfits;
 mod client_items;
 pub(super) use client_items::CLIENT_ITEMS;
 mod forever_seeds;
 pub(super) use forever_seeds::titles as forever_titles;
 
-pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
+/// The items of the default Paladin.
+pub(super) fn default_outfit() -> HashMap<i32, u32> {
     let worn = CLIENT_ITEMS.armor.iter().chain(CLIENT_ITEMS.hands);
-    worn.map(|&(slot, id)| (slot, EquippedItem::new(id)))
+    worn.copied().collect()
+}
+
+pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
+    let worn = default_outfit().into_iter();
+    worn.map(|(slot, id)| (slot, EquippedItem::new(id)))
         .collect()
 }
 

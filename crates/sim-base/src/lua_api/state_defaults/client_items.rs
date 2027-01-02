@@ -5,8 +5,8 @@ use super::{DEFAULT_HEIRLOOMS, DEFAULT_WARBAND_SCENES, HeirloomSeed, WarbandScen
 use crate::client_profile::{ACTIVE, ClientProfile};
 
 pub(in crate::lua_api) struct ClientItems {
-    /// Inventory slot and item.
-    /// Slot and item, without the hands.
+    /// Inventory slot and item of the default Paladin, without the hands. `class_outfits` has the
+    /// items of the other classes.
     pub armor: &'static [(i32, u32)],
     /// Slot and item of the hands. A Protection Paladin needs a shield for his spells.
     pub hands: &'static [(i32, u32)],
