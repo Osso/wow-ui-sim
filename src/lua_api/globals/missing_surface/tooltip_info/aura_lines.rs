@@ -1,5 +1,5 @@
 //! The tooltip of an aura (VERIFIED on Retail, PTR, Forever and Mists, clean room answer 582): the
-//! name with the dispel type on its right, the aura text, then the time that is left. See
+//! name with the dispel type on its right, the aura text, the caster if the player wants it, then the time that is left. See
 //! `docs/specs/tooltip-aura-lines.md`.
 
 use super::super::TOOLTIP_TYPE_UNIT_AURA;
@@ -13,8 +13,9 @@ use crate::lua_api::state::SimState;
 use crate::spell_description_resolver::{ShownAura, resolve_aura_description};
 use rilua::Val;
 use rilua::vm::state::LuaState;
-use sim_items::lua_api::globals::missing_surface::tooltip_info::aura_lines::LINE_TYPE_NONE;
-use sim_items::lua_api::globals::missing_surface::tooltip_info::aura_lines::append_time_left;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::aura_lines::{
+    LINE_TYPE_NONE, append_caster, append_time_left,
+};
 
 pub(super) fn tooltip_for_unit_aura(state: &mut LuaState, aura: Option<AuraInfo>) -> Val {
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA);
@@ -34,21 +35,23 @@ pub(super) fn tooltip_for_unit_aura(state: &mut LuaState, aura: Option<AuraInfo>
         dispel_type,
         None,
     );
-    append_description(state, tooltip, &aura);
-    if let Err(error) = append_time_left(state, tooltip, &aura) {
+    let caster_name = unit_name_for(state, &aura.source_unit)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    append_description(state, tooltip, &aura, &caster_name);
+    let last_rows = append_caster(state, tooltip, &aura, &caster_name)
+        .and_then(|()| append_time_left(state, tooltip, &aura));
+    if let Err(error) = last_rows {
         collect_lua_error(state, &format!("aura tooltip: {error}"));
     }
     state.top = saved_top;
     tooltip
 }
 
-fn append_description(state: &mut LuaState, tooltip: Val, aura: &AuraInfo) {
-    let caster_name = unit_name_for(state, &aura.source_unit)
-        .ok()
-        .flatten()
-        .unwrap_or_default();
+fn append_description(state: &mut LuaState, tooltip: Val, aura: &AuraInfo, caster_name: &str) {
     let description = borrow_state(state)
-        .map(|sim| shown_aura_description(&sim, aura, &caster_name))
+        .map(|sim| shown_aura_description(&sim, aura, caster_name))
         .unwrap_or_default();
     if description.is_empty() {
         return;

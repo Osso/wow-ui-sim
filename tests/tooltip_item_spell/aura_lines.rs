@@ -129,3 +129,46 @@ fn the_dispel_type_stands_on_the_right_of_the_name() {
         assert_eq!(right, expected);
     }
 }
+
+/// 99999999 is no spell, so its aura has no text.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn the_caster_stands_before_the_time_when_the_player_wants_it() {
+    let env = WowLuaEnv::new().unwrap();
+    env.publish_tooltip_getters_for_tests();
+    let left: String = env
+        .eval("return SPELL_TIME_REMAINING_MIN:format(2)")
+        .unwrap();
+    assert_eq!(
+        aura_rows(&env, 99999999, 120.0, 0.0),
+        format!("Aura/{left}")
+    );
+    env.exec("SetCVar('tooltipShowAuraCasterNames', '1')")
+        .unwrap();
+    let caster: String = env
+        .eval("return AURA_CAST_BY:format((UnitName('player')))")
+        .unwrap();
+    assert_eq!(
+        aura_rows(&env, 99999999, 120.0, 0.0),
+        format!("Aura/{caster}/{left}")
+    );
+    env.exec(
+        r#"
+        local line = C_TooltipInfo.GetUnitAura("player", 1, "HELPFUL").lines[2]
+        assert(line.type == 51 and line.casterGUID == UnitGUID("player"))
+        "#,
+    )
+    .unwrap();
+    // A caster that does not exist has no row.
+    env.exec("A_Admin.ClearBuffs() A_Admin.AddBuff(99999999, 'Aura', 136243, 0, 0)")
+        .unwrap();
+    env.state().borrow_mut().player.buffs[0].source_unit = "party4".to_string();
+    let rows: i32 = env
+        .eval("return #C_TooltipInfo.GetUnitAura('player', 1, 'HELPFUL').lines")
+        .unwrap();
+    assert_eq!(rows, 1);
+}
