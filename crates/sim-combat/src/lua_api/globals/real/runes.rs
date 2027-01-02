@@ -5,6 +5,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use sim_base::combat_ratings::Rating;
 use sim_base::lua_api::globals::real::runes::RUNE_COUNT;
 
 const DEATH_KNIGHT: i32 = 6;
@@ -116,7 +117,7 @@ pub fn spend_rune(state: &mut LuaState) -> LuaResult<u32> {
         }
         let now = sim.clock_elapsed().as_secs_f64();
         // INFERRED (R88h142): haste scales the supplied recharge rate at spend time.
-        let rate = 1.0 + sim.player.stats.haste_pct().max(0.0) / 100.0;
+        let rate = 1.0 + sim.player.rating_percent(Rating::Haste) / 100.0;
         sim.runes.schedule(index, now, base_duration / rate)?;
     }
     dispatch_update(state, index, false)?;

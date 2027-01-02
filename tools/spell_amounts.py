@@ -31,6 +31,7 @@ SCALING_CLIENTS = {"retail", "ptr", "mists"}
 # Game tables: FileDataID and the clients that have it with rows.
 GAME_TABLES = {
     "SpellScaling": (1391660, SCALING_CLIENTS),
+    "CombatRatings": (1391669, MODERN_CLIENTS),
     "CombatRatingsMultByILvl": (1391670, MODERN_CLIENTS),
     "StaminaMultByILvl": (1980632, MODERN_CLIENTS),
     "ItemSocketCostPerLevel": (1391643, MODERN_CLIENTS | {"mists"}),

@@ -6,6 +6,7 @@ use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_base::combat_ratings::Rating;
 
 static ROWS: &str = include_str!("../../../../../../../data/spell_empower.tsv");
 
@@ -39,7 +40,7 @@ pub fn empower_text(state: &mut LuaState, spell_id: u32) -> LuaResult<Option<Str
     let Some(row) = empower_row(spell_id) else {
         return Ok(None);
     };
-    let haste_pct = borrow_state(state)?.player.stats.haste_pct();
+    let haste_pct = borrow_state(state)?.player.rating_percent(Rating::Haste);
     let duration_ms = if row.is_hasted {
         (row.duration_ms / (1.0 + haste_pct / 100.0)).round()
     } else {

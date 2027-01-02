@@ -6,6 +6,7 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(feature = "client-mists")]
+use crate::combat_ratings::Rating;
 use crate::item_effect_texts::row;
 use crate::item_effect_texts::{AMOUNTS, CURVES, find_line};
 use crate::lua_api::state::PlayerState;
@@ -233,7 +234,7 @@ fn power_bonus(fields: Fields, power: Power) -> f32 {
 /// for the class or the specialization of the player (VERIFIED on Mists, answer 326, D). A pet spell has no such part.
 fn mastery_bonus(fields: Fields, power: Power) -> f32 {
     if power.has_modifiers && power.pet.is_none() {
-        power.player.stats.mastery_pct() as f32 * fields.number("mastery")
+        power.player.rating_percent(Rating::Mastery) as f32 * fields.number("mastery")
     } else {
         0.0
     }

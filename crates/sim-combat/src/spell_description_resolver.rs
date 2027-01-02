@@ -1,5 +1,6 @@
 //! Resolve Blizzard spell-description tokens into simulator tooltip text.
 
+use sim_base::combat_ratings::Rating;
 use sim_base::spell_description_resolver::Reader;
 pub use sim_base::spell_description_resolver::ShownAura;
 pub use sim_base::spell_description_resolver::TalentRank;
@@ -559,7 +560,7 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
     }
     match token {
         value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => {
-            Some((sim.player.stats.versatility_pct() / 100.0, 9))
+            Some((sim.player.rating_percent(Rating::Versatility) / 100.0, 9))
         }
         value if value.starts_with("SP") || is_name(value, "sp") => {
             let school = spell_power_school(&value[2..]);

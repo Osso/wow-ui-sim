@@ -158,14 +158,27 @@ fn a_tooltip_reference_goes_to_the_tooltip() {
 #[test]
 fn the_versatility_is_a_percentage_in_a_text_and_a_fraction_in_an_expression() {
     let mut sim = SimState::default();
-    for (rating, retail, other, amount) in [
-        (0, ["0", "0"], ["0.00", "0.00"], "200"),
-        (410, ["2", "1"], ["2.00", "1.00"], "204"),
-        (717, ["3.5", "1.75"], ["3.50", "1.75"], "207"),
-    ] {
+    sim.player.level = 90;
+    let rows = match ACTIVE {
+        ClientProfile::Retail => [(0, "0", "0"), (108, "2", "1"), (189, "3.5", "1.75")],
+        ClientProfile::Ptr => [
+            (0, "0.00", "0.00"),
+            (108, "2.00", "1.00"),
+            (189, "3.50", "1.75"),
+        ],
+        ClientProfile::WowForever => [
+            (0, "0.00", "0.00"),
+            (20, "2.00", "2.00"),
+            (35, "3.50", "3.50"),
+        ],
+        _ => [
+            (0, "0.00", "0.00"),
+            (410, "2.00", "1.00"),
+            (717, "3.50", "1.75"),
+        ],
+    };
+    for ((rating, percent, reduction), amount) in rows.into_iter().zip(["200", "204", "207"]) {
         sim.player.stats.versatility_rating = rating;
-        let is_retail = ACTIVE == ClientProfile::Retail;
-        let [percent, reduction] = if is_retail { retail } else { other };
         check(
             &Reader::new(&sim),
             &[

@@ -15,6 +15,7 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::spell_recovery::{category_spells, cooldown_categories, hasted_global_cooldown_ms};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::combat_ratings::Rating;
 use std::collections::{BTreeSet, HashMap};
 
 /// The changes that one drain of the event queue publishes: each event once, however many casts and
@@ -42,7 +43,7 @@ impl CooldownNotice {
 
     pub(crate) fn start_global_cooldown(&mut self, sim: &mut SimState, request: &CastRequest) {
         let spell_id = request.spell_id;
-        let haste = sim.player.stats.haste_pct();
+        let haste = sim.player.rating_percent(Rating::Haste);
         if let Some(millis) = hasted_global_cooldown_ms(spell_id, haste).filter(|time| *time > 0.0)
         {
             let now = sim.clock_elapsed().as_secs_f64();

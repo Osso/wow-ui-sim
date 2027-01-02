@@ -10,9 +10,10 @@ use rilua::LuaApiMut;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use sim_base::combat_ratings::Rating;
 
 pub fn get_mastery(state: &mut LuaState) -> LuaResult<u32> {
-    let value = borrow_state(state)?.player.stats.mastery_pct();
+    let value = borrow_state(state)?.player.rating_percent(Rating::Mastery);
     push_stat_number(state, value)?;
     Ok(1)
 }
