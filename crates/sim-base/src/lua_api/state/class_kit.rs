@@ -15,6 +15,7 @@ impl SimState {
     /// Call after a change of class, race, level or specialization.
     pub fn refresh_class_kit(&mut self) {
         self.follow_player_spec();
+        self.follow_starter_build();
         source::learn_class_spells(self);
         #[cfg(feature = "client-mists")]
         self.drop_spells_that_talents_replace();
@@ -36,6 +37,15 @@ impl SimState {
             self.talents.switch_camelot_class(spec_id);
         } else {
             self.talents.switch_to_spec(spec_id);
+        }
+    }
+
+    /// A config with the starter build flag has the build of the player's level. Edits that are not
+    /// committed stay.
+    fn follow_starter_build(&mut self) {
+        let config = self.talents.active_config_id;
+        if self.talents.is_starter_build_active() && !self.talents.has_staged_changes(config) {
+            self.talents.commit_starter_build(self.player.level);
         }
     }
 

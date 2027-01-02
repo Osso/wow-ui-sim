@@ -4,16 +4,19 @@
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
+use crate::lua_api::state::SimState;
 use crate::lua_api::talent_state::TalentState;
 use crate::lua_bridge::FromStack;
 use crate::traits::{TRAIT_NODE_DB, TRAIT_TREE_DB};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::starter_build::has_starter_build;
+use sim_base::lua_api::talent_state::TalentReply;
 use std::collections::BTreeSet;
 
 /// `Enum.LoadConfigResult`.
 #[derive(Clone, Copy)]
-enum LoadResult {
+pub(crate) enum LoadResult {
     Error = 0,
     NoChangesNecessary = 1,
     LoadInProgress = 2,
@@ -54,10 +57,58 @@ fn load_loadout(
     }
     let mut sim = borrow_state_mut(state)?;
     sim.talents.commit_active_config();
-    sim.talents.pending_load_reply = Some(sim.talents.active_config_id);
+    sim.talents.pending_load_reply = Some(TalentReply::Updated(sim.talents.active_config_id));
     // The loaded ranks can give or take spells.
     sim.usability_watch.mark_dirty();
     Ok((LoadResult::LoadInProgress, learned_nodes))
+}
+
+/// `C_ClassTalents.SetStarterBuildActive` (VERIFIED, 690-3: the results and the one flag). The
+/// server fills in the build (INFERRED); it refuses when the talents cannot change now.
+pub(crate) fn set_starter_build_active(state: &mut LuaState) -> LuaResult<u32> {
+    let is_active = bool::from_stack(state, 1)?;
+    let result = request_starter_build(state, is_active)?;
+    state.push(Val::Num(f64::from(result as u8)));
+    Ok(1)
+}
+
+fn request_starter_build(state: &mut LuaState, is_active: bool) -> LuaResult<LoadResult> {
+    let (is_same, has_config) = {
+        let talents = &borrow_state(state)?.talents;
+        let has_config = talents
+            .config_states
+            .contains_key(&talents.active_config_id);
+        (talents.is_starter_build_active() == is_active, has_config)
+    };
+    if !has_config {
+        return Ok(LoadResult::Error);
+    }
+    if is_same && !is_active {
+        return Ok(LoadResult::NoChangesNecessary);
+    }
+    roll_back(state)?;
+    if is_same {
+        return Ok(LoadResult::NoChangesNecessary);
+    }
+    answer_starter_build(&mut *borrow_state_mut(state)?, is_active);
+    Ok(LoadResult::LoadInProgress)
+}
+
+fn answer_starter_build(sim: &mut SimState, is_active: bool) {
+    let level = sim.player.level;
+    let talents = &mut sim.talents;
+    let is_refused =
+        is_active && !(talents.can_change_talents && has_starter_build(talents.active_spec_id));
+    if is_refused {
+        talents.pending_load_reply = Some(TalentReply::StarterBuildRefused);
+        return;
+    }
+    talents.set_starter_build_active(is_active);
+    if is_active {
+        talents.commit_starter_build(level);
+    }
+    talents.pending_load_reply = Some(TalentReply::Updated(talents.active_config_id));
+    sim.usability_watch.mark_dirty();
 }
 
 /// INFERRED: a load during the commit of another load is refused like one during combat.
@@ -77,9 +128,14 @@ pub(crate) fn is_own_loadout(talents: &TalentState, loadout_id: i32) -> bool {
 /// The stock window marks its commit as started after `LoadConfig` returns and waits for this
 /// event. The client gets it later from the server.
 pub fn publish_applied_load(state: &mut LuaState) -> LuaResult<()> {
-    let config = borrow_state_mut(state)?.talents.pending_load_reply.take();
-    match config {
-        Some(id) => dispatch_event_now(state, "TRAIT_CONFIG_UPDATED", &[Val::Num(id.into())]),
+    let reply = borrow_state_mut(state)?.talents.pending_load_reply.take();
+    match reply {
+        Some(TalentReply::Updated(id)) => {
+            dispatch_event_now(state, "TRAIT_CONFIG_UPDATED", &[Val::Num(id.into())])
+        }
+        Some(TalentReply::StarterBuildRefused) => {
+            dispatch_event_now(state, "STARTER_BUILD_ACTIVATION_FAILED", &[])
+        }
         None => Ok(()),
     }
 }

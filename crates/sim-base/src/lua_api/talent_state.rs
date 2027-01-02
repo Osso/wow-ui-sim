@@ -2,7 +2,8 @@
 
 use crate::lua_api::globals::hero_talents::node_price;
 use crate::lua_api::globals::missing_surface::traits::DELVES_COMPANION_CONFIG_ID;
-use std::collections::{BTreeSet, HashMap};
+use crate::lua_api::globals::starter_build;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TalentLoadoutState {
@@ -128,7 +129,7 @@ pub fn tally_currency_spent(
     spent
 }
 
-fn default_loadout_state_for_spec(active_spec_id: u32) -> TalentLoadoutState {
+pub(crate) fn default_loadout_state_for_spec(active_spec_id: u32) -> TalentLoadoutState {
     let (node_ranks, node_selections) = seed_hero_spec_nodes(active_spec_id);
     TalentLoadoutState {
         node_ranks,
@@ -142,6 +143,15 @@ fn default_loadout_states_for_spec(active_spec_id: u32) -> HashMap<i32, TalentLo
         .map(|config_id| (config_id, state))
         .into_iter()
         .collect()
+}
+
+/// A late answer of the server.
+#[cfg(modern_retail_api)]
+#[derive(Clone, Copy, Debug)]
+pub enum TalentReply {
+    /// `TRAIT_CONFIG_UPDATED` of this config.
+    Updated(i32),
+    StarterBuildRefused,
 }
 
 /// Talent tree interactive state.
@@ -176,9 +186,9 @@ pub struct TalentState {
     /// The loadout that the talent window stored per specialization. A delete does not clear it
     /// (VERIFIED, clean-room answer 494).
     pub last_selected_config_id_by_spec_id: HashMap<u32, i32>,
-    /// The active config that `LoadConfig` committed; its event follows at the next tick.
+    /// The server answer to `LoadConfig` or `SetStarterBuildActive`; it follows at the next tick.
     #[cfg(modern_retail_api)]
-    pub pending_load_reply: Option<i32>,
+    pub pending_load_reply: Option<TalentReply>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     pub pending_save: Option<crate::c_api::class_talent_save::PendingSave>,
     /// Whether the player can currently change talents. Drives
@@ -186,12 +196,9 @@ pub struct TalentState {
     /// not in arena preparation). Flip off before firing combat enter
     /// events in tests.
     pub can_change_talents: bool,
-    /// Whether the active class has a starter build available. Drives
-    /// `C_ClassTalents.GetHasStarterBuild`. Seeded false.
-    pub has_starter_build: bool,
-    /// Whether the active talent config is the starter build. Drives
-    /// `C_ClassTalents.IsStarterBuildActive`. Seeded false.
-    pub is_starter_build_active: bool,
+    /// The active configs with the starter build flag (VERIFIED, 690: one flag of a config). A new
+    /// config has it; that is the simulator's own choice.
+    pub starter_build_configs: HashSet<i32>,
     /// Working loadout state per config ID.
     pub config_states: HashMap<i32, TalentLoadoutState>,
     /// The config of the Delves companion. During its edit it holds the class talents.
@@ -250,8 +257,10 @@ impl TalentState {
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             pending_save: None,
             can_change_talents: true,
-            has_starter_build: false,
-            is_starter_build_active: false,
+            starter_build_configs: active_config_of_spec(active_spec_id)
+                .filter(|_| starter_build::has_starter_build(active_spec_id))
+                .into_iter()
+                .collect(),
             config_states: config_states.clone(),
             committed_config_states: config_states,
             parked: ParkedConfig::without_ranks(DELVES_COMPANION_CONFIG_ID),
@@ -282,7 +291,12 @@ impl TalentState {
         if self.config_states.contains_key(&config_id) {
             return;
         }
-        let default_state = default_loadout_state_for_spec(self.active_spec_id);
+        let spec_id = self.active_spec_id;
+        let is_active_config = active_config_of_spec(spec_id) == Some(config_id);
+        if is_active_config && starter_build::has_starter_build(spec_id) {
+            self.starter_build_configs.insert(config_id);
+        }
+        let default_state = default_loadout_state_for_spec(spec_id);
         self.config_states.insert(config_id, default_state.clone());
         self.committed_config_states
             .insert(config_id, default_state);
@@ -467,7 +481,6 @@ impl TalentState {
         self.active_spec_id = spec_id;
         self.view_spec_id = None;
         self.view_level = None;
-        self.is_starter_build_active = false;
         self.activate_config(config_id);
     }
 
@@ -596,6 +609,27 @@ impl TalentState {
         self.apply_loadout_state(&loaded);
         self.persist_active_loadout_state();
         Some(raised_nodes(&loaded, &current))
+    }
+
+    pub fn is_starter_build_active(&self) -> bool {
+        self.starter_build_configs.contains(&self.active_config_id)
+    }
+
+    pub fn set_starter_build_active(&mut self, is_active: bool) {
+        if is_active {
+            self.starter_build_configs.insert(self.active_config_id);
+        } else {
+            self.starter_build_configs.remove(&self.active_config_id);
+        }
+    }
+
+    /// Commits the starter build of the active specialization for the points of this level.
+    pub fn commit_starter_build(&mut self, level: i32) {
+        let currencies = &self.node_currency_map;
+        let loadout = starter_build::loadout_at_level(self.active_spec_id, level, currencies);
+        self.apply_loadout_state(&loadout);
+        self.persist_active_loadout_state();
+        self.commit_active_config();
     }
 
     pub fn commit_active_config(&mut self) {
