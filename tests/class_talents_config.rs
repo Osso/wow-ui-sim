@@ -464,12 +464,14 @@ fn spent_points_stay_in_the_config_of_their_specialization() {
             error("no talent can be bought")
         end
         local paladin = C_ClassTalents.GetActiveConfigID()
+        A_Admin.ResetTalents()
         local paladinNode = buyFirst(paladin)
         assert(ranks(paladin, paladinNode) == 1)
 
         A_Admin.SetPlayerClass(1)
         local warrior = C_ClassTalents.GetActiveConfigID()
         assert(warrior ~= paladin)
+        A_Admin.ResetTalents()
         local warriorNode = buyFirst(warrior)
         assert(warriorNode ~= paladinNode)
 

@@ -128,7 +128,8 @@ const ORIGINAL_SPELLBOOK_FILTERS_PASSIVE_ROWS_LUA: &str = r#"
 fn spellbook_supplemental_queries_follow_spell_and_player_facts() {
     let env = crate::common::panel_fixtures::setup_env();
     crate::common::supply_empty_forever_spellbook_outfits(&env);
-    env.exec("TargetUnit('enemy1')").unwrap();
+    env.exec("A_Admin.ResetTalents(); TargetUnit('enemy1')")
+        .unwrap();
     let target_guid: String = env.eval("return UnitGUID('target')").unwrap();
     supply_spellbook_facts(&env, target_guid);
     env.exec(&with_facts(SUPPLEMENTAL_SPELLBOOK_LUA)).unwrap();

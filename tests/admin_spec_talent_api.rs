@@ -294,7 +294,8 @@ fn test_trait_config_mapping_names_the_active_config() {
 fn env_with_active_config() -> WowLuaEnv {
     let env = env();
     let config = env.state().borrow().talents.active_config_id;
-    env.exec(&format!("ACTIVE_CONFIG = {config}")).unwrap();
+    env.exec(&format!("ACTIVE_CONFIG = {config}; A_Admin.ResetTalents()"))
+        .unwrap();
     env
 }
 
@@ -860,8 +861,11 @@ fn the_starter_build_gives_only_steps_that_can_be_bought() {
             steps = steps + 1
             assert(steps <= 68, "the build does not end")
             assert(inTree[node], node .. " is in another tree")
-            if C_Traits.GetNodeInfo(config, node).type == Enum.TraitNodeType.Selection then
+            local info = C_Traits.GetNodeInfo(config, node)
+            if info.type == Enum.TraitNodeType.Selection then
                 choices = choices + 1
+                -- The table names no entry for some choices.
+                if entry == 0 then entry = info.entryIDs[1] end
                 assert(C_Traits.SetSelection(config, node, entry), "choice " .. node)
             else
                 assert(C_Traits.PurchaseRank(config, node), "rank " .. node)

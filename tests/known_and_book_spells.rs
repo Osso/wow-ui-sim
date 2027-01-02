@@ -77,6 +77,9 @@ fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
         local SENTINEL = 389539
         A_Admin.ResetTalents()
         A_Admin.SetPlayerPower(100000, 100000, 0)
+        local AVENGING_WRATH_NODE = 81483
+        A_Admin.SetTalentRank(AVENGING_WRATH_NODE, 1)
+        assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
         A_Admin.SetTalentRank(81497, 1)
         check(SENTINEL, false, false, false)
         assert(C_Spell.GetSpellIDForSpellIdentifier("Sentinel") ~= SENTINEL)
