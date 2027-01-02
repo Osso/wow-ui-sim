@@ -1,7 +1,5 @@
 use super::classic_item_catalog;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::create_table;
-use rilua::Val;
 use rilua::vm::state::LuaState;
 pub(crate) use sim_base::c_api::item_spell::helpers::item_cooldown_pair;
 

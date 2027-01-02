@@ -1,6 +1,6 @@
 /// The locals of each generated XML chunk, after the argument of the chunk. The values come from
 /// `loader_script_bindings::xml_chunk_arguments`.
-pub const XML_HELPER_LOCALS: &str = "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding, __wow_xml_global, __wow_xml_store, __wow_xml_mixin, __wow_xml_missing_template, __wow_xml_animation_group, __wow_apply_xml_mixin, __wow_resolve_xml_mixin, __wow_xml_lookup_local, __wow_xml_set_key_value";
+pub const XML_HELPER_LOCALS: &str = "__wow_evaluate_xml_wrapper, __wow_accept_xml_script, __wow_set_script_binding, __wow_xml_global, __wow_xml_store, __wow_xml_mixin, __wow_xml_missing_template, __wow_xml_animation_group, __wow_apply_xml_mixin, __wow_resolve_xml_mixin, __wow_xml_lookup_local, __wow_xml_set_key_value, __wow_registry";
 
 /// Generate a unique ID for anonymous frames using an atomic counter.
 pub fn rand_id() -> u64 {

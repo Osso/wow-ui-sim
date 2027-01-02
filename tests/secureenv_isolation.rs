@@ -75,7 +75,7 @@ fn toc_multiannotations_load_files_in_order_with_secure_environment() {
     let snapshot_names_start_private: bool = env
         .eval(
             r#"
-                return type(rawget(_G, 'debug')) == 'table'
+                return rawget(_G, 'debug') == nil
                     and rawget(_G, 'coroutine') ~= nil
                     and rawget(__secureenv, 'debug') == nil
                     and rawget(__secureenv, 'coroutine') == nil

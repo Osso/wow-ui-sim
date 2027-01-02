@@ -1,3 +1,4 @@
+pub use sim_base::lua_api::hot_literals::DEBUG_TABLE_KEY;
 pub use sim_base::lua_api::hot_literals::FRAME_METHOD_SET_TEXT;
 pub use sim_base::lua_api::hot_literals::HOT_GLOBALS;
 pub use sim_base::lua_api::hot_literals::HOT_METATABLE_KEYS;

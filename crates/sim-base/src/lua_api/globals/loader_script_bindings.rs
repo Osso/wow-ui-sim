@@ -9,10 +9,10 @@ use crate::lua_api::methods::{registry_get, registry_set};
 use rilua::Val;
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn};
+use rilua::{LuaResult, RustFn};
 
 /// The own argument of a generated chunk, then the helpers.
-pub type XmlChunkArguments = [Val; 13];
+pub type XmlChunkArguments = [Val; 14];
 
 /// The helpers that `shared_bootstrap.lua` defines.
 const LUA_HELPERS: [&str; 4] = [
@@ -30,9 +30,10 @@ pub fn xml_chunk_arguments(state: &mut LuaState, own: Val) -> LuaResult<XmlChunk
         .and_then(|app| app.xml_helpers)
         .ok_or_else(|| runtime_error("XML chunk before the registration of its helpers"))?;
     let [apply, resolve, local, key_value] = LUA_HELPERS.map(|key| registry_get(state, key));
+    let registry = Val::Table(state.registry);
     Ok([
         own, evaluate, accept, bind, global, store, mixin, missing, group, apply, resolve, local,
-        key_value,
+        key_value, registry,
     ])
 }
 

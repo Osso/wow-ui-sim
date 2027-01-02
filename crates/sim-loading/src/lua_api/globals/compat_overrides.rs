@@ -41,8 +41,9 @@ use std::rc::Rc;
 const SIM_PRINT_KEY: &str = "__sim_print";
 const ORIGINAL_NEXT_KEY: &str = "__original_next";
 const A_PRINT_LUA: &str = r#"
+local registry = debug.getregistry()
 function A_Print(...)
-    local p = debug.getregistry().__sim_print
+    local p = registry.__sim_print
     if p then p(...) end
 end
 "#;

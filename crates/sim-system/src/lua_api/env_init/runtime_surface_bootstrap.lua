@@ -30,6 +30,9 @@ for name in pairs(strictNamespaces) do
   end
 end
 
+-- Scripts of the client have no `debug`; the functions below keep it.
+local debug = debug
+
 -- WoW exposes debug.iscfunction (not a stock Lua 5.1 function): true for native
 -- (C) functions, false for Lua closures. Back it with debug.getinfo's "what"
 -- field (what == "C" for native functions).

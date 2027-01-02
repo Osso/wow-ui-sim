@@ -13,6 +13,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 use crate::lua_api::execution_budget::ScriptLimits;
+use crate::lua_api::hot_literals::DEBUG_TABLE_KEY;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::registry_get;
@@ -979,10 +980,9 @@ fn augment_error_with_traceback(state: &mut LuaState, error_msg: &str) -> String
 
 /// `debug.traceback()` of the running Lua stack.
 pub fn current_traceback(state: &mut LuaState) -> Option<String> {
-    let func = state
-        .load("return debug and debug.traceback and debug.traceback() or ''")
-        .ok()?;
-    let results = protected_call_state(state, Val::Function(func.gc_ref()), &[]).ok()?;
+    let debug = registry_get(state, DEBUG_TABLE_KEY);
+    let traceback = table_get(state, debug, "traceback");
+    let results = protected_call_state(state, traceback, &[]).ok()?;
     let traceback = val_to_string(state, results.into_iter().next()?)?;
     let traceback = traceback.trim();
     (!traceback.is_empty()).then(|| traceback.to_string())

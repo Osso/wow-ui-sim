@@ -408,7 +408,7 @@ fn exercise_addon() {
     .unwrap();
     let root = addon.join("TimerProvenance.toc");
     let env = WowLuaEnv::new().unwrap();
-    env.exec("seterrorhandler(function(message) TimerProvenance.errors = (TimerProvenance.errors or 0) + 1; print(message) end)").unwrap();
+    env.exec("_G.debug = debug; seterrorhandler(function(message) TimerProvenance.errors = (TimerProvenance.errors or 0) + 1; print(message) end)").unwrap();
     let loaded = wow_ui_sim::loader::load_addon(&env.loader_env(), &root).unwrap();
     assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
     env.process_timers().unwrap();

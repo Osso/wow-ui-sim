@@ -1,6 +1,8 @@
 const SECURE_MIXIN_TRANSFORM: &str = r#"
+    local methods = registry.__secureMixinMethods or {}
+    registry.__secureMixinMethods = methods
     for _, name in ipairs(names) do
-        local mv = _G[name] or (__secureenv and rawget(__secureenv, name))
+        local mv = _G[name] or rawget(registry.__secureenv, name)
         if mv and type(mv) == 'table' then
             local vv = {}
             for k, v in pairs(mv) do
@@ -27,5 +29,5 @@ pub fn secure_mixin_script(names: &[String]) -> String {
         .map(|name| format!("{name:?}"))
         .collect::<Vec<_>>()
         .join(", ");
-    format!("local methods = ...\nlocal names = {{{names_table}}}\n{SECURE_MIXIN_TRANSFORM}")
+    format!("local registry = ...\nlocal names = {{{names_table}}}\n{SECURE_MIXIN_TRANSFORM}")
 }

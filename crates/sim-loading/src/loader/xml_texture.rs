@@ -213,8 +213,7 @@ fn intrinsic_file_size_code(texture: &crate::xml::TextureXml) -> String {
     format!(
         r#"
         do
-            local __registry = GetGlobalEnvironment().debug.getregistry()
-            local width, height = __registry["__wow_texture_file_size"](tex)
+            local width, height = __wow_registry["__wow_texture_file_size"](tex)
             {set_size}
         end
         "#

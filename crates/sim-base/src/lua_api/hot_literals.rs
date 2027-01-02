@@ -240,6 +240,8 @@ pub const REGISTRY_RILUA_FRAME_MT: &str = "__rilua_frame_mt";
 pub const REGISTRY_RILUA_FRAME_REFS: &str = "__rilua_frame_refs";
 pub const REGISTRY_SIM_PRINT: &str = "__sim_print";
 pub const REGISTRY_SECUREENV: &str = "__secureenv";
+/// The Lua `debug` table, which no script of the client can reach.
+pub const DEBUG_TABLE_KEY: &str = "__wow_debug";
 pub const REGISTRY_CVARS: &str = "__cvars";
 pub const REGISTRY_ORIGINAL_STRING_FORMAT: &str = "__original_string_format";
 

@@ -177,7 +177,6 @@ pub(crate) use helpers::ensure_paired_table_field;
 pub(crate) use helpers::ensure_secure_namespace;
 pub(crate) use helpers::global_val;
 pub(crate) use helpers::mark_namespace_keys_removed;
-pub(crate) use helpers::set_global_val;
 #[cfg(modern_retail_api)]
 pub(crate) use helpers::set_namespace_member;
 

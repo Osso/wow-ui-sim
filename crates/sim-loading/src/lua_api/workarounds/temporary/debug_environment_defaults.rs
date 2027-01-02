@@ -4,11 +4,9 @@ use rilua::LuaApiMut;
 
 #[cfg(feature = "client-wrath")]
 const DEBUGLOCALS_LUA: &str = r#"
+local debug = debug
 if debuglocals == nil then
   function debuglocals(level)
-    if not debug or not debug.getinfo or not debug.getlocal then
-      return ""
-    end
     local start = (tonumber(level) or 1) + 1
     local info = debug.getinfo(start, "fS")
     if not info then return "" end

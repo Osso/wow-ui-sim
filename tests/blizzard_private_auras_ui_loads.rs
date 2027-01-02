@@ -374,7 +374,7 @@ fn secure_private_auras_tooltip_consumer_runs_without_errors() {
     let secure_environment_has_no_snapshot_only_globals: bool = env
         .eval(
             r#"
-                return type(rawget(_G, 'debug')) == 'table'
+                return rawget(_G, 'debug') == nil
                     and rawget(_G, 'coroutine') ~= nil
                     and rawget(__secureenv, 'debug') == nil
                     and rawget(__secureenv, 'coroutine') == nil

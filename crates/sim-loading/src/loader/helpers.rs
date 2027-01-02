@@ -227,7 +227,7 @@ const REGION_LOAD_SCRIPTS_LUA: &str = r#"
             if __handler then
                 local __ok, __err = pcall(__handler, REGION)
                 if not __ok then
-                    local __report = GetGlobalEnvironment().debug.getregistry()["__report_script_error"]
+                    local __report = __wow_registry["__report_script_error"]
                     if __report then
                         local __region = REGION.GetName and REGION:GetName() or "?"
                         __report("[" .. __name .. "] " .. tostring(__region) .. ": " .. tostring(__err))
@@ -471,9 +471,8 @@ fn chained_handler_lua(
         do
             local __old = {target}:GetScript("{handler_name}")
             local __new = {new_handler}
-            local __registry = GetGlobalEnvironment().debug.getregistry()
             if __old and __new then
-                local __chain = __registry["__wow_chain_scripts"]
+                local __chain = __wow_registry["__wow_chain_scripts"]
                 {setter}__chain({first}, {second}))
             else
                 {setter}__new)

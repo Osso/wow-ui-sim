@@ -88,7 +88,7 @@ const CREATE_SECURE_REPLAY_ENV_LUA: &str = r##"
     local logNilSymbolAccess = debugTable.getregistry().__wow_log_nil_symbol_access
     local snapshot = {}
     for key, value in pairs(genv) do
-        if key ~= "__secureenv" then
+        if key ~= "__secureenv" and key ~= "debug" then
             snapshot[key] = value
         end
     end

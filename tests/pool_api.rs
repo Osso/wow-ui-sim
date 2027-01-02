@@ -390,7 +390,7 @@ fn load_secure_shared_xml_consumer(env: &WowLuaEnv) {
 
 #[cfg(not(feature = "client-wrath"))]
 const SECURE_COLLECTION_PROXY_PROBE: &str = r#"
-    local secureenv = rawget(_G, "__secureenv")
+    local secureenv = __secureenv
     assert(type(secureenv) == "table", "secureenv should be installed")
     local secureCreator = rawget(secureenv, "CreateFramePoolCollection")
     assert(type(secureCreator) == "function", "secureenv should expose CreateFramePoolCollection")

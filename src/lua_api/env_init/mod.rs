@@ -26,6 +26,8 @@ mod registry;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use super::hot_literals::DEBUG_TABLE_KEY;
+use super::methods::registry_set;
 use super::state::SimState;
 use crate::lua_api::workarounds::{
     copy_globals_into_secureenv_without_publication_evidence,
@@ -70,7 +72,18 @@ pub(super) fn init_lua_state(
     let screen_kind = state.borrow().screen_kind;
     install_secure_runtime_surface(lua, screen_kind)?;
     api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
+    hide_host_tables(lua)?;
     finalize_lua_bootstrap(lua, &state)?;
+    Ok(())
+}
+
+/// The client has no `debug` table and no name for the secure environment (clean-room 374).
+/// Both stay in the registry, from which the chunks of the host get them.
+fn hide_host_tables(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let debug = LuaApiMut::get_global_val(lua, "debug");
+    registry_set(lua.state_mut(), DEBUG_TABLE_KEY, debug);
+    LuaApiMut::set_global_val(lua, "debug", Val::Nil)?;
+    LuaApiMut::set_global_val(lua, "__secureenv", Val::Nil)?;
     Ok(())
 }
 

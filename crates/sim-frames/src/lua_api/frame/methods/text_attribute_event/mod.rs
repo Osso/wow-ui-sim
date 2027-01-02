@@ -470,6 +470,7 @@ fn register_call_method(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<
 
 // R88ae.4: execution taint never marks ordinary values secret.
 const CALL_METHOD_LUA: &str = r##"
+local debug = debug
 return function(frame, methodName, ...)
     local callerTaint = debug.getstacktaint()
     forceinsecure()

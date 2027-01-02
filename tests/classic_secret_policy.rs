@@ -171,11 +171,11 @@ fn classic_secret_policy_loadstring_remains_tainted_not_secret() {
         r#"
         local function addonCaller()
             assert(debug.getstacktaint() == 'ClassicLoadstringAddon')
-            local fn = assert(loadstring('ClassicTaintedSlot = 17; return debug.getstacktaint()'))
+            local fn = assert(loadstring('local debug = ...; ClassicTaintedSlot = 17; return debug.getstacktaint()'))
             assert(not issecretvalue(fn), 'Classic tainted closure must not be secret')
             assert(canaccessvalue(fn) and canaccessallvalues(fn, 17))
             assert(canaccesstable({fn = fn}))
-            assert(fn() ~= nil, 'loadstring must retain taint')
+            assert(fn(debug) ~= nil, 'loadstring must retain taint')
             local secure, owner = issecurevariable('ClassicTaintedSlot')
             assert(not secure and owner ~= nil, 'slot taint must remain')
             assert(debug.getstacktaint() == 'ClassicLoadstringAddon')

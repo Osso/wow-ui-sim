@@ -54,7 +54,7 @@ __wow_registry["__wow_resolve_xml_mixin"] = function(path)
   end
 
   if __wow_registry["__wow_loading_addon_secure_env"] == true then
-    local secureenv = __wow_public_global_path("__secureenv")
+    local secureenv = __wow_registry["__secureenv"]
     local secureMixin = __wow_xml_lookup_path(secureenv, path)
     if secureMixin ~= nil then
       return secureMixin
@@ -66,7 +66,7 @@ __wow_registry["__wow_resolve_xml_mixin"] = function(path)
     return global
   end
 
-  local secureenv = __wow_public_global_path("__secureenv")
+  local secureenv = __wow_registry["__secureenv"]
   return __wow_xml_lookup_path(secureenv, path)
 end
 

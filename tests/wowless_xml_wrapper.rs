@@ -187,7 +187,7 @@ const UPVALUE_CLOSE_XML: &str = r#"<Ui>
     W13Fail = function()
       local n = 17
       readBack = function() return n end
-      error(debug.traceback("wrap boom"))
+      error("wrap boom " .. debugstack())
     end
     seterrorhandler(function(msg)
       local a, b, c, d = 0, 0, 0, 0

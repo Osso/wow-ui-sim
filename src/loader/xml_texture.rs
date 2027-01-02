@@ -142,10 +142,10 @@ fn append_texture_properties(
     is_line: bool,
     args: &mut XmlLuaArgs,
 ) {
-    code.push_str(&args.with_helpers(generate_mixin_code(texture)));
+    code.push_str(&generate_mixin_code(texture));
     let key_values = texture.key_values.as_ref();
     let key_values = super::xml_frame_codegen::generate_key_values_code(key_values, "tex");
-    code.push_str(&args.with_helpers(key_values));
+    code.push_str(&key_values);
     code.push_str(&emit_line_thickness(texture, is_line));
     code.push_str(&generate_texture_source_code(texture, is_mask));
     if let Some(scale) = texture.scale {
@@ -164,9 +164,9 @@ fn append_texture_finalize(
     code.push_str(&emit_texture_visibility(texture));
     code.push_str(&emit_masked_textures(texture, is_mask, args));
     let animations = texture.animations.iter().flat_map(|own| &own.animations);
-    code.push_str(&args.with_helpers(animation_groups_code(animations, "tex")));
+    code.push_str(&animation_groups_code(animations, "tex"));
     let scripts = super::helpers::region_scripts_code("tex", texture.scripts.as_slice());
-    code.push_str(&args.with_helpers(scripts));
+    code.push_str(&scripts);
 }
 
 /// VERIFIED (clean-room 227): a layer Texture or MaskTexture without a point

@@ -30,6 +30,7 @@
 //! to `_G` AFTER freeze so the freeze walk does not follow them.
 
 use crate::lua_api::hot_literals::{hot_metatable_key, metatable_idx};
+use crate::lua_api::methods::registry_get;
 use rilua::vm::gc::arena::{Flag, GcRef};
 use rilua::vm::gc::freeze::FreezeStats;
 use rilua::vm::state::LuaState;
@@ -60,7 +61,7 @@ pub(super) fn freeze_globals_with_live_shadow(lua: &mut rilua::Lua) -> crate::Re
 }
 
 fn find_secureenv(lua: &mut rilua::Lua) -> Option<rilua::vm::gc::arena::GcRef<Table>> {
-    match LuaApiMut::get_global_val(lua, "__secureenv") {
+    match registry_get(lua.state_mut(), "__secureenv") {
         Val::Table(r) => Some(r),
         _ => None,
     }

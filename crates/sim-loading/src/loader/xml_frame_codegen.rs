@@ -118,7 +118,7 @@ fn lua_option_string(value: Option<&str>) -> String {
 fn append_single_mixin_code(lua_code: &mut String, mixin: &FrameMixin) {
     let name = &mixin.name;
     let lookup = match mixin.source.as_deref() {
-        Some("secure") => format!("(__secureenv and rawget(__secureenv, \"{name}\")) or {name}"),
+        Some("secure") => format!("rawget(__wow_registry.__secureenv, \"{name}\") or {name}"),
         Some("local") => format!("__wow_xml_lookup_local(\"{}\")", escape_lua_string(name)),
         _ => format!("__wow_resolve_xml_mixin(\"{}\")", escape_lua_string(name)),
     };

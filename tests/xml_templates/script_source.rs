@@ -17,6 +17,8 @@ const SOURCE_TEMPLATE: &str = r#"<Ui><Frame name="ScriptSourceTemplate" virtual=
 fn env_with_source_template(allow_untainted_creation: bool) -> WowLuaEnv {
     clear_templates();
     let env = WowLuaEnv::new().unwrap();
+    // The client has no `debug`; the XML of this test reads it.
+    env.exec("_G.debug = debug").unwrap();
     let ui = parse_xml(SOURCE_TEMPLATE).unwrap();
     let XmlElement::Frame(frame) = &ui.elements[0] else {
         panic!("Expected a frame");
@@ -65,6 +67,8 @@ fn blizzard_template_children_keep_the_template_source_for_an_addon_constructor(
 fn addon_xml_frame_scripts_run_under_the_addon() {
     clear_templates();
     let env = WowLuaEnv::new().unwrap();
+    // The client has no `debug`; the XML of this test reads it.
+    env.exec("_G.debug = debug").unwrap();
     let dir = create_test_addon(
         r#"<Ui><Frame name="AddonXmlSourceFrame">
             <Scripts>

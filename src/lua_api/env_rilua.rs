@@ -1,9 +1,16 @@
 //! rilua-specific methods for WowLuaEnv.
 
 use super::env::WowLuaEnv;
+use super::hot_literals::{DEBUG_TABLE_KEY, REGISTRY_SECUREENV};
 use super::loader_env::{LoaderEnv, create_addon_table};
 use rilua::LuaApiMut;
 use std::cell::{Ref, RefMut};
+
+/// A chunk of the host gets the two tables that no script of the client can name. They stay on
+/// the first line, so that the line numbers of the chunk do not change.
+fn host_source(code: &str) -> String {
+    format!("local debug, __secureenv = ...; {code}")
+}
 
 impl WowLuaEnv {
     fn with_dynamic_chunk_slots_disabled<R>(
@@ -21,14 +28,21 @@ impl WowLuaEnv {
 
     /// Execute Lua code on rilua's VM.
     pub fn exec_rilua(&self, code: &str) -> rilua::LuaResult<()> {
-        let func = self.load_rilua(code)?;
-        self.lua.borrow_mut().call_function(&func, &[]).map(|_| ())
+        let func = self.load_rilua(&host_source(code))?;
+        self.call_host_chunk(&func)
     }
 
     /// Execute Lua code on rilua's VM with a custom chunk name.
     pub fn exec_rilua_named(&self, code: &str, name: &str) -> rilua::LuaResult<()> {
-        let func = self.load_rilua_named(code, name)?;
-        self.lua.borrow_mut().call_function(&func, &[]).map(|_| ())
+        let func = self.load_rilua_named(&host_source(code), name)?;
+        self.call_host_chunk(&func)
+    }
+
+    fn call_host_chunk(&self, func: &rilua::Function) -> rilua::LuaResult<()> {
+        let mut lua = self.lua.borrow_mut();
+        let tables = [DEBUG_TABLE_KEY, REGISTRY_SECUREENV]
+            .map(|key| super::methods::registry_get(lua.state_mut(), key));
+        lua.call_function(func, &tables).map(|_| ())
     }
 
     /// Compile Lua code on rilua and return a function handle.
@@ -49,10 +63,9 @@ impl WowLuaEnv {
     /// integration tests can exercise fenv isolation without staging an
     /// entire addon directory.
     pub fn exec_rilua_secure(&self, code: &str) -> rilua::LuaResult<()> {
-        let func = self.load_rilua(code)?;
-        let mut lua = self.lua.borrow_mut();
-        super::globals::security::mark_secure(&mut *lua, &func)?;
-        lua.call_function(&func, &[]).map(|_| ())
+        let func = self.load_rilua(&host_source(code))?;
+        super::globals::security::mark_secure(&mut *self.lua.borrow_mut(), &func)?;
+        self.call_host_chunk(&func)
     }
 
     /// Dispatch between `exec` (default, runs under `_G`) and

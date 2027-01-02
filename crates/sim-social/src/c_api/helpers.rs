@@ -28,7 +28,6 @@ pub(crate) use sim_base::c_api::helpers::read_untainted_signed32_argument;
 pub(crate) use sim_base::c_api::helpers::read_untainted_value;
 pub(crate) use sim_base::c_api::helpers::register_methods;
 pub(super) use sim_base::c_api::helpers::require_untainted_value;
-pub(crate) use sim_base::c_api::helpers::set_global_val;
 #[cfg(any(
     all(not(feature = "client-wrath"), ptr_forever_api),
     any(feature = "retail-12-1-0", feature = "client-wowforever"),

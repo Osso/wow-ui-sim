@@ -135,13 +135,9 @@ impl<'a> LoaderEnv<'a> {
         self.exec_with_arguments(code, |_| None)
     }
 
-    /// As `exec`. The chunk gets the registry table `key` as its argument.
-    pub fn exec_with_registry_table(&self, code: &str, key: &'static str) -> Result<()> {
-        self.exec_with_arguments(code, |state| {
-            Some(crate::lua_api::methods::registry_table_or_create(
-                state, key,
-            ))
-        })
+    /// As `exec`. The chunk gets the registry as its argument.
+    pub fn exec_with_registry(&self, code: &str) -> Result<()> {
+        self.exec_with_arguments(code, |state| Some(Val::Table(state.registry)))
     }
 
     fn exec_with_arguments(
@@ -165,23 +161,14 @@ impl<'a> LoaderEnv<'a> {
 
     /// Generated XML chunks receive the argument table before the wrapper evaluator.
     pub(crate) fn exec_with_args(&self, code: &str, args: &[GeneratedChunkArg]) -> Result<()> {
-        self.exec_generated(code, args, XML_HELPER_LOCALS).map(drop)
+        self.exec_generated(code, args).map(drop)
     }
 
-    /// `helper_locals` is `XML_HELPER_LOCALS`, or empty for a chunk that calls no helper.
     pub(crate) fn exec_generated(
         &self,
         code: &str,
         args: &[GeneratedChunkArg],
-        helper_locals: &str,
     ) -> Result<Vec<Val>> {
-        debug_assert!(
-            !helper_locals.is_empty()
-                || !XML_HELPER_LOCALS
-                    .split(", ")
-                    .any(|name| code.contains(name)),
-            "the chunk calls an XML helper that it does not declare: {code}"
-        );
         self.with_state(|state| {
             // Generated code reads its arguments through the `__args` local, so no
             // statement starts with `(`, which Lua 5.1 can reject as ambiguous.
@@ -190,8 +177,7 @@ impl<'a> LoaderEnv<'a> {
             } else {
                 ' '
             };
-            let comma = if helper_locals.is_empty() { "" } else { ", " };
-            let source = format!("local __args{comma}{helper_locals} = ...{separator}{code}");
+            let source = format!("local __args, {XML_HELPER_LOCALS} = ...{separator}{code}");
             let func = Self::load_dynamic_chunk_without_slots(state, &source, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
             stamp_load_source(state, &func)?;

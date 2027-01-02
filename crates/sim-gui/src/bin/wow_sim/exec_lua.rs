@@ -1,4 +1,4 @@
-/// The secure environment has no `xpcall` and no `debug`.
+/// The secure environment has no `xpcall`.
 pub(super) fn wrap_headless_exec_lua(code: &str) -> String {
     format!(
         r#"
@@ -9,7 +9,7 @@ if type(__wow_sim_exec_lua_global.A_Print) == "function" then
 end
 local __wow_sim_exec_lua_ok, __wow_sim_exec_lua_err = __wow_sim_exec_lua_global.xpcall(function()
 {code}
-end, __wow_sim_exec_lua_global.debug.traceback)
+end, debug.traceback)
 print = __wow_sim_exec_lua_old_print
 if not __wow_sim_exec_lua_ok then
     error(__wow_sim_exec_lua_err, 0)

@@ -702,7 +702,8 @@ fn achievement_category_queries_are_not_runtime_bootstrap_fallbacks() {
     }
 }
 
-/// The simulator keeps its own functions and tables in the Lua registry. `A_Admin` and `A_Print`
+/// The simulator keeps its own functions and tables in the Lua registry, and `debug` and
+/// `__secureenv` with them (clean-room 374). `A_Admin` and `A_Print`
 /// are its documented commands.
 #[test]
 fn no_simulator_name_is_a_global() {
@@ -713,8 +714,8 @@ fn no_simulator_name_is_a_global() {
             local found = {}
             for _, environment in ipairs({ _G, __secureenv }) do
                 for name in pairs(environment) do
-                    if type(name) == "string" and name ~= "__secureenv"
-                            and (name:find("^__") or name:lower():find("wow_?sim")) then
+                    if type(name) == "string" and (name == "debug" or name:find("^__")
+                            or name:lower():find("wow_?sim")) then
                         found[#found + 1] = name
                     end
                 end

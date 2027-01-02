@@ -1418,6 +1418,8 @@ const ACTOR_TAINT_XML: &str = r#"<Ui>
 #[test]
 fn actor_template_preserves_declaration_taint_across_addons() {
     let env = WowLuaEnv::new().expect("Lua environment");
+    // The client has no `debug`; the XML of this test reads it.
+    env.exec("_G.debug = debug").expect("debug for the XML");
     let owner = write_fixture(
         "ActorOwner",
         "## Title: ActorOwner\nprobe.xml\n",

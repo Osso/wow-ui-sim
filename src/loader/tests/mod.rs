@@ -155,6 +155,8 @@ pub(super) fn load_blizzard_shared_xml_base(env: &WowLuaEnv) {
 /// Create a test environment, write XML content, load it, return context.
 pub(super) fn load_test_xml(dir_suffix: &str, xml_content: &str) -> TestCtx {
     let env = WowLuaEnv::new().unwrap();
+    // The client has no `debug`; the XML of two tests reads it.
+    env.exec("_G.debug = debug").unwrap();
     preload_shared_templates(&env);
     let temp_dir = std::env::temp_dir().join(format!("wow-sim-{}", dir_suffix));
     std::fs::create_dir_all(&temp_dir).unwrap();

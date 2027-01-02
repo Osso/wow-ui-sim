@@ -9,6 +9,7 @@ pub use sim_base::lua_api::methods::create_table_with_fields;
 pub use sim_base::lua_api::methods::extract_frame_id;
 pub use sim_base::lua_api::methods::frame_ref;
 pub use sim_base::lua_api::methods::registry_get;
+pub use sim_base::lua_api::methods::registry_set;
 pub use sim_base::lua_api::methods::registry_table_or_create;
 pub use sim_base::lua_api::methods::state_handle;
 pub use sim_base::lua_api::methods::table_get;
