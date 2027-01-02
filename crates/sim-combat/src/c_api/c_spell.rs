@@ -73,13 +73,10 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_cast_times::player_cast_time_ms;
-use crate::spell_description_resolver::{
-    client_buffer, resolve_complete_description, resolve_description_for_item,
-};
+use crate::spell_description_resolver::{client_buffer, resolve_complete_description};
 use crate::spell_lookup as spells;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
-use sim_base::c_api::item_spell::c_item::location_item;
 use sim_data_profile::spell_table::SpellFlag;
 
 pub type SpellScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
@@ -492,6 +489,9 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
 /// UNKNOWN here, so the text is not cut.
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::spell_description_resolver::resolve_description_for_item;
+    use sim_base::c_api::item_spell::c_item::location_item;
+
     let Some(spell_id) = resolve_spell_argument(state, 1).filter(|&id| spells::spell_exists(id))
     else {
         return Ok(0);
