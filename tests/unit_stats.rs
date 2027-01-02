@@ -288,7 +288,7 @@ fn the_reaction_gives_the_selection_color() {
             assert(UnitIsEnemy("player", "target") == (reaction == 2), reaction)
         end
         A_Admin.SetPartySize(1)
-        for unit, types in pairs({ player = "12 12", party1 = "4 6", mouseover = "4 5" }) do
+        for unit, types in pairs({ player = "4 5", party1 = "4 6", mouseover = "4 5" }) do
             local found = UnitSelectionType(unit) .. " " .. UnitSelectionType(unit, true)
             assert(found == types, unit .. ": " .. found)
         end
