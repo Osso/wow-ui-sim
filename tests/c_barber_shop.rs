@@ -599,6 +599,7 @@ mod client_catalog {
     const WARLOCK: i32 = 9;
     const DRUID: i32 = 11;
     const BEAR_FORM_SPELL: u32 = 5487;
+    const CAT_FORM_SPELL: u32 = 768;
     const BEAR_FORM: &str = r#"
         function Forms()
             local forms = {}
@@ -643,20 +644,23 @@ mod client_catalog {
         .unwrap();
     }
 
+    /// The tables put the options of the cat into the category of its form, and those of the bear
+    /// into the category "Face".
     #[test]
-    fn a_viewed_form_comes_first_with_its_own_options() {
+    fn a_viewed_form_comes_first_and_the_list_has_its_options() {
         let env = seated(DRUID);
         env.exec(BEAR_FORM).unwrap();
         env.state()
             .borrow_mut()
             .known_spells
-            .insert(BEAR_FORM_SPELL);
+            .extend([BEAR_FORM_SPELL, CAT_FORM_SPELL]);
         env.exec(
             r#"
             api.SetViewingShapeshiftForm(5)
             assert(api.GetViewingChrModel() == 189)
-            local first = api.GetAvailableCustomizations()[1]
-            assert(first.chrModelID == 189 and #first.options > 0)
+            local bear, face = unpack(api.GetAvailableCustomizations())
+            assert(bear.chrModelID == 189 and #bear.options == 0)
+            assert(face.id == 2 and face.chrModelID == nil and #face.options > 0)
             assert(Look(10) == nil, "the face of the race is still listed")
             "#,
         )
@@ -665,8 +669,16 @@ mod client_catalog {
         assert_eq!(queued(&env, update), 1);
         env.exec("api.SetViewingShapeshiftForm(5)").unwrap();
         assert_eq!(queued(&env, update), 1);
-        env.exec("api.SetViewingShapeshiftForm(nil); assert(Look(10) == 21)")
-            .unwrap();
+        env.exec(
+            r#"
+            api.SetViewingShapeshiftForm(1)
+            local cat = api.GetAvailableCustomizations()[1]
+            assert(cat.chrModelID == 190 and #cat.options > 0)
+            api.SetViewingShapeshiftForm(nil)
+            assert(Look(10) == 21)
+            "#,
+        )
+        .unwrap();
     }
 
     #[test]
