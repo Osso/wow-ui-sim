@@ -677,7 +677,15 @@ mod client_catalog {
             r#"
             api.SetViewingShapeshiftForm(1)
             local cat = api.GetAvailableCustomizations()[1]
-            assert(cat.chrModelID == 190 and #cat.options > 0)
+            assert(cat.id == 7 and cat.chrModelID == 190 and #cat.options == 0)
+            local count = 0
+            for _, category in ipairs(api.GetAvailableCustomizations()) do
+                if category.id == 7 and category.chrModelID == nil then
+                    count = count + 1
+                    assert(#category.options > 0)
+                end
+            end
+            assert(count == 1, count)
             api.SetViewingShapeshiftForm(nil)
             assert(api.GetAvailableCustomizations()[1].chrModelID == nil)
             assert(Look(901) == nil)

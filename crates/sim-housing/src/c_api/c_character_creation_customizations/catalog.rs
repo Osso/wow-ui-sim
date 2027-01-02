@@ -64,7 +64,8 @@ pub(super) fn knows_model(model: u32) -> bool {
     CATALOG.model_ids.contains(&model)
 }
 
-/// The categories of the shown model, and one for each of `forms`.
+/// The categories of the shown model, then one without options for each of `forms`. VERIFIED
+/// (answer 695): a category can be in the list twice.
 pub(super) fn categories(rules: &Rules, forms: &[&FormRow]) -> Vec<Category> {
     let mut by_category = BTreeMap::<_, Vec<_>>::new();
     for option in options_of(rules.character) {
@@ -72,27 +73,23 @@ pub(super) fn categories(rules: &Rules, forms: &[&FormRow]) -> Vec<Category> {
             by_category.entry(option.category).or_default().push(listed);
         }
     }
-    for form in forms {
-        by_category.entry(form.category).or_default();
-    }
     let rows = CATALOG.categories.iter();
-    rows.filter_map(|row| {
-        let mut category = row.publish(by_category.remove(&row.id)?);
-        if let Some(form) = forms.iter().find(|form| form.category == row.id) {
-            mark_form(&mut category, form);
-        }
-        Some(category)
-    })
-    .collect()
+    let listed = rows.filter_map(|row| Some(row.publish(by_category.remove(&row.id)?)));
+    let forms = forms.iter().filter_map(|form| form_category(form));
+    listed.chain(forms).collect()
 }
 
-/// INFERRED: `needsNativeFormCategory` is true. The stock UI then shows the button that goes
-/// back to the body of the race.
-fn mark_form(category: &mut Category, form: &FormRow) {
+/// VERIFIED (answer 695): `needsNativeFormCategory` is bit 6 of the mode of the chair. INFERRED:
+/// an ordinary chair has it, because the stock UI has no other way back to the body of the race.
+fn form_category(form: &FormRow) -> Option<Category> {
+    let mut rows = CATALOG.categories.iter();
+    let row = rows.find(|row| row.id == form.category)?;
+    let mut category = row.publish(Vec::new());
     let fields = &mut category.fields;
     let model = PublishedValue::Number(f64::from(form.model));
     set_field(fields, "chrModelID", model);
     set_field(fields, "subcategory", PublishedValue::Boolean(false));
     let native = PublishedValue::Boolean(true);
     set_field(fields, "needsNativeFormCategory", native);
+    Some(category)
 }
