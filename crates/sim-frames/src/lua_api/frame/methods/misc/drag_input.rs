@@ -156,7 +156,7 @@ pub fn start_moving(state: &mut LuaState) -> LuaResult<u32> {
         if let Some(frame) = sim.widgets.get_mut_visual(id) {
             frame.is_moving = true;
         }
-        sim.set_active_drag_frame(Some(id));
+        sim.active_motion_frame = Some(id);
         sim.raise_frame(id);
     }
     Ok(0)
@@ -177,7 +177,7 @@ pub fn start_sizing(state: &mut LuaState) -> LuaResult<u32> {
     {
         frame.is_sizing = true;
         frame.sizing_point = sizing_point;
-        sim.set_active_drag_frame(Some(id));
+        sim.active_motion_frame = Some(id);
         sim.raise_frame(id);
     }
     Ok(0)
@@ -191,7 +191,7 @@ pub fn stop_moving_or_sizing(state: &mut LuaState) -> LuaResult<u32> {
     }
     let mut sim = borrow_state_mut(state)?;
     if uses_retail_clamp_producers()
-        && sim.active_drag_frame == Some(id)
+        && sim.active_motion_frame == Some(id)
         && sim
             .widgets
             .get(id)
@@ -207,8 +207,8 @@ pub fn stop_moving_or_sizing(state: &mut LuaState) -> LuaResult<u32> {
         frame.is_moving = false;
         frame.is_sizing = false;
     }
-    if sim.active_drag_frame == Some(id) {
-        sim.set_active_drag_frame(None);
+    if sim.active_motion_frame == Some(id) {
+        sim.active_motion_frame = None;
     }
     Ok(0)
 }
