@@ -161,6 +161,34 @@ fn the_spells_that_a_talent_teaches_are_known_and_in_the_book() {
     "#);
 }
 
+/// Two talents of the Restoration Shaman teach Healing Stream Totem 5394, two of the Brewmaster
+/// Fortifying Brew 115203: one talent of the class and one of the specialization.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_spell_that_two_talents_teach_has_one_row() {
+    run(r#"
+        local function rows(spell)
+            local count = 0
+            for index = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+                local line = C_SpellBook.GetSpellBookSkillLineInfo(index)
+                for slot = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
+                    local item = C_SpellBook.GetSpellBookItemInfo(slot, Enum.SpellBookSpellBank.Player)
+                    if not line.offSpecID and item.actionID == spell then
+                        count = count + 1
+                    end
+                end
+            end
+            return count
+        end
+        for _, case in ipairs({ { 7, 3, 5394 }, { 10, 1, 115203 } }) do
+            local class, spec, spell = unpack(case)
+            A_Admin.SetPlayerClass(class)
+            A_Admin.SetSpec(spec)
+            assert(rows(spell) == 1, spell .. " has " .. rows(spell) .. " rows")
+        end
+    "#);
+}
+
 /// A condition grants Auras of the Resolute (node 81600) to each Paladin. It teaches Devotion Aura, Crusader Aura and
 /// Concentration Aura. No talent teaches Retribution Aura.
 #[cfg(feature = "retail-12-1-5")]
