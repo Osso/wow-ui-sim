@@ -158,6 +158,11 @@ fn the_guid_of_a_pet_gives_its_health_and_token() {
         assert(guid and guid == UnitGUID("pet"))
         assert(UnitPercentHealthFromGUID(guid) == 0.25)
         assert(UnitTokenFromGUID(guid) == "pet")
+        assert(UnitOwnerGUID == nil or UnitOwnerGUID("pet") == UnitGUID("player"))
+        A_Admin.SetPet({ icon = "icon", name = "Claw", level = 10, health = 30, healthMax = 120 })
+        assert(UnitGUID("pet") ~= guid and UnitTokenFromGUID(guid) == nil)
+        A_Admin.ClearPet()
+        assert(UnitGUID("pet") == nil)
         "#,
     )
     .unwrap();
