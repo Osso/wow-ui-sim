@@ -51,8 +51,13 @@ const PLAYER_SPELLS_RUNTIME_TEXTURE_PREFIXES: &[&str] = &[
 ];
 
 impl TextureManager {
-    /// Pre-load talent icon textures for the given tree to avoid on-demand lag.
-    pub fn preload_talent_textures(&mut self, tree_id: u32) {
+    /// Pre-load the talent icon textures of a class to avoid on-demand lag.
+    pub fn preload_talent_textures(&mut self, class_index: i32) {
+        use crate::lua_api::globals::hero_talents::class_tree_for_class;
+
+        let Some(tree_id) = class_tree_for_class(class_index as u32) else {
+            return;
+        };
         let Some(file_data_ids) = talent_icon_file_data_ids(tree_id) else {
             return;
         };

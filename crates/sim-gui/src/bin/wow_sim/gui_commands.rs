@@ -500,7 +500,7 @@ fn create_texture_manager(env: &WowLuaEnv) -> Rc<RefCell<wow_ui_sim::texture::Te
         .unwrap_or("Warrior");
     let texture_manager = { env.state().borrow().texture_manager() };
     let mut mgr = texture_manager.borrow_mut();
-    mgr.preload_talent_textures(790);
+    mgr.preload_talent_textures(class_index);
     mgr.preload_talent_panel_textures(class);
     drop(mgr);
     texture_manager

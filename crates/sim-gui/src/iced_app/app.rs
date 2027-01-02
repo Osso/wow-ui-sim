@@ -674,21 +674,17 @@ impl App {
         };
         let mut tex_mgr = texture_manager.borrow_mut();
         if Self::eager_startup_texture_preloads_enabled() {
-            let class_name = {
-                let env = env_rc.borrow();
-                let state = env.state().borrow();
-                wow_ui_sim::lua_api::state::CLASS_LABELS
-                    .get((state.player.class_index - 1).max(0) as usize)
-                    .copied()
-                    .unwrap_or("Warrior")
-                    .to_string()
-            };
+            let class_index = env_rc.borrow().state().borrow().player.class_index;
+            let class_name = wow_ui_sim::lua_api::state::CLASS_LABELS
+                .get((class_index - 1).max(0) as usize)
+                .copied()
+                .unwrap_or("Warrior");
             let is_glue_screen = {
                 let env = env_rc.borrow();
                 env.state().borrow().screen_kind.is_glue()
             };
-            tex_mgr.preload_talent_textures(790);
-            tex_mgr.preload_talent_panel_textures(&class_name);
+            tex_mgr.preload_talent_textures(class_index);
+            tex_mgr.preload_talent_panel_textures(class_name);
             if !is_glue_screen {
                 let env = env_rc.borrow();
                 let book = player_catalogue(&env.state().borrow());
