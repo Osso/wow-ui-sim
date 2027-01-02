@@ -256,31 +256,26 @@ fn push_appearance_sources(state: &mut LuaState, visual_id: i32) -> LuaResult<u3
 
 fn get_source_info(state: &mut LuaState) -> LuaResult<u32> {
     let source_id = i32::from_stack(state, 1)?;
-    let appearance = transmog_appearance(state, source_id).or_else(|| {
-        if has_collected_transmog(state, source_id) {
-            Some(TransmogAppearance {
-                source_id,
-                visual_id: 0,
-                category_id: 0,
-                item_id: source_id,
-                is_collected: true,
-                source_type: 0,
-                item_mod_id: 0,
-                inventory_type: None,
-            })
-        } else {
-            None
-        }
-    });
-
-    let Some(appearance) = appearance else {
-        state.push(Val::Nil);
-        return Ok(1);
-    };
-
-    let row = appearance_row(state, &appearance, None);
+    let row = source_row(state, source_id).unwrap_or(Val::Nil);
     state.push(row);
     Ok(1)
+}
+
+/// The `AppearanceSourceInfo` of a source, for `GetSourceInfo` and `C_TransmogSets.GetSourcesForSlot`.
+pub(crate) fn source_row(state: &mut LuaState, source_id: i32) -> Option<Val> {
+    let appearance = transmog_appearance(state, source_id).or_else(|| {
+        has_collected_transmog(state, source_id).then_some(TransmogAppearance {
+            source_id,
+            visual_id: 0,
+            category_id: 0,
+            item_id: source_id,
+            is_collected: true,
+            source_type: 0,
+            item_mod_id: 0,
+            inventory_type: None,
+        })
+    })?;
+    Some(appearance_row(state, &appearance, None))
 }
 
 fn player_has_transmog(state: &mut LuaState) -> LuaResult<u32> {
