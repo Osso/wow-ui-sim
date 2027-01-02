@@ -2,9 +2,10 @@
 //! only the city teleports of his race for a mage. See `docs/specs/spellbook-catalog-projections.md`.
 
 use super::{
-    SkillLineData, SpellBookEntry, book_order, is_hidden_in_book, profession_skill_line_for_spell,
-    retail, spell_level, talent_spells,
+    SkillLineData, SpellBookEntry, book_order, is_hidden_in_book, player_knows_spell,
+    profession_skill_line_for_spell, retail, spell_level, talent_spells,
 };
+use crate::c_api::specialization_overrides::active_overrides;
 use crate::lua_api::state::SimState;
 use crate::use_requirements::player_is_of_races;
 use std::collections::HashMap;
@@ -26,8 +27,11 @@ pub(super) enum BookRows {
 /// another one of it, so the test for a known later rank (answer 705) has no case.
 type Later = Vec<LaterSpell>;
 
-/// The address of the catalogue, the player, the rows and the later spells.
-type BookKey = (usize, Player, BookRows, Later);
+/// The spells that the row of their base shows.
+type Replacing = Vec<u32>;
+
+/// The address of the catalogue, the player, the rows, the later and the replacing spells.
+type BookKey = (usize, Player, BookRows, Later, Replacing);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct LaterSpell {
@@ -48,14 +52,29 @@ pub(super) fn of_player(sim: &SimState, catalogue: Book, rows: BookRows) -> Book
         player.race_index,
         player.faction(),
     );
-    let later = match rows {
-        BookRows::Shown => later_spells(sim, catalogue),
-        BookRows::All => Vec::new(),
+    let (later, replacing) = match rows {
+        BookRows::Shown => (later_spells(sim, catalogue), replacing_spells(sim)),
+        BookRows::All => Default::default(),
     };
     let mut books = BOOKS.get_or_init(Mutex::default).lock().expect("books");
     *books
-        .entry((catalogue.as_ptr() as usize, player, rows, later))
-        .or_insert_with_key(|(_, _, rows, later)| build(sim, catalogue, *rows, later))
+        .entry((catalogue.as_ptr() as usize, player, rows, later, replacing))
+        .or_insert_with_key(|(_, _, rows, later, replacing)| {
+            build(sim, catalogue, *rows, later, replacing)
+        })
+}
+
+/// A spell of the active specialization that replaces a known spell has no own item, also when both
+/// are known (VERIFIED, answer 701).
+fn replacing_spells(sim: &SimState) -> Replacing {
+    active_overrides(sim)
+        .filter(|found| {
+            [found.base, found.replacement]
+                .into_iter()
+                .all(|id| player_knows_spell(sim, id))
+        })
+        .map(|found| found.replacement)
+        .collect()
 }
 
 /// The client also lists an unlearned class spell at or below the player level (VERIFIED, answer
@@ -81,7 +100,13 @@ fn later_spells(sim: &SimState, catalogue: Book) -> Later {
     catalogue.iter().flat_map(in_line).collect()
 }
 
-fn build(sim: &SimState, catalogue: Book, rows: BookRows, later: &Later) -> Book {
+fn build(
+    sim: &SimState,
+    catalogue: Book,
+    rows: BookRows,
+    later: &Later,
+    replacing: &Replacing,
+) -> Book {
     let lines = catalogue.iter().map(|line| {
         let later_spell = |id| {
             let of_other_spec = line.off_spec_id.is_some();
@@ -95,8 +120,10 @@ fn build(sim: &SimState, catalogue: Book, rows: BookRows, later: &Later) -> Book
                 .map_or(0, |spell| spell.level),
             ..*entry
         });
+        let is_in_row_of_base = |id| line.off_spec_id.is_none() && replacing.contains(&id);
         let has_row = |entry: &SpellBookEntry| {
-            (rows == BookRows::All || !is_hidden_in_book(entry.spell_id, entry.is_future()))
+            !is_in_row_of_base(entry.spell_id)
+                && (rows == BookRows::All || !is_hidden_in_book(entry.spell_id, entry.is_future()))
                 && retail::race_mask(entry.spell_id)
                     .is_none_or(|mask| player_is_of_races(sim, mask))
         };
