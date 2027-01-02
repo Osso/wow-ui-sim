@@ -7,7 +7,7 @@
 - [ ] `GetMentorLevelRequirement()` returns the supplied level, or one nil.
 - [ ] `GetMentorRequirements()` returns the ordered required and optional achievement arrays and the optional completion count, in that order.
 - [x] The default requirements come from the client tables; no server message takes part (VERIFIED, clean-room answer 678). Retail and PTR: the set with `What` 22 has one condition, 83160, with the achievement 978 and the content tuning 2145, whose lowest level is the highest one of the expansion (90); it has no modifier tree, so no optional achievements and the count 0.
-- [x] Forever 70707 has no set with `What` 22 and no condition 83160, so it gives a nil level and `{}, {}, 0`. INFERRED: the stock guide window, which needs the first achievement, fails in the real client too. The window stays as it is.
+- [x] Forever 70707 has no set with `What` 22 and no condition 83160, so it gives a nil level and `{}, {}, 0`. INFERRED: the stock guide window, which needs the first achievement, fails in the real client too (`GuideFrame.lua:96` formats the missing link). The window stays as it is. Tested here: with one supplied achievement of the client it opens without an error. Stock files open it only for a gossip with the texture kit `npe-guide` (`CustomGossipFrameBase.lua:20`).
 - [ ] `IsActivePlayerConsideredNewcomer()` and `IsMentorRestricted()` read separate, supplied booleans. Neither computes current mentorship status.
 
 **VERIFIED:** Retail `PlayerMentorshipDocumentation.lua:11,20,46,55` declares these shapes. `Blizzard_NewPlayerExperienceGuide/GuideFrame.lua:75,89,130` reads the criteria and standing independently; `Blizzard_ChatFrameBase/Mainline/ChatFrameUtilOverrides.lua:101,178` reads newcomer state.
