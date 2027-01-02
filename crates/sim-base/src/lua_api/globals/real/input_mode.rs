@@ -2,18 +2,18 @@
 
 use crate::lua_api::SimState;
 use rilua::LuaResult;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
 use sim_input::InputInterfaceStyle;
 
 /// Whether the last input came from a gamepad.
 pub fn is_using_gamepad(sim: &SimState) -> LuaResult<bool> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
     return Ok(sim.input_interface_style == InputInterfaceStyle::Gamepad);
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
     return is_using_gamepad_with_overlap_window(sim);
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-wrath", feature = "client-wowforever")))]
 // INFERRED: GamePadOverlapMouseMs gates the native last-input timestamp.
 fn is_using_gamepad_with_overlap_window(sim: &SimState) -> LuaResult<bool> {
     let Some(timestamp) = sim
