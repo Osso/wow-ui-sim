@@ -26,13 +26,11 @@ use wow_ui_sim::widget::{Frame, TextJustify};
 pub fn emit_message_frame_text(
     render: &mut MessageFrameTextRenderer<'_>,
     f: &Frame,
-    id: u64,
     bounds: Rectangle,
-    mf_map: &std::collections::HashMap<u64, MessageFrameData>,
-    alpha: f32,
-    elapsed_secs: f64,
+    data: &MessageFrameData,
+    (alpha, elapsed_secs): (f32, f64),
+    is_drawn: impl Fn(usize) -> bool,
 ) {
-    let Some(data) = mf_map.get(&id) else { return };
     if data.messages.is_empty() || bounds.width <= 0.0 || bounds.height <= 0.0 {
         return;
     }
@@ -40,7 +38,7 @@ pub fn emit_message_frame_text(
     for (msg_idx, y, height) in shown {
         let msg = &data.messages[msg_idx];
         let msg_alpha = message_fade_alpha(data, msg, elapsed_secs);
-        if msg_alpha <= 0.0 {
+        if msg_alpha <= 0.0 || !is_drawn(msg_idx) {
             continue;
         }
         let shown_text = choose_plural_words(&msg.text);
@@ -54,6 +52,20 @@ pub fn emit_message_frame_text(
         };
         render_message(render, f, line);
     }
+}
+
+/// The ID of message `index` if its FontString is in another draw layer. Of equal IDs, the FontString
+/// belongs to the last message.
+pub fn moved_line(
+    data: &MessageFrameData,
+    index: usize,
+    registry: &wow_ui_sim::widget::WidgetRegistry,
+) -> Option<i64> {
+    let id = data.messages[index].message_id?;
+    let line = registry.get(*data.message_font_strings.get(&id)?)?;
+    registry.moved_message_line(line)?;
+    let last = data.messages.iter().rposition(|m| m.message_id == Some(id));
+    (last == Some(index)).then_some(id)
 }
 
 /// The float error allowed where a slot ends exactly at the frame's edge.

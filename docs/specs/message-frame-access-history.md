@@ -6,6 +6,7 @@ Consumer-derived simulator contract for `ScrollingMessageFrame` history methods 
 
 ## What it must do
 
+- [ ] `GetFontStringByID(id)` gives the FontString of the line, or nil. Its `SetDrawLayer` moves the line in the draw order at once, for "OVERLAY" above all OVERLAY textures of the frame; its place stays. The sublevel stays 0 (**VERIFIED**, clean-room answer 261). A line that did not move is drawn with its frame, below the regions of the frame (simulator policy). Test: `message_frame_render_tests.rs::the_draw_layer_of_a_message_line_moves_only_its_place_in_the_order`.
 - [x] On Wrath ScrollingMessageFrame, `GetNumMessages(id)` counts the selected access-ID group without mutation; nil/omitted/zero selects total history. Unknown nonzero IDs count zero.
 - [x] Wrath ScrollingMessageFrame `AddMessage(text, r, g, b, typeID, backFill, accessID, extraData)` stores independent type/access/extraData tokens regardless of false, true or omitted backFill. Missing tokens represent zero. The existing Rust `message_id` field stores typeID (called lineID by the public consumer); no new identifier type is implied.
 - [x] On Wrath ScrollingMessageFrame, both `GetMessageInfo(i)` and `GetMessageInfo(i, id)` return exactly `text, accessID, typeID, extraData`, in one-based selected history order. Nil/zero ID means unfiltered. Invalid/missing indices raise Lua errors, not an empty row or zero return values.
