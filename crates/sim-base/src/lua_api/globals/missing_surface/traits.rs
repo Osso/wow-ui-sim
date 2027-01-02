@@ -84,7 +84,6 @@ fn given_spells(talent_spell: u32) -> impl Iterator<Item = u32> {
 /// A spell of a committed talent. Each other one than a class talent is of the specialization or
 /// its hero tree.
 #[cfg(feature = "retail-12-1-5")]
-#[derive(PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct BookTalent {
     pub(crate) spell_id: u32,
     pub(crate) is_of_class: bool,
