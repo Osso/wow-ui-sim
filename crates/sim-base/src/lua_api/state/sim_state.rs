@@ -954,6 +954,9 @@ pub struct SimState {
     pub pointer_focus_stale: bool,
     pub mouseover: Box<crate::lua_api::mouseover::MouseoverState>,
     pub active_drag_frame: Option<u64>,
+    /// The frame that `StartMoving` or `StartSizing` moves with the mouse. It can differ from the
+    /// frame that has the drag.
+    pub active_motion_frame: Option<u64>,
     pub active_slider_thumb_drag_frame: Option<u64>,
     pub next_report_token: i64,
     pub party_members: Vec<PartyMember>,

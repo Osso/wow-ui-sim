@@ -10,6 +10,10 @@ Bounded input contract for original Retail DamageMeter sizing and Wrath floating
 - [x] Bottom-right sizing preserves top-left; bottom-left preserves top-right. Outward movement increases dimensions; minimum/maximum bounds constrain them.
 - [x] Stationary release and moved release while still on the handle clear native motion flags, capture, original isResizing and original userPlaced.
 
+### Drag and movement
+
+- [ ] `IsDragging` is true for the frame that got `OnDragStart` until the button is up, also when its handler calls `StartMoving` or `StartSizing` of another frame, and after `StopMovingOrSizing`. The moving frame is not dragging. INFERRED: the stock edit mode asks the selection frame, whose parent moves (`EditModeSystemTemplates.lua:887`). Test: `mouse_tests.rs::the_source_of_a_drag_is_dragging_while_another_frame_moves`.
+
 ### Wrath floating chat
 
 - [x] Original XML tab OnDragStart moves the owning chat frame by the cursor delta without resizing it.

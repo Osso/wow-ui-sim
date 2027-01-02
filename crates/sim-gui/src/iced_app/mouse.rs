@@ -7,8 +7,8 @@ use rilua::{LuaApiMut, Val};
 use super::app::App;
 use super::hyperlink_input::PointedLink;
 use super::mouse_drag::{
-    SliderDragTrack, active_motion_drag_frame, apply_sizing, find_drag_script_target,
-    moving_drag_anchor_update, reanchor_moving_drag_frame, sizing_drag_update,
+    SliderDragTrack, apply_sizing, find_drag_script_target, moving_drag_anchor_update,
+    reanchor_moving_drag_frame, sizing_drag_update,
 };
 use super::state::SecondaryButton;
 pub(crate) use wow_ui_sim::widget::frame_click_registration_matches;
@@ -150,10 +150,9 @@ impl App {
     fn update_active_drag_motion(&self, dx: f32, dy: f32) -> bool {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
-        let Some(active_drag_id) = state.active_drag_frame else {
+        let Some(drag_id) = state.active_motion_frame else {
             return false;
         };
-        let drag_id = active_motion_drag_frame(&state, active_drag_id);
         let screen_size = self.screen_size.get();
 
         state.ensure_layout_rects();
@@ -300,7 +299,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         if self.drag_button.is_none() {
-            state.set_active_drag_frame(None);
+            state.end_mouse_drag();
         }
         let slider = state
             .widgets
@@ -383,7 +382,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         if self.drag_button.is_none() {
-            state.set_active_drag_frame(None);
+            state.end_mouse_drag();
         }
         state.set_active_slider_thumb_drag_frame(None);
         (was_dragging, drag_source)
@@ -398,7 +397,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         let source = state.active_drag_frame;
-        state.set_active_drag_frame(None);
+        state.end_mouse_drag();
         (true, source)
     }
 
