@@ -3,12 +3,12 @@
 
 use super::builders::{client_color_or_fallback, friendly_green, tooltip_detail_color};
 use super::item_detail_lines::required_text;
-use super::{append_line, format_global_pair, format_global_text};
+use super::{append_line, format_global_text, format_global_texts};
 use crate::c_api::classic_bag_slots::bag_slot_count;
 use crate::c_api::container_item_queries::equipment_sets_of_item;
 use crate::c_api::item_overlay::is_cosmetic;
 use crate::client_profile::ACTIVE;
-use crate::lua_api::methods::{borrow_state, create_string, table_set};
+use crate::lua_api::methods::{borrow_state, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_base::lua_api::state_types::character_world::WorldState;
@@ -62,8 +62,8 @@ pub fn append_container_line(
     let Some(slots) = bag_slot_count(item_id) else {
         return Ok(false);
     };
-    let kind = create_string(state, kind);
-    let text = format_global_pair(state, "CONTAINER_SLOTS", Val::Num(f64::from(slots)), kind)?;
+    let slots = slots.to_string();
+    let text = format_global_texts(state, "CONTAINER_SLOTS", &[slots.as_str(), kind])?;
     let color = tooltip_detail_color(state);
     append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
     Ok(true)
