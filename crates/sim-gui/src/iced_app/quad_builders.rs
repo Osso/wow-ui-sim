@@ -699,26 +699,18 @@ fn apply_animated_mask(
 }
 
 fn is_inactive_button_highlight_texture(frame: &FrameQuadEmit<'_>) -> bool {
-    if frame.widget.parent_key.as_deref() != Some("HighlightTexture") {
-        return false;
-    }
-    let Some(parent_id) = frame.widget.parent_id else {
+    let Some(button_id) = frame.widget.parent_id else {
         return false;
     };
-    let Some(parent) = frame.registry.get(parent_id) else {
-        return false;
-    };
-    if !matches!(
-        parent.widget_type,
-        WidgetType::Button | WidgetType::CheckButton
-    ) {
+    if frame.registry.button_slot(button_id, "HighlightTexture") != Some(frame.id) {
         return false;
     }
     // Hover render goes through `append_hover_highlight` (overlay batch); the
     // generic draw loop must treat the slot child as inactive so additive
     // blending is applied once. Locked highlights bypass the suppression and
     // render through the generic loop because no hover state will toggle them.
-    !parent.highlight_locked
+    let button = frame.registry.get(button_id);
+    button.is_some_and(|button| !button.highlight_locked)
 }
 
 fn emit_fontstring_quads(

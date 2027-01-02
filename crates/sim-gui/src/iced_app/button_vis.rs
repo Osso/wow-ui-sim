@@ -47,7 +47,7 @@ fn highlight_is_off(
     let parent = f.parent_id.and_then(|id| registry.get(id));
     let button = parent.filter(|parent| frame_is_button(parent));
     if let Some(button) = button
-        && button.children_keys.get("HighlightTexture") == Some(&f.id)
+        && registry.button_slot(button.id, "HighlightTexture") == Some(f.id)
     {
         return !button.highlight_locked || !button.is_enabled();
     }

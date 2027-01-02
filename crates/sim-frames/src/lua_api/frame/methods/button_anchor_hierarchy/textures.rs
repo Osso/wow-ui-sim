@@ -30,12 +30,7 @@ struct ResolvedTexturePath {
 // ── Texture getters ───────────────────────────────────────────────────────────
 
 fn push_button_texture_child(state: &mut LuaState, id: u64, parent_key: &str) -> LuaResult<u32> {
-    let tex_id = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .and_then(|f| f.children_keys.get(parent_key).copied())
-    };
+    let tex_id = borrow_state(state)?.widgets.button_slot(id, parent_key);
     match tex_id {
         Some(tid) => {
             let val = frame_ref(state, tid)?;
@@ -259,7 +254,7 @@ fn texture_path_already_applied(
     let Some(button) = sim.widgets.get(button_id) else {
         return false;
     };
-    let child = button_slot_child(sim, button_id, parent_key);
+    let child = sim.widgets.button_slot(button_id, parent_key);
     button_texture_field_matches(button, parent_key, path, None)
         && child
             .and_then(|child| sim.widgets.get(child))
@@ -313,16 +308,6 @@ fn sync_slot_field(state: &mut LuaState, button_id: u64, key: &str, tex_id: u64)
     sync_child_to_rilua(state, button_id, key, tex_id)
 }
 
-fn button_slot_child(
-    sim: &crate::lua_api::SimState,
-    button_id: u64,
-    parent_key: &str,
-) -> Option<u64> {
-    let button = sim.widgets.get(button_id)?;
-    button.children_keys.get(parent_key).copied()
-}
-
-/// As `Texture:SetTexture`, but an empty name stays an empty path.
 fn resolve_texture_path_value(state: &LuaState, texture_val: Val) -> ResolvedTexturePath {
     let (path, file_data_id) = match val_to_string(state, texture_val) {
         Some(name) if name.is_empty() => (Some(name), None),
@@ -614,11 +599,7 @@ fn clear_button_texture_impl(
     if let Some(button) = sim.widgets.get_mut_visual(button_id) {
         clear_button_field(button, parent_key);
     }
-    let child_id = sim
-        .widgets
-        .get(button_id)
-        .and_then(|b| b.children_keys.get(parent_key).copied());
-    if let Some(cid) = child_id {
+    if let Some(cid) = sim.widgets.button_slot(button_id, parent_key) {
         if let Some(child) = sim.widgets.get_mut_visual(cid) {
             clear_child_texture(child);
         }

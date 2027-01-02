@@ -24,13 +24,6 @@ pub type MessageFrameMap =
 pub type TooltipDataMap = std::collections::HashMap<u64, TooltipRenderData>;
 pub type QuestBlobMap = std::collections::HashMap<u64, wow_ui_sim::lua_api::state::QuestBlobState>;
 
-fn uses_parent_alpha_fallback(frame: &wow_ui_sim::widget::Frame) -> bool {
-    matches!(
-        frame.parent_key.as_deref(),
-        Some("NormalTexture" | "PushedTexture" | "HighlightTexture" | "DisabledTexture")
-    )
-}
-
 fn chain_effective_alpha_from(
     start_id: Option<u64>,
     registry: &wow_ui_sim::widget::WidgetRegistry,
@@ -254,7 +247,7 @@ pub(super) fn resolve_eff_alpha(
     if f.widget_type == WidgetType::Texture && f.gradient.is_some() {
         return super::quad_builders::texture_render_alpha(f, registry, f.alpha);
     }
-    if f.alpha > 0.0 && uses_parent_alpha_fallback(f) {
+    if f.alpha > 0.0 && registry.is_button_slot_texture(f.id) {
         return chain_effective_alpha_from(f.parent_id, registry) * f.alpha;
     }
     chain_effective_alpha_from(Some(f.id), registry)
@@ -526,7 +519,7 @@ fn append_hover_highlight_from_frame(
     registry: &WidgetRegistry,
     frame: &wow_ui_sim::widget::Frame,
 ) {
-    if !frame.children_keys.contains_key("HighlightTexture") {
+    let Some(highlight_id) = registry.button_slot(frame.id, "HighlightTexture") else {
         if let Some(rect) = frame.placed_rect() {
             let rect = wow_ui_sim::layout::apply_scroll_offsets(registry, frame.id, rect);
             let before = batch.vertices.len();
@@ -535,10 +528,6 @@ fn append_hover_highlight_from_frame(
             animate_region_quads(batch, registry, frame.id, bounds, before);
             clip_hover_highlight(batch, before, frame.id, bounds, registry);
         }
-        return;
-    }
-
-    let Some(&highlight_id) = frame.children_keys.get("HighlightTexture") else {
         return;
     };
     let Some(highlight) = registry.get(highlight_id).filter(|region| region.visible) else {
@@ -753,7 +742,11 @@ mod tests {
         normal.visible = false;
         normal.alpha = 0.4;
         normal.parent_key = Some("NormalTexture".to_string());
+        normal.is_slot_texture = true;
         let normal_id = normal.id;
+        let button = registry.get_mut(button_id).unwrap();
+        let slot = ("NormalTexture".to_string(), normal_id);
+        button.children_keys.extend([slot]);
         registry.register(normal);
         registry.add_child(button_id, normal_id);
 

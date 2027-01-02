@@ -58,8 +58,9 @@ pub fn get_or_create_button_texture(
     button_id: u64,
     key: &str,
 ) -> u64 {
-    if let Some(tex_id) = button_texture_child_id(state, button_id, key) {
-        return refresh_button_texture_child(state, button_id, key, tex_id);
+    if let Some(tex_id) = state.widgets.button_slot(button_id, key) {
+        anchor_button_texture(state, button_id, tex_id);
+        return tex_id;
     }
     create_button_texture_child(state, button_id, key)
 }
@@ -90,82 +91,14 @@ pub(crate) fn refuse_protected_change(state: &mut LuaState, id: u64, action: &st
     refused
 }
 
-fn button_texture_child_id(
-    state: &crate::lua_api::SimState,
-    button_id: u64,
-    key: &str,
-) -> Option<u64> {
-    let button = state.widgets.get(button_id)?;
-    if let Some(tex_id) = button.children_keys.get(key).copied() {
-        return Some(tex_id);
-    }
-
-    button.children.iter().copied().find(|child_id| {
-        state
-            .widgets
-            .get(*child_id)
-            .is_some_and(|child| child.parent_key.as_deref() == Some(key))
-    })
-}
-
-fn refresh_button_texture_child(
-    state: &mut crate::lua_api::SimState,
-    button_id: u64,
-    key: &str,
-    tex_id: u64,
-) -> u64 {
-    let (children_changed, needs_anchors, parent_changed) =
-        button_texture_child_refresh_needs(state, button_id, key, tex_id);
-    if children_changed || needs_anchors || parent_changed {
-        apply_button_texture_child_refresh(
-            state,
-            button_id,
-            key,
-            tex_id,
-            children_changed,
-            needs_anchors,
-        );
-    }
-    tex_id
-}
-
-fn button_texture_child_refresh_needs(
-    state: &crate::lua_api::SimState,
-    button_id: u64,
-    key: &str,
-    tex_id: u64,
-) -> (bool, bool, bool) {
-    let children_changed = state
-        .widgets
-        .get(button_id)
-        .is_some_and(|button| button.children_keys.get(key).copied() != Some(tex_id));
-    let needs_anchors = state
-        .widgets
-        .get(tex_id)
-        .is_some_and(|texture| texture.anchors.is_empty());
-    let parent_changed = state.widgets.get(tex_id).is_some_and(|texture| {
-        texture.parent_key.as_deref() != Some(key) || !texture.is_slot_texture
-    });
-    (children_changed, needs_anchors, parent_changed)
-}
-
-fn apply_button_texture_child_refresh(
-    state: &mut crate::lua_api::SimState,
-    button_id: u64,
-    key: &str,
-    tex_id: u64,
-    children_changed: bool,
-    needs_anchors: bool,
-) {
-    if children_changed && let Some(button) = state.widgets.get_mut_visual(button_id) {
-        button.children_keys.insert(key.to_string(), tex_id);
+/// A texture without a point covers its button.
+fn anchor_button_texture(state: &mut crate::lua_api::SimState, button_id: u64, tex_id: u64) {
+    let texture = state.widgets.get(tex_id);
+    if texture.is_none_or(|texture| !texture.anchors.is_empty()) {
+        return;
     }
     if let Some(texture) = state.widgets.get_mut_visual(tex_id) {
-        if needs_anchors {
-            set_all_points_anchors_pub(texture, button_id);
-        }
-        texture.parent_key = Some(key.to_string());
-        texture.is_slot_texture = true;
+        set_all_points_anchors_pub(texture, button_id);
     }
     state.widgets.mark_rect_dirty(button_id);
 }
