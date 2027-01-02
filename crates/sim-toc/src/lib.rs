@@ -286,13 +286,15 @@ fn is_game_type_metadata_header(key: &str) -> bool {
 }
 
 fn should_skip_metadata<P: Selection>(key: &str, rest: &str) -> bool {
-    let is_game_type_header = is_game_type_metadata_header(key);
-    if is_game_type_header {
+    if P::is_variable_metadata(rest) {
+        return true;
+    }
+    if is_game_type_metadata_header(key) {
         let has_game_type_condition = annotation_value(rest, "[AllowLoadGameType").is_some()
             || annotation_value(rest, "[ExcludeLoadGameType").is_some();
         return has_game_type_condition && !is_allowed_game_type::<P>(rest);
     }
-    P::is_variable_metadata(rest) || !is_allowed_game_type::<P>(rest)
+    !is_allowed_game_type::<P>(rest)
 }
 
 fn insert_metadata_value(
@@ -342,12 +344,7 @@ fn insert_metadata<P: Selection>(
     if should_skip_metadata::<P>(key.trim(), rest) {
         return;
     }
-    // PTR does not replace variables in metadata; a game type header with one stays as it is.
-    let rest = if P::is_variable_metadata(rest) {
-        rest.to_owned()
-    } else {
-        expand_variables::<P>(rest, locale)
-    };
+    let rest = expand_variables::<P>(rest, locale);
     let Some((key, value)) = rest.split_once(':') else {
         return;
     };

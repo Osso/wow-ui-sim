@@ -732,8 +732,8 @@ fn native_game_type_masks_filter_headers_and_files() {
         ("unknown, nonsense", true),
         ("MaInLiNe,classic", true),
         ("classic, plunderstorm", false),
-        // PTR keeps the variable, the others replace it with their own game type.
-        ("classic [Game]", !is_ptr),
+        // PTR drops the line, the others replace the variable with their own game type.
+        ("classic [Game]", true),
         ("forever", !camelot_known || is_forever),
         (
             "camelot [AllowLoadGameType standard]",

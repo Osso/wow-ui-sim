@@ -97,13 +97,13 @@ fn game_subdir() -> &'static str {
     }
 }
 
+/// Whether the client drops a metadata line because of its variable, also a game type header.
+/// `[RegionalTextLocale]` drops no line: there is no evidence for it.
 fn is_variable_metadata(line: &str) -> bool {
     match crate::client_profile::ACTIVE {
-        crate::client_profile::ClientProfile::Ptr => {
-            ["[Family]", "[Game]", "[TextLocale]", "[RegionalTextLocale]"]
-                .iter()
-                .any(|variable| line.contains(variable))
-        }
+        crate::client_profile::ClientProfile::Ptr => ["[Family]", "[Game]", "[TextLocale]"]
+            .iter()
+            .any(|variable| line.contains(variable)),
         _ => false,
     }
 }

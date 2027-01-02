@@ -118,7 +118,10 @@ fn modern_alias_and_client_mask_contrasts() {
         Path::new("/addons/Test"),
         "## AllowLoadGameType: classic [Game]\nCore.lua",
     );
-    assert!(ptr.is_game_type_restricted());
+    assert!(
+        !ptr.is_game_type_restricted(),
+        "the line with the variable is dropped"
+    );
     for token in ["camelot", "FOREVER"] {
         let header = format!("## AllowLoadGameType: {token}\nCore.lua");
         let ptr = TocFile::<Ptr>::parse(Path::new("/addons/Test"), &header);
