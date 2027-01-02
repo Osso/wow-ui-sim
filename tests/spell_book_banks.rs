@@ -59,6 +59,29 @@ fn each_bank_knows_its_own_spells() {
     .expect("no pet spell without a pet");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn a_hidden_pet_spell_is_not_in_the_pet_list() {
+    let env = env_with_player_and_pet_spell();
+    let hidden = if cfg!(feature = "client-retail") {
+        91776
+    } else {
+        427742
+    };
+    env.exec(&format!("HIDDEN = {hidden}")).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPetSpells(string.format(
+            '[{"spellId":%d,"name":"Hidden","icon":1},{"spellId":17253,"name":"Bite","icon":2}]', HIDDEN))
+        local pet = Enum.SpellBookSpellBank.Pet
+        assert(C_SpellBook.HasPetSpells() == 1, "one row")
+        assert(C_SpellBook.IsSpellKnown(17253, pet) and not C_SpellBook.IsSpellKnown(HIDDEN, pet), "known")
+        assert(not C_SpellBook.IsSpellInSpellBook(HIDDEN, pet), "in the book")
+        "#,
+    )
+    .expect("pet list");
+}
+
 /// The stock `Deprecated_SpellBook.lua` maps `isPet` to the bank; Wrath has the native global.
 #[test]
 fn the_legacy_global_reads_the_pet_argument() {

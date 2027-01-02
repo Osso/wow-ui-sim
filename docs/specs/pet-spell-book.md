@@ -19,6 +19,7 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 - [x] VERIFIED (`Mists/SpellBookFrame.lua:560`, `Classic/SpellBookFrame.lua:324`): `GetSpellCooldown(slot, bookType)` takes a book slot, for the player book also. An empty slot has no cooldown.
 - [ ] The next four points are VERIFIED (clean-room answer 279: Mists 5.5.4 build 70631, Retail 12.1.5 build 70688, Forever 1.60.1 build 70707, static reading); INFERRED for PTR, Era and Anniversary.
 - [ ] `C_SpellBook.IsSpellKnown(spellID, spellBank)` tests the known set of the player, or the spell list of the pet with its passive spells.
+- [ ] The pet list leaves out a supplied spell with `Attributes[4]` 0x8000 or `Attributes[7]` 0x10000, for example 91776 (Claw of the ghoul) on Retail and 427742 on Forever: it has no row, and both bank queries give false for it. Test: `tests/spell_book_banks.rs::a_hidden_pet_spell_is_not_in_the_pet_list`.
 - [ ] `C_SpellBook.IsSpellInSpellBook(spellID, spellBank, includeOverrides)` tests the items of the player's book: a normal spell with this ID. A known hidden spell, a `FutureSpell` and a spell of an off-spec line give false. A known 2641 (Dismiss Pet) is always true. The pet bank is the pet spell list and the pet bar; without a pet it is false.
 - [ ] `includeOverrides`, true by default, goes from the given spell to the spell that it overrides, step by step, and tests each one in the book, never from a base to its override. `IsSpellKnownOrInSpellBook` is `IsSpellKnown` of the given spell, or `IsSpellInSpellBook` with the same arguments. Only Retail, PTR and Forever have override state ([spell overrides](spell-overrides.md)).
 - [ ] `spellBank` is the player bank when it is absent. Each value but 0 and 1 is an error for argument 2 with the usage text (INFERRED for a boolean); a missing `spellID` is an error for argument 1.
@@ -29,7 +30,7 @@ The spellbook of the summoned combat pet and the queries that find a pet ability
 
 ## Gaps
 
-- VERIFIED (clean-room answer 279): the native pet list leaves out spells with `Attributes[0]` 0x80, `Attributes[4]` 0x8000 or `Attributes[7]` 0x10000 on Mists; Retail and Forever leave out those of the last two as well. The pet rows are supplied and the simulator has no attributes for them.
+- VERIFIED (clean-room answer 279): Mists also leaves out of the pet list the spells with `Attributes[0]` 0x80. The spell table has no flag for it.
 - Mists has no subtext rows for the player spells; the shared rows are those of Retail and are not shown.
 - The simulator has no spell list for each pet family; without supplied rows the book is empty.
 - The cast of a pet spell from the book uses no focus, needs no target and has no effect on it.

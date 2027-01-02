@@ -234,7 +234,7 @@ fn is_found_by_name(spell_id: u32) -> bool {
 /// The client knows the spell and gives it no row (VERIFIED on Retail and Forever, clean room
 /// answer 701). Mists has the list of
 /// `class_spellbook`; the tables of Era and Wrath do not have the attributes.
-fn has_no_book_row(spell_id: u32) -> bool {
+pub fn has_no_book_row(spell_id: u32) -> bool {
     crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
         || crate::spell_lookup::has_flag(spell_id, SpellFlag::NoBookRow)
 }
