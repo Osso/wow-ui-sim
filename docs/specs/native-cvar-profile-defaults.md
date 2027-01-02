@@ -45,7 +45,7 @@ Source: the wowless capture `wowf` 1.60.1.71427.
 ## Names of the client
 
 - [x] On Retail, PTR and Forever a name is a built-in CVar only if the capture of the client has it. For another name `GetCVar` and `GetCVarDefault` return `nil` and a write stores nothing. A stored value stays in the file ([registration](cvar-registration.md)).
-- [x] `NATIVE_CVARS_OUTSIDE_THE_CAPTURE` has the exceptions. VERIFIED: the script limits (R88bn), `legacyFriendSystemEnabledClient` and `socialUIEnabledClient` (R88h148), and `TTSUseCharacterSettings`, which the capture omits by name. INFERRED: `Aftermath`, `AftermathCallstacks`, `AftermathShaderDebug`, `ChromaEffectsEnable`, `ChromaEffectsFactionColor` and `enableMemoryTrap` of the patch pages depend on the hardware or the system, so the computer of the capture did not list them.
+- [x] `NATIVE_CVARS_OUTSIDE_THE_CAPTURE` has the exceptions. VERIFIED: the script limits (R88bn), `legacyFriendSystemEnabledClient` and `socialUIEnabledClient` (R88h148), and `TTSUseCharacterSettings`, which the capture omits by name. VERIFIED on Retail and Forever (691): `ChromaEffectsEnable` and `ChromaEffectsFactionColor`, which each normal Windows start registers; INFERRED on PTR. `Aftermath`, `AftermathCallstacks`, `AftermathShaderDebug` and `enableMemoryTrap` of the patch pages have no value (INFERRED, 691: the names are not in the program).
 - [x] `hideHelptips` is no CVar; the host has a setting for the tips ([help tips](help-tips.md)).
 - [x] Test: `tests/wowless_generated_cvars.rs::names_of_other_clients_have_no_value`.
 
