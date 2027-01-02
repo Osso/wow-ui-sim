@@ -16,6 +16,7 @@ use crate::lua_bridge::stack_val;
 use crate::widget::{Color, FontProperties, Frame, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::frame::methods::text_attribute_event::text::keep_drawn_string_height;
 
 #[derive(Copy, Clone)]
 pub(super) enum JustifyAxis {
@@ -457,6 +458,7 @@ fn get_justify_value(state: &LuaState, id: u64, axis: JustifyAxis) -> LuaResult<
 pub(crate) fn set_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let word_wrap = matches!(stack_val(state, 2), Val::Bool(true));
+    keep_drawn_string_height(state, id)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut(id)
         && frame.word_wrap != word_wrap
@@ -492,6 +494,7 @@ pub(crate) fn can_word_wrap(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn set_non_space_wrap(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let enabled = matches!(stack_val(state, 2), Val::Bool(true));
+    keep_drawn_string_height(state, id)?;
     set_wrap_attribute(state, id, "__non_space_wrap", enabled)
 }
 

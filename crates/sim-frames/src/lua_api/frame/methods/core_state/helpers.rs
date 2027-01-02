@@ -42,13 +42,15 @@ fn resolved_size(state: &mut LuaState, id: u64) -> LuaResult<Option<(f32, f32)>>
     Ok(rect.map(|(rect, scale, _)| (rect.width / scale, rect.height / scale)))
 }
 
-/// A FontString with an explicit or measured width reports its stored height,
-/// unless two anchors fix the height.
+/// A FontString with an explicit height reports it, unless two anchors fix the height. An
+/// automatic height is the one of the rectangle: a later spacing or line limit does not
+/// change it before the next resolve (answer 286 a and b).
 fn stored_font_string_height(state: &mut LuaState, id: u64) -> LuaResult<Option<f32>> {
     let sim = borrow_state(state)?;
     let applies = sim.widgets.get(id).is_some_and(|frame| {
         frame.widget_type == crate::widget::WidgetType::FontString
             && frame.width > 0.0
+            && !frame.height_is_text_auto
             && !frame.anchored_spans().1
     });
     Ok(applies.then(|| sim.widgets.stored_size(id).1))

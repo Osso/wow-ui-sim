@@ -472,14 +472,50 @@ fn stored_or_measured_height(state: &LuaState, id: u64, wrap_width: Option<f32>)
     stored_string_height(state, id).unwrap_or_else(|| measure_text_height(state, id, wrap_width))
 }
 
-/// A new line limit changes no stored height and no resolved rectangle. Before
-/// the resolve the automatic height is not measured natively, so it follows.
-fn refresh_unresolved_height(state: &mut LuaState, id: u64) {
-    let resolved = borrow_state(state)
-        .is_ok_and(|sim| sim.widgets.get(id).is_some_and(|frame| frame.rect_valid));
-    if !resolved && stored_string_height(state, id).is_none() {
-        refresh_after_measurement_input_change(state, id, MeasurementInputChange::WrapWidth);
+/// A new line limit changes no stored height and no resolved rectangle. The next
+/// resolve uses the stored height, or measures with the new limit (answer 286 a).
+fn follow_line_limit(state: &mut LuaState, id: u64) {
+    if stored_string_height(state, id).is_none() {
+        let resolved = has_resolved_rect(state, id);
+        update_auto_text_height(state, id, !resolved, measure_text_height);
     }
+}
+
+fn has_resolved_rect(state: &LuaState, id: u64) -> bool {
+    borrow_state(state).is_ok_and(|sim| sim.widgets.get(id).is_some_and(|frame| frame.rect_valid))
+}
+
+/// A resolve clears the string height. Then the client draws the text again, and to
+/// place inline textures it measures and stores the height, except with the vertical
+/// justification TOP (answer 286 a). A setter that clears nothing calls this before it writes.
+pub fn keep_drawn_string_height(state: &LuaState, id: u64) -> LuaResult<()> {
+    let places_icons = borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
+        frame.widget_type == WidgetType::FontString
+            && frame.rect_valid
+            && frame.justify_v != crate::widget::TextJustify::Left
+    });
+    if places_icons && frame_inline_icon_markup(state, id).is_some() {
+        read_string_height(state, id)?;
+    }
+    Ok(())
+}
+
+/// The string height of `id`. A FontString keeps it until its next clear
+/// (answer 286 a); reading it resolves no rectangle.
+pub fn read_string_height(state: &LuaState, id: u64) -> LuaResult<f64> {
+    if let Some(height) = stored_string_height(state, id) {
+        return Ok(height);
+    }
+    let wrap_width = text_measurement_wrap_width(state, id)?;
+    let height = measure_text_height(state, id, wrap_width);
+    let mut sim = borrow_state_mut(state)?;
+    let screen = text_screen(&sim);
+    if let Some(frame) = sim.widgets.get_mut(id)
+        && frame.widget_type == WidgetType::FontString
+    {
+        frame.store_string_height(screen, height);
+    }
+    Ok(height)
 }
 
 pub fn measure_text_height(state: &LuaState, id: u64, wrap_width: Option<f32>) -> f64 {

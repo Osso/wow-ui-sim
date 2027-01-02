@@ -142,6 +142,36 @@ fn a_resolve_lets_the_string_height_follow_a_later_line_limit() {
     env_at(768.0).exec(&format!("{FIVE_LINES}{case}")).unwrap();
 }
 
+// Answer 286 (a): the next resolve measures with the new limit.
+#[test]
+fn the_next_resolve_measures_with_the_new_line_limit() {
+    let case = r#"
+        local fs = five_lines(true)
+        fs:SetMaxLines(1)
+        fs:SetPoint('CENTER', UIParent, 1, 0)
+        near(fs:GetHeight(), 12)
+    "#;
+    env_at(768.0).exec(&format!("{FIVE_LINES}{case}")).unwrap();
+}
+
+// Answer 286 (a): inline textures that are not at the top make the client measure again
+// after the resolve, so the string height keeps the old limit.
+#[test]
+fn inline_textures_keep_the_string_height_under_a_later_line_limit() {
+    let case = r#"
+        for justify, lines in pairs({ TOP = 1, MIDDLE = 5, BOTTOM = 5 }) do
+            local fs = five_lines(true)
+            fs:SetJustifyV(justify)
+            fs:SetText('a|TInterface\\Icons\\Temp:12|t\na\na\na\na')
+            fs:GetHeight()
+            fs:SetMaxLines(1)
+            local height = fs:GetStringHeight()
+            assert(height >= 12 * lines and height < 12 * lines + 4, justify .. ' ' .. height)
+        end
+    "#;
+    env_at(768.0).exec(&format!("{FIVE_LINES}{case}")).unwrap();
+}
+
 const LIMIT_AFTER_RESOLVE: &str = r#"
 local function near(a, b) assert(math.abs(a - b) < .001, a .. ' vs ' .. b) end
 function CheckLimitAfterResolve(parent, before_limit)
