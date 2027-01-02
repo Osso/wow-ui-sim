@@ -5,6 +5,7 @@ use rilua::{
 };
 
 use super::hook_forbidden::setsecurehookforbidden;
+use super::hooksecurefunc::hooksecurefunc;
 use super::pcall_with_env::pcallwithenv;
 use crate::lua_api::taint::is_active_stack_tainted;
 
@@ -13,6 +14,7 @@ pub(crate) fn register_environment_helpers(lua: &mut rilua::Lua) -> LuaResult<()
     LuaApiMut::register_function(lua, "GetGlobalEnvironment", get_global_environment)?;
     LuaApiMut::register_function(lua, "GetCurrentEnvironment", get_current_environment)?;
     LuaApiMut::register_function(lua, "SwapToGlobalEnvironment", swap_to_global_environment)?;
+    LuaApiMut::register_function(lua, "hooksecurefunc", hooksecurefunc)?;
     // 3.3.5a predates both. The secure environment copies only the first (answer 374).
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         LuaApiMut::register_function(lua, "pcallwithenv", pcallwithenv)?;

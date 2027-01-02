@@ -11,6 +11,7 @@ mod freeze_globals;
 pub mod hooked_function;
 pub mod registry;
 pub mod runtime;
+pub mod screen_functions;
 
 use std::cell::RefCell;
 use std::rc::Rc;

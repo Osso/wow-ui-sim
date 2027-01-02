@@ -66,12 +66,11 @@ mod forever {
     fn restricted_lockdown() {
         let env = WowLuaEnv::new().unwrap();
         env.exec(
-            "assert(not C_RestrictedActions.InCombatLockdown()); assert(not InCombatLockdown())",
+            "assert(C_RestrictedActions.InCombatLockdown == nil); assert(not InCombatLockdown())",
         )
         .unwrap();
         env.state().borrow_mut().player.in_combat = true;
-        env.exec("assert(C_RestrictedActions.InCombatLockdown()); assert(InCombatLockdown())")
-            .unwrap();
+        env.exec("assert(InCombatLockdown())").unwrap();
     }
 
     #[test]

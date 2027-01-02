@@ -21,6 +21,7 @@ fn cinematic_query_globals_exist_and_return_false() {
 #[test]
 fn cinematic_list_namespace_exists_and_returns_empty_table() {
     let env = WowLuaEnv::new().expect("failed to create Lua environment");
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Login);
 
     let (namespace_type, method_type): (String, String) = env
         .eval("return type(C_CinematicList), type(C_CinematicList.GetUICinematicList)")

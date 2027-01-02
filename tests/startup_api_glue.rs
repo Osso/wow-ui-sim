@@ -4,6 +4,14 @@
 mod startup_api_common;
 
 use startup_api_common::*;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
+
+fn character_select_env() -> WowLuaEnv {
+    let env = env();
+    env.set_screen_mode(ScreenKind::CharacterSelect);
+    env
+}
 
 type GlueRuntimeProbe = (
     String,
@@ -57,7 +65,7 @@ const GLUE_RUNTIME_LUA: &str = r#"
 
 #[test]
 fn glue_runtime_helpers_exist_with_safe_defaults() {
-    let probe: GlueRuntimeProbe = env()
+    let probe: GlueRuntimeProbe = character_select_env()
         .eval(GLUE_RUNTIME_LUA)
         .expect("glue runtime helpers should be callable");
     assert_glue_session(&probe);
@@ -107,7 +115,9 @@ fn assert_glue_utilities(probe: &GlueRuntimeProbe) {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 #[test]
 fn four_warband_groups_are_the_default_maximum() {
-    let groups: f64 = env().eval("return GetMaxWarbandGroupCount()").unwrap();
+    let groups: f64 = character_select_env()
+        .eval("return GetMaxWarbandGroupCount()")
+        .unwrap();
     assert_eq!(groups, 4.0);
 }
 
@@ -120,7 +130,7 @@ fn the_upgrade_expansion_has_a_default() {
 
 #[test]
 fn glue_character_select_helpers_exist_with_safe_defaults() {
-    let env = env();
+    let env = character_select_env();
     // Wrath does not have the two functions.
     let (expansion_trial_probe, undelete_probe) = if cfg!(feature = "client-wrath") {
         (
@@ -272,7 +282,7 @@ fn recruit_a_friend_surface_returns_disabled_empty_defaults() {
 #[cfg(classic_client_api)]
 #[test]
 fn classic_glue_calls_take_the_arguments_of_the_stock_screens() {
-    let env = env();
+    let env = character_select_env();
     env.exec(
         r#"
         local low = 'Interface\\Glues\\Models\\Low.m2'

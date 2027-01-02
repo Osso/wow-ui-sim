@@ -8,7 +8,7 @@ use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use crate::lua_api::methods::registry_get;
 use crate::lua_bridge::stack_val;
 
-/// The weak set of marked functions; `shared_bootstrap.lua` creates and reads it.
+/// The weak set of marked functions; `shared_bootstrap.lua` creates it.
 const FORBIDDEN_HOOKS_KEY: &str = "__secure_hook_forbidden";
 
 pub(super) fn setsecurehookforbidden(state: &mut LuaState) -> LuaResult<u32> {
@@ -30,4 +30,16 @@ pub(super) fn setsecurehookforbidden(state: &mut LuaState) -> LuaResult<u32> {
     rilua::Table::from_gc_ref(marks).raw_set(state, function, Val::Bool(true))?;
     state.gc.barrier_back(marks);
     Ok(0)
+}
+
+pub(super) fn is_forbidden_hook(state: &mut LuaState, function: Val) -> bool {
+    let Val::Table(marks) = registry_get(state, FORBIDDEN_HOOKS_KEY) else {
+        return false;
+    };
+    let marked = state
+        .gc
+        .tables
+        .get(marks)
+        .map(|marks| marks.get(function, &state.gc.string_arena));
+    marked.is_some_and(|mark| !matches!(mark, Val::Nil))
 }

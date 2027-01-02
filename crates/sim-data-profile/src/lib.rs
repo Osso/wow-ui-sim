@@ -217,6 +217,7 @@ pub mod api_profile;
     path = "../data/project/native_keep_wowforever.rs"
 )]
 pub mod native_keep;
+pub mod native_registration;
 #[rustfmt::skip]
 #[cfg_attr(feature = "profile-retail", path = "../data/blizzard/item_effects_retail.rs")]
 #[cfg_attr(feature = "client-ptr", path = "../data/blizzard/item_effects_ptr.rs")]

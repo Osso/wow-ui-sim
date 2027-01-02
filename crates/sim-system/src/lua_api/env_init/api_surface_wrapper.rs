@@ -1,15 +1,20 @@
 //! Limit the published functions to the product API surface represented by wowless
-//! (`docs/specs/native-name-gate.md`). Declared API functions stay Rust C closures;
-//! names of the keep list become Lua closures; each other name is removed.
+//! (`docs/specs/native-name-gate.md`). Declared functions, and kept names that the client
+//! registers, stay native; the other kept names become Lua closures; each other name is removed.
 
+use crate::lua_api::methods::create_string_static;
 use crate::lua_api::script_helpers::{
     call_and_push, current_rust_args, new_rust_script_closure, rust_closure_upvalues,
 };
 use crate::lua_bridge::{FromStack, stack_val};
+use crate::screen::ScreenKind;
 use rilua::LuaApiMut;
 use rilua::vm::closure::Closure;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_data_profile::native_registration::{Registration, registration};
+
+use super::screen_functions::select_screen_functions;
 
 const SOURCE: &str = include_str!("api_surface_wrapper.lua");
 /// Before the source of the original function in the name of its wrapper.
@@ -23,7 +28,7 @@ fn wraps_declared_lua(name: &str) -> bool {
     wrapper_enabled() && sim_data_profile::api_profile::contains(name)
 }
 
-pub fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
+pub fn wrap_undeclared_c_functions(lua: &mut rilua::Lua, screen: ScreenKind) -> crate::Result<()> {
     if !wrapper_enabled() {
         return Ok(());
     }
@@ -40,6 +45,7 @@ pub fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::set_global_val(lua, "__wow_api_is_lua_function", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_wrap_declared_lua", Val::Nil)?;
     LuaApiMut::set_global_val(lua, "__wow_api_keeps", Val::Nil)?;
+    select_screen_functions(lua.state_mut(), screen);
     Ok(())
 }
 
@@ -59,12 +65,19 @@ fn declared(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Whether an undeclared name stays. A `__` name is internal to the simulator.
+/// How an undeclared name stays: `native` if the client registers it, `lua`, or nothing if it goes.
+/// A `__` name is internal to the simulator.
 fn keeps(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let member = name.rsplit('.').next().unwrap_or(&name);
-    let keep = member.starts_with("__") || sim_data_profile::native_keep::contains(&name);
-    state.push(Val::Bool(keep));
+    let kind = match registration(&name) {
+        Some(Registration::Unverified) => "lua",
+        Some(_) => "native",
+        None if member.starts_with("__") => "lua",
+        None => return Ok(0),
+    };
+    let kind = create_string_static(state, kind);
+    state.push(kind);
     Ok(1)
 }
 

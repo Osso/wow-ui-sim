@@ -20,7 +20,6 @@ mod api_surface_wrapper;
 mod bootstrap;
 mod enums;
 mod frames;
-mod hooked_function;
 mod registry;
 
 use std::cell::RefCell;
@@ -65,12 +64,12 @@ pub(super) fn init_lua_state(
     enums::publish_documented_enums(lua)?;
     enums::seal_generated_enums(lua)?;
     enums::publish_enums_for_screen(lua.state_mut(), bootstrap_screen);
-    api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
+    api_surface_wrapper::wrap_undeclared_c_functions(lua, bootstrap_screen)?;
     crate::c_api::absent_namespaces::remove(lua.state_mut())?;
     copy_legacy_unit_globals_to_secureenv(lua)?;
     let screen_kind = state.borrow().screen_kind;
     install_secure_runtime_surface(lua, screen_kind)?;
-    api_surface_wrapper::wrap_undeclared_c_functions(lua)?;
+    api_surface_wrapper::wrap_undeclared_c_functions(lua, bootstrap_screen)?;
     hide_host_tables(lua)?;
     finalize_lua_bootstrap(lua, &state)?;
     Ok(())

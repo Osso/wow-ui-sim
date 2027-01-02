@@ -26,9 +26,9 @@ ranks notifications) is untouched.
   field reuse (the Forever `PetInfo.display_id` already backs
   `C_StableInfo` reads). The Cata `PetStable.lua:60` consumer is not selected
   on Camelot (`[AllowLoadGameType cata, mists]`), so the test is direct.
-- [ ] `C_RestrictedActions.InCombatLockdown()` returns the existing combat
-  lockdown state (`RestrictedActionsDocumentation.lua:45`), in the namespace
-  already published on Retail and Forever.
+- [x] `C_RestrictedActions.InCombatLockdown` does not exist: the clients register only the global
+  `InCombatLockdown`, although `RestrictedActionsDocumentation.lua:45` has the member (VERIFIED,
+  clean room answer 724). Test: `restricted_lockdown`.
 - [ ] `GetRuneCount(runeIndex)` returns the number of Death Knight runes of
   the requested kind (1 Blood, 2 Unholy, 3 Frost) from the existing rune
   model (`PlayerScriptDocumentation.lua:1015`); non-Death-Knight classes read

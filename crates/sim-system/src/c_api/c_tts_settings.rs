@@ -3,17 +3,22 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
-use crate::lua_bridge::stack_val;
 use crate::saved_variables::SavedVariablesManager;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::{
     lua_api::methods::borrow_state_mut,
     lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static},
 };
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use rilua::Val;
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::vm::table::Table;
+use rilua::{LuaApiMut, LuaResult};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use sim_base::c_api::c_tts_settings::LanguageProficiency;
+
+mod preferences;
 
 fn storage_manager(state: &LuaState) -> LuaResult<SavedVariablesManager> {
     let directory = borrow_state(state)?.cvars.model_storage_dir();
@@ -25,29 +30,22 @@ pub fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-    register_namespace(lua.state_mut())?;
-    let manager = storage_manager(lua.state_mut())?;
-    let saved = manager.load_model(lua.state_mut(), "TTSSettings")?;
-    super::set_global_val(lua.state_mut(), "__tts_saved_value", saved);
-    LuaApiMut::register_function(lua, "__tts_persist", persist_preferences)?;
-    lua.exec_bytes(
-        include_bytes!("c_tts_settings.lua"),
-        "@src/c_api/c_tts_settings.lua",
-    )?;
-    Ok(())
+    let state = lua.state_mut();
+    let namespace = register_namespace(state)?;
+    preferences::register(state, namespace)
 }
 
-fn register_namespace(state: &mut LuaState) -> LuaResult<()> {
-    let _namespace = super::ensure_namespace(state, "C_TTSSettings")?;
+fn register_namespace(state: &mut LuaState) -> LuaResult<GcRef<Table>> {
+    let namespace = super::ensure_namespace(state, "C_TTSSettings")?;
     // Forever and Retail TTSSettingsDocumentation.lua:207–220.
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
-        _namespace,
+        namespace,
         "ShouldOverrideMessage",
         should_override_message,
     )?;
-    Ok(())
+    Ok(namespace)
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -106,18 +104,5 @@ fn supply_language_proficiency(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?
         .tts_language_proficiency
         .insert(language, values);
-    Ok(0)
-}
-
-fn persist_preferences(state: &mut LuaState) -> LuaResult<u32> {
-    let value = stack_val(state, 1);
-    if !matches!(value, Val::Table(_)) {
-        return Err(rilua::runtime_error(
-            "TTS persistence requires a preference table",
-        ));
-    }
-    storage_manager(state)?
-        .save_model(state, "TTSSettings", value)
-        .map_err(|error| rilua::runtime_error(error.to_string()))?;
     Ok(0)
 }

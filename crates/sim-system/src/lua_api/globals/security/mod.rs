@@ -26,6 +26,7 @@ use rilua::LuaResult;
 pub mod cmd_option;
 mod environment;
 mod hook_forbidden;
+mod hooksecurefunc;
 pub mod loader_env;
 mod pcall_with_env;
 pub mod secure_env;

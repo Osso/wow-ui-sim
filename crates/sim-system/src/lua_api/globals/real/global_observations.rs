@@ -125,8 +125,6 @@ const QUERIES: &[(Clients, &str, RustFn)] = &[
         "SetTaxiBenchmarkMode",
         set_taxi_benchmark_mode,
     ),
-    // Retail DebugToggleDocumentation.lua:10; Forever DebugToggleDocumentation.lua:10.
-    (Clients::Modern, "IsCollisionEnabled", collision_enabled),
     // Retail ConnectionDocumentation.lua:78; Forever ConnectionDocumentation.lua:78.
     (
         Clients::AllButWrath,
@@ -477,12 +475,6 @@ fn set_taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
         .global_observations
         .taxi_benchmark_mode = enabled;
     Ok(0)
-}
-
-fn collision_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let value = Val::Bool(borrow_state(state)?.global_observations.collision_enabled);
-    state.push(value);
-    Ok(1)
 }
 
 // INFERRED: retain the previous secured-account scenario when no input is supplied.

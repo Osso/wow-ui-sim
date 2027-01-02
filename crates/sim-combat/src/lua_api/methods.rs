@@ -22,7 +22,6 @@ pub use sim_base::lua_api::methods::native_frame_id_from_val;
 pub use sim_base::lua_api::methods::registry_get;
 pub use sim_base::lua_api::methods::registry_set;
 pub use sim_base::lua_api::methods::table_get;
-#[cfg(not(feature = "client-wrath"))]
 pub use sim_base::lua_api::methods::table_get_static;
 pub use sim_base::lua_api::methods::table_set;
 pub(crate) use sim_base::lua_api::methods::table_set_num;

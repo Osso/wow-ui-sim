@@ -2865,6 +2865,7 @@ fn character_create_screen_can_boot_directly() {
 #[cfg(feature = "client-wowforever")]
 fn forever_race_data_publishes_empty_racial_abilities() {
     let env = WowLuaEnv::new().expect("create Lua environment");
+    env.set_screen_mode(ScreenKind::CharacterCreate);
 
     let abilities_are_empty_tables: bool = env
         .eval(
@@ -2883,6 +2884,7 @@ fn forever_race_data_publishes_empty_racial_abilities() {
 #[cfg(feature = "client-wowforever")]
 fn forever_race_data_publishes_supplied_racial_ability_fields() {
     let env = WowLuaEnv::new().expect("create Lua environment");
+    env.set_screen_mode(ScreenKind::CharacterCreate);
     env.state()
         .borrow_mut()
         .character_create_racial_abilities
@@ -3079,6 +3081,7 @@ fn character_create_original_race_buttons_update_rust_selection() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn character_create_catalog_calls_publish_independent_rows() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(ScreenKind::CharacterCreate);
     env.exec(
         r#"
         for _, query in ipairs({C_CharacterCreation.GetAvailableRaces,
@@ -3102,6 +3105,7 @@ fn character_create_catalog_calls_publish_independent_rows() {
 fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
     use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(ScreenKind::CharacterCreate);
     let abilities = [0, i64::from(i32::MIN)].map(|icon| AlliedRaceRacialAbility {
         name: "Supplied trait".into(),
         description: "Supplied description".into(),

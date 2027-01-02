@@ -7,8 +7,10 @@ mod preload;
 use rilua::vm::closure::Closure;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
-use sim_data_profile::{api_profile, native_keep};
+use sim_data_profile::api_profile;
+use sim_data_profile::native_registration::{registration, single_screen_names};
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
 
 /// Each function in `_G` and in the `C_*` tables, one `name|origin` per line.
 /// `ours` is a Rust function, or a Lua function that no stock file made. `alias` is a value
@@ -56,7 +58,7 @@ fn is_hooked_function(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_allowed(name: &str) -> bool {
     let member = name.rsplit('.').next().unwrap_or(name);
-    api_profile::contains(name) || native_keep::contains(name) || member.starts_with("__")
+    api_profile::contains(name) || registration(name).is_some() || member.starts_with("__")
 }
 
 /// The rows of our own functions; each row has all names of one function.
@@ -193,4 +195,47 @@ fn a_removed_name_is_nil_and_the_tool_has_its_place() {
         "#,
     )
     .expect("gate the public names");
+}
+
+/// The functions of one kind of screen that are not as the client has them on `screen`:
+/// native on their own screen, absent on the other.
+fn wrong_screen_functions(env: &WowLuaEnv, screen: ScreenKind) -> Vec<String> {
+    let is_wrong = |(name, is_glue): &(&str, bool)| {
+        let expected = if *is_glue == screen.is_glue() {
+            "native"
+        } else {
+            "absent"
+        };
+        let state: String = env
+            .eval(&format!(
+                r#"
+                local space, member = ("{name}"):match("^(.-)%.(.+)$")
+                local owner = space and (_G[space] or {{}}) or _G
+                local value = owner[member or "{name}"]
+                if value == nil then return "absent" end
+                return debug.iscfunction(value) and "native" or "Lua"
+                "#
+            ))
+            .expect("read a function of one screen");
+        state != expected
+    };
+    let wrong = single_screen_names().filter(is_wrong);
+    wrong.map(|(name, _)| name.to_owned()).collect()
+}
+
+#[test]
+fn a_function_of_one_screen_is_native_there_and_absent_on_the_other() {
+    let none = Vec::<String>::new();
+    let env = WowLuaEnv::new().expect("create Lua environment");
+    assert_eq!(wrong_screen_functions(&env, ScreenKind::Game), none);
+    for screen in [
+        ScreenKind::Login,
+        ScreenKind::Game,
+        ScreenKind::CharacterCreate,
+    ] {
+        env.set_screen_mode(screen);
+        assert_eq!(wrong_screen_functions(&env, screen), none, "{screen:?}");
+    }
+    let env = WowLuaEnv::new_for_screen(ScreenKind::Login).expect("create Glue environment");
+    assert_eq!(wrong_screen_functions(&env, ScreenKind::Login), none);
 }

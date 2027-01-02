@@ -792,12 +792,12 @@ fn encounter_toggle_loads_and_shows_frame() {
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     common::panel_fixtures::start_panel_ui(&env);
 
-    env.exec("ToggleEncounterJournal()")
-        .expect("ToggleEncounterJournal should execute");
-
     if forever_without_encounter_journal(&env) {
         return;
     }
+
+    env.exec("ToggleEncounterJournal()")
+        .expect("ToggleEncounterJournal should execute");
 
     let (loaded, shown): (bool, bool) = env
         .eval(
@@ -894,12 +894,12 @@ fn encounter_journal_journeys_frame_seeds_current_major_factions_without_tww_lea
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     common::panel_fixtures::start_panel_ui(&env);
 
-    env.exec("ToggleEncounterJournal()")
-        .expect("ToggleEncounterJournal should execute");
-
     if forever_without_encounter_journal(&env) {
         return;
     }
+
+    env.exec("ToggleEncounterJournal()")
+        .expect("ToggleEncounterJournal should execute");
 
     let (count, names, expansion): (i32, String, i32) = env
         .eval(
