@@ -329,7 +329,7 @@ impl XmlWarningPass<'_> {
         parent_containment_warnings: bool,
     ) -> Option<&'static XmlTagSchema> {
         if crate::client_profile::HAS_VECTOR_GRAPHICS
-            && parent == "layer"
+            && matches!(parent, "layer" | "ui")
             && node.name.eq_ignore_ascii_case("vectorgraphics")
         {
             return Some(&VECTOR_GRAPHICS_LAYER_TAG);

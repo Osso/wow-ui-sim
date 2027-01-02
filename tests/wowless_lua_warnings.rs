@@ -192,6 +192,64 @@ const VECTOR_TEMPLATE_XML: &str = r#"<Ui>
   </Frame>
 </Ui>"#;
 
+const VECTOR_ELEMENT_XML: &str = r#"<Ui>
+  <Script>
+    VectorElementLog = {}
+    VectorElementMixin = { Answer = function() return "mixed" end }
+  </Script>
+  <VectorGraphics name="VectorElementTemplate" virtual="true" parentKey="Mark" file="Interface/Base.svg">
+    <Size x="30" y="20"/>
+    <KeyValues><KeyValue key="fromTemplate" value="kept"/></KeyValues>
+  </VectorGraphics>
+  <Frame name="VectorElementOwner" parent="UIParent">
+    <Layers><Layer level="ARTWORK">
+      <VectorGraphics parentKey="Plain" inherits="VectorElementTemplate"/>
+      <VectorGraphics parentKey="Own" inherits="VectorElementTemplate" file="Interface/Own.svg"
+          mixin="VectorElementMixin">
+        <KeyValues><KeyValue key="own" value="7" type="number"/></KeyValues>
+        <Animations><AnimationGroup parentKey="Pulse"><Alpha fromAlpha="0" toAlpha="1" duration="1"/></AnimationGroup></Animations>
+        <Scripts><OnLoad>table.insert(VectorElementLog, self:GetSVGFileID())</OnLoad></Scripts>
+      </VectorGraphics>
+    </Layer></Layers>
+  </Frame>
+</Ui>"#;
+
+/// A `<VectorGraphics>` can be a template, and the element loads its own file, mixin, key values,
+/// scripts and animations.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn a_vector_graphics_element_loads_its_own_content_and_templates() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    let fixture = write_fixture(
+        "VectorElementProbe",
+        "## Title: VectorElementProbe\nprobe.xml\n",
+        &[("probe.xml", VECTOR_ELEMENT_XML)],
+    );
+    load_fixture(&env, &fixture);
+    env.exec(
+        r#"
+        local owner = VectorElementOwner
+        local plain, own = owner.Plain, owner.Own
+        assert(plain.fromTemplate == "kept" and own.fromTemplate == "kept")
+        assert(plain:GetWidth() == 30 and own:GetHeight() == 20)
+        assert(plain:GetSVGFileID() == "Interface/Base.svg", tostring(plain:GetSVGFileID()))
+        assert(own:GetSVGFileID() == "Interface/Own.svg")
+        assert(own.Answer() == "mixed" and own.own == 7 and plain.own == nil)
+        assert(own.Pulse:GetObjectType() == "AnimationGroup")
+        assert(table.concat(VectorElementLog, " ") == "Interface/Own.svg", "OnLoad sees the file")
+        local made = CreateFrame("Frame", nil, UIParent):CreateVectorGraphics(nil, "ARTWORK", "VectorElementTemplate")
+        assert(made:HasSVG() and made.fromTemplate == "kept")
+        "#,
+    )
+    .expect("check VectorGraphics element content");
+    let sim = env.state().borrow();
+    let warned = sim
+        .pending_warnings
+        .iter()
+        .any(|text| text.contains("VectorGraphics"));
+    assert!(!warned, "{:?}", sim.pending_warnings);
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn vector_graphics_gets_the_region_content_of_every_template_level() {

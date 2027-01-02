@@ -38,6 +38,7 @@ use sim_loading::loader::xml_file::resolve_xml_child;
 use sim_loading::loader::xml_file::restore_scoped_script_env_state;
 use sim_loading::loader::xml_file::top_level_animation;
 use sim_loading::loader::xml_file::uses_retail_secure_scoped_inline_env;
+use sim_loading::loader::xml_vector_graphics::vector_graphics_node;
 use std::path::Path;
 use std::time::Instant;
 
@@ -307,6 +308,9 @@ fn apply_xml_declaration(
         }
         XmlElement::Actor(actor) => register_virtual_actor(env, actor),
         XmlElement::Texture(texture) => register_virtual_texture(env, texture),
+        XmlElement::VectorGraphics(graphics) if crate::client_profile::HAS_VECTOR_GRAPHICS => {
+            register_virtual_vector_graphics(env, graphics);
+        }
         XmlElement::FontString(text) => register_virtual_font_string(env, text),
         XmlElement::AnimationGroup(group) => register_virtual_anim_group(group),
         XmlElement::Binding(binding) => apply_xml_binding(env, binding, ctx)?,
@@ -849,6 +853,20 @@ pub(super) fn register_virtual_texture(env: &LoaderEnv<'_>, texture: &crate::xml
         registered.declaration_taint = super::xml_frame::current_loading_template_taint(env);
         crate::xml::register_texture_template(name, registered);
     }
+}
+
+/// INFERRED: the templates of textures and vector graphics have one set of names, because a
+/// VectorGraphics inherits from a texture template (clean-room answer 484).
+fn register_virtual_vector_graphics(env: &LoaderEnv<'_>, graphics: &crate::xml::VectorGraphicsXml) {
+    let node = vector_graphics_node(graphics, graphics.inherits.as_deref());
+    register_virtual_texture(
+        env,
+        &crate::xml::TextureXml {
+            name: graphics.name.clone(),
+            is_virtual: graphics.is_virtual,
+            ..node
+        },
+    );
 }
 
 /// Register a virtual FontString template (e.g.

@@ -991,6 +991,7 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
         };
     }
     merge_opt!(file);
+    merge_opt!(vector_file);
     merge_opt!(atlas);
     merge_opt!(use_atlas_size);
     merge_opt!(tex_coords);
