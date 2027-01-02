@@ -5,8 +5,8 @@
 //! `tools/spell_amounts.py` writes the rows and the curves. INFERRED: Wrath, Era and Anniversary have the rules of Mists.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-#[cfg(feature = "client-mists")]
 use crate::combat_ratings::Rating;
+#[cfg(feature = "client-mists")]
 use crate::item_effect_texts::row;
 use crate::item_effect_texts::{AMOUNTS, CURVES, find_line};
 use crate::lua_api::state::PlayerState;
