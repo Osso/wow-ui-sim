@@ -55,7 +55,7 @@ A_Admin.SetTalentSelection(88100, 88101)
 
 ### A_Admin.ResetTalents()
 
-Clears all talent node ranks and selections, returning the tree to an unspent state.
+Removes the bought talents of the active config and commits it. It also switches the starter build off, so a level change gives no talents. Only the default choice of a hero tree stays.
 
 - **Affects:** All `C_Traits.GetNodeInfo()` calls return rank 0 and no selection
 - **Fires:** `TRAIT_CONFIG_UPDATED`

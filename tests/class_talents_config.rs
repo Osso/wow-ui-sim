@@ -544,6 +544,7 @@ fn a_specialization_change_sends_each_event_once() {
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 const LOADOUT_HELPERS: &str = r#"
+    A_Admin.ResetTalents()
     CONFIG = C_ClassTalents.GetActiveConfigID()
     TREE = C_Traits.GetConfigInfo(CONFIG).treeIDs[1]
     SENT = {}

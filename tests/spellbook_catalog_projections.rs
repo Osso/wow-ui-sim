@@ -284,6 +284,7 @@ fn a_class_knows_the_spells_of_its_skill_line() {
         r#"
         local function check(classID, known, unknown)
             A_Admin.SetPlayerClass(classID)
+            A_Admin.ResetTalents()
             for _, spellID in ipairs(known) do
                 assert(C_SpellBook.IsSpellKnown(spellID), classID..' lacks '..spellID)
             end
@@ -370,6 +371,7 @@ fn a_chosen_talent_has_a_book_item_until_it_is_removed() {
             local last = C_SpellBook.GetSpellBookSkillLineInfo(C_SpellBook.GetNumSpellBookSkillLines())
             return last.itemIndexOffset + last.numSpellBookItems
         end
+        A_Admin.ResetTalents()
         local before = total()
         A_Admin.SetTalentRank(110006, 1)
         assert(not group(375576), "staged only")

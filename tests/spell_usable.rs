@@ -421,6 +421,7 @@ fn a_loadout_change_that_takes_a_spell_is_announced_at_the_next_refresh() {
     run(
         &env,
         r#"
+        A_Admin.ResetTalents()
         A_Admin.SetTalentRank(81497, 1)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
         A_Admin.SetActionSlot(2, 389539)

@@ -346,8 +346,16 @@ fn starter_build_highlight_uses_player_spells_talent_ui_call_path() {
         common::install_error_collector(&env, "__starter_build_highlight_errors");
         clear_recorded_lua_errors(&env);
 
-        // Steps are left only without the committed ranks.
-        env.exec("C_Traits.ResetTree(C_ClassTalents.GetActiveConfigID(), 790)").unwrap();
+        // Steps are left only without the committed ranks. Forever has no starter build.
+        let has_starter_build = !cfg!(feature = "client-wowforever");
+        env.exec(&format!("HAS_STARTER_BUILD = {has_starter_build}")).unwrap();
+        env.exec(r#"
+            local config = C_ClassTalents.GetActiveConfigID()
+            local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+            for _, currency in ipairs(C_Traits.GetTreeCurrencyInfo(config, tree, false)) do
+                C_Traits.ResetTreeByCurrency(config, tree, currency.traitCurrencyID)
+            end
+        "#).unwrap();
 
         env.send_key_press("N", None).expect("N keybind failed");
         run_extra_update_ticks(&env, 3);
@@ -359,7 +367,7 @@ fn starter_build_highlight_uses_player_spells_talent_ui_call_path() {
             talents:UpdateStarterBuildHighlights()
             local highlight = talents.activeStarterBuildHighlight
             local nodeID, entryID = C_ClassTalents.GetNextStarterBuildPurchase()
-            assert(nodeID and entryID, "starter build API should provide a purchase candidate")
+            assert((nodeID ~= nil and entryID ~= nil) == HAS_STARTER_BUILD, "purchase candidate: " .. tostring(nodeID))
             if highlight then
                 assert(nodeID == highlight.nodeID, "highlight should use the starter build node")
                 assert(entryID == highlight.entryID, "highlight should use the starter build entry")

@@ -75,6 +75,7 @@ fn a_learned_recipe_is_known_and_not_in_the_book() {
 fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
     run(r#"
         local SENTINEL = 389539
+        A_Admin.ResetTalents()
         A_Admin.SetPlayerPower(100000, 100000, 0)
         A_Admin.SetTalentRank(81497, 1)
         check(SENTINEL, false, false, false)

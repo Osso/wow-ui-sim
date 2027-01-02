@@ -21,6 +21,12 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
+fn env_without_talents() -> WowLuaEnv {
+    let env = env();
+    env.exec("A_Admin.ResetTalents()").unwrap();
+    env
+}
+
 /// Install event counters for trait events on a hidden tracker frame.
 const INSTALL_HOOKS: &str = r#"
     _G._test_events = {}
@@ -94,7 +100,7 @@ fn assert_bounded_node_changed(counts: (i32, i32, i32, i32), context: &str) {
 
 #[test]
 fn purchase_rank_fires_bounded_trait_node_changed() {
-    let env = env();
+    let env = env_without_talents();
     env.exec(INSTALL_HOOKS).unwrap();
 
     let ok: bool = env
@@ -111,7 +117,7 @@ fn purchase_rank_fires_bounded_trait_node_changed() {
 
 #[test]
 fn refund_rank_fires_bounded_trait_node_changed() {
-    let env = env();
+    let env = env_without_talents();
 
     // Purchase first so we can refund
     env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0))
@@ -217,7 +223,7 @@ fn hero_purchase_increments_hero_currency_spent() {
 /// The first point opens no tier.
 #[test]
 fn purchase_rank_reports_the_node_and_its_edge_neighbours() {
-    let env = env();
+    let env = env_without_talents();
     env.exec(INSTALL_HOOKS).unwrap();
     let bought = talent_nodes().0;
     env.exec(&format!("assert(C_Traits.PurchaseRank(1, {bought}))"))
@@ -255,7 +261,7 @@ fn purchase_rank_reports_the_node_and_its_edge_neighbours() {
 
 #[test]
 fn sequential_purchases_fire_events_independently() {
-    let env = env();
+    let env = env_without_talents();
     env.exec(INSTALL_HOOKS).unwrap();
 
     env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0))
