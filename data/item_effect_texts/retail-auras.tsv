@@ -21,6 +21,7 @@ Each time Mend Pet heals your pet, you have a $343242s2% chance to dispel a harm
 435		Restores $/5;s1 health per second.
 453		Reduced distance at which target will attack.
 458		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+465		Damage taken reduced by $w1%.
 498		Damage taken reduced by $w1%.$?a469439[
 
 Healing taken increased by $w2%.][]
@@ -1458,6 +1459,7 @@ Movement speed increased by $s4% and immune to all movement impairing effects.
 47816		Spell power increased by $s2.
 47970		Bloodied.
 47977		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+48018		You have a Demonic Circle active, allowing you to cast Demonic Circle: Teleport to teleport to its location.
 48064		Disguised as an Iron Rune Overseer.
 48099		Intellect increased by $s1.  This effect counts as a Battle Elixir.
 48100		Intellect increased by $s1.  This effect counts as a Battle Elixir.
@@ -2971,6 +2973,7 @@ Haste increased by $w3%.][]
 115093		Overcome with fear.
 115175		$?$w1>0[Healing for $w1 every $t1 sec. ][]$?$w2<0[Damage taken reduced by $w2%. ][]$?$w3>0[You may cast Vivify, Enveloping Mist and Sheilun's Gift. ][]$?$w4<0[Damage taken reduced by $w4%. ][]
 115176		Damage taken reduced by $s2%.
+115294		Restoring $s1 Mana every $t1 sec.
 115804		Healing effects received reduced by $w1%.
 115834		Concealed in shadows.
 115989		Surrounded by a vile swarm of insects, infecting enemies within $115994a1 yds with Virulent Plague and an unholy disease that deals damage to enemies.
@@ -6549,6 +6552,7 @@ By equipping the X-52 Personnel Armor, you agree to release the manufacturer (Ho
 317222		THEY'RE EVERYWHERE!
 317426		Immune to the effects of Hoarfrost.
 317741		Reduced fatigue while flying.
+317920		Interrupt and Silence effects reduced by $w1%. $?a339124[Fear effects are reduced by $w4%.][]
 318038		$?c2[Each of your weapon attacks causes up to $10444s1 additional Fire damage]?c1[Fire spells deal  $382028s1% increased damage][].
 318086		Restores ${$w1/5} health and ${$w2/5} mana per second.
 318164		Completely dissolves smaller bugs.
@@ -7984,6 +7988,8 @@ Damage taken increased by $w2%.][]
 402685		Your ranged spells and abilities have a chance cause you to belch Magma Spittle.
 403011		Infuse the Crystal Focus with mana to begin the ritual.
 403127		Wearing the banner of your clan with pride!
+403264		Maximum health increased by $w1%.
+403265		Movement speed increased by $w1%.
 403407		A collection of short distant teleport scrolls targeting the Zskera Vault.
 403450		Inflicts $s2 Fire damage for $d sec.
 
@@ -8293,6 +8299,7 @@ Usable in the Whirring Field and adjacent keyflame areas.
 431422		Regenerate $w1 mana every second.
 431424		Invisible.
 431432		Stealth detection increased. Periodically revealing careless enemies.
+431522		Your next Holy Power spender applies Dawnlight.
 431709		Each time you mount a customizable Dragonflight skyriding mount, the customizations will be randomized.
 431752		Movement speed increased by $w1%.
 431883		Can't stop rolling! Move at rapid speed for a short duration. 
@@ -8382,7 +8389,9 @@ Because science is fun!
 434348		Hide among the ducks.
 434473		Damage taken has a chance to summon air support from the Dracthyr.
 434559		Healing for ${$s1*($d/$t1)}% of your maximum health over $d.
+434763		Tethering $@auracaster's spirit, allowing them to use Transcendence: Transfer to teleport to your location.
 434765		Marked as prey for the Deathbringer. This effect will explode for $436304s1 Shadowfrost damage for each stack.
+434767		Your spirit is tethered to another player, allowing you to use Transcendence: Transfer to teleport to their location.
 434777		Feigning death.
 434916		Deals $s1 Nature damage to the current enemy target, jumping to nearby targets with... unpredictable results. May also jump to non-test creatures.
 434925		Recently tested by the Debugger Hat. Some time must pass before another test.

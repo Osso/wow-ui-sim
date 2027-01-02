@@ -231,11 +231,15 @@ def pet_spells(tables):
 
 
 def talent_spells(tables):
-    """The spells of the talents, as Agony. The Retail and PTR lists of the spellbook do not have them."""
+    """The spells of the talents, as Agony, and the spells that these teach, as Devotion Aura. The Retail and PTR lists
+    of the spellbook do not have them."""
     if tables.client not in TALENT_CLIENTS:
         return set()
     columns = ("SpellID", "OverridesSpellID", "VisibleSpellID")
-    return {int(row[column]) for row in tables.rows("TraitDefinition") for column in columns} - {0}
+    spells = {int(row[column]) for row in tables.rows("TraitDefinition") for column in columns} - {0}
+    return spells | {
+        int(row["LearnSpellID"]) for row in tables.rows("SpellLearnSpell") if int(row["SpellID"]) in spells
+    }
 
 
 def spells_of_trait_texts(tables):

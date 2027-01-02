@@ -150,7 +150,7 @@
     }
   },
   "ptr": {
-    "auras": 9334,
+    "auras": 9343,
     "book spells left out": {
       "1804": "value of the player",
       "190427": "empty",
@@ -162,7 +162,7 @@
       "93273": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 17121,
+    "effects of raw texts": 17123,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -206,6 +206,7 @@
       "SpellDuration": "6d67e870126d398f474ce791ac3066815f35676bbf758f902e40e3eaf486889d",
       "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
       "SpellItemEnchantment": "8df63d2f10c0be0bf699c8be15ee86c3d75a9347d70016e2198676dd6801ceda",
+      "SpellLearnSpell": "fd07e3eda00397b56f4c657eae4d90bcddcc50d56310b9b411ce193180662c65",
       "SpellLevels": "992f8c7f29ad16cbcb809e4482b574c083c5e52dee05422aec7e7b4683fc35f4",
       "SpellMisc": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59",
       "SpellPower": "506a75285df7351d8adbb439a2a172cbef030f69b73624aee5f45992f5afe224",
@@ -238,7 +239,7 @@
     "talent points": 1449
   },
   "retail": {
-    "auras": 9308,
+    "auras": 9317,
     "book spells left out": {
       "1804": "value of the player",
       "190427": "empty",
@@ -250,7 +251,7 @@
       "93273": "empty"
     },
     "build": "12.1.5.70783",
-    "effects of raw texts": 17099,
+    "effects of raw texts": 17101,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -294,6 +295,7 @@
       "SpellDuration": "ca3c3307ed2798ab06fe7b962bdac4591154cc15fd58ace8550ca7ca20bd3608",
       "SpellEffect": "cd9c42bb86e807f6ce0b680162ec551d75c3a79d28b253e60c61a56267561d73",
       "SpellItemEnchantment": "8df63d2f10c0be0bf699c8be15ee86c3d75a9347d70016e2198676dd6801ceda",
+      "SpellLearnSpell": "fd07e3eda00397b56f4c657eae4d90bcddcc50d56310b9b411ce193180662c65",
       "SpellLevels": "0f929abf5518e9b56a28e848243789d6a9a9675d49ba049684860ca1c86d7d7f",
       "SpellMisc": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
       "SpellPower": "08959a9edae8e5c7646194a6bb8d01ffb8da03147c87acff03a0bcee79ee33e0",

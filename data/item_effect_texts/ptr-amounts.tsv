@@ -8285,6 +8285,7 @@
 115176.2	level	low=-60 high=-60
 115178.1	level	low=35 high=35
 115181.1	level	ap=1 defense=1 always=1 wider=0.0500000007
+115294.1	scaled	coefficient=0.02879999951 curve=SpellScaling.Consumable min=1 max=100 t=0.5
 115310.1	level	sp=59.8828011 heal=1 always=1 wider=0.0500000007 A=40.0
 115310.4	level	low=3 high=3
 115310.5	level	low=5 high=5
@@ -13201,6 +13202,7 @@
 317898.1	level	low=-50 high=-50
 317907.1	level	mastery=2
 317920.1	level	low=-30 high=-30 a=40.0
+317920.4	level	
 318086.1	scaled	coefficient=0.66000002623 curve=SpellScaling.Consumable max=50
 318086.2	scaled	coefficient=0.40000000596 curve=SpellScaling.Consumable max=50
 319066.1	level	low=2 high=2
