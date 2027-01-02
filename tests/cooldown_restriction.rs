@@ -223,9 +223,9 @@ fn charge_durations_follow_the_restriction_and_the_object_stays_public() {
 #[test]
 fn secret_action_and_book_selectors_require_untainted_callers_separately_from_output() {
     let env = seed_charge_fixture(false);
-    let slot: f64 = env
-        .eval("BOOK_SLOT = C_SpellBook.FindSpellBookSlotForSpell(19750) return BOOK_SLOT")
+    env.exec("BOOK_SLOT = C_SpellBook.FindSpellBookSlotForSpell(19750)")
         .unwrap();
+    let slot: f64 = env.eval("return BOOK_SLOT").unwrap();
     {
         let loader = env.loader_env();
         let mut lua = loader.rilua_mut();
