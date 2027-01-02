@@ -22,7 +22,7 @@ Each socket of an item has a line of type 3 (`GemSocket`) after the stats and re
 ## Known gaps
 
 - Forever: the same rows, without data: its build has no readable table `GemProperties`.
-- A gem that is not in a socket: the late hint `ITEM_SOCKETABLE`, and the gray text of a disabled gem.
+- A gem that is not in a socket: the gray text of a disabled gem.
 - Retail: a second test of the filled sockets can make the bonus inactive; its rule is UNKNOWN (answer 550, 3). No text in a socket is `ERROR_COLOR` for a missing skill or level.
 - Mists, Wrath, Era and Anniversary: the number of `$i` outside a socket bonus is UNKNOWN (answer 660). `data/socket_texts/provenance.json` has these enchantments: 32 on Mists, 29 on Wrath, 15 on Era and Anniversary. No gem has one of them.
 - Mists and Wrath: sockets that an enchantment added.

@@ -203,7 +203,10 @@ fn a_missed_level_is_red_and_level_one_is_no_requirement() {
     let row = format!("Requires Level {level}");
     let below = tooltip_env(1, level - 1);
     assert!(has(&item_rows(&below, THUNDERFURY), &format!("!{row}")));
-    assert!(has(&item_rows(&tooltip_env(1, level), THUNDERFURY), &row));
+    // Retail and PTR hide a level that the player has on an item that he cannot give away.
+    let hides_met = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    let met = item_rows(&tooltip_env(1, level), THUNDERFURY);
+    assert_eq!(has(&met, &row), !hides_met, "{met:?}");
     let hearthstone = item_rows(&below, HEARTHSTONE);
     assert!(!hearthstone.iter().any(|row| row.contains("Requires Level")));
 }
@@ -257,9 +260,9 @@ fn the_description_is_quoted_behind_the_unique_row() {
 
 #[test]
 fn the_effects_stand_before_the_requirements_only_on_the_modern_clients() {
-    let rows = item_rows(&tooltip_env(1, 90), MANNA_BISCUIT);
+    let rows = item_rows(&tooltip_env(1, 1), MANNA_BISCUIT);
     let place = |start: &str| rows.iter().position(|row| row.starts_with(start));
-    let (effect, level) = (place("Use: ").unwrap(), place("Requires Level").unwrap());
+    let (effect, level) = (place("Use: ").unwrap(), place("!Requires Level").unwrap());
     let effects_first = cfg!(any(
         feature = "client-retail",
         feature = "client-ptr",
