@@ -743,17 +743,17 @@ fn test_c_creature_info_get_faction_info_unknown_nil() {
 #[test]
 fn test_c_covenants_get_covenant_data_kyrian() {
     let env = env();
-    let (id, name, soulbind_count): (i32, String, i32) = env
+    let (id, name, soulbind_ids): (i32, String, String) = env
         .eval(
             r#"
             local data = C_Covenants.GetCovenantData(1)
-            return data.ID, data.name, #data.soulbindIDs
+            return data.ID, data.name, table.concat(data.soulbindIDs, ",")
             "#,
         )
         .unwrap();
     assert_eq!(id, 1);
     assert_eq!(name, "Kyrian");
-    assert_eq!(soulbind_count, 3);
+    assert_eq!(soulbind_ids, "7,13,18");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -883,13 +883,13 @@ fn test_c_soulbinds_get_soulbind_data_defaults() {
     let (id, name, covenant_id): (i32, String, i32) = env
         .eval(
             r#"
-            local data = C_Soulbinds.GetSoulbindData(1)
+            local data = C_Soulbinds.GetSoulbindData(18)
             return data.ID, data.name, data.covenantID
             "#,
         )
         .unwrap();
-    assert_eq!(id, 1);
-    assert_eq!(name, "Pelagos");
+    assert_eq!(id, 18);
+    assert_eq!(name, "Forgelite Prime Mikanikos");
     assert_eq!(covenant_id, 1);
 }
 

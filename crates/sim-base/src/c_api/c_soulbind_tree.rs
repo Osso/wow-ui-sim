@@ -4,6 +4,44 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 use std::collections::BTreeMap;
 
+pub struct Soulbind {
+    pub id: i32,
+    pub name: &'static str,
+    pub covenant_id: i32,
+    pub texture_kit: &'static str,
+}
+
+const fn soulbind(
+    id: i32,
+    name: &'static str,
+    covenant_id: i32,
+    texture_kit: &'static str,
+) -> Soulbind {
+    Soulbind {
+        id,
+        name,
+        covenant_id,
+        texture_kit,
+    }
+}
+
+/// The rows of the client table Soulbind, by ID (VERIFIED: wago.tools, Retail 12.1.5.70688).
+/// INFERRED: the texture kits.
+pub const SOULBINDS: [Soulbind; 12] = [
+    soulbind(1, "Niya", 3, "Niya"),
+    soulbind(2, "Dreamweaver", 3, "Dreamweaver"),
+    soulbind(3, "General Draven", 2, "Draven"),
+    soulbind(4, "Plague Deviser Marileth", 4, "Marileth"),
+    soulbind(5, "Emeni", 4, "Emeni"),
+    soulbind(6, "Korayn", 3, "Korayn"),
+    soulbind(7, "Pelagos", 1, "Pelagos"),
+    soulbind(8, "Nadjia the Mistblade", 2, "Nadjia"),
+    soulbind(9, "Theotar the Mad Duke", 2, "Theotar"),
+    soulbind(10, "Bonesmith Heirmir", 4, "Heirmir"),
+    soulbind(13, "Kleia", 1, "Kleia"),
+    soulbind(18, "Forgelite Prime Mikanikos", 1, "Mikanikos"),
+];
+
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct SoulbindView {
