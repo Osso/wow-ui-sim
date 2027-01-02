@@ -37,10 +37,14 @@ const SETUP: &str = r#"
         seen[#seen + 1] = name
     end)
     function log_cursor() watcher:RegisterEvent("CURSOR_CHANGED") end
+    function take()
+        local events = table.concat(seen, ",")
+        seen = {}
+        return events
+    end
     -- The events since the last call are exactly these.
     function expect(...)
-        local expected, actual = table.concat({...}, ","), table.concat(seen, ",")
-        seen = {}
+        local expected, actual = table.concat({...}, ","), take()
         assert(actual == expected, actual .. " is not " .. expected)
     end
     FRIEND = UnitName("party1")
@@ -230,6 +234,44 @@ fn a_refused_cast_ends_the_cursor_of_another_spell_only() {
         expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true", "FAILED", "CHANGED false")
         assert(SpellIsTargeting() == false)
         "#);
+}
+
+/// Clean room answer 335. A chat command is one input. Code that no input started has no limit.
+#[test]
+fn one_input_sends_one_spell_with_a_global_cooldown() {
+    let env = WowLuaEnv::new().expect("create env");
+    run_in(
+        &env,
+        r#"
+        TargetUnit("party1")
+        SLASH_TESTCAST1 = "/testcast"
+        SlashCmdList.TESTCAST = function() for _, spell in ipairs(SPELLS) do CastSpellByID(spell) end end
+        function next_input(...)
+            SPELLS = {...}
+            SpellStopCasting()
+            A_Admin.SetGCD(0)
+            take()
+        end
+        next_input(19750)
+        "#,
+    );
+    let press = |next: &str| {
+        assert!(env.dispatch_slash_command("/testcast").expect("one input"));
+        env.exec(next).expect("the events of the input");
+    };
+    press("ONE = take() assert(ONE:find('START')) next_input(19750, 853)");
+    press("local two = take() assert(two == ONE, two) next_input(853, 19750)");
+    press(
+        r#"
+        local refused_first = take()
+        assert(refused_first:find("FAILED") and refused_first:find("START"), refused_first)
+        next_input()
+        CastSpellByID(19750)
+        CastSpellByID(853)
+        local without_input = take()
+        assert(without_input ~= ONE and without_input:find("FAILED"), without_input)
+        "#,
+    );
 }
 
 /// Clean room answers 333, B3, and 335, 2: the click does not read the cooldown again and sends the

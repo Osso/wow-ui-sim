@@ -42,7 +42,8 @@ Corrections of answer 335 to answer 333, B2:
 This order is VERIFIED on Forever and Mists. On Retail and PTR, the steps 2 to 5 are VERIFIED, and the list of the checks in step 4 is INFERRED.
 
 - [ ] 1. The toggle: the click on an active spell cancels it and casts nothing. The old cursor stays. `!Name` has no toggle.
-- [ ] 2. The same spell ends without an event if it is cast or waits, and if the greater of its cooldown and the rest of the running cast is longer than the queue window. The old cursor stays. INFERRED: a repeated use of an item during its cast ends here too, without a look at the window.
+- [ ] 2. The limit of one input (VERIFIED on Forever and Mists for a key press; INFERRED for a mouse button and on the other clients but Wrath): after one sent spell with a global cooldown, a second one ends without an event, for example in a macro with two `/cast` lines. A refused spell does not count. Lua code that no input started has no limit (simulator policy). Test: `tests/targeting_cursor.rs::one_input_sends_one_spell_with_a_global_cooldown`.
+- [ ] 2b. The same spell ends without an event if it is cast or waits, and if the greater of its cooldown and the rest of the running cast is longer than the queue window. The old cursor stays. INFERRED: a repeated use of an item during its cast ends here too, without a look at the window.
 - [ ] 3. The old cast is cancelled with all its events.
 - [ ] 4. The other checks of the new cast. If one fails, the old cursor is gone.
 - [ ] 5. The unit, then the new cursor or the send.

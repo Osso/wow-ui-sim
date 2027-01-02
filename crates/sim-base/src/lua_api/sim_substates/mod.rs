@@ -90,6 +90,8 @@ pub struct MouseButtons {
     /// Whether a script or a binding of a key or a mouse button runs. `Button:Click()` does not
     /// start it. It permits a UI reload by add-on code.
     pub input_scope: bool,
+    /// Whether that input has sent a spell with a global cooldown.
+    pub global_cooldown_used: bool,
 }
 
 impl MouseButtons {

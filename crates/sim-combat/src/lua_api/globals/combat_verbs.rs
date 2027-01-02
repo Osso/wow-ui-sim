@@ -467,6 +467,10 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     leave_unfit_form(state, spell_id)?;
     let cast_id = reserve_cast_id(state)?;
     send_cast(state, cast_id, request)?;
+    if has_global_cooldown(spell_id) {
+        let buttons = &mut borrow_state_mut(state)?.mouse_buttons;
+        buttons.global_cooldown_used = true;
+    }
     receive_sent_cast(state, cast_id, request.clone())
 }
 
@@ -521,7 +525,9 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
     let spell_id = request.spell_id;
     let ends_quietly = {
         let sim = borrow_state(state)?;
-        is_repeated_item_cast(&sim, request) || targeting_cursor::keeps_same_spell(&sim, request)
+        input_has_cast(&sim, spell_id)
+            || is_repeated_item_cast(&sim, request)
+            || targeting_cursor::keeps_same_spell(&sim, request)
     };
     if ends_quietly {
         return Ok(true);
@@ -687,6 +693,18 @@ fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
         refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     }
     Ok(refused)
+}
+
+/// One input sends one spell with a global cooldown; the next one ends quietly, for example in a macro
+/// with two casts (VERIFIED on Forever and Mists for a key press, clean room answer 335). INFERRED: the
+/// same for a mouse button, and on the other clients.
+fn input_has_cast(sim: &SimState, spell_id: u32) -> bool {
+    let input = &sim.mouse_buttons;
+    input.input_scope && input.global_cooldown_used && has_global_cooldown(spell_id)
+}
+
+fn has_global_cooldown(spell_id: u32) -> bool {
+    crate::spell_recovery::global_cooldown_ms(spell_id).is_some_and(|millis| millis > 0)
 }
 
 /// A second use of an item while its spell is cast ends silently. VERIFIED on Mists (clean room
