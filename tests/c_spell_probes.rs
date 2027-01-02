@@ -1024,3 +1024,23 @@ fn test_target_spell_replaces_bonus_tree_false() {
         .unwrap();
     assert!(!result);
 }
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_spell_without_a_description_has_no_description_value() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        -- "Opening" (3365) has a row in the spell table of each client, but no description.
+        assert(C_Spell.DoesSpellExist(3365))
+        assert(C_Spell.GetSpellName(3365) ~= nil)
+        assert(select('#', C_Spell.GetSpellDescription(3365)) == 0)
+        assert(#C_Spell.GetSpellDescription(8690) > 0)
+        "#,
+    )
+    .unwrap();
+}

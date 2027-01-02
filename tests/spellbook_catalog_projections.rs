@@ -60,7 +60,8 @@ fn spellbook_text_and_targets_follow_actual_spells() {
         local book, bank = C_SpellBook, Enum.SpellBookSpellBank.Player
         assert(book.GetSpellBookItemLink(1, bank):find('spell:6603', 1, true))
         assert(book.GetSpellBookItemLink(HELPFUL, bank):find('spell:'..HELPFUL_ID, 1, true))
-        assert(book.GetSpellBookItemDescription(1, bank) == C_Spell.GetSpellDescription(6603))
+        -- Forever has no description of Auto Attack.
+        assert(book.GetSpellBookItemDescription(1, bank) == (C_Spell.GetSpellDescription(6603) or ''))
         assert(book.GetSpellBookItemDescription(HELPFUL, bank) == C_Spell.GetSpellDescription(HELPFUL_ID))
         assert(book.IsSpellBookItemHelpful(HELPFUL, bank))
         assert(not book.IsSpellBookItemHelpful(1, bank))

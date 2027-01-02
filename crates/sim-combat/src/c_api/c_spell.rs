@@ -465,13 +465,17 @@ fn get_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// A spell without a description gives no value on Retail, PTR and Forever. The stock callers test
+/// for it or hand the nil to a text setter.
 fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_modeled_u32_spell_id(state)?;
     if !has_spell_data(state, spell_id)? {
         return Ok(0);
     }
     let text = resolve_complete_description(&*borrow_state(state)?, spell_id);
-    let Some(text) = text else {
+    let Some(text) = text
+        .filter(|text| !text.is_empty() || !crate::client_profile::ACTIVE.shares_retail_12_api())
+    else {
         return Ok(0);
     };
     let description =

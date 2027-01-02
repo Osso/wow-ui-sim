@@ -16,6 +16,7 @@ Each client reads the name, the subtext, the icon, the school, the first target,
 
 A spell exists if the table has a row for it. Clean-room answers 294 to 297 give the rules:
 
+- **No description.** On Retail, PTR and Forever `C_Spell.GetSpellDescription` gives no value for a spell without a description (VERIFIED, gap list of the owner). The other clients give an empty text, and so do `GetSpellDescriptionForItemLocation` and `C_SpellBook.GetSpellBookItemDescription`: UNKNOWN there. Test: `a_spell_without_a_description_has_no_description_value`.
 - **No row.** `C_Spell.GetSpellInfo`, `GetSpellName`, `GetSpellTexture`, `GetSpellLink`, `GetSpellSubtext` and `GetSpellDescription` give no value. VERIFIED on Retail for Info, Name and Link; INFERRED for the rest. `DoesSpellExist` is false. The global `GetSpellInfo` gives no value and the global `GetSpellLink` gives an empty text: VERIFIED on Mists, INFERRED on Era, Anniversary and Wrath.
 - **No icon** (icon 0 or no `SpellMisc` row). There is no default icon. The table of `C_Spell.GetSpellInfo` has no `iconID` and no `originalIconID`; `C_Spell.GetSpellTexture` gives nil. The third value of the Mists global `GetSpellInfo` is nil, and its global `GetSpellTexture` gives nil two times. VERIFIED on Retail and Mists, INFERRED on the other clients. Icon 136243 in the data is a real icon.
 - **Empty name** (nine Retail spells, for example 230508). `GetSpellInfo` has the name `""`, `GetSpellName` gives no value, the link has the text `[]` and the spell exists. VERIFIED on Retail.
