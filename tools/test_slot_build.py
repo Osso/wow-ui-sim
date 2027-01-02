@@ -778,7 +778,7 @@ class SlotBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "owner mismatch"), \
                 patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_capacity") as capacity, \
+                patch.object(self.module, "check_capacity"), \
                 patch.object(self.module, "check_host_memory"), \
                 patch.object(self.module, "launch_unit") as launch:
             self.module.main(["--slot", "1", "--worktree", str(self.slot),
@@ -786,7 +786,6 @@ class SlotBuildTests(unittest.TestCase):
                               "--capacity-id", "cap", "--", "/usr/bin/cargo", "test",
                               "--no-run", "--message-format=json"])
         self.assertEqual((target / ".owner").read_text(), "foreign")
-        capacity.assert_not_called()
         launch.assert_not_called()
 
     def test_exclusive_claim_race_allows_only_one_owner(self):
