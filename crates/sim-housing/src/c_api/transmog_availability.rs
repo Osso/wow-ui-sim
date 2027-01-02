@@ -22,6 +22,7 @@ pub(crate) fn is_enabled(sim: &SimState) -> LuaResult<bool> {
 
 /// On Forever, the functions that change or price an outfit do nothing and give no value while
 /// transmog is off. INFERRED (clean room 403); the native return values are UNKNOWN.
+#[cfg(not(feature = "client-wrath"))]
 pub(crate) fn stops_outfit_actions(state: &LuaState) -> LuaResult<bool> {
     Ok(ACTIVE == ClientProfile::WowForever && !is_enabled(&*borrow_state(state)?)?)
 }
