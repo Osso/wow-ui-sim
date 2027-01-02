@@ -809,6 +809,29 @@ fn transmog_set_sources_and_new_marks_read_the_supplied_data() {
         .expect("the set source queries should follow the supplied data");
 }
 
+/// The tooltip of a set piece writes "Retrieving item information" for a source without a name.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_set_source_has_the_name_and_quality_of_its_item() {
+    env()
+        .exec(
+            r#"
+            A_Admin.AddTransmogAppearance(8101, 1, 12640)
+            A_Admin.SetTransmogSetCatalog({
+                {setID=71, name="Set", collected=true, validForCharacter=true,
+                    slotSources={{slot=1,sourceIDs={8101,999999}}}},
+            })
+            local sources = C_TransmogSets.GetSourcesForSlot(71, 1)
+            assert(#sources == 1, "a source without a record has no row")
+            local row, info = sources[1], C_TransmogCollection.GetSourceInfo(8101)
+            assert(row.sourceID == 8101 and row.itemID == 12640)
+            assert(row.name == C_Item.GetItemNameByID(12640), row.name)
+            for key, value in pairs(info) do assert(row[key] == value, key) end
+            "#,
+        )
+        .expect("a set source should be the record of GetSourceInfo");
+}
+
 /// The client tables of Era and Anniversary have no transmog set, so the catalog starts empty.
 #[cfg(vanilla_client_api)]
 #[test]

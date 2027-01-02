@@ -8,6 +8,7 @@ The `C_TransmogSets` relation queries of every client except Wrath and `C_Transm
 - [ ] INFERRED (R88cs pending): return catalog-backed base-set, usable-set, primary-appearance, collection, slot-source and complete appearance-item relations.
 - [ ] INFERRED (R88cs pending): treat a valid, collected set as usable and a base as collected when its base or a variant is collected.
 - [x] Return each slot source with its source ID and visual ID from the supplied appearance record (VERIFIED declaration: Retail `AppearanceSourceDocumentation.lua:10–11`; the original set-slot hover uses both).
+- [x] A row of `GetSourcesForSlot` is the `AppearanceSourceInfo` of `C_TransmogCollection.GetSourceInfo`, with the name and quality of the item (VERIFIED declaration: Retail `AppearanceSourceDocumentation.lua`). The tooltip of a set piece shows "Retrieving item information" for a row without a name.
 - [x] Accept catalog data through `A_Admin.SetTransmogSetCatalog` without direct test-state writes or Lua API replacement.
 - [x] Era and Anniversary publish the members that Mists publishes, on the same functions and model. wowless lists the same `C_TransmogSets` members for `wow_classic`, `wow_classic_era` and `wow_anniversary`.
 - [x] Every client except Wrath publishes `GetSourceIDsForSlot`, `IsNewSource` and `ClearNewSource`; no client publishes `C_TransmogSets.GetAllSetAppearancesByID`.
