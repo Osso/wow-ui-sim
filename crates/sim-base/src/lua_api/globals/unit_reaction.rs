@@ -9,11 +9,11 @@ use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
-const HOSTILE: i32 = 2;
-const NEUTRAL: i32 = 4;
+pub const HOSTILE: i32 = 2;
+pub const NEUTRAL: i32 = 4;
 const FRIENDLY: i32 = 5;
 
-/// How two units stand to each other. It is the same in both directions.
+/// How a unit stands to another one. GAP: the client has a relation for each direction, and the state has one standing.
 #[derive(Clone, Copy)]
 pub struct Relation {
     /// 1 to 8, as the standing of a faction.
@@ -31,11 +31,15 @@ impl Relation {
     }
 
     pub fn is_enemy(self) -> bool {
-        self.reaction < NEUTRAL
+        self.reaction <= HOSTILE
     }
 
     pub fn is_friend(self) -> bool {
-        self.reaction > NEUTRAL && !self.can_attack
+        self.reaction > NEUTRAL
+    }
+
+    pub fn can_assist(self) -> bool {
+        self.is_friend() && !self.can_attack
     }
 }
 

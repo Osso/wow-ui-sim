@@ -22,7 +22,11 @@ use sim_base::lua_api::globals::group_queries::unit_creature_type as creature_ty
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_exists_in_state;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_name_for;
 pub(super) use sim_base::lua_api::globals::group_queries::visible_party_member;
-use sim_base::lua_api::globals::unit_reaction::{Relation, relation_argument, relation_to_player};
+use sim_base::lua_api::globals::unit_reaction::{Relation, relation_argument};
+#[path = "group_queries/unit_selection.rs"]
+mod unit_selection;
+use unit_selection::{unit_selection_color, unit_selection_type};
+
 #[path = "group_queries_relationships.rs"]
 pub mod relationships;
 
@@ -110,8 +114,8 @@ pub fn register_unit_reaction_relationships(state: &mut LuaState) {
     set_global(state, "UnitIsFriend", unit_is_friend);
     set_global(state, "UnitIsEnemy", unit_is_enemy);
     set_global(state, "UnitCanAttack", unit_can_attack);
-    set_global(state, "UnitCanAssist", unit_is_friend);
-    set_global(state, "UnitCanCooperate", unit_is_friend);
+    set_global(state, "UnitCanAssist", unit_can_assist);
+    set_global(state, "UnitCanCooperate", unit_can_assist);
     set_global(
         state,
         "UnitLeadsAnyGroup",
@@ -593,6 +597,12 @@ fn unit_is_friend(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn unit_can_assist(state: &mut LuaState) -> LuaResult<u32> {
+    let can_assist = relation_argument(state)?.is_some_and(Relation::can_assist);
+    state.push(Val::Bool(can_assist));
+    Ok(1)
+}
+
 fn unit_is_enemy(state: &mut LuaState) -> LuaResult<u32> {
     let is_enemy = relation_argument(state)?.is_some_and(Relation::is_enemy);
     state.push(Val::Bool(is_enemy));
@@ -603,46 +613,6 @@ fn unit_can_attack(state: &mut LuaState) -> LuaResult<u32> {
     let can_attack = relation_argument(state)?.is_some_and(|found| found.can_attack);
     state.push(Val::Bool(can_attack));
     Ok(1)
-}
-
-/// The numbers that `UnitSelectionType` gives. INFERRED from the unit frame libraries of
-/// players, whose colour tables use them as keys.
-#[derive(Clone, Copy)]
-enum SelectionType {
-    Hostile = 0,
-    Unfriendly = 1,
-    Neutral = 2,
-    Friendly = 3,
-}
-
-fn selection_type(sim: &SimState, unit: &str) -> SelectionType {
-    match relation_to_player(sim, unit).map(|found| found.reaction) {
-        Some(..=2) => SelectionType::Hostile,
-        Some(3) => SelectionType::Unfriendly,
-        Some(4) | None => SelectionType::Neutral,
-        Some(5..) => SelectionType::Friendly,
-    }
-}
-
-fn unit_selection_type(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let selection = selection_type(&*borrow_state(state)?, &unit);
-    state.push(Val::Num(f64::from(selection as u8)));
-    Ok(1)
-}
-
-fn unit_selection_color(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let (r, g, b) = match selection_type(&*borrow_state(state)?, &unit) {
-        SelectionType::Hostile => (1.0, 0.0, 0.0),
-        SelectionType::Unfriendly => (1.0, 0.5, 0.0),
-        SelectionType::Friendly => (0.0, 1.0, 0.0),
-        SelectionType::Neutral => (1.0, 1.0, 0.0),
-    };
-    state.push(Val::Num(r));
-    state.push(Val::Num(g));
-    state.push(Val::Num(b));
-    Ok(3)
 }
 
 pub(crate) fn class_info(class_index: i32) -> (&'static str, &'static str, i32) {

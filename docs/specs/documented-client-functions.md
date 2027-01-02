@@ -51,7 +51,7 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 - [ ] `C_MountJournal.GetMountAllCreatureDisplayInfoByID(mountID)` and `GetDisplayedMountAllCreatureDisplayInfo(mountIndex)` give the display rows of the mount; before, the first one was always empty. INFERRED: `isVisible` is the test of the mount link display.
 - [ ] INFERRED: `C_QuestSession.SetQuestIsSuperTracked(questID, superTrack)` sets or clears the super-tracked quest.
 - [ ] INFERRED: `C_AzeriteItem.IsAzeriteItemByID(item)` is true for item 158075 only.
-- [ ] INFERRED: `UnitSelectionType(unit)` is 0 hostile, 2 neutral or 3 friendly, from the state of `UnitSelectionColor`. The simulator does not model the other types.
+- [ ] `UnitSelectionType(unit)`: see [unit relations](unit-reaction.md).
 - [ ] INFERRED: `UnitOwnerGUID(unit)` is the GUID of the owner of a pet, else nil.
 - [x] `C_Soulbinds.GetSoulbindData` and `soulbindIDs` of `C_Covenants.GetCovenantData` use the IDs of the client table Soulbind, for example 7, 13 and 18 for Kyrian (VERIFIED: wago.tools, Retail 12.1.5.70688). INFERRED: the order is the ID.
 - [ ] INFERRED: `C_Soulbinds.CanResetConduitsInSoulbind(soulbindID)` gives the answer of `CanModifySoulbind` and no error text.

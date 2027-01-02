@@ -281,11 +281,16 @@ fn the_reaction_gives_the_selection_color() {
     env.exec(
         r#"
         A_Admin.SetTarget("Hogger", 11, 1, true)
-        for reaction, wanted in pairs({ [2] = "1 0 0", [4] = "1 1 0", [5] = "0 1 0" }) do
+        for reaction, wanted in pairs({ [2] = "0 1 0 0 1", [3] = "1 1 0.505882 0 1", [4] = "2 1 1 0 1", [5] = "3 0 1 0 1" }) do
             A_Admin.SetTargetType(nil, nil, reaction)
-            local r, g, b = UnitSelectionColor("target")
-            local found = ("%g %g %g"):format(r, g, b)
+            local found = ("%d %g %g %g %g"):format(UnitSelectionType("target"), UnitSelectionColor("target"))
             assert(found == wanted, reaction .. ": " .. found)
+            assert(UnitIsEnemy("player", "target") == (reaction == 2), reaction)
+        end
+        A_Admin.SetPartySize(1)
+        for unit, types in pairs({ player = "12 12", party1 = "4 6", mouseover = "4 5" }) do
+            local found = UnitSelectionType(unit) .. " " .. UnitSelectionType(unit, true)
+            assert(found == types, unit .. ": " .. found)
         end
         "#,
     )
