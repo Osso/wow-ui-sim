@@ -194,6 +194,7 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("GetNumCharacters", "stock use: Blizzard_AddOnList/AddonList.lua:654"),
     ("GetOnBarHighlightMark", "stock definition: Blizzard_ActionBar/Shared/ActionButton.lua:73"),
     ("GetPetFoodTypes", "registered in the Retail image, build 70688"),
+    ("GetPlayersOnServer", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect.lua:1262"),
     ("GetRemainingTimerunningSeasonSeconds", "stock use: Blizzard_TimerunningCharacterCreate/Blizzard_TimerunningCharacterCreate.lua:316"),
     ("GetSavedAccountList", "stock use: Blizzard_GlueXML/Mainline/AccountLogin.lua:133"),
     ("GetSavedAccountName", "stock use: Blizzard_GlueXML/Mainline/AccountLogin.lua:133"),
