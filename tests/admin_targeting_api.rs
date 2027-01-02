@@ -307,6 +307,35 @@ fn test_set_focus_type_silently_ignored_without_focus() {
     assert!(ok);
 }
 
+#[test]
+fn a_changed_type_has_an_event_for_each_changed_value() {
+    let env = env();
+    for unit in ["Target", "Focus"] {
+        let events: String = env
+            .eval(&format!(
+                r#"
+                A_Admin.Set{unit}("Boss", 63, 1, true)
+                local events = {{}}
+                local frame = CreateFrame("Frame")
+                frame:RegisterEvent("UNIT_FACTION")
+                frame:RegisterEvent("UNIT_CLASSIFICATION_CHANGED")
+                frame:SetScript("OnEvent", function(_, event, token)
+                    events[#events + 1] = event .. " " .. token
+                end)
+                A_Admin.Set{unit}Type("elite", "Demon", 4)
+                A_Admin.Set{unit}Type("elite", "Beast", 4)
+                return table.concat(events, ",")
+                "#
+            ))
+            .unwrap();
+        let token = unit.to_lowercase();
+        assert_eq!(
+            events,
+            format!("UNIT_FACTION {token},UNIT_CLASSIFICATION_CHANGED {token}")
+        );
+    }
+}
+
 // ============================================================================
 // SetFocusHealth
 // ============================================================================
