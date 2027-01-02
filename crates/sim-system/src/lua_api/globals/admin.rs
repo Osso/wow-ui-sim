@@ -107,6 +107,15 @@ pub fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
             &[player_unit],
         )?;
     }
+    if changed {
+        // The portrait of a player is the art of the class.
+        let player_unit = Val::Str(state.gc.intern_string(b"player"));
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "UNIT_PORTRAIT_UPDATE",
+            &[player_unit],
+        )?;
+    }
     publish_class_change(state, changed, &bars)?;
     // Simulator policy: the game has no class change. An open talent window follows it.
     if cfg!(any(
