@@ -163,7 +163,6 @@ fn array_view(texture: &wgpu::Texture) -> wgpu::TextureView {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::render::shader::{GpuTextureAtlas, request_atlas_test_device};
 
     #[test]
