@@ -11,16 +11,18 @@
 //!   Fires `GUILD_ROSTER_UPDATE` and `PLAYER_GUILD_UPDATE`.
 //! - `GuildPromote(name)` — decrement member's rank_index (minimum 1).
 //!   Fires `GUILD_ROSTER_UPDATE`.
-//! - `GuildSetMOTD(text)`          — write `world.guild_motd`. Fires `GUILD_MOTD`.
-//! - `RequestGuildRoster()`        — refresh signal. Fires `GUILD_ROSTER_UPDATE`.
+//! - `GuildSetMOTD(text)`          — write `world.guild_motd`. Fires `GUILD_MOTD` and
+//!   `GUILD_ROSTER_UPDATE`.
+//! - `RequestGuildRoster()`        — `C_GuildInfo.GuildRoster`. Fires `GUILD_ROSTER_UPDATE`.
 //! - `RequestGuildChallengeInfo()` — fires `GUILD_CHALLENGE_UPDATED`.
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
 use crate::client_profile::ACTIVE;
-use crate::event::{Event, EventArg};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::guild_info::queue_roster_update;
+use crate::lua_api::globals::guild_info::{
+    guild_roster, queue_guild_change, queue_member_change, queue_roster_update, set_motd,
+};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state_mut, create_string};
@@ -55,7 +57,7 @@ pub(crate) fn guild_invite(state: &mut LuaState) -> LuaResult<u32> {
         });
         st.world.guild_num_members = st.world.guild_num_members.saturating_add(1);
     }
-    queue_roster_update(&mut *borrow_state_mut(state)?);
+    queue_member_change(&mut *borrow_state_mut(state)?);
     Ok(0)
 }
 
@@ -76,7 +78,7 @@ pub(crate) fn guild_uninvite(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     if removed {
-        queue_roster_update(&mut *borrow_state_mut(state)?);
+        queue_guild_change(&mut *borrow_state_mut(state)?);
     }
     Ok(0)
 }
@@ -89,13 +91,18 @@ fn guild_kick(state: &mut LuaState) -> LuaResult<u32> {
 /// `C_GuildInfo.Leave()` — the player has no guild any more. Without a guild nothing happens.
 /// INFERRED: the roster update follows `PLAYER_GUILD_UPDATE`.
 pub fn guild_leave(state: &mut LuaState) -> LuaResult<u32> {
+    lose_guild(state, queue_member_change)
+}
+
+/// The player has no guild any more; `announce` queues the roster events.
+pub(crate) fn lose_guild(state: &mut LuaState, announce: fn(&mut SimState)) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
         if st.world.guild_name.is_none() {
             return Ok(0);
         }
         clear_guild_state(&mut st.world);
-        queue_roster_update(&mut st);
+        announce(&mut st);
     }
     fire_player_guild_update(state)?;
     Ok(0)
@@ -135,7 +142,7 @@ pub(crate) fn join_guild(
         world.guild_name = Some(name);
         world.guild_rank = Some(rank);
         world.guild_num_members = num_members;
-        queue_roster_update(sim);
+        queue_member_change(sim);
     }
     fire_player_guild_update(state)
 }
@@ -174,7 +181,7 @@ pub(crate) fn guild_promote(state: &mut LuaState) -> LuaResult<u32> {
         true
     };
     if promoted {
-        queue_roster_update(&mut *borrow_state_mut(state)?);
+        queue_guild_change(&mut *borrow_state_mut(state)?);
     }
     Ok(0)
 }
@@ -195,7 +202,7 @@ fn replace_guild_master(state: &mut LuaState) -> LuaResult<u32> {
     }
     world.guild_player_rank = 0;
     world.guild_rank = world.guild_ranks.first().map(|rank| rank.name.clone());
-    queue_roster_update(&mut sim);
+    queue_guild_change(&mut sim);
     Ok(0)
 }
 
@@ -205,25 +212,6 @@ pub fn admin_set_can_replace_guild_master(state: &mut LuaState) -> LuaResult<u32
     let mut sim = borrow_state_mut(state)?;
     sim.can_replace_guild_master = allowed;
     queue_roster_update(&mut sim);
-    Ok(0)
-}
-
-/// `GuildSetMOTD(text)` — write `world.guild_motd`. Fires `GUILD_MOTD`
-/// even on identical text (matches retail: server round-trip always fires).
-fn guild_set_motd(state: &mut LuaState) -> LuaResult<u32> {
-    let text = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let mut sim = borrow_state_mut(state)?;
-    sim.world.guild_motd = text.clone();
-    sim.events.push(Event {
-        name: "GUILD_MOTD".to_string(),
-        args: vec![EventArg::String(text)],
-    });
-    Ok(0)
-}
-
-/// `RequestGuildRoster()` — server refresh signal.
-fn request_guild_roster(state: &mut LuaState) -> LuaResult<u32> {
-    queue_roster_update(&mut *borrow_state_mut(state)?);
     Ok(0)
 }
 
@@ -253,8 +241,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GuildLeave", guild_leave)?;
     LuaApiMut::register_function(lua, "GuildQuit", guild_leave)?;
     LuaApiMut::register_function(lua, "GuildPromote", guild_promote)?;
-    LuaApiMut::register_function(lua, "GuildSetMOTD", guild_set_motd)?;
-    LuaApiMut::register_function(lua, "RequestGuildRoster", request_guild_roster)?;
+    LuaApiMut::register_function(lua, "GuildSetMOTD", set_motd)?;
+    LuaApiMut::register_function(lua, "RequestGuildRoster", guild_roster)?;
     LuaApiMut::register_function(
         lua,
         "RequestGuildChallengeInfo",

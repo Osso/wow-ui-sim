@@ -6,7 +6,7 @@
 use crate::c_api::guild_rank_order::{assign_member_rank, rank_is_assignable};
 use crate::c_api::helpers::{checked, usage_number, usage_text};
 use crate::lua_api::SimState;
-use crate::lua_api::globals::guild_info::queue_roster_update;
+use crate::lua_api::globals::guild_info::queue_guild_change;
 use crate::lua_api::globals::real::legacy_guild_roster::listed_member;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state_types::{GuildMember, WorldState};
@@ -153,7 +153,7 @@ fn set_member_rank(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     if assign_member_rank(&mut sim.world, &name, rank) {
-        queue_roster_update(&mut sim);
+        queue_guild_change(&mut sim);
     }
     Ok(0)
 }

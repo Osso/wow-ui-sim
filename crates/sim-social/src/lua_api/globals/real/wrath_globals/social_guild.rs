@@ -1,6 +1,6 @@
 //! Guild actions of the Wrath social frame over the shared roster.
 
-use crate::lua_api::globals::guild_info::queue_roster_update;
+use crate::lua_api::globals::guild_info::{queue_guild_change, queue_roster_update};
 use crate::lua_api::globals::real::legacy_guild_roster::listed_member;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state_types::GuildMemberNotes;
@@ -16,7 +16,7 @@ pub fn guild_demote(state: &mut LuaState) -> LuaResult<u32> {
     let member = sim.world.guild_members.iter_mut().find(|m| m.name == name);
     if let Some(member) = member.filter(|member| member.rank_index < lowest) {
         member.rank_index += 1;
-        queue_roster_update(&mut sim);
+        queue_guild_change(&mut sim);
     }
     Ok(0)
 }

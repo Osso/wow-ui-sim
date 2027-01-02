@@ -57,7 +57,10 @@ fn clearing_the_guild_updates_the_roster() {
     .unwrap();
     env.process_timers().unwrap();
     let seen: String = env.eval("return table.concat(updates, ' ')").unwrap();
-    assert_eq!(seen, "PLAYER_GUILD_UPDATE GUILD_ROSTER_UPDATE");
+    assert_eq!(
+        seen,
+        "PLAYER_GUILD_UPDATE GUILD_ROSTER_UPDATE GUILD_ROSTER_UPDATE"
+    );
 }
 
 #[test]

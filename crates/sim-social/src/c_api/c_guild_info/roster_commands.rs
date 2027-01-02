@@ -5,8 +5,8 @@
 //! of the player does not permit changes nothing. `protected_globals` refuses tainted callers.
 
 use super::read_guild_name;
-use crate::lua_api::globals::guild_info::queue_roster_update;
-use crate::lua_api::globals::guild_verbs::guild_leave;
+use crate::lua_api::globals::guild_info::{queue_guild_change, queue_roster_update};
+use crate::lua_api::globals::guild_verbs::lose_guild;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::WorldState;
@@ -60,7 +60,7 @@ fn demote_member(sim: &mut SimState, name: &str) {
     let member = &mut sim.world.guild_members[index];
     if member.rank_index > own_rank && member.rank_index < lowest {
         member.rank_index += 1;
-        queue_roster_update(sim);
+        queue_guild_change(sim);
     }
 }
 
@@ -81,7 +81,7 @@ fn pass_leadership(sim: &mut SimState, name: &str) {
     world.guild_members[0].rank_index = SECOND_RANK;
     world.guild_player_rank = 1;
     world.guild_rank = world.guild_ranks.get(1).map(|rank| rank.name.clone());
-    queue_roster_update(sim);
+    queue_guild_change(sim);
 }
 
 fn disband(state: &mut LuaState) -> LuaResult<u32> {
@@ -89,7 +89,7 @@ fn disband(state: &mut LuaState) -> LuaResult<u32> {
     if !is_leader {
         return Ok(0);
     }
-    guild_leave(state)
+    lose_guild(state, queue_guild_change)
 }
 
 fn remove_from_guild(state: &mut LuaState) -> LuaResult<u32> {
@@ -112,7 +112,7 @@ fn remove_member(sim: &mut SimState, guid: &str) {
     };
     world.guild_members.remove(index);
     world.guild_num_members = world.guild_num_members.saturating_sub(1);
-    queue_roster_update(sim);
+    queue_guild_change(sim);
 }
 
 fn set_note(state: &mut LuaState) -> LuaResult<u32> {
