@@ -5,13 +5,13 @@ pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::declara
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::has_named_font_global;
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::template_source;
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::validate_optional_child_template;
-use sim_base::lua_api::globals::create_frame::template_chain::with_template_source;
 use sim_frames::lua_api::globals::create_frame::template_chain::RuntimeTemplateOverrides;
 use sim_frames::lua_api::globals::create_frame::template_chain::anchor_name_parent;
 use sim_frames::lua_api::globals::create_frame::template_chain::apply_chain_data;
 use sim_frames::lua_api::globals::create_frame::template_chain::apply_fast_scripts;
 use sim_frames::lua_api::globals::create_frame::template_chain::apply_options_hidden;
 use sim_frames::lua_api::globals::create_frame::template_chain::apply_own_node_data;
+use sim_frames::lua_api::globals::create_frame::template_chain::apply_template_entry_properties;
 use sim_frames::lua_api::globals::create_frame::template_chain::apply_template_parent_links;
 pub(super) use sim_frames::lua_api::globals::create_frame::template_chain::build_child_inherits;
 use sim_frames::lua_api::globals::create_frame::template_chain::finalize_template_frame;
@@ -123,11 +123,11 @@ fn apply_runtime_template_chain_impl(
     let list: Rc<str> = Rc::from(inherits);
     let state_rc = sim_state_rc(state)?;
     let frame_name = template_substitution_name(state, frame_id)?;
-    // As in the client (answer 446): the data of all nodes, the element last, then the scripts,
-    // so that a script `method` of a template finds the last mixin.
+    // As in the client (answer 446): the data of all nodes, the element last, then the properties
+    // and scripts of each node, so that a script `method` of a template finds the last mixin.
     apply_chain_data(state, frame_id, &chain)?;
     apply_own_node_data(state, frame_id, overrides)?;
-    apply_chain_scripts(state, &state_rc, frame_id, &chain)?;
+    apply_chain_levels(&state_rc, frame_id, &chain);
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     let name_parent = anchor_name_parent(state, frame_id, overrides)?;
     let names = (&*frame_name, &*name_parent);
@@ -139,8 +139,8 @@ fn apply_runtime_template_chain_impl(
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
 
-/// Apply the layout, regions and child frames of each template node before the
-/// next node, as the native client does. `frame_name` is the `$parent` text for
+/// Apply the layout, attributes, input flags, scripts, regions and child frames of each template
+/// node before the next node, as the native client does. `frame_name` is the `$parent` text for
 /// the content of the frame, `name_parent` the one for its own anchors.
 fn apply_template_nodes(
     state: &mut LuaState,
@@ -179,6 +179,8 @@ fn apply_template_node(
     let source = template_source(state, entry)?;
     let source = source.as_deref();
     with_source(state, source, |state| {
+        apply_template_entry_properties(state, frame_id, entry)?;
+        apply_template_entry_scripts(state, frame_id, entry)?;
         create_entry_regions(state, state_rc, frame_id, frame_name, node, source)
     })?;
     if let Some(inherits) = text_inherits {
@@ -251,29 +253,24 @@ fn apply_runtime_template_loader_effects(
     runtime::repair_runtime_template_chain_layer_parent_keys(state, frame_id, frame_name, chain)
 }
 
-fn apply_chain_scripts(
-    state: &mut LuaState,
-    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
+/// Known difference: the strata and the level of all templates come before the first child frame.
+fn apply_chain_levels(
+    state: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     chain: &[Arc<crate::xml::TemplateEntry>],
-) -> LuaResult<()> {
+) {
+    use crate::lua_api::globals::template::direct;
     for entry in chain {
-        with_template_source(state, entry, |state| {
-            apply_template_entry_scripts(state, state_rc, frame_id, entry)
-        })?;
+        direct::apply_xml_frame_level(state, frame_id, &entry.frame, "");
+        direct::apply_xml_frame_strata(state, frame_id, &entry.frame, "");
     }
-    Ok(())
 }
 
 fn apply_template_entry_scripts(
     state: &mut LuaState,
-    state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     entry: &crate::xml::TemplateEntry,
 ) -> LuaResult<()> {
-    use crate::lua_api::globals::template::direct;
-    direct::apply_xml_frame_level(state_rc, frame_id, &entry.frame, "");
-    direct::apply_xml_frame_strata(state_rc, frame_id, &entry.frame, "");
     let entry_is_intrinsic = entry.frame.intrinsic == Some(true);
     for warning in &entry.frame.dynamic_intrinsic_warnings {
         crate::lua_api::warnings::queue_operation_warning_state(

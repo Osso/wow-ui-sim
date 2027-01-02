@@ -190,13 +190,25 @@ fn apply_template_entry_data(
     apply_frame_mixins(state, frame_id, entry.frame.combined_mixin().as_deref())?;
     let previous_local_source = install_template_local_source(state, entry.local_source);
     apply_node_tables(state, frame_id, &entry.frame)?;
-    attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
     restore_template_local_source(state, previous_local_source);
+    Ok(())
+}
+
+/// The input flags and the `<Attributes>` of one template: after the templates before it and their
+/// child frames, and before its own child frames (clean-room answers 57 and 439).
+pub fn apply_template_entry_properties(
+    state: &mut LuaState,
+    frame_id: u64,
+    entry: &crate::xml::TemplateEntry,
+) -> LuaResult<()> {
     crate::lua_api::globals::template::direct::apply_node_flags(
         &mut *borrow_state_mut(state)?,
         frame_id,
         &entry.frame,
     );
+    let previous_local_source = install_template_local_source(state, entry.local_source);
+    attributes::apply_xml_attributes(state, frame_id, &entry.frame)?;
+    restore_template_local_source(state, previous_local_source);
     Ok(())
 }
 

@@ -507,6 +507,54 @@ fn templates_apply_in_order_with_their_children() {
     );
 }
 
+/// A child sees the attributes, the input flags and the scripts of its own template and of the
+/// templates before it, and the KeyValues of all (clean-room answers 57, 58 and 439).
+#[test]
+fn a_child_of_a_template_does_not_see_the_properties_of_a_later_template() {
+    let child = |step: &str| {
+        format!(
+            r#"<Frames><Frame><Scripts>
+                <OnLoad>RecordParent("{step}", self:GetParent())</OnLoad>
+            </Scripts></Frame></Frames>"#
+        )
+    };
+    let xml = format!(
+        r#"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Frame name="SeenTemplateA" virtual="true">
+                <Attributes><Attribute name="first" value="a"/></Attributes>
+                {}
+            </Frame>
+            <Frame name="SeenTemplateB" virtual="true" enableMouse="true">
+                <KeyValues><KeyValue key="token" value="ready"/></KeyValues>
+                <Attributes><Attribute name="second" value="b"/></Attributes>
+                {}
+                <Scripts><OnEvent>return</OnEvent></Scripts>
+            </Frame>
+        </Ui>
+        "#,
+        child("A"),
+        child("B")
+    );
+    let t = load_test_xml("runtime-template-node-properties", &xml);
+    let seen: String = t
+        .env
+        .eval(
+            r#"
+            local seen = {}
+            function RecordParent(step, parent)
+                seen[#seen + 1] = table.concat({step, parent.token, tostring(parent:GetAttribute("first")),
+                    tostring(parent:GetAttribute("second")), tostring(parent:IsMouseEnabled()),
+                    tostring(parent:GetScript("OnEvent") ~= nil)}, " ")
+            end
+            CreateFrame("Frame", nil, UIParent, "SeenTemplateA, SeenTemplateB")
+            return table.concat(seen, ", ")
+            "#,
+        )
+        .unwrap();
+    assert_eq!(seen, "A ready a nil false false, B ready a b true true");
+}
+
 const SHOW_TRANSITION_TEMPLATES: &str = r#"
     <Script>
         ShowOrder = {}
