@@ -36,16 +36,19 @@ from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables, effect_counts
 
 HEADER = struct.Struct("<3I")
 DETAIL = struct.Struct("<IBBIB")
-AUTO_REPEAT = 32768
+AUTO_REPEAT, NOT_FOUND_BY_NAME, NO_BOOK_ROW = 32768, 262144, 524288
 # (column of `SpellMisc`, its bit, the flag): passive, trade spell, ranged auto attack (VERIFIED,
 # clean room answer 324, D), can have a dead target (VERIFIED, clean room answer 329, B; its name is
-# INFERRED), auto repeat (VERIFIED, clean room answer 335).
+# INFERRED), auto repeat (VERIFIED, clean room answer 335), not found by name (VERIFIED, clean room
+# answers 243 and 275), no row in the book (VERIFIED for Mists and the pet lists, answers 274 and 279).
 FLAGS = (
     ("Attributes_0", 0x40, 1),
     ("Attributes_0", 0x20, 2),
     ("Attributes_4", 1 << 24, 4),
     ("Attributes_2", 1, 64),
     ("Attributes_2", 0x20, AUTO_REPEAT),
+    ("Attributes_4", 0x8000, NOT_FOUND_BY_NAME),
+    ("Attributes_7", 0x10000, NO_BOOK_ROW),
 )
 CORPSE_ALLY, CORPSE_ENEMY, DEAD_UNIT, FRIENDLY_UNIT, ENEMY_UNIT, ANY_UNIT = 8, 16, 32, 128, 256, 512
 ITEM, ITEM_ID = 65536, 131072

@@ -70,6 +70,32 @@ fn a_learned_recipe_is_known_and_not_in_the_book() {
 }
 
 /// Sentinel, node 81497 of the Protection tree.
+/// A hidden spell: `Attributes_4` value 0x8000 (clean room answer 243). Retail: Parry of the paladin.
+#[cfg(modern_retail_api)]
+const HIDDEN: (u32, &str) = if cfg!(feature = "client-wowforever") {
+    (10906, "Undead Horsemanship")
+} else {
+    (82242, "Parry")
+};
+
+#[cfg(modern_retail_api)]
+#[test]
+fn a_hidden_spell_is_known_and_no_name_finds_it() {
+    let env = env();
+    let (id, name) = HIDDEN;
+    env.state().borrow_mut().known_spells.insert(id);
+    env.exec(&format!(
+        r##"
+        assert(C_SpellBook.IsSpellKnown({id}))
+        assert(C_Spell.GetSpellInfo({id}).name == "{name}")
+        assert(C_Spell.GetSpellInfo("{name}") == nil)
+        CreateMacro("HiddenSpell", 134400, "#showtooltip {name}\n/cast {name}", false)
+        assert(GetMacroSpell("HiddenSpell") == nil)
+        "##
+    ))
+    .expect("a hidden spell has no name");
+}
+
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
