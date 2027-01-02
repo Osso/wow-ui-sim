@@ -11,8 +11,8 @@ use crate::lua_api::methods::{
 use crate::lua_api::talent_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use crate::traits::{
-    TRAIT_COND_DB, TRAIT_CURRENCY_DB, TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB,
-    TRAIT_SUBTREE_DB, TRAIT_TREE_DB, TraitEdgeInfo,
+    TRAIT_COND_DB, TRAIT_DEFINITION_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_SUBTREE_DB,
+    TRAIT_TREE_DB, TraitEdgeInfo,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -26,6 +26,7 @@ pub(crate) use sim_base::lua_api::globals::missing_surface::traits::committed_ov
 use sim_base::lua_api::globals::missing_surface::traits::config_loadout;
 #[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::missing_surface::traits::current_spec_id_from_sim;
+use sim_base::lua_api::globals::missing_surface::traits::level_for_config_query;
 #[cfg(any(
     feature = "base-spell-relationships",
     modern_retail_api,
@@ -133,29 +134,19 @@ fn edge_requirements_met(incoming: impl Iterator<Item = (u32, bool)>) -> bool {
     !has_sufficient || any_sufficient_active
 }
 
-fn max_points_for_currency(currency_id: u32) -> u32 {
-    let Some(currency) = TRAIT_CURRENCY_DB.get(&currency_id) else {
-        return 0;
-    };
-    match currency.flags {
-        4 => 31,
-        8 => 30,
-        _ => 0,
-    }
+/// The points of a currency that the character of the config has. `None` has no limit.
+fn point_budget(sim: &crate::lua_api::SimState, config: i32, currency: u32) -> Option<u32> {
+    currency_budget(sim, currency)
+        .or_else(|| hero_talents::points_at_level(currency, level_for_config_query(config, sim)))
 }
 
-const HERO_TALENT_POINT_BUDGET: u32 = 11;
-
 fn check_has_currency(node_id: u32, state: &crate::lua_api::SimState) -> bool {
-    let Some(&currency_id) = state.talents.node_currency_map.get(&node_id) else {
+    let talents = &state.talents;
+    let Some(&currency_id) = talents.node_currency_map.get(&node_id) else {
         return true;
     };
-    let needed = state.talents.spent_for_currency(currency_id) + hero_talents::node_price(node_id);
-    if let Some(budget) = currency_budget(state, currency_id) {
-        return needed <= budget;
-    }
-    let max_points = max_points_for_currency(currency_id);
-    max_points == 0 || needed <= max_points
+    let needed = talents.spent_for_currency(currency_id) + hero_talents::node_price(node_id);
+    point_budget(state, talents.active_config_id, currency_id).is_none_or(|budget| needed <= budget)
 }
 
 /// The rank counts of `GetNodeInfo`.

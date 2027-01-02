@@ -299,7 +299,7 @@ fn c_class_talents_has_unspent_hero_talent_points(state: &mut LuaState) -> LuaRe
             let currency_id = ConfigRanks::active(&sim)
                 .hero_subtree()
                 .and_then(hero_talents::hero_tree_currency)?;
-            let max_points = HERO_TALENT_POINT_BUDGET;
+            let max_points = point_budget(&sim, sim.talents.active_config_id, currency_id)?;
             let spent = sim.talents.spent_for_currency(currency_id);
             Some((spent < max_points, max_points.saturating_sub(spent)))
         })
@@ -314,20 +314,24 @@ fn c_class_talents_trait_tree_for_spec(spec_id: u32) -> Option<u32> {
     class_talent_tree_for_spec(spec_id)
 }
 
+/// The hero points have their own query.
 fn has_unspent_talent_points(state: &crate::lua_api::SimState) -> bool {
+    let config = state.talents.active_config_id;
+    let has_points = |&currency: &u32| {
+        point_budget(state, config, currency)
+            .is_some_and(|budget| state.talents.spent_for_currency(currency) < budget)
+    };
     if cfg!(feature = "client-wowforever") {
-        let currency = crate::c_api::forever_talents::CLASS_CURRENCY;
-        return currency_budget(state, currency)
-            .is_some_and(|budget| state.talents.spent_for_currency(currency) < budget);
+        return has_points(&crate::c_api::forever_talents::CLASS_CURRENCY);
     }
     let tree = hero_talents::class_tree_for_class(state.player.class_index as u32);
-    let Some(tree) = tree.and_then(|id| TRAIT_TREE_DB.get(&id)) else {
-        return false;
-    };
-    tree.currency_ids.iter().any(|&currency_id| {
-        let max_points = max_points_for_currency(currency_id);
-        max_points > 0 && state.talents.spent_for_currency(currency_id) < max_points
-    })
+    tree.and_then(|id| TRAIT_TREE_DB.get(&id))
+        .is_some_and(|tree| {
+            let currencies = tree.currency_ids.iter();
+            currencies
+                .filter(|&&currency| !hero_talents::is_hero_currency(currency))
+                .any(has_points)
+        })
 }
 
 fn starter_build_candidate(
