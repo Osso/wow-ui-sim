@@ -63,9 +63,9 @@ fn the_quality_of_a_crafted_copy_wins_over_that_of_the_item() {
                 end
             end
         end
-        assert(quality(item(219824)) == "Tier2")
+        assert(quality(item(219824)) == "Tier2-Small")
         local crafted = C_TooltipInfo.GetHyperlink("item:219824::::::::1::::::1:38:8")
-        assert(quality(crafted) == "Tier5", quality(crafted))
+        assert(quality(crafted) == "Tier5-Small", quality(crafted))
         assert(quality(item(6948)) == nil)
     "#,
         )
@@ -95,12 +95,20 @@ fn only_a_creator_with_a_name_is_shown() {
         .unwrap();
 }
 
+/// The player who cannot open a lock sees its two rows in red.
 #[test]
-fn a_lockbox_is_locked() {
+fn a_lockbox_names_the_skill_that_opens_it() {
     env()
         .exec(
             r#"
-        expectRow(item(4632), LOCKED, NORMAL_FONT_COLOR)
+        local box = item(4632)
+        local heading = find(box, LOCKED)
+        local canOpen = box.lines[heading].type == 0
+        local color = canOpen and EASY_DIFFICULTY_COLOR or IMPOSSIBLE_DIFFICULTY_COLOR
+        expectRow(box, LOCKED, color, canOpen and 0 or 41)
+        local need = box.lines[heading + 1]
+        assert(need.leftText:match("^Requires .+ %(%d+%)$"), need.leftText)
+        assert(need.type == box.lines[heading].type)
         assert(not find(item(6948), LOCKED))
     "#,
         )
@@ -109,12 +117,20 @@ fn a_lockbox_is_locked() {
 
 #[cfg(feature = "retail-12-1-5")]
 #[test]
-fn a_lock_with_a_cipher_is_encrypted() {
+fn a_lock_names_one_key_or_one_skill() {
     env()
         .exec(
             r#"
-        expectRow(item(42953), ENCRYPTED, NORMAL_FONT_COLOR)
-        assert(not find(item(42953), LOCKED))
+        A_Admin.ClearBags()
+        local satchel = item(7209)
+        local heading = expectRow(satchel, LOCKED, IMPOSSIBLE_DIFFICULTY_COLOR, 41)
+        local key = LOCKED_WITH_ITEM:format((C_Item.GetItemInfo(7208)))
+        assert(expectRow(satchel, key, HIGHLIGHT_FONT_COLOR) == heading + 1)
+        A_Admin.AddBagItem(0, 1, 7208, 1)
+        expectRow(item(7209), LOCKED, EASY_DIFFICULTY_COLOR)
+        local envelope = item(42953)
+        assert(find(envelope, ENCRYPTED) and not find(envelope, LOCKED))
+        assert(find(envelope, "Requires Inscription (400)"))
     "#,
         )
         .unwrap();
@@ -178,23 +194,6 @@ fn profession_gear_names_its_profession() {
 }
 
 #[test]
-fn a_merchant_offer_that_stacks_has_the_hint() {
-    env()
-        .exec(
-            r#"
-        local LINEN, HEARTHSTONE = 2589, 6948
-        A_Admin.SetMerchantItems({LINEN, HEARTHSTONE})
-        A_Admin.OpenMerchant(false, "Merchant", 1)
-        local linen = C_TooltipInfo.GetMerchantItem(1)
-        assert(expectRow(linen, ITEM_VENDOR_STACK_BUY, GREEN_FONT_COLOR) == #linen.lines)
-        assert(not find(C_TooltipInfo.GetMerchantItem(2), ITEM_VENDOR_STACK_BUY))
-        assert(not find(item(LINEN), ITEM_VENDOR_STACK_BUY))
-    "#,
-        )
-        .unwrap();
-}
-
-#[test]
 fn an_item_that_can_go_back_says_for_how_long() {
     use wow_ui_sim::c_api::container_purchase::PurchaseRecord;
     const IDENTITY: u64 = 4711;
@@ -220,7 +219,7 @@ fn an_item_that_can_go_back_says_for_how_long() {
             end
         end
         local line = shows(C_TooltipInfo.GetBagItem(0, 1))
-        assert(line and line.wrapText and line.leftText:find("1 hr", 1, true), line and line.leftText)
+        assert(line and line.wrapText and line.leftText:find("1 hour 59 min", 1, true), line and line.leftText)
         assert(not shows(item(6948)))
     "#,
     )

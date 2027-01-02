@@ -62,7 +62,6 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_housing::c_api::c_heirloom::upgrades::heirloom_link;
-use sim_items::lua_api::globals::missing_surface::tooltip_info::item_state_lines::append_vendor_stack_hint;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::probes::c_tooltip_get_achievement_by_id;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::probes::c_tooltip_get_backpack_token;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::probes::c_tooltip_get_companion_pet;
@@ -334,14 +333,10 @@ pub(super) fn c_tooltip_get_trade_target_item(state: &mut LuaState) -> LuaResult
 pub(super) fn c_tooltip_get_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = slot_number(state, 1, usage!("GetMerchantItem(slot)"))?;
     let request = RetailSellPriceRequest::without_instance(true);
-    let Some(item_id) = merchant_item_id(state, slot) else {
-        let tooltip = empty_tooltip(state, TOOLTIP_TYPE_ITEM);
-        state.push(tooltip);
-        return Ok(1);
-    };
-    let tooltip = tooltip_for_item_id_with_request(state, item_id, request);
+    let tooltip = merchant_item_id(state, slot)
+        .map(|item_id| tooltip_for_item_id_with_request(state, item_id, request))
+        .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_ITEM));
     state.push(tooltip);
-    append_vendor_stack_hint(state, tooltip, item_id)?;
     Ok(1)
 }
 
