@@ -123,6 +123,22 @@ fn process_quest_special_item_cache_updates(state: &mut LuaState) -> crate::Resu
     Ok(())
 }
 
+/// `OnUpdate` of each frame; an edit box sends its own events directly after its `OnUpdate`
+/// (VERIFIED, clean-room answer 332). A box without `OnUpdate` sends them after the loop.
+fn update_frames(state: &mut LuaState, ids: &[u64], elapsed: f64) -> crate::Result<()> {
+    let boxes = super::editbox_update::boxes_in_walk(state, ids)?;
+    let mut rest = ids;
+    for &edit_box in &boxes {
+        let end = rest.iter().take_while(|&&id| id != edit_box).count() + 1;
+        let (walked, later) = rest.split_at(end);
+        super::script_helpers::dispatch_on_update(state, walked, elapsed)?;
+        super::editbox_update::flush_box(state, edit_box)?;
+        rest = later;
+    }
+    super::script_helpers::dispatch_on_update(state, rest, elapsed)?;
+    super::editbox_update::flush_others(state, &boxes)
+}
+
 fn dispatch_tick_handlers(
     state: &mut LuaState,
     ids: &[u64],
@@ -130,8 +146,7 @@ fn dispatch_tick_handlers(
 ) -> crate::Result<OnUpdateStageTimings> {
     let mut timings = OnUpdateStageTimings::default();
     let started = Instant::now();
-    super::script_helpers::dispatch_on_update(state, ids, elapsed)?;
-    super::editbox_update::flush_state(state)?;
+    update_frames(state, ids, elapsed)?;
     super::frame::methods::widgets::tick_statusbar_fills(state, elapsed)?;
     super::frame::methods::widgets::tick_drawn_tiles(state)?;
     timings.dispatch_handlers = started.elapsed();
