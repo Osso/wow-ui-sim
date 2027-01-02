@@ -470,12 +470,13 @@ fn test_create_frame_from_xml_inline_parent_method_with_empty_string_arg_runs() 
     )
     .unwrap();
 
-    let value: String = env
+    // The text of a Button reads nil on the Retail family when it is empty (clean-room answer 684).
+    let value: Option<String> = env
         .eval("return XmlInlineParentStringFrame:GetText()")
         .unwrap();
-    assert_eq!(
-        value, "",
-        "parent-method inline empty-string arg should fire"
+    assert!(
+        value.as_deref().unwrap_or_default().is_empty(),
+        "parent-method inline empty-string arg should fire: {value:?}"
     );
 }
 
