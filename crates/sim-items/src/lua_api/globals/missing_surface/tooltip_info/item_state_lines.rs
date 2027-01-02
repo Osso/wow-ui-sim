@@ -16,7 +16,6 @@ use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_base::atlas::ATLAS_DB;
-use sim_base::c_api::c_transmog_collection::illusion_catalog::ILLUSIONS;
 use sim_base::item_states::{
     LockEntry, crafting_quality_atlas, item_crafting_quality, lock_of, upgrade_level,
 };
@@ -217,14 +216,25 @@ pub fn append_applied_transmog(
             append_line(state, tooltip, LINE_TYPE_NONE, name, Some(color));
         }
     }
-    let illusion = ILLUSIONS
-        .iter()
-        .find(|illusion| i32::try_from(illusion.id) == Ok(applied.illusion_id));
-    if let Some(illusion) = illusion {
-        let text = format_global_text(state, "TRANSMOGRIFIED_ENCHANT", illusion.name)?;
+    if let Some(name) = illusion_name(applied.illusion_id) {
+        let text = format_global_text(state, "TRANSMOGRIFIED_ENCHANT", name)?;
         append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
     }
     Ok(())
+}
+
+#[cfg(feature = "retail-12-0-5")]
+fn illusion_name(id: i32) -> Option<&'static str> {
+    use sim_base::c_api::c_transmog_collection::illusion_catalog::ILLUSIONS;
+    let mut illusions = ILLUSIONS.iter();
+    let illusion = illusions.find(|illusion| i32::try_from(illusion.id) == Ok(id))?;
+    Some(illusion.name)
+}
+
+/// Only Retail and PTR have a catalog of illusions.
+#[cfg(not(feature = "retail-12-0-5"))]
+fn illusion_name(_id: i32) -> Option<&'static str> {
+    None
 }
 
 /// The name of the item with this item appearance.
