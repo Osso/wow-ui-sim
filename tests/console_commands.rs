@@ -72,3 +72,27 @@ fn console_catalog_refreshes_registration_without_mutable_result_aliases() {
         )
         .unwrap();
 }
+
+/// The captures of the clients have lower-case names only.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn a_captured_cvar_has_the_spelling_of_the_client() {
+    WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+            local listed = {}
+            for _, entry in ipairs(ConsoleGetAllCommands()) do
+                listed[entry.command:lower()] = entry.command
+            end
+            assert(listed.raidframesdisplaybuffs == "raidFramesDisplayBuffs", listed.raidframesdisplaybuffs)
+            local name
+            local frame = CreateFrame("Frame")
+            frame:RegisterEvent("CVAR_UPDATE")
+            frame:SetScript("OnEvent", function(_, _, cvar) name = cvar end)
+            SetCVar("raidframesdisplaybuffs", "0")
+            assert(name == "raidFramesDisplayBuffs", name)
+            "#,
+        )
+        .unwrap();
+}

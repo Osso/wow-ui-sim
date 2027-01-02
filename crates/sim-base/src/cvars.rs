@@ -464,6 +464,7 @@ fn parse_default_cvars() -> (
     insert_legacy_profile_cvars(&mut defaults, &mut original_names);
     insert_profile_cvars(&mut defaults, &mut original_names);
     insert_script_bucket_cvars(&mut defaults, &mut original_names);
+    insert_spellings(&defaults, &mut original_names);
     #[cfg(modern_retail_api)]
     keep_client_cvars(&mut defaults, &mut original_names);
     #[cfg(not(modern_retail_api))]
@@ -497,7 +498,7 @@ fn remove_classic_absent_cvars(
 fn apply_profile_cvars(defaults: &mut HashMap<String, String>) {
     // Wowless fills only keys without stronger curated or profile evidence,
     // and on the Classic clients and Forever it also replaces the Retail values of the YAML.
-    // Its names are lower-case keys, not the spelling of the client: that stays unknown.
+    // Its names are lower-case keys: see `insert_spellings`.
     for (&name, metadata) in sim_data_profile::cvar_profile::CVARS.entries() {
         let key = name.to_lowercase();
         match metadata.default {
@@ -509,6 +510,21 @@ fn apply_profile_cvars(defaults: &mut HashMap<String, String>) {
                     .entry(key)
                     .or_insert_with(|| metadata.default.unwrap_or_default().to_owned());
             }
+        }
+    }
+}
+
+/// The client spelling of captured names, from `tools/gen_cvar_spellings.py`. A name without one
+/// keeps its lower-case key.
+fn insert_spellings(
+    defaults: &HashMap<String, String>,
+    original_names: &mut HashMap<String, String>,
+) {
+    let spellings = include_str!("../../../data/cvars-info/spellings.txt");
+    for name in spellings.lines() {
+        let key = name.to_lowercase();
+        if defaults.contains_key(&key) {
+            original_names.entry(key).or_insert_with(|| name.to_owned());
         }
     }
 }
