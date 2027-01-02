@@ -116,10 +116,10 @@ fn apply_selection(env: &WowLuaEnv, selection: Selection) {
     // SetSpec emits its own notification when the index changes.
     let spec_changes =
         spec_index.is_some_and(|index| index != env.state().borrow().player.active_spec_index);
-    let class_notifies = cfg!(feature = "client-wowforever")
-        && selection
-            .class
-            .is_some_and(|class| class != env.state().borrow().player.class_index);
+    let class_changes = selection
+        .class
+        .is_some_and(|class| class != env.state().borrow().player.class_index);
+    let class_notifies = cfg!(feature = "client-wowforever") && class_changes;
     let mut code = String::new();
     if let Some(race) = selection.race {
         code.push_str(&format!("A_Admin.SetPlayerRace({race})\n"));
@@ -133,7 +133,8 @@ fn apply_selection(env: &WowLuaEnv, selection: Selection) {
     if (selection.class.is_some() || selection.spec.is_some()) && !spec_changes && !class_notifies {
         code.push_str("A_Admin.FireEvent('PLAYER_SPECIALIZATION_CHANGED', 'player')\n");
     }
-    if selection.race.is_some() {
+    // SetPlayerClass sends the portrait event when the class changes.
+    if selection.race.is_some() && !class_changes {
         code.push_str("A_Admin.FireEvent('UNIT_PORTRAIT_UPDATE', 'player')\n");
     }
     if let Err(error) = env.exec(&code) {
@@ -258,7 +259,11 @@ mod tests {
         assert_eq!(
             env.eval::<String>("return table.concat(selection_events, ',')")
                 .unwrap(),
-            "PLAYER_SPECIALIZATION_CHANGED:player:MAGE:NightElf,UNIT_PORTRAIT_UPDATE:player:MAGE:NightElf"
+            if cfg!(feature = "client-wowforever") {
+                "PLAYER_SPECIALIZATION_CHANGED:player:MAGE:NightElf,UNIT_PORTRAIT_UPDATE:player:MAGE:NightElf"
+            } else {
+                "UNIT_PORTRAIT_UPDATE:player:MAGE:NightElf,PLAYER_SPECIALIZATION_CHANGED:player:MAGE:NightElf"
+            }
         );
     }
 

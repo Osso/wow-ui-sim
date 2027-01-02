@@ -20,7 +20,7 @@ retains the current model, including later GUI and scripted changes.
 
 The post-startup hook reaffirms explicitly requested values before `--exec-lua`.
 It dispatches `PLAYER_SPECIALIZATION_CHANGED` for class/spec selections and
-`UNIT_PORTRAIT_UPDATE` for race selections, without repeating world entry.
+`UNIT_PORTRAIT_UPDATE` once for race selections and class changes, without repeating world entry.
 Spec-only selection is resolved against the class present at that hook. For
 example, `--spec Holy` seeds Paladin Holy and later selects Priest Holy if
 startup handlers changed the class; `--spec Fire` with an initial Paladin seeds

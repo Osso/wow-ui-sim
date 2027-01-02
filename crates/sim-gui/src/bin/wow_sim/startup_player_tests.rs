@@ -190,14 +190,16 @@ fn cli_class_and_race_seed_addons_and_late_hook_preserves_final_selection() {
     .unwrap();
     env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
     assert_eq!(player_class_and_race(&env), ("MAGE".into(), "Orc".into()));
-    if cfg!(feature = "client-wowforever") {
-        assert_eq!(
-            env.eval::<String>("return table.concat(selection_events, ',')")
-                .unwrap(),
-            "PLAYER_SPECIALIZATION_CHANGED:player:MAGE:NightElf"
-        );
-        env.exec("selection_events = {}").unwrap();
-    }
+    assert_eq!(
+        env.eval::<String>("return table.concat(selection_events, ',')")
+            .unwrap(),
+        if cfg!(feature = "client-wowforever") {
+            "PLAYER_SPECIALIZATION_CHANGED:player:MAGE:NightElf,UNIT_PORTRAIT_UPDATE:player:MAGE:NightElf"
+        } else {
+            "UNIT_PORTRAIT_UPDATE:player:MAGE:NightElf"
+        }
+    );
+    env.exec("selection_events = {}").unwrap();
     crate::class_spec::schedule_selection(&env, selection);
     assert_eq!(env.eval::<i32>("return #selection_events").unwrap(), 0);
 
@@ -209,7 +211,11 @@ fn cli_class_and_race_seed_addons_and_late_hook_preserves_final_selection() {
     assert_eq!(
         env.eval::<String>("return table.concat(selection_events, ',')")
             .unwrap(),
-        "PLAYER_SPECIALIZATION_CHANGED:player:DRUID:NightElf,UNIT_PORTRAIT_UPDATE:player:DRUID:NightElf"
+        if cfg!(feature = "client-wowforever") {
+            "PLAYER_SPECIALIZATION_CHANGED:player:DRUID:NightElf,UNIT_PORTRAIT_UPDATE:player:DRUID:NightElf"
+        } else {
+            "UNIT_PORTRAIT_UPDATE:player:DRUID:NightElf,PLAYER_SPECIALIZATION_CHANGED:player:DRUID:NightElf"
+        }
     );
     env.exec_maybe_secure("", false).unwrap();
     assert_eq!(env.eval::<i32>("return #selection_events").unwrap(), 2);
