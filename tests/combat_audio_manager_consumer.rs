@@ -8,7 +8,7 @@ fn target(guid: &str) -> TargetInfo {
         health: 100, health_max: 100, power: 0, power_max: 0, power_type: 1,
         power_type_name: "RAGE".into(), is_player: false, is_enemy: true,
         guid: guid.into(), classification: "elite".into(), creature_type: "Humanoid".into(),
-        reaction: 2, has_vehicle_ui: false, interaction: Default::default(),
+        reaction: 2, has_vehicle_ui: false, race_index: None, interaction: Default::default(),
     }
 }
 
