@@ -22,7 +22,7 @@ use sim_base::lua_api::globals::group_queries::unit_creature_type as creature_ty
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_exists_in_state;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_name_for;
 pub(super) use sim_base::lua_api::globals::group_queries::visible_party_member;
-use sim_base::lua_api::globals::unit_reaction::{Relation, relation, relation_to_player};
+use sim_base::lua_api::globals::unit_reaction::{Relation, relation_argument, relation_to_player};
 #[path = "group_queries_relationships.rs"]
 pub mod relationships;
 
@@ -30,6 +30,7 @@ pub mod relationships;
 pub mod raid_assignments;
 use super::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
 use super::unit_misc::identity_output;
+use crate::lua_api::SimState;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, table_get, table_set,
@@ -584,13 +585,6 @@ fn unit_treat_as_player_for_display(state: &mut LuaState) -> LuaResult<u32> {
     let treat_as_player = super::unit_probes::is_player_or_their_pet(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(treat_as_player));
     Ok(1)
-}
-
-/// The relation of the two units that the caller names.
-fn relation_argument(state: &LuaState) -> LuaResult<Option<Relation>> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let other = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    Ok(relation(&*borrow_state(state)?, &unit, &other))
 }
 
 fn unit_is_friend(state: &mut LuaState) -> LuaResult<u32> {

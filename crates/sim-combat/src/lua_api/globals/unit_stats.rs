@@ -37,7 +37,7 @@ use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_base::combat_ratings::Rating;
-use sim_base::lua_api::globals::unit_reaction::relation;
+use sim_base::lua_api::globals::unit_reaction::relation_argument;
 use sim_base::lua_api::globals::unit_stats::SYNTHETIC_ATTACK_SPEED;
 use sim_base::lua_api::globals::unit_stats::UnitStats;
 pub(crate) use sim_base::lua_api::globals::unit_stats::is_secondary_power_type;
@@ -375,9 +375,7 @@ fn unit_parry(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `UnitReaction(unit, otherUnit)`: 1 to 8, or nil if a unit does not exist.
 fn unit_reaction(state: &mut LuaState) -> LuaResult<u32> {
-    let units = [1, 2].map(|index| Option::<String>::from_stack(state, index));
-    let [unit, other] = units.map(|unit| unit.map(Option::unwrap_or_default));
-    let found = relation(&*borrow_state(state)?, &unit?, &other?);
+    let found = relation_argument(state)?;
     state.push(found.map_or(Val::Nil, |found| Val::Num(f64::from(found.reaction))));
     Ok(1)
 }
