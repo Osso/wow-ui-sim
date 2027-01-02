@@ -93,6 +93,26 @@ fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {
     "#);
 }
 
+/// Auras of the Resolute, node 81600, teaches Devotion Aura, Crusader Aura and Concentration Aura.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn the_spells_that_a_talent_teaches_are_known_and_in_the_book() {
+    run(r#"
+        A_Admin.ResetTalents()
+        local function checkAll(isLearned)
+            for _, aura in ipairs({ 465, 32223, 317920 }) do
+                check(aura, isLearned, isLearned, isLearned)
+            end
+        end
+        checkAll(false)
+        A_Admin.SetTalentRank(81600, 1)
+        assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+        checkAll(true)
+        A_Admin.ResetTalents()
+        checkAll(false)
+    "#);
+}
+
 /// Node 110418 of the Protection tree: three entries with 1, 2 and 1 ranks.
 #[cfg(feature = "retail-12-1-5")]
 #[test]

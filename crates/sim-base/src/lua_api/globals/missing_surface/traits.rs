@@ -1,5 +1,7 @@
 use crate::c_api::forever_talents::legacy_tree;
 use crate::c_api::inspect_talents;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::hero_talents;
 use crate::lua_api::talent_state;
 use crate::specializations;
@@ -9,6 +11,8 @@ use crate::traits::TRAIT_ENTRY_DB;
 use crate::traits::TRAIT_NODE_DB;
 #[cfg(feature = "retail-12-1-5")]
 use crate::traits::TRAIT_TREE_DB;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use sim_data::class_talent_trees::TAUGHT_SPELLS;
 use std::collections::HashMap;
 #[cfg(modern_retail_api)]
 use std::collections::HashSet;
@@ -55,13 +59,29 @@ pub fn player_spec_id(state: &crate::lua_api::SimState) -> Option<u32> {
         .map(|spec| spec.id)
 }
 
-/// The spells that the committed ranks of the active class talents give.
+/// The spells that the committed ranks of the active class talents give or teach.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
-    committed_talents(sim).map(|talent| talent.definition.spell_id)
+    committed_talents(sim).flat_map(|talent| given_spells(talent.definition.spell_id))
 }
 
-/// A committed talent with a spell. Each other one than a class talent is of the specialization or
+/// The spell of a talent and the ones that it teaches: Auras of the Resolute teaches the auras. Known gap: such a
+/// spell replaces no other one, and Forever has no list.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn given_spells(talent_spell: u32) -> impl Iterator<Item = u32> {
+    let taught: &[(u32, u32)] = if ACTIVE.uses_retail_model() {
+        TAUGHT_SPELLS
+    } else {
+        &[]
+    };
+    let first = taught.partition_point(|row| row.0 < talent_spell);
+    let taught = taught[first..]
+        .iter()
+        .take_while(move |row| row.0 == talent_spell);
+    std::iter::once(talent_spell).chain(taught.map(|row| row.1))
+}
+
+/// A spell of a committed talent. Each other one than a class talent is of the specialization or
 /// its hero tree.
 #[cfg(feature = "retail-12-1-5")]
 #[derive(PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -76,9 +96,12 @@ pub(crate) fn committed_book_talents(
 ) -> impl Iterator<Item = BookTalent> {
     committed_talents(sim)
         .filter(|talent| talent.definition.spell_id != 0)
-        .map(|talent| BookTalent {
-            spell_id: talent.definition.spell_id,
-            is_of_class: costs_class_points(sim, talent.node_id),
+        .flat_map(|talent| {
+            let is_of_class = costs_class_points(sim, talent.node_id);
+            given_spells(talent.definition.spell_id).map(move |spell_id| BookTalent {
+                spell_id,
+                is_of_class,
+            })
         })
 }
 

@@ -116,6 +116,13 @@ def starter_builds(tables):
     return [(spec, purchases[build]) for spec, build in builds]
 
 
+def taught_spells(tables):
+    """(talent spell, a spell that it teaches)."""
+    talents = {int(row["SpellID"]) for row in tables.rows("TraitDefinition")}
+    pairs = {(int(row["SpellID"]), int(row["LearnSpellID"])) for row in tables.rows("SpellLearnSpell")}
+    return sorted((talent, spell) for talent, spell in pairs if talent in talents and talent != spell)
+
+
 def starter_build_lines(builds):
     rows = []
     for spec, steps in builds:
@@ -158,6 +165,9 @@ def mainline_lines(tables):
             "LEVEL_POINTS",
             "(currency, level) of each talent point that a level gives on Retail and PTR.",
             level_points(tables),
+        ),
+        *static_lines(
+            "TAUGHT_SPELLS", "(talent spell, a spell that it teaches) of Retail and PTR.", taught_spells(tables)
         ),
         *starter_build_lines(starter_builds(tables)),
     ]
