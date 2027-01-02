@@ -126,7 +126,8 @@ fn append_single_mixin_code(lua_code: &mut String, mixin: &FrameMixin) {
     let inbound_partition = lua_option_string(mixin.inbound_partition.as_deref());
     let secure_delegates = mixin.secure_delegates.unwrap_or(false);
     lua_code.push_str(&format!(
-        "\n        do local m = {lookup} if m then __wow_apply_xml_mixin(frame, m, {target_partition}, {inbound_partition}, {secure_delegates}) end end"
+        "\n        do local m = {lookup} if type(m) == \"table\" then __wow_apply_xml_mixin(frame, m, {target_partition}, {inbound_partition}, {secure_delegates}) else __wow_xml_mixin(frame, \"{}\", true) end end",
+        escape_lua_string(name)
     ));
 }
 

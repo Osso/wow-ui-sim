@@ -61,6 +61,10 @@ pub fn apply_frame_mixin_with_partitions(
         Some("local") => resolve_local_template_path(state, mixin_name),
         _ => resolve_default_mixin_path(state, mixin_name),
     };
+    if !matches!(mixin_val, Val::Table(_)) {
+        warn_bad_mixin(state, frame_id, mixin_name);
+        return Ok(());
+    }
     if source == Some("secure")
         || target_partition.is_some()
         || inbound_partition.is_some()
@@ -77,9 +81,8 @@ pub fn apply_frame_mixin_with_partitions(
         return Ok(());
     }
 
-    let mixin_exists = matches!(mixin_val, Val::Table(_));
     copy_table_into_frame(state, frame_id, mixin_val);
-    if mixin_exists && mixin_name == "EditModeSystemMixin" {
+    if mixin_name == "EditModeSystemMixin" {
         seed_edit_mode_base_method_aliases(state, frame_id)?;
     }
     Ok(())
@@ -106,6 +109,23 @@ fn seed_edit_mode_base_method_aliases(state: &mut LuaState, frame_id: u64) -> Lu
         table_set(state, frame, alias_name, method);
     }
     Ok(())
+}
+
+/// The warning about a mixin name that gives no table. The object keeps its other mixins
+/// (clean-room answer 698).
+pub fn warn_bad_mixin(state: &mut LuaState, object_id: u64, mixin_name: &str) {
+    use crate::lua_api::frame::methods::core_state::identity::{object_type_name, public_name};
+    let label = borrow_state(state).ok().and_then(|sim| {
+        let object = sim.widgets.get(object_id)?;
+        Some(
+            public_name(object)
+                .unwrap_or_else(|| object_type_name(object))
+                .to_owned(),
+        )
+    });
+    let label = label.unwrap_or_default();
+    let message = format!("{label}: Has bad mixin: {mixin_name}");
+    crate::lua_api::warnings::queue_operation_warning_state(state, message);
 }
 
 fn apply_xml_mixin_helper(

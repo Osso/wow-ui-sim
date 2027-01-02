@@ -58,8 +58,16 @@ pub fn xml_mixin(state: &mut LuaState) -> LuaResult<u32> {
     let object = stack_val(state, 1);
     let name = val_to_string(state, stack_val(state, 2))
         .ok_or_else(|| runtime_error("XML mixin name expected"))?;
-    let mixin = super::create_frame::resolve_xml_global(state, &name);
-    super::real::mixins::apply_mixin(state, object, mixin)?;
+    // With a third argument the caller has looked the name up already, without a table.
+    let mixin = match stack_val(state, 3) {
+        Val::Nil => super::create_frame::resolve_xml_global(state, &name),
+        _ => Val::Nil,
+    };
+    if matches!(mixin, Val::Table(_)) {
+        super::real::mixins::apply_mixin(state, object, mixin)?;
+    } else if let Some(id) = crate::lua_api::methods::extract_frame_id(state, object) {
+        super::create_frame::warn_bad_mixin(state, id, &name);
+    }
     Ok(0)
 }
 
