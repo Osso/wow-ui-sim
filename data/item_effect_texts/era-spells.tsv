@@ -232,7 +232,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 734		Teaches Immolate (Rank 2).
 735		Teaches Divine Protection (Rank 2).
 736		Teaches Drain Life (Rank 3).
-740		Regenerates all nearby group members for $#54s every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
+740		Regenerates all nearby group members for $#?p456322[${$#54m*2}][$#54s] every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
 746		Heals 66 damage over 6 sec.
 755		Gives 12 health to the caster's pet every second for 10 sec as long as the caster channels.
 758		Enchants the main hand weapon with fire, granting each attack a chance to deal ${25:35} additional fire damage.
@@ -952,7 +952,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 5221		Shred the target, causing 225% damage plus 54 to the target.  Must be behind the target.  Awards 1 combo point.
 5225		Shows the location of all nearby humanoids on the minimap.  Only one type of thing can be tracked at a time.
 5227		Underwater breath lasts 300% longer than normal.
-5229		$#?a436895[Instantly generates 0 Rage and another ][Generates ]20 rage over 10 sec, but  reduces base armor by 27% in Bear Form and 16% in Dire Bear Form.  The druid is considered in combat  for the duration.
+5229		$#?a436895[Instantly generates 0 Rage and another ][Generates ]20 rage over 10 sec$#?p456328[][, but  reduces base armor by 27% in Bear Form and 16% in Dire Bear Form].  The druid is considered in combat  for the duration.
 5232		Increases the friendly target's armor by 65 and all attributes by 2 for 30 min.
 5234		Increases the friendly target's armor by 150, all attributes by 6 and all resistances by 5 for 30 min.
 5242		The warrior shouts, increasing the melee attack power of all party members within 20 yards by $#169s.  Lasts 2 min.
@@ -1682,7 +1682,7 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 8913		Removes the protective enchantments around Morbent Fel.
 8914		Thorns sprout from the friendly target causing 12 Nature damage to attackers when hit.  Lasts 10 min.
 8917		Used to open Tazan's satchel.
-8918		Regenerates all nearby group members for $#306s every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
+8918		Regenerates all nearby group members for $#?p456322[${$#306m*2}][$#306s] every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
 8919		Use at the base of the Mirror Lake waterfall.
 8921		Burns the enemy for $#307s Arcane damage and then an additional $#308o Arcane damage over 9 sec.
 8924		Burns the enemy for $#309s Arcane damage and then an additional $#310o Arcane damage over 12 sec.
@@ -1897,8 +1897,8 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 9856		Heals a friendly target for $#360s and another $#361o over 21 sec.
 9857		Heals a friendly target for $#362s and another $#363o over 21 sec.
 9858		Heals a friendly target for $#364s and another $#365o over 21 sec.
-9862		Regenerates all nearby group members for $#366s every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
-9863		Regenerates all nearby group members for $#367s every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
+9862		Regenerates all nearby group members for $#?p456322[${$#366m*2}][$#366s] every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
+9863		Regenerates all nearby group members for $#?p456322[${$#367m*2}][$#367s] every 2 seconds for 10 sec.  Druid must channel to maintain the spell.
 9866		Ravage the target, causing 350% damage plus 273 to the target.  Must be prowling and behind the target.  Awards 1 combo point.
 9867		Ravage the target, causing 350% damage plus 343 to the target.  Must be prowling and behind the target.  Awards 1 combo point.
 9875		Causes $#368s Arcane damage to the target.

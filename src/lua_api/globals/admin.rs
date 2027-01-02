@@ -1355,6 +1355,7 @@ const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[
     ("JoinGuild", join_guild),
     ("ClearGuild", super::guild_verbs::guild_leave),
     ("LeaveGuild", super::guild_verbs::guild_leave),
+    ("SignGuildCharter", sim_social::c_api::guild_charter::sign),
 ];
 
 fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {

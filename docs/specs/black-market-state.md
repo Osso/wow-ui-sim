@@ -13,6 +13,7 @@
 - [x] INFERRED (R88em, Retail 12.1.5.70688 and Forever 1.60.1.70707): outside a market interaction, `GetNumItems`, `IsViewOnly`, and item getters return no values; `RequestItems` requires an interaction and returns no values.
 - [ ] VERIFIED (clean room 359, Mists 5.5.4.70631, Retail 12.1.5.70688, Forever 1.60.1.70707; INFERRED for PTR): `A_Admin.SetBlackMarketState` opens the market with `BLACK_MARKET_OPEN`, then `PLAYER_INTERACTION_MANAGER_FRAME_SHOW(27)`. The open sends no `BLACK_MARKET_ITEM_UPDATE`.
 - [ ] VERIFIED (clean room 359): `RequestItems` fires no event. The list answer comes later as `BLACK_MARKET_ITEM_UPDATE`; here at the next timer pass. A request counts only in an open market and when the clock is above the last request plus 1 (INFERRED: seconds). The first request after the open has no limit.
+- [ ] Before the first answer the client has no list: the item getters give nothing and `GetNumItems` gives 0 (INFERRED). A later request keeps the old list until its answer. A list that the NPC sends by itself counts at once.
 - [ ] VERIFIED (clean room 359): `Close` with an open market fires `BLACK_MARKET_CLOSE`, `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(27)`, clears the state, then fires `PLAYER_INTERACTION_MANAGER_FRAME_HIDE(0)`. The market is still open for the handlers of the first two. A nested or repeated `Close` fires nothing.
 - [ ] A second state from the same NPC is only a new list: `BLACK_MARKET_ITEM_UPDATE`. INFERRED: a changed `viewOnly` is another NPC, so the open market closes with its three events and the new one opens.
 - [ ] INFERRED: compare the confirmed bid with the current wallet. An unaffordable bid does not update the listing or emit a successful result; no native insufficient-funds code is assumed.
@@ -46,7 +47,6 @@
 
 ## Known gaps (current cycle)
 
-- [ ] The item getters read the supplied list at once. The client has the list only after the answer to `RequestItems`.
 - [ ] INFERRED (R88em): bid-result codes and dispatch timing remain unknown; the simulator maps an expired listing to its existing market-not-found result code.
 
 ## Out of scope

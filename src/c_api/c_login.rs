@@ -168,6 +168,9 @@ fn advance_login_state(env: &crate::lua_api::WowLuaEnv) -> Option<u8> {
 
 fn publish_login_step(env: &crate::lua_api::WowLuaEnv, step: u8) -> crate::Result<()> {
     if step == LIST_STEP {
+        // INFERRED: the retrieval of the login has the events of each retrieval (answer 167).
+        let selected = env.state().borrow().glue_login.selected_character_index + 1;
+        env.fire_event_with_args("UPDATE_SELECTED_CHARACTER", &[Val::Num(selected as f64)])?;
         let count = character_roster::slots_for_sim(&env.state().borrow()).len();
         publish_list_event(env, LIST_EVENT, Val::Num(count as f64))?;
         return publish_list_event(env, retail_lifecycle::LIST_RESULT_EVENT, Val::Bool(true));

@@ -144,6 +144,10 @@ Wrath only. Another team invites the player (`ARENA_TEAM_INVITE_REQUEST`). `info
 
 Wrath only. Another player signs the charter of that size that the player carries. `member` has the fields of a team member.
 
+### A_Admin.SignGuildCharter(name)
+
+Another player signs the guild charter that the player bought. The chat shows `ERR_PETITION_SIGNED_S`, and an open petition window shows the name. Without a charter, with a full one, or for a second signature it is an error. See [named script functions](../specs/named-script-functions.md).
+
 ### A_Admin.OpenGuildBank()
 
 Retail and WoW Forever only. Starts the `Enum.PlayerInteractionType.GuildBanker` interaction and fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW`. The original `Blizzard_GuildBankUI_Bootstrap.lua` registration loads `Blizzard_GuildBankUI` and shows `GuildBankFrame`.

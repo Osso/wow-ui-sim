@@ -333,3 +333,29 @@ fn an_effect_of_the_shown_aura_is_active_with_a_supplied_amount() {
         assert!(!shows(None, condition), "{condition}");
     }
 }
+
+/// The first set of the client whose pieces all exist, with a bonus for each specialization.
+#[test]
+fn a_set_bonus_is_a_passive_spell_of_the_player() {
+    use sim_data_profile::item_set_table::item_set;
+    let can_be_worn = |&id: &u32| {
+        item_set(id).is_some_and(|set| {
+            let exists = |&piece: &u32| sim_base::items::item_set(piece) == id;
+            !set.is_legacy
+                && set.pieces.iter().all(exists)
+                && set.bonuses.first().is_some_and(|it| it.specialization == 0)
+        })
+    };
+    let set = item_set((1..3000).find(can_be_worn).expect("a set")).unwrap();
+    let bonus = &set.bonuses[0];
+    let mut sim = SimState::default();
+    sim.player.equipped_items.clear();
+    for (worn, &piece) in set.pieces.iter().enumerate() {
+        let is_active = worn >= usize::from(bonus.pieces);
+        for condition in ["p", "$p"].map(|name| format!("{name}{}", bonus.spell)) {
+            check(&sim, &[(&condition, is_active)]);
+        }
+        let item = EquippedItem::new(piece);
+        sim.player.equipped_items.insert(worn as i32 + 1, item);
+    }
+}

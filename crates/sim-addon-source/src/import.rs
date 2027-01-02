@@ -107,7 +107,7 @@ pub(crate) fn resolve_import(
         return Err(ImportError::RelativeNonmodule);
     }
     if leading_dots == 0 {
-        return resolve_absolute(&split_components(suffix)?, caller, direct_deps);
+        return resolve_absolute(suffix, caller, direct_deps);
     }
     resolve_relative(suffix, caller, leading_dots - 1)
 }
@@ -126,12 +126,14 @@ fn split_components(path: &str) -> Result<Vec<&str>, ImportError> {
     Ok(components)
 }
 
+/// The dependency test comes before the test of the rest of the name.
 fn resolve_absolute(
-    components: &[&str],
+    name: &str,
     caller: Option<&ModuleIdentity>,
     direct_deps: &[String],
 ) -> Result<ModuleIdentity, ImportError> {
-    let (addon, path) = components.split_first().ok_or(ImportError::NoModule)?;
+    let addon = name.split('.').next().unwrap_or(name);
+    split_components(addon)?;
     if let Some(caller) = caller {
         let same_addon = caller.addon.eq_ignore_ascii_case(addon);
         let declared = direct_deps
@@ -141,11 +143,13 @@ fn resolve_absolute(
             return Err(ImportError::MissingDirectDependency);
         }
     }
+    let components = split_components(name)?;
+    let path = &components[1..];
     if path.is_empty() {
         return Ok(init_module(addon));
     }
     Ok(ModuleIdentity {
-        addon: (*addon).to_owned(),
+        addon: addon.to_owned(),
         path: path.iter().map(|part| (*part).to_owned()).collect(),
     })
 }
@@ -367,6 +371,22 @@ mod tests {
                 Err(ImportError::NoModule),
                 "request {request:?}"
             );
+        }
+    }
+
+    #[test]
+    fn an_undeclared_addon_is_refused_before_the_rest_of_the_name() {
+        let caller = module("ExampleAddon", &["Core"]);
+        let declared = ["Other".to_owned()];
+        for request in ["Other..B", "Other.B.", "Other.B/C"] {
+            let undeclared = resolve_import(request, Some(&caller), &[]);
+            assert_eq!(
+                undeclared,
+                Err(ImportError::MissingDirectDependency),
+                "{request}"
+            );
+            let listed = resolve_import(request, Some(&caller), &declared);
+            assert_eq!(listed, Err(ImportError::NoModule), "{request}");
         }
     }
 

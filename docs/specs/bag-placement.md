@@ -10,11 +10,11 @@ A merchant purchase, a commodity purchase and a crafted product use one placemen
 - [ ] Another item never loses its slot.
 - [ ] Without room for the full count nothing changes: a merchant sells nothing, a commodity purchase costs nothing and keeps its quote, a craft keeps the reagents. The client does not refuse (VERIFIED on Retail for merchant and commodity, INFERRED for a craft, clean room answer 287); the simulator plays the server, whose rule is UNKNOWN.
 - [ ] A purchase or craft refused for room sends `UI_ERROR_MESSAGE` with `ERR_INV_FULL` and the `LE_GAME_ERR_INV_FULL` number of the client; Wrath sends the text only. INFERRED: the server gives this error to a merchant purchase and a craft. A commodity purchase sends no `COMMODITY_PURCHASE_FAILED` then (VERIFIED on Retail).
+- [ ] A held offer that is dropped on a bag without room gives `ERR_BAG_FULL`, and one on a used slot `ERR_CANT_STACK`. Nothing is paid, and the cursor is empty. INFERRED: both errors.
 - [ ] `BAG_UPDATE` names each changed bag.
 
 ## Known gaps
 
-- A held offer dropped on a bag or slot without room gives no error; the native error is UNKNOWN.
 - A bag with a family (quiver, herb bag) gives a free slot only to an offer that the player drops on it. The simulator has no bag family of an item, so it does not test the fit.
 - A room test does not count a slot that the used reagents free.
 

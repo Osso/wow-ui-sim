@@ -131,10 +131,7 @@ pub(crate) fn join_guild(
     {
         let mut sim = borrow_state_mut(state)?;
         let sim = &mut *sim;
-        clear_guild_state(&mut sim.world);
-        // The club of the old guild goes away with its members.
-        sim.clubs.sync_guild(&sim.world);
-        sim.world.supply_guild_ranks();
+        start_guild(sim);
         let own_row = own_guild_member(sim, &rank);
         let world = &mut sim.world;
         world.guild_player_rank = own_row.rank_index as usize - 1;
@@ -145,6 +142,47 @@ pub(crate) fn join_guild(
         queue_member_change(sim);
     }
     fire_player_guild_update(state)
+}
+
+/// The player founds a guild: he is the guild master, and the signers have the lowest rank. INFERRED: the
+/// events of a join.
+pub(crate) fn found_guild(
+    state: &mut LuaState,
+    name: String,
+    signers: Vec<String>,
+) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let sim = &mut *sim;
+        start_guild(sim);
+        let master = sim.world.guild_ranks.first();
+        let master = master.map(|rank| rank.name.clone()).unwrap_or_default();
+        let own_row = own_guild_member(sim, &master);
+        let world = &mut sim.world;
+        let lowest = world.guild_ranks.len() as i32;
+        let others = signers.into_iter().map(|name| GuildMember {
+            name,
+            guid: None,
+            rank_index: lowest,
+            online: true,
+            offline_hours: 0,
+        });
+        world.guild_player_rank = own_row.rank_index as usize - 1;
+        world.guild_members = std::iter::once(own_row).chain(others).collect();
+        world.guild_num_members = world.guild_members.len() as i32;
+        world.guild_name = Some(name);
+        world.guild_rank = Some(master);
+        queue_member_change(sim);
+    }
+    fire_player_guild_update(state)
+}
+
+/// The data before the first member of another guild.
+fn start_guild(sim: &mut SimState) {
+    clear_guild_state(&mut sim.world);
+    // The club of the old guild goes away with its members.
+    sim.clubs.sync_guild(&sim.world);
+    sim.world.supply_guild_ranks();
 }
 
 fn own_guild_member(sim: &SimState, rank: &str) -> GuildMember {
