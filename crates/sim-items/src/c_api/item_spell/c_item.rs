@@ -876,11 +876,24 @@ pub fn c_item_get_item_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_item_get_detailed_item_level_info(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = parse_item_id_key(state, stack_val(state, 1)).unwrap_or(0);
-    let level = item_level_for_id(&*borrow_state(state)?, item_id);
-    state.push(Val::Num(level));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(level));
+    const USAGE: &str = "Usage: C_Item.GetDetailedItemLevelInfo(itemInfo)";
+    let value = stack_val(state, 1);
+    let item_id = parse_item_id_key(state, value).ok_or_else(|| runtime_error(USAGE))?;
+    let link = val_to_string(state, value)
+        .and_then(|text| parse_bounded_item_link(&text))
+        .unwrap_or_else(|| ParsedItemLink {
+            descriptor: ItemDescriptor::catalog(item_id),
+            ..ParsedItemLink::default()
+        });
+    let level = detailed_level(&*borrow_state(state)?, &link)
+        .map_err(|error| runtime_error(format!("C_Item.GetDetailedItemLevelInfo: {error}")))?;
+    let Some(level) = level else {
+        return Ok(0);
+    };
+    state.push(Val::Num(level.actual.into()));
+    // The client gives true for an item with two description flags, which no table here has.
+    state.push(Val::Bool(false));
+    state.push(Val::Num(level.sparse.into()));
     Ok(3)
 }
 

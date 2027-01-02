@@ -2,11 +2,13 @@
 //! Native evidence: 70688; catalog and bonus records: pinned 70391.
 
 pub mod bonus;
+mod detailed;
 pub mod link;
 mod plain;
 pub mod scaling;
 pub mod tables;
 
+pub(crate) use detailed::detailed_level;
 pub use link::ParsedItemLink;
 pub(crate) use link::{LinkCharacter, parse_bounded_item_link};
 pub(crate) use plain::plain_level;

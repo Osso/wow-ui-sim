@@ -220,17 +220,26 @@ fn apply_plain_scaling(item_id: u32, accumulator: &mut Accumulator) -> Result<()
     }
 }
 
-pub(super) fn apply(
+/// The state after the bonus lists of the link.
+pub(super) fn linked_accumulator(
     descriptor: &ItemDescriptor,
-    item: &mut ItemInfo,
-    player_level: i32,
-) -> Result<(), String> {
+    item: &ItemInfo,
+) -> Result<Accumulator, String> {
     let mut accumulator = Accumulator::new(item);
     if let Some(context) = &descriptor.bonus_context {
         for list_id in &context.bonus_list_ids {
             let _ = apply_list(*list_id, &mut accumulator, 0)?;
         }
     }
+    Ok(accumulator)
+}
+
+pub(super) fn apply(
+    descriptor: &ItemDescriptor,
+    item: &mut ItemInfo,
+    player_level: i32,
+) -> Result<(), String> {
+    let mut accumulator = linked_accumulator(descriptor, item)?;
     if accumulator.quality_applied {
         item.quality = accumulator.quality;
     }

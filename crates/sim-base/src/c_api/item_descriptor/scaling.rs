@@ -48,6 +48,11 @@ pub(super) fn resolve_level(
     Ok(working_level(level))
 }
 
+/// The curve alone, without tuning, bonus lists and eras (clean-room answer 679).
+pub(super) fn player_curve_level(curve_id: u32, level: i32) -> Result<u16, String> {
+    Ok(working_level(evaluate(curve_id, level)?) as u16)
+}
+
 /// WM97b step 2-3: modifier 9 supplies the ceiling; otherwise the player level is
 /// bounded through the preliminary ContentTuning reader.
 fn core_input(

@@ -2,7 +2,7 @@
 
 An item without bonus lists shows the level that the client calculates, not the level of its `ItemSparse` row. Every reader (tooltips, `C_Item.GetItemInfo`, comparison, stats) has the same level.
 
-Code: `src/c_api/item_descriptor/{plain,scaling,bonus}.rs`, `src/items.rs`. Data: `data/item-descriptor/plain-scaling.tsv`, written by `tools/gen_plain_item_scaling.py --cache DIRECTORY`.
+Code: `src/c_api/item_descriptor/{plain,scaling,bonus,detailed}.rs`, `src/items.rs`. Data: `data/item-descriptor/plain-scaling.tsv`, written by `tools/gen_plain_item_scaling.py --cache DIRECTORY`.
 
 ## Rules
 
@@ -13,6 +13,18 @@ Code: `src/c_api/item_descriptor/{plain,scaling,bonus}.rs`, `src/items.rs`. Data
 - [ ] The level of an item that follows the player is that for the player in tooltips of a link, and that for level 90 in the other readers.
 - A link with bonus lists takes the lists of the link only, then the curve.
 - A row that the host supplied keeps its level when the link has no bonus lists.
+
+## `C_Item.GetDetailedItemLevelInfo`
+
+VERIFIED on Retail (clean-room answer 679). Test: `c_item_api::c_item::the_detailed_item_level_reads_the_level_and_the_bonus_lists_of_the_link`.
+
+- [ ] The first value is the level with the bonus lists of the link. The level for scaling is the one in the link, or modifier 9 when it is not zero. The level of the player does not count.
+- [ ] An item with a player level curve of its own has the value of that curve at the level of the link.
+- [ ] An item ID takes no default list.
+- [ ] The third value is the level of the `ItemSparse` row, before the curve of the era.
+- [ ] An unknown item gives no values. A missing argument, nil and a wrong type are errors.
+- [ ] The second value is always a boolean. Gap: the client gives true for an item whose description has both flags 0x18. No table here has these flags, so the value is always false.
+- Clients other than Retail and PTR give the level of the item as the first value.
 
 ## Proof and known differences
 

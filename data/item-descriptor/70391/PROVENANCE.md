@@ -20,7 +20,8 @@ rows those rows name. It retains the three effect positions and their argument
 and minimum-point values. It does not retain other enchantment columns.
 
 Curves are limited to those referenced by ItemSparse selectors, ItemOffsetCurve,
-ItemSquishEra and the WM104 relic contribution (curve 1718). Curve 121405/121406
+ItemSquishEra, the bonus rows of types 11 and 13, and the WM104 relic
+contribution (curve 1718). Curve 121405/121406
 and their points are absent from the export; any lookup that reaches an absent
 curve raises a named gap error.
 Scaling selectors are not themselves scaling records.

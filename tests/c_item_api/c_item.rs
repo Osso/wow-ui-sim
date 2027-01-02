@@ -606,19 +606,53 @@ fn test_c_item_get_item_class_info_retail_battle_pets() {
 #[test]
 fn test_c_item_get_detailed_item_level_info() {
     let env = env();
-    let (a, b, c): (i32, i32, i32) = env
-        .eval("return C_Item.GetDetailedItemLevelInfo(99999999)")
+    let count: i32 = env
+        .eval("return select('#', C_Item.GetDetailedItemLevelInfo(99999999))")
         .unwrap();
-    assert_eq!((a, b, c), (0, 0, 0));
+    assert_eq!(count, 0, "an unknown item has no values");
+    for argument in ["", "nil", "{}"] {
+        let call = format!("C_Item.GetDetailedItemLevelInfo({argument})");
+        let error = env.exec(&call).unwrap_err().to_string();
+        assert!(
+            error.contains("Usage: C_Item.GetDetailedItemLevelInfo(itemInfo)"),
+            "{error}"
+        );
+    }
+}
+
+/// The level of the character is 80; only the level in the link counts.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_detailed_item_level_reads_the_level_and_the_bonus_lists_of_the_link() {
+    let env = env();
+    let levels = |item: &str| -> (i32, bool, i32) {
+        env.eval(&format!("return C_Item.GetDetailedItemLevelInfo({item})"))
+            .unwrap()
+    };
+    // A list for a raid version; the third value is the level of the table.
+    assert_eq!(levels("71588"), (15, false, 37));
+    assert_eq!(
+        levels("'item:71588::::::::90:70:::1:9055'"),
+        (46, false, 37)
+    );
+    // A list with a curve over the level of the player; modifier 9 replaces that level.
+    let (low, _, _) = levels("'item:37715::::::::10:70:::1:4196'");
+    assert!(low < 34, "{low}");
+    assert_eq!(levels("'item:37715::::::::90:70:::1:4196'").0, 34);
+    assert_eq!(levels("'item:37715::::::::10:70:::1:4196:1:9:90'").0, 34);
+    // The default scaling list is not for an item ID.
+    assert_eq!(levels("134603"), (14, false, 31));
+    // An heirloom has the value of its curve at the level of the link.
+    assert_eq!(levels("'item:42943::::::::40:70'").0, 40);
 }
 
 #[test]
 fn test_c_item_get_detailed_item_level_info_real() {
     let env = env();
-    let (level, _, _): (i32, i32, i32) = env
+    let (level, preview, sparse): (i32, bool, i32) = env
         .eval("return C_Item.GetDetailedItemLevelInfo(6948)")
         .unwrap();
-    assert!(level > 0);
+    assert!(level > 0 && sparse > 0 && !preview);
 }
 
 #[test]
