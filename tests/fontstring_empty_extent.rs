@@ -331,7 +331,7 @@ fn raw_getters_read_the_anchor_width_and_never_the_anchor_height() {
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[test]
 fn empty_text_of_font_strings_and_buttons_reads_nil() {
-    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    let env = crate::common::env_with_shared_xml();
     env.exec(
         r#"
         local function readsNil(object) return select('#', object:GetText()) == 1 and object:GetText() == nil end
