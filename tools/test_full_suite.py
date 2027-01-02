@@ -586,6 +586,9 @@ class CertifiedSuiteTests(unittest.TestCase):
         for name in ('capacity.py', 'places.py', 'units.py'):
             shutil.copyfile(SCRIPTS / name, self.repo / 'scripts' / name)
         (self.home / '.cache/wow-ui-sim-srcmount/slot-3').mkdir(parents=True)
+        permits = self.home / '.config/wow-ui-sim/build-permits'
+        permits.parent.mkdir(parents=True)
+        permits.write_text('*\n')
         (tools / 'integration-costs.json').write_text('{}')
         (tools / 'grouped-fixture-families.json').write_text('{"families": []}')
         (tools / 'integration-timeout-tests.json').write_text('[]')
@@ -1439,15 +1442,13 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                 self.assertIn('waiting: capacity refused: busy', log.getvalue())
 
     def test_capacity_refusal_does_not_claim_slot(self):
-        permits = self.home / '.config/wow-ui-sim/build-permits'
-        permits.parent.mkdir(parents=True)
-        permits.write_text('another-*\n')
+        (self.home / '.config/wow-ui-sim/build-permits').write_text('another-*\n')
         result = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                  '--target-dir', str(self.slot)], env=self.env,
                                 capture_output=True, text=True, timeout=10)
         self.assertFalse((self.slot / '.owner').exists())
         self.assertFalse((self.home / 'slot-argv.json').exists())
-        self.assertIn('build-permits has no line for full-suite-', result.stdout + result.stderr)
+        self.assertIn('build-permits does not allow full-suite-', result.stdout + result.stderr)
 
     def test_suite_lock_blocks_the_worker_before_checkout(self):
         results = self.home / 'Projects/wow/full-suite-results'

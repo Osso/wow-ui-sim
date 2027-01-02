@@ -96,8 +96,8 @@ and Cargo have stopped before manually releasing with `--release --slot N
 --owner OWNER`.
 Before it claims a slot, the launcher asks `scripts/capacity.py` once whether the computer has room: free
 memory (6 GiB, also below the memory limit of a project), a load below the number of processors, and 50 GiB of free
-disk. It does not poll. If `~/.config/wow-ui-sim/build-permits` exists, only a `--capacity-id` that matches one of its
-shell patterns may build; without this file each may. An empty file turns local builds off.
+disk. It does not poll. Only a `--capacity-id` that matches a shell pattern in `~/.config/wow-ui-sim/build-permits` may
+build, one pattern in each line. Without this file nothing may build; `*` allows all.
 
 A build takes a build place while it runs and waits when all are taken or when
 `MemAvailable` is below 6 GiB; see `python3 scripts/places.py --help`. The number of build

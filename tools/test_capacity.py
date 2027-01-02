@@ -22,6 +22,7 @@ class CapacityTests(unittest.TestCase):
         self.change(capacity.os, "getloadavg", lambda: (1, 1, 1))
         self.change(capacity.os, "cpu_count", lambda: 8)
         self.disk(100)
+        (self.root / "permits").write_text("*\n")
 
     def change(self, place, name, value):
         change = patch.object(place, name, value)
@@ -38,9 +39,11 @@ class CapacityTests(unittest.TestCase):
         (self.root / "permits").write_text("full-suite-*\nlane-1\n")
         self.assertIsNone(capacity.refusal("full-suite-abc-retail"))
         self.assertIsNone(capacity.refusal("lane-1"))
-        self.assertIn("no line for lane-2", capacity.refusal("lane-2"))
-        (self.root / "permits").write_text("")
-        self.assertIn("no line", capacity.refusal("lane-1"))
+        self.assertIn("does not allow lane-2", capacity.refusal("lane-2"))
+
+    def test_without_a_permit_file_nothing_may_start(self):
+        (self.root / "permits").unlink()
+        self.assertIn("does not allow lane; to allow it, add a line", capacity.refusal("lane"))
 
     def test_each_shortage_is_named(self):
         self.change(capacity.os, "getloadavg", lambda: (8, 1, 1))

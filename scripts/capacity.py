@@ -2,8 +2,8 @@
 """Tell whether this computer has room for one more build or test run.
 
 It tests the free memory, the load and the free disk. A project with a memory limit (/run/pi-project/cgroup) also needs
-this memory below its limit. The file ~/.config/wow-ui-sim/build-permits, if it exists, holds one shell pattern in each
-line: only an ID that matches a line may start. Without the file each ID may start.
+this memory below its limit. The file ~/.config/wow-ui-sim/build-permits holds one shell pattern in each line: only an
+ID that matches a line may start. Without the file nothing may start.
 Exit 0: there is room. Exit 1: no room, with the reason.
 """
 import argparse
@@ -24,7 +24,7 @@ def has_permit(name):
     try:
         patterns = PERMITS.read_text().split()
     except FileNotFoundError:
-        return True
+        return False
     return any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns)
 
 
@@ -44,7 +44,7 @@ def project_memory_left():
 def refusal(name):
     """The reason why `name` may not start now, or None."""
     if not has_permit(name):
-        return f"{PERMITS} has no line for {name}"
+        return f"{PERMITS} does not allow {name}; to allow it, add a line with this name or a pattern, * for all"
     needed = places.MIN_MEM_AVAILABLE_GIB * 1024**3
     left = project_memory_left()
     if not places.enough_memory() or left is not None and left < needed:
