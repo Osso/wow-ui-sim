@@ -63,8 +63,8 @@ pub fn incoming_heals(sim: &SimState, unit_guid: &str, healer_guid: Option<&str>
         .chain(&own)
         .filter(|heal| heal.unit_guid == unit_guid)
         .filter(|heal| healer_guid.is_none_or(|healer| heal.healer_guid == healer))
-        .map(|heal| heal.amount)
-        .sum()
+        // A float `sum` of nothing is -0.
+        .fold(0.0, |total, heal| total + heal.amount)
 }
 
 /// Sends `UNIT_HEAL_PREDICTION` when the heal that the player casts has changed.
