@@ -3,6 +3,9 @@
 
 The Forever file holds only the members that differ from Retail (clean room answer 706): flag 0
 is a member that Forever does not have (INFERRED).
+
+unit-globals.csv holds the native unit functions that are in an unreadable part of both registration
+lists (clean room answer 709). Each readable one has flag 3 in the game, so these do too (INFERRED).
 """
 
 import argparse
@@ -16,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
 FOREVER_SOURCE = ROOT / "data/secure-publication/forever-1-60-1-70707-difference.csv"
+UNIT_SOURCE = ROOT / "data/secure-publication/unit-globals.csv"
 OUTPUT = ROOT / "crates/sim-loading/src/c_api/secure_publication_data.rs"
 PROVENANCE = ROOT / "data/secure-publication/provenance.json"
 SOURCE_SHA256 = "3a8922d84756171f666fe79b61068d3344ce2db866250dede1de384fa9878f82"
@@ -93,6 +97,16 @@ def read_forever_difference(retail_rows):
     return rows
 
 
+def read_unit_globals(retail_rows):
+    with UNIT_SOURCE.open(encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
+    known = {(row["namespace"], row["member"]) for row in retail_rows}
+    for row in rows:
+        if (row["namespace"], row["member"]) in known or row["evidence"] != "INFERRED":
+            raise ValueError(f"{UNIT_SOURCE}: bad row {row}")
+    return rows
+
+
 def rust_string(value):
     return json.dumps(value, ensure_ascii=False)
 
@@ -131,6 +145,11 @@ def render_rust(rows):
     ]
     lines += member_lines(verified)
     lines += [
+        "];",
+        "",
+        f"/// Generated from {UNIT_SOURCE.relative_to(ROOT)}: INFERRED on Retail and Forever.",
+        "pub(crate) const UNIT_MEMBERS: &[(&str, &str, u8, u8)] = &[",
+        *member_lines(read_unit_globals(rows)),
         "];",
         "",
         "/// The INFERRED rows of Retail. Forever has them with the same flag (answer 706).",
