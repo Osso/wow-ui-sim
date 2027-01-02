@@ -59,7 +59,7 @@ pub fn spec_of_active_config(config_id: i32) -> Option<u32> {
     active_config_of_spec(spec_id).map(|_| spec_id)
 }
 
-fn build_currency_maps() -> (HashMap<u32, u32>, HashMap<u32, u32>) {
+pub(crate) fn build_currency_maps() -> (HashMap<u32, u32>, HashMap<u32, u32>) {
     let groups = build_group_currency_map();
     let nodes = build_node_currency_map(&groups);
     (groups, nodes)

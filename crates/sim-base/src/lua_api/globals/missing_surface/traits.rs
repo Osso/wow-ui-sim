@@ -81,9 +81,11 @@ fn given_spells(talent_spell: u32) -> impl Iterator<Item = u32> {
     std::iter::once(talent_spell).chain(taught.map(|row| row.1))
 }
 
-/// A spell of a committed talent. Each other one than a class talent is of the specialization or
-/// its hero tree.
+/// A spell of a committed talent. It is of the class if a class talent of the tree gives it, also when
+/// the player has only a talent of the specialization that gives it too (INFERRED, answer 716). Each
+/// other one is of the specialization or its hero tree.
 #[cfg(feature = "retail-12-1-5")]
+#[derive(PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct BookTalent {
     pub(crate) spell_id: u32,
     pub(crate) is_of_class: bool,
@@ -96,23 +98,36 @@ pub(crate) fn committed_book_talents(
     committed_talents(sim)
         .filter(|talent| talent.definition.spell_id != 0)
         .flat_map(|talent| {
-            let is_of_class = costs_class_points(sim, talent.node_id);
+            let tree = TRAIT_NODE_DB
+                .get(&talent.node_id)
+                .map_or(0, |node| node.tree_id);
             given_spells(talent.definition.spell_id).map(move |spell_id| BookTalent {
                 spell_id,
-                is_of_class,
+                is_of_class: CLASS_TALENT_SPELLS.contains(&(tree, spell_id)),
             })
         })
 }
 
-/// The first currency of a class tree is the one of the class talents.
+/// The spells that the class talents of each tree give or teach. The first currency of a class tree is
+/// the one of the class talents.
 #[cfg(feature = "retail-12-1-5")]
-fn costs_class_points(sim: &crate::lua_api::SimState, node_id: u32) -> bool {
-    let tree = TRAIT_NODE_DB
-        .get(&node_id)
-        .and_then(|node| TRAIT_TREE_DB.get(&node.tree_id));
-    let class_points = tree.and_then(|tree| tree.currency_ids.first());
-    class_points.is_some() && class_points == sim.talents.node_currency_map.get(&node_id)
-}
+static CLASS_TALENT_SPELLS: LazyLock<HashSet<(u32, u32)>> = LazyLock::new(|| {
+    let (_, currency_of_node) = talent_state::build_currency_maps();
+    let costs_class_points = |node: &&crate::traits::TraitNodeInfo| {
+        let tree = TRAIT_TREE_DB.get(&node.tree_id);
+        let class_points = tree.and_then(|tree| tree.currency_ids.first());
+        class_points.is_some() && class_points == currency_of_node.get(&node.id)
+    };
+    let class_nodes = TRAIT_NODE_DB.values().filter(costs_class_points);
+    class_nodes
+        .flat_map(|node| node.entry_ids.iter().map(|entry| (node.tree_id, entry)))
+        .filter_map(|(tree, entry)| {
+            let definition = TRAIT_ENTRY_DB.get(entry)?.definition_id;
+            Some((tree, TRAIT_DEFINITION_DB.get(&definition)?.spell_id))
+        })
+        .flat_map(|(tree, talent)| given_spells(talent).map(move |spell| (tree, spell)))
+        .collect()
+});
 
 /// The rank of the committed talent whose definition has the spell. VERIFIED (answer 440, c and d): the visible spell
 /// does not count, and the first of two definitions with one spell wins. CHOSEN: that is the one with the lowest node.
