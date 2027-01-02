@@ -2,9 +2,7 @@
 
 use super::ensure_namespace;
 use crate::lua_api::game_data::RACE_DATA;
-use crate::lua_api::methods::{
-    create_string, create_table, create_table_with_capacity, table_set_static,
-};
+use crate::lua_api::methods::{create_string, create_table_with_capacity, table_set_static};
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
