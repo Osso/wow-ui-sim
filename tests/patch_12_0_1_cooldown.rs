@@ -21,16 +21,22 @@ fn patch_12_0_1_cooldown_charge_formula_and_zero_span() {
             let mut state = env.state().borrow_mut();
             state.start_time = Instant::now() - Duration::from_secs(20);
             state.cooldowns_restricted = true;
-            state.spell_charges.insert(19750, SpellChargeState {
-                current_charges: current, max_charges: max,
-                recharge_start: start, recharge_duration: duration, charge_mod_rate: 2.0,
-            });
+            state.spell_charges.insert(
+                19750,
+                SpellChargeState {
+                    current_charges: current,
+                    max_charges: max,
+                    recharge_start: start,
+                    recharge_duration: duration,
+                    charge_mod_rate: 2.0,
+                },
+            );
         }
         env.exec(&format!(r#"
             for _, query in ipairs({{
                 function() return C_Spell.GetSpellCharges(19750) end,
                 function() return C_ActionBar.GetActionCharges(17) end,
-                function() return C_SpellBook.GetSpellBookItemCharges(5, 0) end,
+                function() return C_SpellBook.GetSpellBookItemCharges(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) end,
             }}) do
                 local info = query()
                 assert(type(info.isActive) == 'boolean' and info.isActive == {active})
@@ -42,7 +48,7 @@ fn patch_12_0_1_cooldown_charge_formula_and_zero_span() {
             for _, query in ipairs({{
                 function() return C_Spell.GetSpellChargeDuration(19750) end,
                 function() return C_ActionBar.GetActionChargeDuration(17) end,
-                function() return C_SpellBook.GetSpellBookItemChargeDuration(5, 0) end,
+                function() return C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) end,
             }}) do
                 local object = query()
                 assert(object ~= nil and object:IsZero() == {inactive})
@@ -57,8 +63,10 @@ fn patch_12_0_1_cooldown_nonpositive_intervals_are_inactive() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().action_bars.insert(17, 19750);
     for (start, duration) in [(0.0, 100.0), (-1.0, 100.0), (20.0, 0.0)] {
-        env.state().borrow_mut().spell_cooldowns.insert(19750,
-            wow_ui_sim::lua_api::state::SpellCooldownState { start, duration });
+        env.state().borrow_mut().spell_cooldowns.insert(
+            19750,
+            wow_ui_sim::lua_api::state::SpellCooldownState { start, duration },
+        );
         env.exec(r#"
             for _, info in ipairs({C_Spell.GetSpellCooldown(19750), C_ActionBar.GetActionCooldown(17)}) do
                 assert(info.isActive == false, 'nonpositive interval must not render')

@@ -13,7 +13,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 const QUERIES: [&str; 3] = [
     "C_Spell.GetSpellCharges(19750)",
     "C_ActionBar.GetActionCharges(17)",
-    "C_SpellBook.GetSpellBookItemCharges(5, 0)",
+    "C_SpellBook.GetSpellBookItemCharges(C_SpellBook.FindSpellBookSlotForSpell(19750), 0)",
 ];
 const PRIVATE_FIELDS: [(&str, f64); 4] = [
     ("currentCharges", 1.0),
@@ -40,7 +40,7 @@ fn seed_charge_fixture(restricted: bool) -> WowLuaEnv {
             },
         );
     }
-    env.exec("assert(C_SpellBook.GetSpellBookItemInfo(5, 0).spellID == 19750)")
+    env.exec("assert(C_SpellBook.GetSpellBookItemInfo(C_SpellBook.FindSpellBookSlotForSpell(19750), 0).spellID == 19750)")
         .expect("actual player spellbook fixture");
     env
 }
@@ -131,7 +131,7 @@ fn tainted_public_selectors_receive_opaque_fields_without_clearing_taint() {
             local queries = {
                 function() return C_Spell.GetSpellCharges(19750) end,
                 function() return C_ActionBar.GetActionCharges(17) end,
-                function() return C_SpellBook.GetSpellBookItemCharges(5, 0) end,
+                function() return C_SpellBook.GetSpellBookItemCharges(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) end,
             }
             for _, query in ipairs(queries) do
                 local info = query()
@@ -169,7 +169,7 @@ fn restriction_never_fabricates_missing_spell_action_or_book_charge_data() {
             assert(C_Spell.GetSpellCharges(999999999) == nil, 'unknown spell')
             assert(C_ActionBar.GetActionCharges(17).maxCharges == 0, 'assigned noncharge spell')
             assert(C_ActionBar.GetActionCharges(99).maxCharges == 0, 'empty action')
-            assert(select('#', C_SpellBook.GetSpellBookItemCharges(5, 0)) == 0, 'known book without row')
+            assert(select('#', C_SpellBook.GetSpellBookItemCharges(C_SpellBook.FindSpellBookSlotForSpell(19750), 0)) == 0, 'known book without row')
             assert(C_SpellBook.GetSpellBookItemCharges(99999, 0) == nil, 'unknown book slot')
             assert(C_SpellBook.GetSpellBookItemCharges(5, 1) == nil, 'unmodeled pet bank')
             assert(C_SpellBook.GetSpellBookItemCharges(5, 99) == nil, 'invalid bank')
@@ -200,7 +200,7 @@ fn charge_durations_follow_the_restriction_and_the_object_stays_public() {
                 for _, query in ipairs({
                     function() return C_Spell.GetSpellChargeDuration(19750) end,
                     function() return C_ActionBar.GetActionChargeDuration(17) end,
-                    function() return C_SpellBook.GetSpellBookItemChargeDuration(5, 0) end,
+                    function() return C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) end,
                 }) do
                     local duration = query()
                     assert(duration ~= nil and not issecretvalue(duration))

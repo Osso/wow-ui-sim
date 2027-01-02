@@ -1,6 +1,6 @@
 //! Bounded 12.0.5 charge queries: no-data policy is simulator inference.
 //! The patch's max-charge zero-span rule is firm, but needs explicit charge input.
-//! Concrete fixtures use spell 19750, action 17, player book slot 5.
+//! Concrete fixtures use spell 19750, action 17 and the book slot of the spell.
 //! No charge state is inferred from the ordinary cooldown seeded below.
 
 use super::{SpellCooldownState, WowLuaEnv, env};
@@ -37,13 +37,13 @@ fn charge_duration_noncharge_spell_does_not_fabricate_recharge_on_any_surface() 
     seed_noncharge_spell_with_cooldown(&env);
     env.exec(
         r#"
-        assert(C_SpellBook.GetSpellBookItemInfo(5, 0).spellID == 19750,
+        assert(C_SpellBook.GetSpellBookItemInfo(C_SpellBook.FindSpellBookSlotForSpell(19750), 0).spellID == 19750,
             'fixture must resolve the same spell through the book')
         assert(C_Spell.GetSpellChargeDuration(19750) == nil,
             'ordinary cooldown and GCD are not spell charge input')
         assert(C_ActionBar.GetActionChargeDuration(17) == nil,
             'action assignment must not invent charges')
-        assert(C_SpellBook.GetSpellBookItemChargeDuration(5, 0) == nil,
+        assert(C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) == nil,
             'spellbook membership must not invent charges')
         "#,
     )
@@ -159,7 +159,7 @@ fn charge_zero_max_input_is_not_a_configured_charge_spell() {
         assert(C_ActionBar.GetActionCharges(17).maxCharges == 0)
         assert(C_Spell.GetSpellChargeDuration(19750) == nil)
         assert(C_ActionBar.GetActionChargeDuration(17) == nil)
-        assert(C_SpellBook.GetSpellBookItemChargeDuration(5, 0) == nil)
+        assert(C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) == nil)
         "#,
     )
     .expect("zero maximum does not represent a configured charge spell");
@@ -188,7 +188,7 @@ fn charge_duration_active_recharge_uses_shared_interval_rate_and_runtime_clock()
         local producers = {
             function() return C_Spell.GetSpellChargeDuration('FIXTURE HEAL') end,
             function() return C_ActionBar.GetActionChargeDuration(17) end,
-            function() return C_SpellBook.GetSpellBookItemChargeDuration(5, 0) end,
+            function() return C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) end,
         }
         for _, produce in ipairs(producers) do
             local d = produce()
@@ -222,7 +222,7 @@ fn charge_duration_at_max_is_zero_span_fully_elapsed_at_query_time() {
         local producers = {
             function() return C_Spell.GetSpellChargeDuration(19750) end,
             function() return C_ActionBar.GetActionChargeDuration(17) end,
-            function() return C_SpellBook.GetSpellBookItemChargeDuration(5, 0) end,
+            function() return C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) end,
         }
         for _, produce in ipairs(producers) do
             local before = GetTime()
@@ -281,7 +281,7 @@ fn charge_duration_snapshots_survive_changed_state_alias_mapping_and_clock() {
         r#"
         oldSpellCharge = C_Spell.GetSpellChargeDuration('fixture heal')
         oldActionCharge = C_ActionBar.GetActionChargeDuration(17)
-        oldBookCharge = C_SpellBook.GetSpellBookItemChargeDuration(5, 0)
+        oldBookCharge = C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0)
         oldChargeInfo = C_Spell.GetSpellCharges(19750)
         assert(oldSpellCharge ~= nil and oldBookCharge ~= nil)
         "#,
@@ -329,7 +329,7 @@ fn charge_duration_snapshots_survive_changed_state_alias_mapping_and_clock() {
         assert(info.currentCharges == 3 and info.maxCharges == 4)
         assert(info.cooldownStartTime == 45 and info.cooldownDuration == 30 and info.chargeModRate == 3)
         assert(C_Spell.GetSpellChargeDuration(19750) == nil)
-        assert(C_SpellBook.GetSpellBookItemChargeDuration(5, 0) == nil)
+        assert(C_SpellBook.GetSpellBookItemChargeDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0) == nil)
         "#,
     )
     .expect("new identity/input and clock affect new queries, not existing snapshots");

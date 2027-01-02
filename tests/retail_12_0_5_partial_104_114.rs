@@ -55,9 +55,9 @@ fn ignore_gcd_selected_objects_drive_cooldown_widgets_after_state_changes() {
         queries = {
             function(ignore) return C_ActionBar.GetActionCooldownDuration(17, ignore) end,
             function(ignore) return C_Spell.GetSpellCooldownDuration(19750, ignore) end,
-            function(ignore) return C_SpellBook.GetSpellBookItemCooldownDuration(5, 0, ignore) end,
+            function(ignore) return C_SpellBook.GetSpellBookItemCooldownDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0, ignore) end,
         }
-        assert(C_SpellBook.GetSpellBookItemInfo(5, 0).spellID == 19750)
+        assert(C_SpellBook.GetSpellBookItemInfo(C_SpellBook.FindSpellBookSlotForSpell(19750), 0).spellID == 19750)
         snapshots = {}
         cooldowns = {}
         for index, query in ipairs(queries) do
@@ -104,7 +104,7 @@ fn ignore_gcd_secure_secret_flags_select_action_and_book_intervals() {
         assert(issecure())
         local queries = {
             function(ignore) return C_ActionBar.GetActionCooldownDuration(17, ignore) end,
-            function(ignore) return C_SpellBook.GetSpellBookItemCooldownDuration(5, 0, ignore) end,
+            function(ignore) return C_SpellBook.GetSpellBookItemCooldownDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0, ignore) end,
         }
         local include = secretwrap(false)
         local exclude = secretwrap(true)
@@ -138,14 +138,14 @@ fn ignore_gcd_tainted_secret_flags_are_denied_without_losing_taint() {
                 assert(not pcall(C_SpellBook.GetSpellBookItemCooldownDuration, 5, 0, flag))
             end
             assert(C_ActionBar.GetActionCooldownDuration(17, true):GetStartTime() == 12)
-            assert(C_SpellBook.GetSpellBookItemCooldownDuration(5, 0, true):GetStartTime() == 12)
+            assert(C_SpellBook.GetSpellBookItemCooldownDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0, true):GetStartTime() == 12)
             assert(debug.getstacktaint() == 'IgnoreGcdProbe')
         end
         debug.setobjecttaint(addon, 'IgnoreGcdProbe')
         assert(securecall(pcall, addon))
         assert(issecure())
         assert(C_ActionBar.GetActionCooldownDuration(17, exclude):GetStartTime() == 12)
-        assert(C_SpellBook.GetSpellBookItemCooldownDuration(5, 0, exclude):GetStartTime() == 12)
+        assert(C_SpellBook.GetSpellBookItemCooldownDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0, exclude):GetStartTime() == 12)
         "#,
     )
     .unwrap();

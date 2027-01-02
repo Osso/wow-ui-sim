@@ -221,6 +221,8 @@ fn an_addon_in_combat_changes_no_cursor_and_no_action() {
         function place() PlaceAction(1) end
         debug.setobjecttaint(pickup, "CompanionAddon")
         debug.setobjecttaint(place, "CompanionAddon")
+        PickupAction(1)
+        ClearCursor()
         A_Admin.SetInCombat(true)
         pickup()
         assert(GetCursorInfo() == nil)

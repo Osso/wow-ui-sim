@@ -119,7 +119,7 @@ fn p1200_mixed_spell_loss_of_control_duration() {
     env.exec(
         r#"
         local spell = C_Spell.GetSpellLossOfControlCooldownDuration('Flash of Light')
-        local book = C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration(5, 0)
+        local book = C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0)
         for _, d in ipairs({spell, book}) do
             assert(d:GetStartTime() == 123, 'start: ' .. tostring(d:GetStartTime()))
             assert(d:GetTotalDuration() == 27, 'duration: ' .. tostring(d:GetTotalDuration()))

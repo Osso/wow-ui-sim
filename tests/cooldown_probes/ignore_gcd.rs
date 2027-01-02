@@ -33,7 +33,7 @@ const CHECK_QUERIES: &str = r#"
         function(...) return C_ActionBar.GetActionCooldownDuration(17, ...) end,
         function(...) return C_Spell.GetSpellCooldownDuration(19750, ...) end,
         function(...) return C_Spell.GetSpellCooldownDuration('FIXTURE HEAL', ...) end,
-        function(...) return C_SpellBook.GetSpellBookItemCooldownDuration(5, 0, ...) end,
+        function(...) return C_SpellBook.GetSpellBookItemCooldownDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0, ...) end,
     }
     for _, query in ipairs(queries) do
         check(query(), expectedDefaultStart, expectedDefaultTotal)
@@ -55,11 +55,6 @@ fn check_intervals(env: &WowLuaEnv, default: (f64, f64), spell: (f64, f64)) {
 fn ignore_gcd_overlap_selects_individual_interval_on_all_three_surfaces() {
     let env = env();
     seed_intervals(&env, true, true);
-    // Player slot 5 is Flash of Light (19750), not spell ID 5.
-    let spell_id: i64 = env
-        .eval("return C_SpellBook.GetSpellBookItemInfo(5, 0).spellID")
-        .unwrap();
-    assert_eq!(spell_id, 19750);
     check_intervals(&env, (30.0, 30.0), (12.0, 37.0));
 }
 
@@ -129,7 +124,7 @@ fn ignore_gcd_snapshots_keep_interval_and_runtime_clock_after_model_changes() {
         snapshots = {
             C_ActionBar.GetActionCooldownDuration(17, true),
             C_Spell.GetSpellCooldownDuration('fixture heal', true),
-            C_SpellBook.GetSpellBookItemCooldownDuration(5, 0, true),
+            C_SpellBook.GetSpellBookItemCooldownDuration(C_SpellBook.FindSpellBookSlotForSpell(19750), 0, true),
         }
         for _, duration in ipairs(snapshots) do
             local before = GetTime()

@@ -116,7 +116,8 @@ fn seeded_paladin_lines() -> (&'static str, i32, i32, i32, Option<i32>) {
     } else if cfg!(feature = "client-mists") {
         ("Protection", 7, 47, 4, Some(70))
     } else {
-        ("Paladin", 3, 25, 5, Some(70))
+        // 28 rows of the class, without the 11 of other races.
+        ("Paladin", 2, 17, 5, Some(70))
     }
 }
 

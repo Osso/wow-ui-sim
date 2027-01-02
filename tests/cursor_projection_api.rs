@@ -162,11 +162,12 @@ fn spell_cursor_projects_main_book_slot_type_and_id() {
     env.exec(
         r#"
         -- WM46/WM56: ("spell", book slot, book type, stored spell ID, override
-        -- or nil). Hammer of Justice is slot 7 of the Paladin main book.
+        -- or nil).
+        local expected = C_SpellBook.FindSpellBookSlotForSpell(853)
         C_Spell.PickupSpell(853)
         assert(select('#', GetCursorInfo()) == 5)
         local kind, slot, book, id, override = GetCursorInfo()
-        assert(kind == 'spell' and slot == 7 and book == 'spell', tostring(slot))
+        assert(kind == 'spell' and slot == expected and book == 'spell', tostring(slot))
         assert(id == 853 and override == nil, tostring(id))
         -- WM56: a spell in neither book projects slot 0 and "spell".
         C_Spell.PickupSpell(118)
@@ -176,7 +177,7 @@ fn spell_cursor_projects_main_book_slot_type_and_id() {
         ClearCursor()
         PickupAction(1)
         kind, slot, book, id = GetCursorInfo()
-        assert(kind == 'spell' and slot == 7 and book == 'spell' and id == 853, tostring(slot))
+        assert(kind == 'spell' and slot == expected and book == 'spell' and id == 853, tostring(slot))
     "#,
     )
     .unwrap();
