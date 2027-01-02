@@ -84,6 +84,7 @@ fn supply_task_rows(env: &WowLuaEnv) {
                 num_fulfilled: 1,
                 num_required: 3,
                 criteria_id: None,
+                optional: false,
             });
     }
     drop(state);

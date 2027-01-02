@@ -662,6 +662,7 @@ fn supply_map_hover_rows(env: &WowLuaEnv, ids: [i32; 2], map: i32) {
                 num_fulfilled: fulfilled,
                 num_required: required,
                 criteria_id: None,
+                optional: false,
             },
         )
         .collect();

@@ -291,6 +291,7 @@ fn ptr_objectives_project_existing_supplied_progress() {
                     num_fulfilled: 1,
                     num_required: 3,
                     criteria_id: None,
+                    optional: false,
                 }],
                 ..Default::default()
             },

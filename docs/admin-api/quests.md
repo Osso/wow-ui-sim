@@ -80,7 +80,7 @@ Retail and Forever: `A_Admin.SetQuestCalling(questID, calling)` supplies the cal
 Retail, Forever, Mists, Era and Anniversary: `A_Admin.SetQuestObjectives(questID, rows, percentage?)` replaces
 an existing active rich quest's ordered objective snapshot. Rows supply `text`,
 `type`, boolean `finished`, nonnegative integer `numFulfilled`/`numRequired` and
-optional positive integer `criteriaID` and boolean `optional`, which marks the text as optional; percentage is optional finite 0–100.
+optional positive integer `criteriaID` and boolean `optional`, which marks the text and lets the quest be complete without it; percentage is optional finite 0–100.
 Returns changed-state boolean; invalid typed data errors before mutation. It does
 not infer progress, grant rewards or create membership. Identical input is inert.
 [Contract](../specs/quest-objective-progress.md) owns projections, declared bootstrap

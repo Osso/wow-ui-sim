@@ -122,6 +122,7 @@ fn objective(text: &str, kind: &str, value: i32, required: i32) -> QuestObjectiv
         num_fulfilled: value,
         num_required: required,
         criteria_id: None,
+        optional: false,
     }
 }
 

@@ -190,7 +190,11 @@ tooltip_selection_getters_fixture! {
             assert(lines[#lines - 1].leftText == ' - Find the gate', lines[#lines - 1].leftText)
             local optional = OPTIONAL_QUEST_OBJECTIVE_DESCRIPTION:format('Ring the bell')
             assert(lines[#lines].leftText == ' - ' .. optional, lines[#lines].leftText)
-            assert(C_QuestLog.GetQuestObjectives({id})[2].text == optional)
+            assert(C_QuestLog.GetQuestObjectives({id})[2].text == optional and not C_QuestLog.IsComplete({id}))
+            local done = objective('Find the gate')
+            done.finished, done.numFulfilled = true, 1
+            A_Admin.SetQuestObjectives({id}, {{ done, objective('Ring the bell', true) }})
+            assert(C_QuestLog.IsComplete({id}), 'an optional objective does not hold the quest')
         "#)).unwrap();
     }
 

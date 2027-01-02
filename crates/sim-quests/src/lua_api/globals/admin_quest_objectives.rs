@@ -203,21 +203,23 @@ fn decode_objective(state: &mut LuaState, row: Val) -> LuaResult<QuestObjective>
             "SetQuestObjectives: finished must be a boolean",
         ));
     };
+    let optional = read_field(state, row, "optional")? == Some(true);
     Ok(QuestObjective {
-        text: objective_text(state, row)?,
+        text: objective_text(state, row, optional)?,
         objective_type: read_field(state, row, "type")?,
         finished,
         num_fulfilled: read_field(state, row, "numFulfilled")?,
         num_required: read_field(state, row, "numRequired")?,
         criteria_id: read_field(state, row, "criteriaID")?,
+        optional,
     })
 }
 
 /// The client marks the text of an optional objective (clean room answer 681-8). INFERRED: each reader of the text
 /// gets the mark, because the tracker of Blizzard adds it only to a waypoint text.
-fn objective_text(state: &mut LuaState, row: Val) -> LuaResult<String> {
+fn objective_text(state: &mut LuaState, row: Val, optional: bool) -> LuaResult<String> {
     let text: String = read_field(state, row, "text")?;
-    if read_field(state, row, "optional")? != Some(true) {
+    if !optional {
         return Ok(text);
     }
     let format = global_text(state, "OPTIONAL_QUEST_OBJECTIVE_DESCRIPTION")

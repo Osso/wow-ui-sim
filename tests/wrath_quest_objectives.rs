@@ -67,6 +67,7 @@ fn objective(text: &str, kind: &str, finished: bool, counts: (i32, i32)) -> Ques
         num_fulfilled: counts.0,
         num_required: counts.1,
         criteria_id: None,
+        optional: false,
     }
 }
 

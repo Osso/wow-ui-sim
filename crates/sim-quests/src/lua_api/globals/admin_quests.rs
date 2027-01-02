@@ -591,6 +591,7 @@ fn supply_multi_quest_npc_detail(sim: &mut crate::lua_api::SimState) {
                 num_fulfilled: 0,
                 num_required: 1,
                 criteria_id: None,
+                optional: false,
             }],
             ..Default::default()
         });

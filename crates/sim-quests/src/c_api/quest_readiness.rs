@@ -27,7 +27,12 @@ pub(crate) fn commit_objective_readiness(sim: &mut SimState, quest_id: i32) -> b
         .objective_progress
         .get(&quest_id)
         .filter(|progress| !progress.objectives.is_empty())
-        .map(|progress| progress.objectives.iter().all(|row| row.finished));
+        .map(|progress| {
+            progress
+                .objectives
+                .iter()
+                .all(|row| row.finished || row.optional)
+        });
     if let Some(complete) = complete {
         if let Some(entry) = sim
             .quest_log_entries

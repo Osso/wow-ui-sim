@@ -12,6 +12,8 @@ pub struct QuestObjective {
     pub num_fulfilled: i32,
     pub num_required: i32,
     pub criteria_id: Option<i32>,
+    /// The quest is complete without it.
+    pub optional: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -141,5 +143,6 @@ fn seed_objective(
         num_fulfilled: objective.num_fulfilled,
         num_required: objective.num_required,
         criteria_id: None,
+        optional: false,
     }
 }
