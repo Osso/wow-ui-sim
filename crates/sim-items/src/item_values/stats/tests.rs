@@ -141,23 +141,24 @@ fn the_attributes_of_other_specializations_are_grey_and_last() {
     assert_eq!(attributes(rogue, 212449, true), ["Agility"]);
 }
 
-/// Two accessories with the numbers of Wowhead (read on 2027-01-01), and a tool.
+/// Two accessories with the levels and numbers of Wowhead (read on 2027-01-01), and a tool. The
+/// lines are those of the plain item, which has a lower level.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn profession_equipment_has_stats() {
     let sim = SimState::default();
-    let amounts = |id| -> Vec<(u8, i32)> {
+    let amounts = |id, level| -> Vec<(u8, i32)> {
         let item = sim.item_info(id).expect("the item");
-        let stats = item_stats(id, item, item.item_level);
+        let stats = item_stats(id, item, level);
         stats.iter().map(|stat| (stat.kind, stat.amount)).collect()
     };
-    assert_eq!(amounts(237948), [(76, 23), (80, 23)]);
-    assert_eq!(amounts(244630), [(76, 25), (80, 38)]);
+    assert_eq!(amounts(237948, 180), [(76, 23), (80, 23)]);
+    assert_eq!(amounts(244630, 206), [(76, 25), (80, 38)]);
     assert_eq!(
         lines_with_binding(&sim, 237948, false),
-        ["+23 Resourcefulness (green)", "+23 Crafting Speed (green)"]
+        ["+11 Resourcefulness (green)", "+11 Crafting Speed (green)"]
     );
-    assert!(matches!(amounts(245775)[..], [(24, 1..)]));
+    assert!(matches!(amounts(245775, 180)[..], [(24, 1..)]));
 }
 
 /// The texts of the Forever tooltips of Wowhead (read on 2027-01-01).
