@@ -485,9 +485,12 @@ fn test_set_unit_player_populates_tooltip() {
     let gt_id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let td = state.tooltips.get(&gt_id).unwrap();
     assert_eq!(td.lines[0].left_text, state.player.name);
+    // The guild can be between the name and the level.
     assert!(
-        td.lines[1].left_text.contains("Level"),
-        "Second line should contain level info"
+        td.lines[1..]
+            .iter()
+            .any(|line| line.left_text.starts_with("Level ")),
+        "a line after the name should contain the level"
     );
 }
 
@@ -557,20 +560,32 @@ fn test_set_unit_invalid_returns_false() {
     assert_eq!(lines, 0);
 }
 
+/// The level row of Retail, PTR and Forever has the race inside; the other clients give it a row.
 const PARTY_RACE_LINES_LUA: &str = r#"
+    local function raceRow(unit)
+        local race, english = UnitRace(unit)
+        assert(race == english, unit .. ' race locale mismatch')
+        if RACE_HAS_OWN_ROW then return race end
+        return TOOLTIP_UNIT_LEVEL_RACE_TYPE:format(UnitLevel(unit), race, PLAYER)
+    end
+    local function hasRow(count, textOf, expected)
+        for index = 2, count do
+            if textOf(index) == expected then return true end
+        end
+        return false
+    end
     for _, unit in ipairs({'party1', 'party2', 'party3', 'party4', 'player'}) do
         GameTooltip:Hide()
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         assert(GameTooltip:SetUnit(unit), 'set unit: ' .. unit)
         assert(GameTooltip:IsVisible(), 'unit tooltip hidden: ' .. unit)
         assert(GameTooltip:NumLines() >= 4, 'unit lines: ' .. unit)
-        local race, english = UnitRace(unit)
-        assert(GameTooltip:GetLeftLine(3):GetText() == race,
-            unit .. ' tooltip race must equal UnitRace: ' .. tostring(GameTooltip:GetLeftLine(3):GetText()))
-        assert(GameTooltip:GetLeftLine(3):GetText() ~= 'Player', unit .. ' printed Player')
-        assert(GameTooltip:GetLeftLine(3):GetText() == english, unit .. ' race locale mismatch')
-        local tip = C_TooltipInfo.GetUnit(unit)
-        assert(tip.lines[3].leftText == race, unit .. ' GetUnit race line')
+        local expected = raceRow(unit)
+        local shown = function(index) return GameTooltip:GetLeftLine(index):GetText() end
+        assert(hasRow(GameTooltip:NumLines(), shown, expected), unit .. ' tooltip has no row ' .. expected)
+        local lines = C_TooltipInfo.GetUnit(unit).lines
+        local given = function(index) return lines[index].leftText end
+        assert(hasRow(#lines, given, expected), unit .. ' GetUnit has no row ' .. expected)
     end
 "#;
 
@@ -579,6 +594,9 @@ fn test_party_unit_tooltips_print_member_race() {
     let env = env_with_owned_tooltip();
     env.publish_tooltip_getters_for_tests();
     env.exec("A_Admin.SetPartySize(4)").unwrap();
+    let has_own_row = cfg!(not(modern_retail_api));
+    env.exec(&format!("RACE_HAS_OWN_ROW = {has_own_row}"))
+        .unwrap();
     env.exec(PARTY_RACE_LINES_LUA).unwrap();
 }
 

@@ -677,6 +677,8 @@ pub fn add_tooltip_data_setters(env: &WowLuaEnv) {
         ] {
             load_required_blizzard_addon(env, &ui, addon);
         }
+        // `TooltipDataRules.lua` colors the name of a unit with `GameTooltip_UnitColor`.
+        load_blizzard_addon_lua_files(env, &ui, "Blizzard_GameTooltip", &["GameTooltip.lua"]);
         env.exec("Mixin(GameTooltip, TooltipDataHandlerMixin)")
             .expect("add the original tooltip data setters");
     }
