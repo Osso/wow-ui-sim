@@ -33,23 +33,6 @@
     self._predictedValues = healPredictionDefaultValues()
   end
 
-  function healPredictionMethods:GetIncomingHeals()
-    local values = self._predictedValues or healPredictionDefaultValues()
-    local total = values.totalIncomingHeals or 0
-    local healer = values.totalIncomingHealsFromHealer or 0
-    return total, healer, total - healer, false
-  end
-
-  function healPredictionMethods:GetDamageAbsorbs()
-    local values = self._predictedValues or healPredictionDefaultValues()
-    return values.totalDamageAbsorbs or 0, false
-  end
-
-  function healPredictionMethods:GetHealAbsorbs()
-    local values = self._predictedValues or healPredictionDefaultValues()
-    return values.totalHealAbsorbs or 0, false
-  end
-
   function healPredictionMethods:GetDamageAbsorbClampMode()
     return self._damageAbsorbClampMode or 0
   end

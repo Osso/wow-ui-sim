@@ -755,6 +755,7 @@ macro_rules! build_empty_sim_state {
             current_target: $runtime.current_target,
             target_is_loose: false,
             unit_target_guids: HashMap::new(),
+            heal_prediction: Default::default(),
             unit_threats: HashMap::new(),
             threat_palette: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

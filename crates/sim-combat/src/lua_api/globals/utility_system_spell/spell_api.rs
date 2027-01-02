@@ -1,3 +1,4 @@
+use crate::lua_api::SimState;
 use crate::lua_api::globals::real::texture_result::stored_path;
 use crate::lua_api::globals::real::unit_secret_predicates::{
     finish_health_max, finish_power, finish_power_max, finish_secret_returns,
@@ -11,6 +12,8 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::heal_prediction::{HealPredictionState, incoming_heals};
+use sim_base::lua_api::globals::unit_misc::existing_guid_for_unit;
 pub(super) use sim_base::lua_api::globals::utility_system_spell::spell_api::UnitVitals;
 pub(super) use sim_base::lua_api::globals::utility_system_spell::spell_api::lookup_unit_vitals;
 #[cfg(modern_retail_api)]
@@ -18,6 +21,7 @@ pub(crate) use sim_base::lua_api::globals::utility_system_spell::spell_api::own_
 #[cfg(not(modern_retail_api))]
 pub(crate) use sim_base::lua_api::globals::utility_system_spell::spell_api::own_cast_is_secret;
 use sim_data_profile::spell_table::SpellFlag;
+use std::collections::HashMap;
 
 fn names_player(state: &LuaState, unit: &str) -> bool {
     let sim = borrow_state(state).expect("sim state should exist");
@@ -318,26 +322,62 @@ fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The GUID of the unit that an argument names.
+fn argument_guid(state: &LuaState, index: i32) -> LuaResult<Option<String>> {
+    let Some(unit) = val_to_string(state, stack_val(state, index)) else {
+        return Ok(None);
+    };
+    Ok(existing_guid_for_unit(&*borrow_state(state)?, &unit))
+}
+
+/// INFERRED: nil for a unit that does not exist, 0 without a heal or for an unknown healer.
 fn unit_get_incoming_heals(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let names_healer = !matches!(stack_val(state, 2), Val::Nil);
+    let healer = argument_guid(state, 2)?;
+    let amount = argument_guid(state, 1)?.map(|unit| {
+        if names_healer && healer.is_none() {
+            return Ok(0.0);
+        }
+        Ok(incoming_heals(
+            &*borrow_state(state)?,
+            &unit,
+            healer.as_deref(),
+        ))
+    });
+    let amount = amount.transpose()?;
+    state.push(amount.map_or(Val::Nil, Val::Num));
     Ok(finish_secret_returns(state, 1))
 }
 
 fn unit_get_total_absorbs(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(finish_secret_returns(state, 1))
+    push_absorb(state, |absorbs| &absorbs.damage_absorbs)
 }
 
 fn unit_get_total_heal_absorbs(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    push_absorb(state, |absorbs| &absorbs.heal_absorbs)
+}
+
+fn push_absorb(
+    state: &mut LuaState,
+    kind: fn(&HealPredictionState) -> &HashMap<String, f64>,
+) -> LuaResult<u32> {
+    let guid = argument_guid(state, 1)?.unwrap_or_default();
+    let amount = absorb(&*borrow_state(state)?, &guid, kind);
+    state.push(Val::Num(amount));
     Ok(finish_secret_returns(state, 1))
 }
 
+fn absorb(
+    sim: &SimState,
+    guid: &str,
+    kind: fn(&HealPredictionState) -> &HashMap<String, f64>,
+) -> f64 {
+    kind(&sim.heal_prediction).get(guid).copied().unwrap_or(0.0)
+}
+
 fn unit_get_detailed_heal_prediction(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
     let calculator = stack_val(state, 3);
-    let vitals = lookup_unit_vitals(state, &unit);
-    let predicted_values = heal_prediction_values_table(state, &vitals)?;
+    let predicted_values = heal_prediction_values_table(state)?;
     set_calculator_field(state, calculator, "_predictedValues", predicted_values)?;
     set_calculator_field(
         state,
@@ -348,14 +388,34 @@ fn unit_get_detailed_heal_prediction(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn heal_prediction_values_table(state: &mut LuaState, vitals: &UnitVitals) -> LuaResult<Val> {
+/// The values of the unit of argument 1, with argument 2 as the healer. Without a healer its part is 0.
+fn heal_prediction_values_table(state: &mut LuaState) -> LuaResult<Val> {
+    let unit = val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
+    let guid = argument_guid(state, 1)?.unwrap_or_default();
+    let healer = argument_guid(state, 2)?;
+    let vitals = lookup_unit_vitals(state, &unit);
+    let values = {
+        let sim = borrow_state(state)?;
+        let from_healer = healer.map_or(0.0, |healer| incoming_heals(&sim, &guid, Some(&healer)));
+        [
+            ("health", f64::from(vitals.health)),
+            ("healthMax", f64::from(vitals.health_max)),
+            (
+                "totalDamageAbsorbs",
+                absorb(&sim, &guid, |state| &state.damage_absorbs),
+            ),
+            (
+                "totalHealAbsorbs",
+                absorb(&sim, &guid, |state| &state.heal_absorbs),
+            ),
+            ("totalIncomingHeals", incoming_heals(&sim, &guid, None)),
+            ("totalIncomingHealsFromHealer", from_healer),
+        ]
+    };
     let mut table = RiluaTable::new();
-    set_table_number(state, &mut table, "health", vitals.health as f64)?;
-    set_table_number(state, &mut table, "healthMax", vitals.health_max as f64)?;
-    set_table_number(state, &mut table, "totalDamageAbsorbs", 0.0)?;
-    set_table_number(state, &mut table, "totalHealAbsorbs", 0.0)?;
-    set_table_number(state, &mut table, "totalIncomingHeals", 0.0)?;
-    set_table_number(state, &mut table, "totalIncomingHealsFromHealer", 0.0)?;
+    for (field, value) in values {
+        set_table_number(state, &mut table, field, value)?;
+    }
     Ok(Val::Table(state.gc.alloc_table(table)))
 }
 

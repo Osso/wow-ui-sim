@@ -60,3 +60,30 @@ function methods:GetMaximumDamageAbsorbs()
     end
     return math.max(0, missing - math.min(incoming, methods.GetMaximumIncomingHeals(self)))
 end
+
+local function clampTo(value, boundary)
+    return math.min(value, boundary), value > boundary
+end
+
+-- Mode 0 reduces heals and heal absorbs by each other; mode 1 keeps both.
+local function reducedBy(self, value, other)
+    return methods.GetHealAbsorbMode(self) == 0 and math.max(0, value - other) or value
+end
+
+function methods:GetIncomingHeals()
+    local values = self._predictedValues
+    local reduced = reducedBy(self, values.totalIncomingHeals, values.totalHealAbsorbs)
+    local amount, clamped = clampTo(reduced, methods.GetMaximumIncomingHeals(self))
+    local fromHealer = math.min(values.totalIncomingHealsFromHealer, amount)
+    return amount, fromHealer, amount - fromHealer, clamped
+end
+
+function methods:GetHealAbsorbs()
+    local values = self._predictedValues
+    local reduced = reducedBy(self, values.totalHealAbsorbs, values.totalIncomingHeals)
+    return clampTo(reduced, methods.GetMaximumHealAbsorbs(self))
+end
+
+function methods:GetDamageAbsorbs()
+    return clampTo(self._predictedValues.totalDamageAbsorbs, methods.GetMaximumDamageAbsorbs(self))
+end

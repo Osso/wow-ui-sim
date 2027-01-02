@@ -988,6 +988,7 @@ pub struct SimState {
     pub target_is_loose: bool,
     /// Supplied target GUIDs for target, focus, and party unit tokens.
     pub unit_target_guids: HashMap<String, String>,
+    pub heal_prediction: crate::lua_api::globals::real::heal_prediction::HealPredictionState,
     pub unit_threats:
         HashMap<(String, String), crate::lua_api::globals::real::unit_threat::ThreatEntry>,
     pub threat_palette: crate::lua_api::globals::real::unit_threat::ThreatStatusPalette,
