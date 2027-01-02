@@ -783,12 +783,15 @@ class CommittedTextTest(unittest.TestCase):
         for client in ("retail", "ptr"):
             rows = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
             # Enchant 6617 names 390116 in slot 2.
-            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0,10,120")
+            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0,10,120 "
+                             "ec199986=5,0,0,5,390117,0,0,60,0,10,120 ec200028=6,0,0,5,390119,0,0,60,0,10,120")
             self.assertEqual(rows["390116.1"], "level\tlow=3 high=3")
             # Ranks 13 and 14 only: the first row, enchant 7962.
-            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0,120,0")
+            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0,120,0 "
+                             "ec243953=19,232,0,63,7,0,0,80,0,120,0")
             # Flag 0x20 and MaxLevel 1: the amount of level 1, not of level 25.
-            self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0,50,80")
+            self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0,50,80 "
+                             "ec200005=30,0,0,82,0,0,1,1,0,50,80 ec200047=38,0,0,82,0,0,1,1,0,50,80")
             # Clean room answer 485: the stored item levels.
             self.assertTrue(rows["1233394.0"].endswith(",350,0"))
             self.assertTrue(rows["1315084.0"].endswith(",266,344"))

@@ -302,9 +302,12 @@ pub fn bonus_coefficient(spell_id: u32, effect: u32) -> Option<f64> {
 }
 
 /// The three amounts, three argument spells, level limits, seconds and item level limits of a spell's enchant.
-pub fn enchant(spell_id: u32) -> Option<[i32; 11]> {
+/// A recipe has one for each item that it makes; `item_id` selects it. Without such an item it is the default one.
+pub fn enchant(spell_id: u32, item_id: Option<u32>) -> Option<[i32; 11]> {
     let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
-    fields.list("ec")
+    item_id
+        .and_then(|item_id| fields.list(&format!("ec{item_id}")))
+        .or_else(|| fields.list("ec"))
 }
 
 /// The factor of `$mas` from a mastery spell. None: the data has no row for the spell.
