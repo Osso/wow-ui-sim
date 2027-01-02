@@ -23,7 +23,7 @@ type Item = (u32, i32);
 
 /// The book of the last query and what it was built from.
 struct LastBook {
-    player: (i32, i32, usize, i32),
+    player: BookPlayer,
     known_spells: HashSet<u32>,
     book: &'static [SkillLineData],
 }
@@ -32,14 +32,21 @@ thread_local! {
     static LAST_BOOK: RefCell<Option<LastBook>> = const { RefCell::new(None) };
 }
 
+/// Class, specialization, race, level, and whether the book has future spells of the skill lines.
+type BookPlayer = (i32, i32, usize, i32, bool);
+
 /// What a book reads besides the known spells.
-fn book_player(sim: &SimState) -> (i32, i32, usize, i32) {
+fn book_player(sim: &SimState) -> BookPlayer {
     let player = &sim.player;
     (
         player.class_index,
         player.active_spec_index,
         player.race_index,
         player.level,
+        #[cfg(feature = "client-wowforever")]
+        shows_future_spells(sim),
+        #[cfg(not(feature = "client-wowforever"))]
+        false,
     )
 }
 
@@ -89,7 +96,7 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     #[cfg(feature = "client-wowforever")]
     {
         drop_hidden_spells(&mut lines);
-        put_in_book_order(&mut lines, sim.player.level);
+        put_future_spells_last(&mut lines, sim.player.level);
     }
     #[cfg(feature = "client-mists")]
     {
@@ -97,7 +104,7 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
             line.spells
                 .retain(|&(id, _)| !class_spellbook::is_hidden(id));
         }
-        put_in_book_order(&mut lines, sim.player.level);
+        put_in_mists_order(&mut lines, sim.player.level);
         // VERIFIED (answer 640): a specialization without spells has no tab.
         lines.retain(|line| line.spec_id.is_none() || !line.spells.is_empty());
     }
@@ -142,11 +149,27 @@ fn drop_hidden_spells(lines: &mut [Line]) {
     }
 }
 
+/// The CVar stops the future spells of the skill lines, which are all that Forever has here. It is
+/// on by default (VERIFIED, clean room answer 705).
+#[cfg(feature = "client-wowforever")]
+fn shows_future_spells(sim: &SimState) -> bool {
+    !sim.cvars.get_bool("spellBookHideFutureSpells")
+}
+
+/// The known spells keep their order. See [`super::future_order`].
+#[cfg(feature = "client-wowforever")]
+fn put_future_spells_last(lines: &mut [Line], player_level: i32) {
+    for line in lines {
+        line.spells
+            .sort_by_key(|item| super::future_order(&entry(item), player_level));
+    }
+}
+
 /// Moves, in the name order that the tab has, future spells last, then spells above the player
-/// level by level, then passive spells. VERIFIED on Mists (answer 274), INFERRED on Forever and
-/// for a spell of an off specialization. Not modeled: the player flag that turns the level key off.
-#[cfg(any(feature = "client-mists", feature = "client-wowforever"))]
-fn put_in_book_order(lines: &mut [Line], player_level: i32) {
+/// level by level, then passive spells. VERIFIED (answer 274); INFERRED for a spell of an off
+/// specialization. Not modeled: the player flag that turns the level key off.
+#[cfg(feature = "client-mists")]
+fn put_in_mists_order(lines: &mut [Line], player_level: i32) {
     for line in lines {
         line.spells.sort_by_key(|&(id, future_level)| {
             let level = class_spellbook::spell(id).map_or(0, |spell| spell.level);
@@ -188,7 +211,10 @@ fn held_item(sim: &SimState, player: &PlayerFilter, spell: &CatalogSpell) -> Opt
     #[cfg(feature = "client-mists")]
     return spell.later_level(player).map(|level| (spell.id, level));
     #[cfg(feature = "client-wowforever")]
-    return spell.future_level(player).map(|level| (spell.id, level));
+    return spell
+        .future_level(player)
+        .filter(|_| shows_future_spells(sim) && !class_spellbook::knows_later_rank(sim, spell.id))
+        .map(|level| (spell.id, level));
     #[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
     {
         let _ = player;
