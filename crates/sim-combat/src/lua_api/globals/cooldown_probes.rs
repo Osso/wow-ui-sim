@@ -27,6 +27,7 @@ use crate::lua_bridge::stack_val;
 use crate::player_power::{healing_power, spell_power};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::c_api::ammo_slot;
 
 fn stack_u32(state: &LuaState, index: i32) -> Option<u32> {
     match stack_val(state, index) {
@@ -109,12 +110,30 @@ fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
 fn get_inventory_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 2).unwrap_or(0);
     let sim = borrow_state(state)?;
+    if ammo_slot::is_ammo_slot(slot) {
+        let enabled = ammo_slot::is_enabled(&sim);
+        drop(sim);
+        return Ok(if enabled {
+            push_ammo_cooldown(state)
+        } else {
+            0
+        });
+    }
     let (start, duration) = item_cooldown_pair(&sim, ItemSlot::Equipment(slot).item_id(&sim));
     drop(sim);
     state.push(Val::Num(start));
     state.push(Val::Num(duration));
     state.push(Val::Num(1.0));
     Ok(3)
+}
+
+/// VERIFIED (answer 703): the same values with and without ammo.
+fn push_ammo_cooldown(state: &mut LuaState) -> u32 {
+    for _ in 0..3 {
+        state.push(Val::Num(0.0));
+    }
+    state.push(Val::Bool(false));
+    4
 }
 
 /// `GetSpellBonusDamage(school)`: the spell power for the school, see `player_power`. An argument that

@@ -205,6 +205,9 @@ pub fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
 pub fn get_inventory_item_link(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let slot = location_number(state, stack_val(state, 2)).map(|slot| slot as i32);
+    if slot.is_some_and(ammo_slot::is_ammo_slot) {
+        return Ok(0);
+    }
     let link = match slot {
         Some(slot) => inventory_item_link(state, &unit, slot)?,
         None => None,
@@ -321,7 +324,12 @@ pub fn get_inventory_item_quality(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let Some(item_id) = player_equipped_item_id(state, &unit, slot) else {
+    let item_id = match ammo_query(state, &unit, slot)? {
+        Some(AmmoQuery::Rejected) => return Ok(0),
+        Some(AmmoQuery::Accepted(ammo)) => ammo.map(|ammo| ammo.item_id),
+        None => player_equipped_item_id(state, &unit, slot),
+    };
+    let Some(item_id) = item_id else {
         state.push(Val::Nil);
         return Ok(1);
     };

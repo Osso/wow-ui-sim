@@ -16,6 +16,7 @@ use crate::lua_api::state::classic_bag_layout;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_base::c_api::ammo_slot::{self, is_ammo_slot};
 use sim_items::c_api::container_inventory::WORN_SLOTS;
 use sim_items::c_api::container_inventory::end_spell_targeting;
 use sim_items::c_api::container_inventory::read_slot_argument;
@@ -87,7 +88,7 @@ fn give_to_waiting_spell(state: &mut LuaState, slot: ItemSlot) -> LuaResult<bool
 
 /// `UseInventoryItem(slot, target)`.
 pub(crate) fn use_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(slot) = read_use_argument(state, 1) {
+    if let Some(slot) = read_use_argument(state, 1).filter(|slot| !is_ammo_slot(*slot)) {
         // VERIFIED (answer 260, Retail and Mists): the cursor gives its payload back first, also
         // an item from a bag. The use then reads the lock of the slot.
         let holds_something = borrow_state(state)?.cursor_item.is_some();
@@ -142,6 +143,10 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
+    if is_ammo_slot(slot) {
+        ammo_slot::click(state)?;
+        return Ok(0);
+    }
     if WORN_SLOTS.contains(&slot) && refused_inside(state, "PickupInventoryItem")? {
         return Ok(0);
     }
@@ -180,6 +185,13 @@ pub(crate) fn equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
         || cursor_hold::held_item(&*borrow_state(state)?).is_none()
     {
         return Ok(0);
+    }
+    if is_ammo_slot(slot) {
+        let ammo = ammo_slot::cursor_ammo(&*borrow_state(state)?);
+        return match ammo {
+            Some(_) => ammo_slot::select_from_cursor(state).map(|()| 0),
+            None => auto_equip_cursor_item(state),
+        };
     }
     let bag_slot = classic_bag_slots::bag_of_slot(&*borrow_state(state)?, slot);
     if bag_slot.is_some() {

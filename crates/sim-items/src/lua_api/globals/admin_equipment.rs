@@ -5,9 +5,9 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
-use crate::c_api::ammo_slot::is_ammo_slot;
+use crate::c_api::ammo_slot::{self, is_ammo_slot};
 use crate::c_api::classic_bag_slots;
-use crate::lua_api::methods::{borrow_state_mut, create_string};
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::runtime_error;
@@ -152,7 +152,8 @@ pub fn equip_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     let item_id = u32::from_stack(state, 2)?;
     if is_ammo_slot(slot) {
-        return supply_ammo(state, Some(item_id));
+        ammo_slot::select(state, Some(item_id))?;
+        return Ok(0);
     }
     let previous = update_equipped_item(state, slot, item_id)?;
     if previous.is_none_or(|item| item.item_id != item_id)
@@ -165,15 +166,6 @@ pub fn equip_item(state: &mut LuaState) -> LuaResult<u32> {
         )?;
     }
     publish_supplied_equipment(state)
-}
-
-/// Ammo is a choice of an item in the bags, not a worn item.
-/// INFERRED: the stock character window refreshes the slot on `UNIT_INVENTORY_CHANGED`.
-fn supply_ammo(state: &mut LuaState, item_id: Option<u32>) -> LuaResult<u32> {
-    borrow_state_mut(state)?.player.ammo_item_id = item_id;
-    let unit = create_string(state, "player");
-    super::state_backed_queries::dispatch_event_now(state, "UNIT_INVENTORY_CHANGED", &[unit])?;
-    Ok(0)
 }
 
 fn publish_supplied_equipment(state: &mut LuaState) -> LuaResult<u32> {
@@ -206,7 +198,8 @@ fn update_equipped_item(
 pub fn unequip_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     if is_ammo_slot(slot) {
-        return supply_ammo(state, None);
+        ammo_slot::select(state, None)?;
+        return Ok(0);
     }
     let mut st = borrow_state_mut(state)?;
     crate::c_api::item_upgrade_eligibility::discard_location(

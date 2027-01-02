@@ -21,6 +21,8 @@ pub(crate) const MODE_PET_ACTION: u8 = 4;
 pub const MODE_MERCHANT: u8 = 5;
 pub(crate) const MODE_ACTION_BAR: u8 = 6;
 pub const MODE_MACRO: u8 = 7;
+/// The ammo of slot 0: an item ID, not a stack.
+pub(crate) const MODE_AMMO: u8 = 8;
 pub(crate) const MODE_STABLE_PET: u8 = 9;
 pub(crate) const MODE_EQUIPMENT_SET: u8 = 12;
 pub(crate) const MODE_CURRENCY: u8 = 13;
@@ -166,7 +168,7 @@ fn stored_item_id(cursor: &CursorInfo) -> Option<u32> {
 
 /// Modes whose clear zeros S; every other mode keeps a stale value.
 fn clear_zeroes_stored_id(mode: u8) -> bool {
-    matches!(mode, MODE_MERCHANT | MODE_ACTION_BAR) || is_virtual_item_mode(mode)
+    matches!(mode, MODE_MERCHANT | MODE_ACTION_BAR | MODE_AMMO) || is_virtual_item_mode(mode)
 }
 
 /// The modes with an item ID as their only payload.
