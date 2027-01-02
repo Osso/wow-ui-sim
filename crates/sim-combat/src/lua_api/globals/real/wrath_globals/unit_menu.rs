@@ -6,12 +6,13 @@ use crate::lua_api::globals::channel_verbs::{publish_chat_list_message, publish_
 use crate::lua_api::globals::group_queries::relationships::is_group_assistant;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
-use crate::lua_api::globals::unit_api::{active_group_member_index, canonical_unit, is_raid_group};
+use crate::lua_api::globals::unit_api::{canonical_unit, is_raid_group};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::unit_api::active_group_member_index;
 
 /// Wrath raid difficulty 1..4 is legacy difficulty ID 3..6.
 const RAID_ID_OFFSET: i32 = 2;

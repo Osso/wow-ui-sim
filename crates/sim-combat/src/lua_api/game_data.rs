@@ -24,6 +24,7 @@ pub use sim_base::lua_api::game_data::class_roles;
     test
 ))]
 pub(crate) use sim_base::lua_api::game_data::player_aura;
+pub use sim_base::lua_api::game_data::race_id;
 pub(crate) use sim_base::lua_api::game_data::spell_accepts;
 #[cfg(feature = "action-spell-range")]
 pub(crate) use sim_base::lua_api::game_data::spell_can_have;

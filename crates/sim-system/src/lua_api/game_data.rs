@@ -5,6 +5,7 @@ pub use sim_base::lua_api::game_data::PartyMember;
 pub use sim_base::lua_api::game_data::RACE_DATA;
 pub use sim_base::lua_api::game_data::SpellCooldownState;
 pub use sim_base::lua_api::game_data::class_info_by_index;
+pub use sim_base::lua_api::game_data::race_id;
 /// Rot damage intensity levels: (label, percentage of max HP per tick).
 pub const ROT_DAMAGE_LEVELS: &[(&'static str, f64)] = &[
     ("Off", 0.0),
