@@ -60,6 +60,10 @@ fn registry_with_button_highlight(locked: bool) -> WidgetRegistry {
     let mut highlight = Frame::new(WidgetType::Texture, None, Some(1));
     highlight.id = 2;
     highlight.parent_key = Some("HighlightTexture".to_string());
+    highlight.is_slot_texture = true;
+    button
+        .children_keys
+        .insert("HighlightTexture".to_string(), highlight.id);
     registry.register(button);
     registry.register(highlight);
     registry
@@ -71,6 +75,27 @@ fn button_highlight_texture_is_inactive_when_parent_not_hovered() {
     let frame = button_highlight_frame(&registry, None);
 
     assert!(is_inactive_button_highlight_texture(&frame));
+}
+
+/// A layer texture with the key `HighlightTexture` is drawn when it is shown.
+#[test]
+fn a_layer_texture_with_the_highlight_key_renders_without_hover() {
+    let mut registry = registry_with_button_highlight(false);
+    registry.get_mut(2).unwrap().is_slot_texture = false;
+    let frame = button_highlight_frame(&registry, None);
+
+    assert!(!is_inactive_button_highlight_texture(&frame));
+    let skips = |hovered| {
+        crate::iced_app::button_vis::should_skip_frame(
+            frame.widget,
+            2,
+            1.0,
+            &None,
+            &registry,
+            hovered,
+        )
+    };
+    assert!(!skips(None) && !skips(Some(1)));
 }
 
 #[test]

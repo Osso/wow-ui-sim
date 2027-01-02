@@ -597,3 +597,33 @@ fn state_texture_elements_apply_alpha() {
         )
         .unwrap();
 }
+
+/// A layer texture with the key of a slot is no state texture, also when the slot is empty.
+#[test]
+fn a_layer_texture_with_the_key_of_an_empty_slot_is_a_plain_field() {
+    const LAYER: &str = r#"<Layers><Layer level="ARTWORK">
+        <Texture parentKey="NormalTexture"/><Texture parentKey="HighlightTexture"/>
+        </Layer></Layers>"#;
+    let xml = format!(
+        r#"<Ui><Button name="EmptySlotTemplate" virtual="true">{LAYER}</Button>
+        <Button name="EmptySlot" parent="UIParent">{LAYER}</Button></Ui>"#
+    );
+    let t = load_test_xml("test-empty-slot-key", &xml);
+    t.env
+        .exec(
+            r#"
+        for _, button in ipairs({EmptySlot, CreateFrame("Button", nil, UIParent, "EmptySlotTemplate")}) do
+            local field = button.NormalTexture
+            field:SetAtlas("search-highlight")
+            assert(button:GetNormalTexture() == nil and button:GetHighlightTexture() == nil)
+            button:SetNormalTexture("Interface\\Buttons\\UI-Panel-Button-Down")
+            local slot = button:GetNormalTexture()
+            assert(slot and slot ~= field and button.NormalTexture == field, "a new object")
+            assert(field:GetAtlas() == "search-highlight", "the layer texture keeps its image")
+            button:ClearNormalTexture()
+            assert(field:GetAtlas() == "search-highlight")
+        end
+    "#,
+        )
+        .unwrap();
+}

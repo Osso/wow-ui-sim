@@ -257,29 +257,13 @@ pub(crate) fn atlas_slot_tex_coords(info: &crate::atlas::AtlasInfo) -> (f32, f32
     )
 }
 
-/// A standard texture slot on a Button or CheckButton. Custom parentKeys
-/// and non-button parents keep their own visibility when an atlas changes.
+/// The button and the slot that hold this texture. A layer texture has none, also with the key
+/// of a slot.
 fn collect_parent_slot(widgets: &crate::widget::WidgetRegistry, id: u64) -> Option<(u64, String)> {
-    let frame = widgets.get(id)?;
-    let parent_id = frame.parent_id?;
-    let parent_key = frame.parent_key.as_deref()?;
-    let parent = widgets.get(parent_id)?;
-    if !matches!(
-        parent.widget_type,
-        crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
-    ) || !matches!(
-        parent_key,
-        "NormalTexture"
-            | "PushedTexture"
-            | "HighlightTexture"
-            | "DisabledTexture"
-            | "CheckedTexture"
-            | "DisabledCheckedTexture"
-    ) || widgets.is_other_button_slot(parent_id, parent_key, id)
-    {
-        return None;
-    }
-    Some((parent_id, parent_key.to_string()))
+    let frame = widgets
+        .get(id)
+        .filter(|_| widgets.is_button_slot_texture(id))?;
+    frame.parent_id.zip(frame.parent_key.clone())
 }
 
 /// Write atlas name, source texture, and atlas UVs into the child frame.
