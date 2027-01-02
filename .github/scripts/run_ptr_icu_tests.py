@@ -77,7 +77,6 @@ def inspect_linkage(executable):
     else:
         raise RuntimeError(f"Unsupported linkage probe platform: {sys.platform}")
     result = run_capture(command, 30)
-    Path("ptr-icu-linkage.txt").write_text(result.stdout, encoding="utf-8")
     result.check_returncode()
     if sys.platform == "win32":
         if re.search(r"\bicu[^\s]*\.dll\b", result.stdout, re.IGNORECASE):
@@ -85,6 +84,7 @@ def inspect_linkage(executable):
     else:
         if "libicu" not in result.stdout or "not found" in result.stdout:
             raise RuntimeError("Expected resolvable shared ICU imports")
+    return result.stdout
 
 
 def list_tests(executable, test_filter):
@@ -94,21 +94,24 @@ def list_tests(executable, test_filter):
 
 
 def find_tests(executables, test_filter):
-    """The one test binary that has the tests of the filter, and their list."""
-    found = {name: listing for name, path in executables.items() if (listing := list_tests(path, test_filter))}
-    if len(found) != 1:
-        raise RuntimeError(f"Expected {test_filter!r} in one test binary, found it in {sorted(found)}")
-    name, listing = found.popitem()
-    return executables[name], listing
+    """Each test binary that has tests of the filter -> their list. Several parts of the core can have the same module."""
+    found = {path: listing for path in executables.values() if (listing := list_tests(path, test_filter))}
+    if not found:
+        raise RuntimeError(f"No test binary of {sorted(executables)} has tests of {test_filter!r}")
+    return found
 
 
 def run_tests(executables, test_filter, log):
-    executable, listing = find_tests(executables, test_filter)
+    found = find_tests(executables, test_filter)
     if test_filter == NATIVE_TESTS:
-        inspect_linkage(executable)
-    result = run_capture([executable, test_filter, "--nocapture", "--test-threads=1"], 90)
-    Path(log).write_text(listing + result.stdout, encoding="utf-8")
-    return result.returncode
+        Path("ptr-icu-linkage.txt").write_text("".join(map(inspect_linkage, found)), encoding="utf-8")
+    output, codes = "", []
+    for executable, listing in found.items():
+        result = run_capture([executable, test_filter, "--nocapture", "--test-threads=1"], 90)
+        output += f"{executable.name}\n{listing}{result.stdout}"
+        codes.append(result.returncode)
+    Path(log).write_text(output, encoding="utf-8")
+    return max(codes, key=abs)
 
 
 def main():
