@@ -158,6 +158,7 @@ GetLoginScreenBackground,G,G,G
 GetMaxWarbandGroupCount,G,G,G
 GetNumCharacters,G,G,G
 GetPetFoodTypes,W,W,N
+GetPlayersOnServer,G,G,G
 GetRemainingTimerunningSeasonSeconds,G,G,G
 GetSavedAccountList,G,G,G
 GetSavedAccountName,G,G,G
