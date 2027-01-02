@@ -22,11 +22,12 @@ pub(crate) fn set_max_lines(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) if value >= 0.0 => value as u32,
         _ => 0,
     };
+    super::keep_drawn_string_height(state, id)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.max_lines = max_lines;
     }
     drop(sim);
-    super::refresh_unresolved_height(state, id);
+    super::follow_line_limit(state, id);
     Ok(0)
 }
