@@ -20,7 +20,7 @@ pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     lua.exec(FILTER_RECORDS_LUA)?;
     #[cfg(feature = "client-wrath")]
     crate::c_api::combat_log_history::register_wrath_globals(lua.state_mut())?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         restrict_secure_filter_writers(lua.state_mut(), Val::Table(namespace));
     }
     Ok(())

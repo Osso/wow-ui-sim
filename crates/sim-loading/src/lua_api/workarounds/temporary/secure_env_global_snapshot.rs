@@ -1,12 +1,11 @@
 //! temporary: master's shallow `_G` snapshot into `__secureenv` for profiles
 //! without native secure-publication evidence.
 //!
-//! UNKNOWN: native secure publication for Mists, PTR, WoW Forever, Wrath, Era
-//! and Anniversary. Only Retail 12.1.5.70688 has the verified fixed 39-name Evidence: pr46-49-decomp-answers.md, sections R88g.1, R88y.y1.
-//! base plus the R88y publisher. Every other profile keeps master's behavior Evidence: pr46-49-decomp-answers.md, sections R88y.
-//! (copy the `_G` pairs after protected-global wrapping, shallow-copy `Enum`), without the names of `ABSENT_FROM_SECUREENV`. Retire this
-//! module per profile once that profile has native publication evidence and its own
-//! publisher.
+//! UNKNOWN: native secure publication for Mists, PTR, Wrath, Era and Anniversary. Retail
+//! 12.1.5.70688 and Forever 1.60.1.70707 have the fixed 39-name base and a publication table
+//! (docs/specs/forever-secure-publication.md). Every other profile copies the `_G` pairs after
+//! protected-global wrapping, without the names of `ABSENT_FROM_SECUREENV`, and shallow-copies
+//! `Enum`. Retire this module per profile once that profile has its own evidence.
 
 use crate::lua_api::methods::{create_table, table_set};
 use rilua::vm::state::LuaState;
@@ -42,7 +41,7 @@ const ABSENT_FROM_SECUREENV: &[&str] = &[
 ];
 
 /// Namespaces that the native registration gives to the secure environment only: VERIFIED for
-/// PTR (answer 368) and Mists (answer 630), INFERRED for Forever, Era and Anniversary.
+/// PTR (answer 368) and Mists (answer 630), INFERRED for Era and Anniversary.
 const SECURE_ONLY: &[&str] = &["C_UnitAurasPrivate"];
 
 /// Library tables that the native constructor copies (answer 374 c).
@@ -55,7 +54,7 @@ const COPY_GLOBALS_INTO_SECUREENV_LUA: &str = r##"
     if type(secureenv) ~= "table" then
         error("secure global snapshot requires initialized secureenv")
     end
-    -- PTR and Forever have this table before the copy: c_tooltip_info_aura_instance::link_secure_table.
+    -- PTR has this table before the copy: c_tooltip_info_aura_instance::link_secure_table.
     local ownTooltipInfo = rawget(secureenv, "C_TooltipInfo")
 
     for key, value in pairs(genv) do
@@ -95,12 +94,11 @@ fn native_name_set(state: &mut LuaState, names: &[&str]) -> LuaResult<Val> {
     Ok(set)
 }
 
-/// Copy the ordinary globals into secureenv unless the active profile has the
-/// verified Retail 12.1.5 publication model. Evidence: pr46-49-decomp-answers.md, sections R88g.1, R88y.y1.
+/// Copy the ordinary globals into secureenv unless the active profile has a publication table.
 pub fn copy_globals_into_secureenv_without_publication_evidence(
     lua: &mut rilua::Lua,
 ) -> LuaResult<()> {
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         return Ok(());
     }
     let chunk = LuaApiMut::load(lua, COPY_GLOBALS_INTO_SECUREENV_LUA)?;

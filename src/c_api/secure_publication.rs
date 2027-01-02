@@ -15,9 +15,9 @@ pub(crate) fn register_global_function_from_r88y(
             lua, name, function, PTR_FLAG,
         );
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Err(runtime_error(
-            "R88y publication is available only for Retail 12.1.5",
+            "secure publication is available only for Retail 12.1.5 and Forever",
         ));
     }
     let flag = verified_r88y_flag("_G", name)
@@ -37,9 +37,9 @@ pub(crate) fn register_global_function_if_missing_from_r88y(
             lua, name, function, PTR_FLAG,
         );
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Err(runtime_error(
-            "R88y publication is available only for Retail 12.1.5",
+            "secure publication is available only for Retail 12.1.5 and Forever",
         ));
     }
     let flag = verified_r88y_flag("_G", name)
@@ -154,7 +154,7 @@ mod tests {
     #[test]
     fn verified_manifest_routes_implemented_functions_and_leaves_gaps_absent() {
         let env = WowLuaEnv::new().expect("lua env");
-        if !crate::client_profile::is_active_retail_12_1_5() {
+        if !crate::client_profile::has_secure_publication_table() {
             return;
         }
         let unmodeled = publish_verified_secure_namespace_members(

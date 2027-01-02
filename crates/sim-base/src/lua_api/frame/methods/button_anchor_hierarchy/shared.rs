@@ -54,7 +54,7 @@ fn publish_ordinary_named_child(
 }
 
 fn named_child_global_publication_state(state: &mut LuaState) -> LuaResult<(bool, bool)> {
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         let sim = borrow_state(state)?;
         return Ok((
             sim.loading_hide_from_global_env,

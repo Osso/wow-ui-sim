@@ -223,7 +223,7 @@ pub mod world_loot_object;
 pub(crate) use helpers::ensure_namespace;
 #[cfg(feature = "aura-containers")]
 pub(crate) use helpers::ensure_namespace_table_field;
-#[cfg(ptr_forever_api)]
+#[cfg(feature = "client-ptr")]
 pub(crate) use helpers::ensure_secure_namespace;
 pub(crate) use helpers::global_val;
 #[cfg(all(feature = "aura-containers", not(modern_retail_api)))]

@@ -320,7 +320,7 @@ fn ensure_namespace_tables_for_flags(
 ) -> LuaResult<(Option<GcRef<Table>>, Option<GcRef<Table>>)> {
     let (publish_global, publish_secure) =
         crate::lua_api::globals::security::native_registration_destinations(flags);
-    let publish_secure = publish_secure && crate::client_profile::is_active_retail_12_1_5();
+    let publish_secure = publish_secure && crate::client_profile::has_secure_publication_table();
     let global_parent = state.global;
     let ordinary = publish_global.then(|| ensure_table_at_parent(state, global_parent, namespace));
     let secure_parent = if publish_secure {
@@ -374,7 +374,7 @@ pub fn ensure_namespace_pair(
     name: &str,
 ) -> LuaResult<(GcRef<Table>, GcRef<Table>)> {
     let ordinary = ensure_table_at_parent(state, state.global, name);
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Ok((ordinary, ordinary));
     }
 
@@ -390,7 +390,7 @@ pub fn ensure_namespace_table_field(
     name: &str,
 ) -> LuaResult<GcRef<Table>> {
     let ordinary = ensure_table_at_parent(state, ordinary_parent, name);
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Ok(ordinary);
     }
 

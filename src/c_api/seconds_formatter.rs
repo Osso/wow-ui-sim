@@ -36,7 +36,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let result = lua.call_function(&function, &arguments);
     lua.state_mut().top = saved_top;
     retain_host_dispatch(lua.state_mut(), &result?)?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         publish_retail_secure_factory(lua)?;
     }
     Ok(())

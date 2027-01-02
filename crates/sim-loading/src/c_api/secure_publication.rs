@@ -1,4 +1,4 @@
-//! Retail secure publication driven by the verified R88y registration table. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
+//! Secure publication of Retail and Forever, driven by the verified R88y registration table. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
 
 use super::secure_publication_data::{
     CONTEXT_BOTH, CONTEXT_GAME, CONTEXT_GLUE, INFERRED_ROW_COUNT, SOURCE_ROW_COUNT, SOURCE_SHA256,
@@ -18,7 +18,7 @@ use rilua::vm::closure::{Closure, LuaClosure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-// The R88y flags are Retail measurements. PTR publishes ordinary functions only.
+// The flags are measurements of Retail and Forever. PTR publishes ordinary functions only.
 pub const PTR_FLAG: u8 = 1;
 
 pub fn register_namespace_function_from_r88y(
@@ -32,9 +32,9 @@ pub fn register_namespace_function_from_r88y(
             state, namespace, member, function, PTR_FLAG,
         );
     }
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Err(runtime_error(
-            "R88y publication is available only for Retail 12.1.5",
+            "secure publication is available only for Retail 12.1.5 and Forever",
         ));
     }
     let flag = verified_r88y_flag(namespace, member).ok_or_else(|| {
@@ -52,7 +52,7 @@ pub fn publish_verified_secure_namespace_members(
     state: &mut LuaState,
     screen_kind: ScreenKind,
 ) -> LuaResult<usize> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Ok(0);
     }
 
@@ -92,7 +92,7 @@ fn publish_verified_manifest_rows(
 ) -> LuaResult<(usize, [usize; 3])> {
     let mut unmodeled = 0;
     let mut context_counts = [0usize; 3];
-    for &(namespace, member, flag, context) in VERIFIED_MEMBERS {
+    for &(namespace, member, flag, context) in publication_members() {
         let context_is_active =
             count_registration_context(context, &mut context_counts, screen_kind)?;
         if !publish_and_snapshot_member(
@@ -204,7 +204,7 @@ fn trace_r88y_manifest(context_counts: [usize; 3]) {
     tracing::trace!(
         source_sha256 = SOURCE_SHA256,
         source_rows = SOURCE_ROW_COUNT,
-        verified_rows = VERIFIED_MEMBERS.len(),
+        published_rows = publication_members().len(),
         inferred_rows = INFERRED_ROW_COUNT,
         verified_game_context_rows = context_counts[0],
         verified_glue_context_rows = context_counts[1],
@@ -308,7 +308,11 @@ fn route_verified_member_by_destinations(
             )
         }
         (false, true) => publish_secure_only(state, namespace, member, flag, ordinary, secure),
-        (false, false) => Ok(false),
+        (false, false) => {
+            remove_namespace_member(state, namespace, member, true, true)?;
+            remove_namespace_member(state, namespace, member, false, true)?;
+            Ok(false)
+        }
     }
 }
 fn publish_to_both(
@@ -585,12 +589,8 @@ fn separate_flag3_function_object(state: &mut LuaState, value: Val, flag: u8) ->
     ))
 }
 
-// retire-workarounds-96: Forever applies the VERIFIED Retail flag-3
-// contract to the six retired Unit globals; all other profiles keep the
-// Retail-12.1.5 gate.
 fn flag3_destination_separation_enabled() -> bool {
-    crate::client_profile::is_active_retail_12_1_5()
-        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    crate::client_profile::has_secure_publication_table()
 }
 
 pub(crate) fn separate_flag3_destination_function_object(
@@ -702,9 +702,45 @@ fn remove_namespace_function(state: &mut LuaState, parent: Val, namespace: &str,
     }
 }
 
-pub fn verified_r88y_flag(namespace: &str, member: &str) -> Option<u8> {
+/// Namespace, member, flag and context of each registration, in order.
+pub type Member = (&'static str, &'static str, u8, u8);
+
+#[cfg(not(feature = "client-wowforever"))]
+pub fn publication_members() -> &'static [Member] {
     VERIFIED_MEMBERS
+}
+
+/// The table of Retail with the difference of Forever: shared members have the same flag (VERIFIED,
+/// clean room answer 706). INFERRED: the 232 Retail names without a recovered Forever registration
+/// are there too. A name that Forever does not have keeps flag 0, which removes it.
+#[cfg(feature = "client-wowforever")]
+pub fn publication_members() -> &'static [Member] {
+    use super::secure_publication_data::{FOREVER_DIFFERENCE, RETAIL_INFERRED_MEMBERS};
+    use std::collections::BTreeMap;
+    static MEMBERS: std::sync::OnceLock<Vec<Member>> = std::sync::OnceLock::new();
+    MEMBERS.get_or_init(|| {
+        let tables = [
+            VERIFIED_MEMBERS,
+            RETAIL_INFERRED_MEMBERS,
+            FOREVER_DIFFERENCE,
+        ];
+        let members: BTreeMap<_, _> = tables
+            .into_iter()
+            .flatten()
+            .map(|&(namespace, member, flag, context)| ((namespace, member), (flag, context)))
+            .collect();
+        members
+            .into_iter()
+            .map(|((namespace, member), (flag, context))| (namespace, member, flag, context))
+            .collect()
+    })
+}
+
+pub fn verified_r88y_flag(namespace: &str, member: &str) -> Option<u8> {
+    let members = publication_members();
+    members
         .binary_search_by(|candidate| (candidate.0, candidate.1).cmp(&(namespace, member)))
         .ok()
-        .map(|index| VERIFIED_MEMBERS[index].2)
+        .map(|index| members[index].2)
+        .filter(|&flag| flag != 0)
 }

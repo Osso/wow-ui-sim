@@ -125,7 +125,7 @@ fn scoped_env_metatable_is_empty(
 }
 
 pub fn is_retail_secure_addon(ctx: &AddonContext<'_>) -> bool {
-    ctx.use_secure_env && crate::client_profile::is_active_retail_12_1_5()
+    ctx.use_secure_env && crate::client_profile::has_secure_publication_table()
 }
 
 pub fn ensure_scoped_script_env_fallback(

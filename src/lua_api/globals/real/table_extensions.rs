@@ -19,7 +19,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let table = table_library(state)?;
     table_set_rust_fn_static(state, table, "indexof", index_of)?;
     table_set_rust_fn_static(state, table, "contains", contains)?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         crate::c_api::register_namespace_function_from_r88y(state, "table", "count", count)?;
         register_secure_count(state)?;
     } else {

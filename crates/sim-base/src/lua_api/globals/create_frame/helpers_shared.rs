@@ -12,7 +12,8 @@ use std::borrow::Cow;
 
 /// Secure-mode named objects use this policy; explicit addToSecureEnv remains separate.
 pub fn is_retail_secure_named_object_publication(sim: &SimState) -> bool {
-    crate::client_profile::is_active_retail_12_1_5() && sim.loading_addon_secure_env == Some(true)
+    crate::client_profile::has_secure_publication_table()
+        && sim.loading_addon_secure_env == Some(true)
 }
 
 pub fn remember_ordinary_xml_name(
@@ -20,7 +21,7 @@ pub fn remember_ordinary_xml_name(
     name: &str,
     frame_id: u64,
 ) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Ok(());
     }
     let mut sim = borrow_state_mut(state)?;

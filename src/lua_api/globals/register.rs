@@ -617,7 +617,7 @@ fn register_social_state_probes(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_compat_and_admin(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::compat_overrides::register_all(lua)?;
     super::real::fast_string_sub::register(lua)?;
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         super::real::bit_library::register_all(lua)?;
     }
     register_bank_stable_and_auction_globals(lua)?;

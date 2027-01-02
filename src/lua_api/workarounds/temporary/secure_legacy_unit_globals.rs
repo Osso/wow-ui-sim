@@ -5,7 +5,6 @@ use sim_loading::lua_api::workarounds::temporary::secure_legacy_unit_globals::MA
 #[cfg(test)]
 use sim_loading::lua_api::workarounds::temporary::secure_legacy_unit_globals::MasterUnitGlobal;
 pub(crate) use sim_loading::lua_api::workarounds::temporary::secure_legacy_unit_globals::copy_legacy_unit_globals_to_secureenv;
-pub(crate) use sim_loading::lua_api::workarounds::temporary::secure_legacy_unit_globals::publish_forever_verified_unit_globals;
 
 #[cfg(all(
     test,
