@@ -17,7 +17,7 @@ pub fn flyout_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn flyout_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let info = super::info(&*borrow_state(state)?, id);
+    let info = crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, id);
     let Some(info) = info else { return Ok(0) };
     let row = create_table(state);
     state.push(row);
@@ -33,7 +33,7 @@ pub fn flyout_info(state: &mut LuaState) -> LuaResult<u32> {
 pub fn flyout_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let index = u32::from_stack(state, 2)?;
-    let info = super::info(&*borrow_state(state)?, id);
+    let info = crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, id);
     let slot = info.and_then(|info| {
         let index = index.checked_sub(1)?;
         info.slots.get(index as usize).cloned()

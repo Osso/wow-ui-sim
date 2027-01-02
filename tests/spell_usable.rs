@@ -114,8 +114,8 @@ fn the_legacy_spell_query_has_the_same_three_results() {
     );
 }
 
-/// The clients whose compatibility bootstrap supplies the legacy action global.
-#[cfg(any(feature = "client-wrath", feature = "client-mists"))]
+/// Only Wrath has the global in the client. On the other clients a deprecated stock add-on makes it.
+#[cfg(feature = "client-wrath")]
 #[test]
 fn the_legacy_action_query_follows_the_namespace_query() {
     run(
@@ -190,6 +190,7 @@ fn a_spell_needs_a_worn_item_of_its_types() {
             return table.concat(events, ",")
         end
         A_Admin.EquipItem(16, 25) -- Worn Shortsword
+        A_Admin.UnequipItem(17) -- The second dagger of the class
         expectSpell(53, 1, false, false)
         local refused = SPELL_FAILED_EQUIPPED_ITEM_CLASS:format("Daggers") .. ",UNIT_SPELLCAST_FAILED"
         local result = cast()
@@ -247,7 +248,9 @@ fn the_seeded_bar_holds_usable_spells_of_the_class() {
     );
 }
 
-/// The authored bar is for Protection. The other specializations keep the spells they know.
+/// The bar has the class spells that the worn weapons of the specialization permit: no Shield of the
+/// Righteous with the greatsword of Retribution. Avenger's Shield is a talent, and the default player
+/// has bought none.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn the_seeded_bar_follows_the_specialization_of_the_paladin() {
@@ -257,10 +260,11 @@ fn the_seeded_bar_follows_the_specialization_of_the_paladin() {
         &env,
         r#"
         local protection = seededBar(0)
-        for _, spec in ipairs({1, 3}) do
-            A_Admin.SetSpec(spec)
-            assert(seededBar(0) ~= protection, "Avenger's Shield is not on the bar")
-        end
+        assert(protection:find("53600", 1, true), protection)
+        A_Admin.SetSpec(1)
+        assert(seededBar(0) == protection, "Holy has a shield too")
+        A_Admin.SetSpec(3)
+        assert(not seededBar(0):find("53600", 1, true), "Retribution has no shield")
         A_Admin.SetSpec(2)
         assert(seededBar(0) == protection, "the Protection bar returns")
     "#,
