@@ -5,6 +5,7 @@ pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::declara
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::has_named_font_global;
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::template_source;
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::validate_optional_child_template;
+use sim_base::lua_api::globals::create_frame::template_chain::with_template_environment;
 use sim_frames::lua_api::globals::create_frame::template_chain::RuntimeTemplateOverrides;
 use sim_frames::lua_api::globals::create_frame::template_chain::anchor_name_parent;
 use sim_frames::lua_api::globals::create_frame::template_chain::apply_chain_data;
@@ -158,7 +159,9 @@ fn apply_template_nodes(
     for (index, entry) in chain.iter().enumerate() {
         with_template_in_use(state, inherits, chain, index, |state| {
             let text_inherits = (text_entry == Some(index)).then_some(&**inherits);
-            apply_template_node(state, state_rc, frame_id, names, entry, text_inherits)
+            with_template_environment(state, entry, |state| {
+                apply_template_node(state, state_rc, frame_id, names, entry, text_inherits)
+            })
         })?;
     }
     Ok(())
