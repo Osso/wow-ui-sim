@@ -112,18 +112,14 @@ mod tests {
         assert_eq!(shown, levels);
     }
 
-    /// The Speed, Leech and Avoidance lists of the trees have a chance: a preview has none of them.
+    /// INFERRED: the server rolls Speed, Leech, Avoidance and Indestructible for a dropped item.
     #[test]
-    fn a_preview_has_no_stats_by_chance() {
+    fn a_preview_has_no_random_stats() {
         let sim = SimState::default();
         let item = ItemDescriptor::of_source(270171, 5).resolve(&sim, 90);
         let item = item.expect("known lists").expect("a Retail item");
-        let by_chance = 61..=64;
+        let random = 61..=64;
         let stats = item.stat_modifier_bonus_stat;
-        assert!(
-            !stats
-                .iter()
-                .any(|stat| by_chance.contains(&i32::from(*stat)))
-        );
+        assert!(!stats.iter().any(|stat| random.contains(&i32::from(*stat))));
     }
 }

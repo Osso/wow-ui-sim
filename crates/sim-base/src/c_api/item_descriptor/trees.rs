@@ -24,7 +24,10 @@ const CASTER_WEAPONS: &str =
 const ONLY_CASTER_WEAPONS: u32 = 8;
 const NO_CASTER_WEAPONS: u32 = 16;
 const NODE_INVERTS_CONTEXT: u32 = 1;
-const CHANCE_ROW: u8 = 9;
+/// A row of this type with this value is in each list for a random upgrade of a dropped item: Speed,
+/// Leech, Avoidance, Indestructible, a socket, Warforged.
+const UPGRADE_ROW: u8 = 9;
+const RANDOM_UPGRADE: i32 = 12;
 /// The game curve from the level of a keystone to the step of a bonus list group.
 const KEY_LEVEL_CURVE: u32 = 115_747;
 const KEYSTONE_CONTEXT: u8 = 16;
@@ -78,8 +81,9 @@ struct Trees {
     caster_weapons: HashSet<u32>,
 }
 
-/// The lists in the order of the walk. INFERRED: a list with a chance row (Leech, Speed, a random
-/// socket) gives nothing, because the walk is a preview of the item and not a drop.
+/// The lists in the order of the walk. INFERRED: the random upgrades are not in it. No
+/// rule of the client that is known to us excludes them, but the server rolls them for a dropped item,
+/// and this walk is a preview of the item.
 pub(super) fn bonus_lists(source: &Source) -> Vec<u32> {
     let trees = trees();
     let mut walk = Walk {
@@ -94,14 +98,14 @@ pub(super) fn bonus_lists(source: &Source) -> Vec<u32> {
         }
     }
     walk.append_selected_level();
-    walk.lists.retain(|list| !has_chance_row(*list));
+    walk.lists.retain(|list| !is_random_upgrade(*list));
     walk.lists
 }
 
-fn has_chance_row(list: u32) -> bool {
+fn is_random_upgrade(list: u32) -> bool {
     tables::bonus_rows(list)
         .iter()
-        .any(|row| row.kind == CHANCE_ROW)
+        .any(|row| row.kind == UPGRADE_ROW && row.values[0] == RANDOM_UPGRADE)
 }
 
 struct Walk<'a> {
