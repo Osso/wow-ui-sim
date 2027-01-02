@@ -312,7 +312,30 @@ fn a_shaman_knows_the_haste_spell_of_his_side() {
             A_Admin.SetPlayerRace(race)
             assert(C_SpellBook.IsSpellKnown(spells[1]), race)
             assert(not C_SpellBook.IsSpellKnown(spells[2]), race)
+            assert(C_SpellBook.FindSpellBookSlotForSpell(spells[1], false, true, true, true))
+            assert(not C_SpellBook.FindSpellBookSlotForSpell(spells[2], false, true, true, true))
         end
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_mage_knows_polymorph_and_the_teleport_of_his_race() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local stormwind, orgrimmar, polymorph, human, orc = 3561, 3567, 118, 0, 1
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerRace(human)
+        assert(C_SpellBook.IsSpellKnown(polymorph) and C_SpellBook.IsSpellKnown(stormwind))
+        assert(not C_SpellBook.IsSpellKnown(orgrimmar))
+        A_Admin.SetPlayerRace(orc)
+        assert(C_SpellBook.IsSpellKnown(orgrimmar) and not C_SpellBook.IsSpellKnown(stormwind))
+        A_Admin.SetPlayerLevel(2)
+        assert(not C_SpellBook.IsSpellKnown(orgrimmar))
     "#,
     )
     .unwrap();

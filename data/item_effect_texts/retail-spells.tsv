@@ -541,6 +541,7 @@ Has a 30% chance to grant Opportunity.][]
 9900		Sharpens your bladed weapon, increasing weapon damage by $ec1 for 1 hour.  Cannot be applied to items higher than level $ecix.
 9903		Balances your blunt weapon, increasing weapon damage by $ec1 for 1 hour.  Cannot be applied to items higher than level $ecix.
 9976		Parrots love crackers!
+10059		Creates a portal, teleporting group members that use it to Stormwind.
 10113		Shoots a flare into the air.
 10137		Blow on the whistle to let Fizzule know you're an ally.
 10256		Restores ${$#29s*30.0/5} health over 30 sec. Must remain seated while eating. If you spend at least 10 seconds eating you will become well fed and gain $#151S Stamina and Versatility for 15 min.
@@ -587,6 +588,11 @@ Has a reduced chance against effects inflicted by enemies higher than level $ctr
 11405		Increases your Strength by $#165s for 1 |4hour:hrs;.  Battle Elixir.
 11406		Increases attack power by $#172s against demons.  Lasts 1 |4hour:hrs;.   Battle Elixir.
 11407		Shows the location of all nearby demons on the minimap for 1 |4hour:hrs;.
+11416		Creates a portal, teleporting group members that use it to Ironforge.
+11417		Creates a portal, teleporting group members that use it to Orgrimmar.
+11418		Creates a portal, teleporting group members that use it to Undercity.
+11419		Creates a portal, teleporting group members that use it to Darnassus.
+11420		Creates a portal, teleporting group members that use it to Thunder Bluff.
 11426		Shields you with ice, absorbing ${(35.0/100*$MHP*(1+$@versadmg))} damage$#?s235297[ and increasing your armor by 0%][] for 1 min.
 
 Melee attacks against you reduce the attacker's movement speed by 50%.
@@ -2275,6 +2281,8 @@ Reduces the range at which enemies detect your pet.
 32249		Unlocks Corki's Prison.
 32254		Place a rough stone statue on the ground where it will heal you for a short time before its power fades.
 32255		Unlocks Corki's Prison.
+32266		Creates a portal, teleporting group members that use it to Exodar.
+32267		Creates a portal, teleporting group members that use it to Silvermoon.
 32274		Enchant a piece of chest armor so it has a 25% chance per hit of giving you $#739s points of physical damage absorption.  90 sec. cooldown.  Lasts for 1 hour. Cannot be applied to items higher than level $ecix.
 32282		Enchant a piece of chest armor so it has a 25% chance per hit of giving you $#740s points of physical damage absorption.  90 sec. cooldown.  Lasts for 1 hour.
 

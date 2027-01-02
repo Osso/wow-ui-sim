@@ -33,12 +33,11 @@ def is_of_class(row, class_id):
 
 
 def class_rows(ability, line, class_id, names, attributes):
-    # INFERRED: acquisition, class mask, and non-hidden rows are
-    # a baseline skill-line projection, not a native learned-spell snapshot.
+    # INFERRED: a baseline of what the server teaches, not a native learned-spell snapshot.
+    # The client gives row flag 1 no effect on the book (clean room answer 686).
     return [row for row in ability
             if row['SkillLine'] == line['ID'] and row['AcquireMethod'] in LEARNED
             and is_of_class(row, class_id)
-            and not (int(row['Flags']) & 1)
             and displayable_spell(row['Spell'], names, attributes)]
 
 

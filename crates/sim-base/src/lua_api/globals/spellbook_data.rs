@@ -146,6 +146,8 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(25
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2656), spell(2575), passive(2576), spell(2657)];
 
 #[cfg(feature = "retail-12-1-5")]
+mod race_book;
+#[cfg(feature = "retail-12-1-5")]
 pub mod retail;
 
 #[cfg(any(
@@ -264,11 +266,10 @@ fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData
         (2, 1) => &HOLY_BOOK,
         (2, 3) => &RETRIBUTION_BOOK,
         (2, _) => SKILL_LINES,
-        (class, spec) => retail::class_catalogue(class, spec).unwrap_or(&[
-            NEUTRAL_GENERAL_LINE,
-            BLACKSMITHING_LINE,
-            MINING_LINE,
-        ]),
+        (class, spec) => match retail::class_catalogue(class, spec) {
+            Some(catalogue) => race_book::of_player(sim, catalogue),
+            None => &[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE],
+        },
     }
 }
 
@@ -277,8 +278,8 @@ fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData
 pub(crate) fn starter_class_actions(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> + '_ {
-    let lines = retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index);
-    let class_line = lines.and_then(|lines| lines.get(1));
+    let is_class_line = |line: &&SkillLineData| line.spec_id.is_none();
+    let class_line = retail_book(sim).get(1).filter(is_class_line);
     class_line
         .into_iter()
         .flat_map(|line| line.spells)
@@ -383,9 +384,7 @@ fn known_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Ite
         .flat_map(|line| line.spells)
         .map(|entry| entry.spell_id)
         .filter(move |&spell_id| {
-            !is_of_abandoned_profession(sim, spell_id)
-                && level_is_reached(sim, spell_id)
-                && race_has_spell(sim, spell_id)
+            !is_of_abandoned_profession(sim, spell_id) && level_is_reached(sim, spell_id)
         })
 }
 
@@ -426,18 +425,6 @@ fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> boo
 
 #[cfg(not(feature = "retail-12-1-5"))]
 fn level_is_reached(_sim: &crate::lua_api::state::SimState, _spell_id: u32) -> bool {
-    true
-}
-
-/// Heroism is of the Alliance races and Bloodlust of the Horde races.
-#[cfg(feature = "retail-12-1-5")]
-fn race_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
-    retail::race_mask(spell_id)
-        .is_none_or(|mask| crate::use_requirements::player_is_of_races(sim, mask))
-}
-
-#[cfg(not(feature = "retail-12-1-5"))]
-fn race_has_spell(_sim: &crate::lua_api::state::SimState, _spell_id: u32) -> bool {
     true
 }
 

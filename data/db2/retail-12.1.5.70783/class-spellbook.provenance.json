@@ -30,12 +30,12 @@
     "SpellLevels-class-spellbook-subset.csv": {
       "source": "https://wago.tools/db2/SpellLevels/csv?build=12.1.5.70783",
       "source_sha256": "0f929abf5518e9b56a28e848243789d6a9a9675d49ba049684860ca1c86d7d7f",
-      "subset_sha256": "08e7af618404cbe9b1382c6e8f3c926af129fa77288b40bdfb9c30fdb0dc7bab"
+      "subset_sha256": "3f4231c0322f0b71819691818935c5749e3d40edbecf97c8f061070b3ee3d0bf"
     },
     "SpellMisc-class-spellbook-subset.csv": {
       "source": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70783",
       "source_sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
-      "subset_sha256": "bee8fa4bb5fb9a2031085544c6d2e1b56edf70ee7e916111cd9fe5bde2538fb7"
+      "subset_sha256": "968c77f171dab9d1451eeae92921e2a2c0a5eb2db072621ee2d76d62cefacab1"
     }
   }
 }
