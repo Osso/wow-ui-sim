@@ -5,6 +5,7 @@ use crate::lua_bridge::stack_val;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::c_api::c_soulbind_tree::SOULBINDS;
 use sim_system::lua_api::globals::missing_surface::small_namespaces::C_BANK_METHODS;
 use sim_system::lua_api::globals::missing_surface::small_namespaces::C_CONSOLE_METHODS;
 use sim_system::lua_api::globals::missing_surface::small_namespaces::C_EVENT_UTILS_METHODS;
@@ -18,7 +19,6 @@ use sim_system::lua_api::globals::missing_surface::small_namespaces::c_pvp_is_ac
 use sim_system::lua_api::globals::missing_surface::small_namespaces::c_soulbinds_get_active_soulbind_id;
 use sim_system::lua_api::globals::missing_surface::small_namespaces::empty_soulbind_model_scene;
 use sim_system::lua_api::globals::missing_surface::small_namespaces::register_flat_namespace;
-use sim_system::lua_api::globals::missing_surface::small_namespaces::soulbind_info;
 
 pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     register_flat_namespace(state, "C_TrophyHall", C_TROPHY_HALL_METHODS)?;
@@ -175,7 +175,17 @@ fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) if value.is_finite() => value as i32,
         _ => 0,
     };
-    let (id, name, covenant_id, texture_kit) = soulbind_info(soulbind_id);
+    let (id, name, covenant_id, texture_kit) = SOULBINDS
+        .iter()
+        .find(|soulbind| soulbind.id == soulbind_id)
+        .map_or((0, "", 0, ""), |soulbind| {
+            (
+                soulbind.id,
+                soulbind.name,
+                soulbind.covenant_id,
+                soulbind.texture_kit,
+            )
+        });
     let soulbind = create_table(state);
     let name = create_string(state, name);
     let description = create_string(state, "");

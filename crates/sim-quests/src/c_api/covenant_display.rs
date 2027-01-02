@@ -6,6 +6,7 @@ use crate::lua_api::methods::{create_string, create_table, table_set};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::c_api::c_soulbind_tree::SOULBINDS;
 use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
@@ -94,11 +95,9 @@ fn publish(state: &mut LuaState, target: Val, display: &Display) {
     }
 }
 
-/// The IDs of the `C_Soulbinds` model, three for each Shadowlands covenant. They are not the IDs
-/// of the client table Soulbind.
-fn soulbind_ids(covenant: i32) -> std::ops::Range<i32> {
-    match covenant {
-        1..=4 => covenant * 3 - 2..covenant * 3 + 1,
-        _ => 0..0,
-    }
+fn soulbind_ids(covenant: i32) -> impl Iterator<Item = i32> {
+    SOULBINDS
+        .iter()
+        .filter(move |soulbind| soulbind.covenant_id == covenant)
+        .map(|soulbind| soulbind.id)
 }

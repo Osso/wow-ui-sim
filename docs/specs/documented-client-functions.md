@@ -53,6 +53,7 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 - [ ] INFERRED: `C_AzeriteItem.IsAzeriteItemByID(item)` is true for item 158075 only.
 - [ ] INFERRED: `UnitSelectionType(unit)` is 0 hostile, 2 neutral or 3 friendly, from the state of `UnitSelectionColor`. The simulator does not model the other types.
 - [ ] INFERRED: `UnitOwnerGUID(unit)` is the GUID of the owner of a pet, else nil.
+- [x] `C_Soulbinds.GetSoulbindData` and `soulbindIDs` of `C_Covenants.GetCovenantData` use the IDs of the client table Soulbind, for example 7, 13 and 18 for Kyrian (VERIFIED: wago.tools, Retail 12.1.5.70688). INFERRED: the order is the ID.
 - [ ] INFERRED: `C_Soulbinds.CanResetConduitsInSoulbind(soulbindID)` gives the answer of `CanModifySoulbind` and no error text.
 - [ ] INFERRED: `ConsoleEcho(command, addToHistory, prefix)` writes `prefix` and `command` as one console line, does not execute it and gives true.
 - [ ] PTR and Forever document the same functions for the BlizzCon kiosk, the trainer window, solo roles, shard transfer, link names, the tutorial choice, item deletion, raid markers, auto loot, quest timers and gamepad targeting. One implementation serves both (`cfg(ptr_forever_api)`). INFERRED for PTR: the native behavior known for Forever. `C_BlizzCon2026.SetExperience(experience)` sets the value that `GetExperience` gives.
