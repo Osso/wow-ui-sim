@@ -203,9 +203,9 @@ fn an_expandable_text_shows_its_first_part_while_the_key_is_held() {
     let texts = ["a $@expandkey[more][less] b", "a $@expandkey[more] b"];
     let [released, held] = match ACTIVE {
         ClientProfile::WowForever => {
-            let hint = "|cffBCBCBCHold SHIFT for additional info.|r";
+            let hint = "\n|cffBCBCBCHold SHIFT for additional info.|r";
             [
-                [format!("a less{hint} b"), format!("a {hint} b")],
+                [format!("a less b{hint}"), format!("a  b{hint}")],
                 ["a more b"; 2].map(String::from),
             ]
         }
@@ -222,5 +222,11 @@ fn an_expandable_text_shows_its_first_part_while_the_key_is_held() {
         for (text, want) in texts.iter().zip(&wanted) {
             check(&Reader::new(&sim), &[(text, want)]);
         }
+    }
+    // The gamepad style of the interface always shows the first part.
+    if ACTIVE.has_expandable_tooltips() {
+        sim.modifier_keys.shift = false;
+        sim.cvars.set(STYLE_CVAR, "1");
+        check(&Reader::new(&sim), &[(texts[0], "a more b")]);
     }
 }

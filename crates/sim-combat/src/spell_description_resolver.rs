@@ -227,7 +227,11 @@ pub fn resolve_text(reader: &Reader, spell_id: u32, text: &str) -> String {
     };
     // The branches first: a number of a branch that is not shown does not select a plural.
     let selected = conditions::select_branches(reader, text);
-    text_values::replace_values(reader, spell_id, &selected)
+    let mut shown = text_values::replace_values(reader, spell_id, &selected);
+    if reader.depth == 0 {
+        shown += &references::expand_hint(reader.sim, text);
+    }
+    shown
 }
 
 fn spell_variables(spell_id: u32) -> &'static [(&'static str, &'static str)] {

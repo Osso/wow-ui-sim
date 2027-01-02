@@ -9,6 +9,7 @@ use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::globals::real::modifier_keys::holds_a_modifier;
 use crate::lua_api::state::SimState;
 use crate::spell_lookup::{get_spell_icon, get_spell_name, spell_exists};
+use sim_base::c_api::c_input_interface_style::STYLE_CVAR;
 
 /// VERIFIED: a text below this number of other texts is empty.
 const MAX_DEPTH: u32 = 50;
@@ -285,18 +286,23 @@ fn choose(reader: &Reader, spell_id: u32, number: i64, text: &str) -> (String, u
     (chosen.unwrap_or_default(), length)
 }
 
-/// `[expanded][normal]`: the first text while the key of EXPANDTOOLTIP is held, else the second one and the hint.
-/// LATER: the setting that always shows the first text; its name is UNKNOWN.
+/// `[expanded][normal]`: the first text for an expanded tooltip, else the second one.
 fn expandable_text(reader: &Reader, spell_id: u32, text: &str) -> Option<(String, usize)> {
     let (texts, length) = touching_texts(text)?;
     let expanded = texts.first()?;
-    let binding = expand_binding(reader.sim);
-    if holds_a_modifier(reader.sim.modifier_keys, binding) {
-        return Some((replace_values(reader, spell_id, expanded), length));
-    }
-    let normal = texts.get(1);
-    let normal = normal.map(|text| replace_values(reader, spell_id, text));
-    Some((normal.unwrap_or_default() + &expand_hint(binding), length))
+    let shown = if is_expanded(reader.sim) {
+        expanded
+    } else {
+        texts.get(1).copied().unwrap_or_default()
+    };
+    Some((replace_values(reader, spell_id, shown), length))
+}
+
+/// While the key of EXPANDTOOLTIP is held, and always in the gamepad style of the interface (VERIFIED on Forever, answer
+/// 692, B1; INFERRED on PTR).
+fn is_expanded(sim: &SimState) -> bool {
+    let is_gamepad_style = sim.cvars.get(STYLE_CVAR).as_deref() == Some("1");
+    is_gamepad_style || holds_a_modifier(sim.modifier_keys, expand_binding(sim))
 }
 
 fn expand_binding(sim: &SimState) -> &str {
@@ -312,19 +318,17 @@ fn expand_binding(sim: &SimState) -> &str {
     }
 }
 
-/// VERIFIED (answer 382): Forever adds a hint. INFERRED: `TOOLTIP_EXPAND_HINT` at the place of the token, and none
-/// without a key.
-fn expand_hint(binding: &str) -> String {
-    let key = match binding {
-        "SHIFT" => "SHIFT_KEY_TEXT",
-        "CTRL" => "CTRL_KEY_TEXT",
-        "ALT" => "ALT_KEY_TEXT",
-        _ => return String::new(),
-    };
-    if ACTIVE != ClientProfile::WowForever {
+/// VERIFIED on Forever (answer 692, B2): a text with the token that is not expanded has a last line that names the key,
+/// always SHIFT. The other clients have none.
+pub(super) fn expand_hint(sim: &SimState, raw: &str) -> String {
+    if ACTIVE != ClientProfile::WowForever || !raw.contains("$@expandkey") || is_expanded(sim) {
         return String::new();
     }
-    client_string("TOOLTIP_EXPAND_HINT").replacen("%s", client_string(key), 1)
+    let hint = client_string("TOOLTIP_EXPAND_HINT");
+    format!(
+        "\n{}",
+        hint.replacen("%s", client_string("SHIFT_KEY_TEXT"), 1)
+    )
 }
 
 /// The texts of `[a][b[c]] rest` and the length of their brackets. None: a bracket has no end.
