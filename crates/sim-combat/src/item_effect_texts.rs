@@ -36,7 +36,7 @@ pub(crate) use sim_base::item_effect_texts::SPELLS;
 pub(crate) use sim_base::item_effect_texts::SPELLS;
 pub(crate) use sim_base::item_effect_texts::aura_description;
 #[cfg(test)]
-use sim_base::item_effect_texts::row_end;
+use sim_base::item_effect_texts::{row, row_end};
 pub use sim_base::item_effect_texts::spell_description;
 #[cfg(test)]
 mod tests {
