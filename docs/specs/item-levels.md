@@ -16,15 +16,20 @@ Code: `src/c_api/item_descriptor/{plain,scaling,bonus}.rs`, `src/items.rs`. Data
 
 ## Proof and known differences
 
-Comparison with Wowhead on 2027-01-01: 30 of 38 items of all expansions are right. Before the change all 38 were wrong. The other eight (the reasons are suspected, not proved):
+Comparison with Wowhead on 2027-01-01: 30 of 38 items of all expansions have the same level. Before the change none had it. The other eight are no proof of a fault, because the public tooltip shows another version of the item:
 
-| Item | Here | Wowhead | Suspected reason |
+| Item | Here | Wowhead | Reason |
 |---|---|---|---|
-| 71588, 87130 | 15 | 46, 45 | raid difficulty |
-| 37715, 47500 | 15 | 34 | version for timewalking |
-| 127502 | 15 | 253 | upgrade step |
-| 264643 | 80 | 227 | upgrade step |
-| 278882 | 250 | 318 | upgrade step |
-| 218441 | 79 | 92 | default list with bonus type 43, not modeled |
+| 71588, 87130 | 15 | 46, 45 | VERIFIED: the public tooltip is the one with bonus list 9055 or 9063 ("Heroic") |
+| 37715, 47500 | 15 | 34 | VERIFIED for 37715: the one with bonus list 4196 ("Heroic"). INFERRED for 47500: the same bonus tree |
+| 264643, 278882 | 80, 250 | 227, 318 | VERIFIED: an upgraded version ("Adventurer 3/6", "Myth 1/6"). UNKNOWN: its bonus lists |
+| 127502 | 15 | 253 | INFERRED: the timewalking version, the only context of its bonus tree |
+| 218441 | 79 | 92 | VERIFIED: bonus type 43 is the level in PvP, 626 before the curve. INFERRED: outside PvP it has no effect |
 
-Three small groups also differ: scaling config 300 (188 items: 201, Wowhead 14), 249 (86 items: 83, Wowhead 593) and 277 (63 items: 175, Wowhead 263).
+A bonus list of a link gives the public level of its version (11 cases in the test of `plain.rs`).
+
+Three groups of default lists also differ:
+
+- Config 277 (63 items: 175, Wowhead 263): the PvP level of type 43.
+- Config 249 (86 items: 83, Wowhead 593): INFERRED: Wowhead shows the level before the squish of patch 12.0.0. The table "Stat squish" of Warcraft Wiki gives 86 to 170 for 623 to 730.
+- Config 300 (188 items: 201, Wowhead 14): with the default list 1723 Wowhead also shows 201. UNKNOWN: whether the client applies this list to a link without bonus lists.

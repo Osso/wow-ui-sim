@@ -60,7 +60,43 @@ fn level(item_id: u32, row_level: u16) -> Result<u16, String> {
 
 #[cfg(all(test, any(feature = "client-retail", feature = "client-ptr")))]
 mod tests {
+    use crate::c_api::item_descriptor::{ItemBonusContext, ItemDescriptor};
     use crate::items::get_item;
+    use crate::lua_api::SimState;
+
+    /// The levels that Wowhead shows for the item with the bonus list (2027-01-01).
+    #[test]
+    fn a_bonus_list_gives_the_public_level_of_its_version() {
+        let levels = [
+            // Raid versions.
+            (71588, 9054, 45),
+            (71588, 9055, 46),
+            (87130, 9060, 44),
+            (87130, 9063, 45),
+            // The version of a heroic dungeon, and the one that follows the player.
+            (37715, 4196, 34),
+            (37715, 6710, 83),
+            (14457, 6654, 74),
+            (134603, 1723, 201),
+            // The plain, rare and epic versions.
+            (63169, 13617, 80),
+            (63169, 13618, 83),
+            (63169, 13619, 86),
+        ];
+        let sim = SimState::default();
+        let shown = levels.map(|(item_id, list, _)| {
+            let descriptor = ItemDescriptor {
+                bonus_context: Some(ItemBonusContext {
+                    creation_context: 0,
+                    bonus_list_ids: vec![list],
+                }),
+                ..ItemDescriptor::catalog(item_id)
+            };
+            let item = descriptor.resolve(&sim, 90).expect("a known list");
+            (item_id, list, item.expect("a Retail item").item_level)
+        });
+        assert_eq!(shown, levels);
+    }
 
     /// The levels that Wowhead shows (2027-01-01).
     #[test]
