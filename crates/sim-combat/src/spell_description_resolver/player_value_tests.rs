@@ -248,7 +248,7 @@ fn forever_spells_read_the_spirit() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_flyout_texts_read_the_resistances_and_the_weapon_skills() {
-    use crate::c_api::c_skill_info::SkillLine;
+    use sim_base::c_api::c_skill_info::SkillLine;
     let mut sim = player(20);
     sim.player.equipped_items.clear();
     sim.skill_info.lines = vec![SkillLine {
