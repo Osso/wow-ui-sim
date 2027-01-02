@@ -358,7 +358,11 @@ fn the_points_of_an_aura_are_the_supplied_amounts() {
 #[test]
 fn the_points_of_an_aura_of_the_simulator_are_the_calculated_amounts() {
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-    assert_eq!(points(21562, None), "5 0 0", "the third effect applies no aura");
+    assert_eq!(
+        points(21562, None),
+        "5 0 0",
+        "the third effect applies no aura"
+    );
     #[cfg(feature = "client-wowforever")]
     assert_eq!(points(21562, None), "56");
     assert_eq!(points(99001, None), "", "a spell without amounts");
