@@ -141,6 +141,8 @@ fn an_heirloom_tooltip_shows_the_upgrades_that_the_player_has() {
         expectLevel(C_TooltipInfo.GetHeirloomByItemID(HELM), 2, "journal")
         expectLevel(C_TooltipInfo.GetHyperlink(C_Heirloom.GetHeirloomLink(HELM)), 2, "link")
         expectLevel(C_TooltipInfo.GetItemByID(HELM), 0, "item without bonus lists")
+        local color = C_TooltipInfo.GetItemByID(HELM).lines[1].leftColor:GenerateHexColor()
+        assert(color == "ff00ccff", color)
         A_Admin.ClearBags()
         C_Heirloom.CreateHeirloom(HELM)
         expectLevel(C_TooltipInfo.GetBagItem(0, 1), 2, "created copy")

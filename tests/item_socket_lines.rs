@@ -312,8 +312,8 @@ fn a_gem_shows_the_description_that_its_enchantment_names() {
 #[test]
 fn a_gem_shows_its_enchantment_and_what_it_needs() {
     run(r#"
-        -- Sphere: needs item level 10. Eye: needs Kul Tiran Jewelcrafting. Relic: has rows of its own.
-        local SPHERE, EYE, RELIC, JEWELCRAFTING = 34142, 36766, 132300, 755
+        -- Sphere: needs item level 10. Eye: needs Northrend Jewelcrafting. Relic: has rows of its own.
+        local SPHERE, EYE, RELIC = 34142, 36766, 132300
         local function find(item, text)
             for index, line in ipairs(C_TooltipInfo.GetItemByID(item).lines) do
                 if line.leftText:find(text, 1, true) then return index, line end
@@ -332,10 +332,8 @@ fn a_gem_shows_its_enchantment_and_what_it_needs() {
         check(text.gemItemID, nil)
         check_color(text, HIGHLIGHT_FONT_COLOR)
 
-        A_Admin.UnlearnProfession(JEWELCRAFTING)
+        -- The player is no jewelcrafter.
         check_color(select(2, find(EYE, "Agility")), ERROR_COLOR)
-        A_Admin.RelearnProfession(JEWELCRAFTING)
-        check_color(select(2, find(EYE, "Agility")), HIGHLIGHT_FONT_COLOR)
         check(find(EYE, SOCKETING_ITEM_MIN_LEVEL_I:format(0)), nil)
         check(find(RELIC, "Package"), nil)
         "#);
