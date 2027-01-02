@@ -70,6 +70,26 @@ fn registry_with_button_highlight(locked: bool) -> WidgetRegistry {
     registry
 }
 
+/// The body of a new mail lies on a parchment: the box itself has no ground and no border.
+#[test]
+fn a_bare_edit_box_draws_no_box_with_and_without_focus() {
+    let mut registry = WidgetRegistry::new();
+    let mut edit_box = Frame::new(WidgetType::EditBox, None, None);
+    edit_box.id = 1;
+    registry.register(edit_box);
+    for focused in [false, true] {
+        registry.get_mut_visual(1).unwrap().editbox_focused = focused;
+        let widget = registry.get(1).unwrap();
+        let mut batch = QuadBatch::new();
+        emit_frame_quads(
+            &mut batch,
+            &mut None,
+            button_highlight_frame_with(&registry, widget),
+        );
+        assert!(batch.vertices.is_empty());
+    }
+}
+
 #[test]
 fn button_highlight_texture_is_inactive_when_parent_not_hovered() {
     let registry = registry_with_button_highlight(false);

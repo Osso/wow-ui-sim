@@ -508,7 +508,7 @@ impl App {
                 message_frames: &state.message_frames,
                 tooltip_data: &tooltip_data,
                 quest_blobs: &state.quest_blobs,
-                unit_pins: &wow_ui_sim::c_api::c_map::unit_pins(state),
+                unit_pins: Some(&wow_ui_sim::c_api::c_map::unit_pins(state)),
                 elapsed_secs,
             },
         );

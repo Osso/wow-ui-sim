@@ -198,7 +198,7 @@ fn incremental_rebuild_keeps_lines_clipped() {
                 message_frames: &HashMap::new(),
                 tooltip_data: &HashMap::new(),
                 quest_blobs: &HashMap::new(),
-                unit_pins: &HashMap::new(),
+                unit_pins: None,
                 elapsed_secs: 0.0,
             },
         );

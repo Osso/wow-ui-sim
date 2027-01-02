@@ -11,6 +11,10 @@ Lua-driven `EditBox:SetFocus` and `EditBox:ClearFocus` transitions, autoFocus, a
 - [x] When a loss callback redirects focus, the displaced requested owner receives no stale gained callback.
 - [x] Dispatch normal scripts and `HookScript` callbacks; report handler errors and continue the transfer to the new owner's gained callback. Focus-loss hooks can clean up popups.
 
+### Picture
+
+- [x] An EditBox without regions or a backdrop draws only its text, selection and caret: no ground, no border, also with the focus. VERIFIED: the picture "New Send Mail" of the Retail client shows the parchment below the body and no border at "To:".
+
 ### Visibility
 
 VERIFIED on Retail 12.1.5.70688 and Mists 5.5.4.70631; INFERRED on PTR, Wrath, Era, Anniversary and WoW Forever.

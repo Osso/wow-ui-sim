@@ -566,9 +566,7 @@ fn dispatch_other_quads(
             super::simple_html_render::emit_simple_html(batch, text_ctx, frame)
         }
         WidgetType::CheckButton => button::emit_checkbutton_quads(batch, text_ctx, frame),
-        WidgetType::EditBox => {
-            button::emit_editbox_with_text(batch, frame.bounds, widget, text_ctx, alpha)
-        }
+        WidgetType::EditBox => button::emit_editbox(batch, frame.bounds, widget, text_ctx, alpha),
         WidgetType::Cooldown => cooldown::emit_cooldown_quads(batch, frame),
         WidgetType::Line => {
             super::quad_builders_line::build_line_quads(batch, widget, frame.registry, alpha)
