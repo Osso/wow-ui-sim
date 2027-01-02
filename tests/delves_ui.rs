@@ -44,24 +44,6 @@ const DELVES_UI_SCRIPT: &str = r#"
         return "optional_affix_tree_not_cleared"
     end
 
-    local companionTreeID = C_DelvesUI.GetTraitTreeForCompanion(C_DelvesUI.GetCompanionInfoForActivePlayer())
-    if companionTreeID ~= 1223 then
-        return "wrong_companion_tree:" .. tostring(companionTreeID)
-    end
-    if not C_Traits.GetConfigIDByTreeID(companionTreeID) then
-        return "no_companion_config"
-    end
-    if C_DelvesUI.GetRoleNodeForCompanion() ~= 110817 or C_DelvesUI.GetRoleNodeForCompanion(1) ~= 99809 then
-        return "wrong_role_node"
-    end
-    if C_DelvesUI.GetCurioNodeForCompanion(Enum.CurioType.Combat) ~= 110786
-        or C_DelvesUI.GetCurioNodeForCompanion(Enum.CurioType.Utility, 1) ~= 99854 then
-        return "wrong_curio_node"
-    end
-    if C_DelvesUI.GetRoleSubtreeForCompanion(Enum.CompanionRoleType.Tank) ~= 140 then
-        return "wrong_role_subtree"
-    end
-
     local activeTier = C_DelvesUI.GetActiveDelveTier()
     if not activeTier or activeTier.tier ~= 4 or activeTier.modifierUIWidgetSetID ~= 4404 then
         return "wrong_active_tier"
@@ -134,4 +116,28 @@ fn delves_ui_entrance_methods_use_seeded_tier_state() {
         .eval(DELVES_UI_SCRIPT)
         .expect("seeded C_DelvesUI methods should be queryable");
     assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn companion_functions_read_the_client_table() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local function same(got, want) assert(got == want, tostring(got) .. ' for ' .. tostring(want)) end
+        local delves, curio = C_DelvesUI, Enum.CurioType
+        same(delves.GetTraitTreeForCompanion(), 1223)
+        same(delves.GetTraitTreeForCompanion(1), 874)
+        same(delves.GetTraitTreeForCompanion(999), 0)
+        assert(C_Traits.GetConfigIDByTreeID(1223), 'config of the companion tree')
+        same(delves.GetRoleNodeForCompanion(), 110817)
+        same(delves.GetRoleNodeForCompanion(1), 99809)
+        same(delves.GetCurioNodeForCompanion(curio.Combat), 110786)
+        same(delves.GetCurioNodeForCompanion(curio.Utility, 1), 99854)
+        same(delves.GetRoleSubtreeForCompanion(Enum.CompanionRoleType.Tank), 140)
+        same(delves.GetFlavorNodeNameForCompanion(), 'Poisons')
+        "#,
+    )
+    .unwrap();
 }

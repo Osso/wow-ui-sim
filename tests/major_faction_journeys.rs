@@ -134,6 +134,7 @@ fn shipped_journeys_show_delve_and_prey_encounter_cards() {
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn the_companion_button_of_the_delves_journey_opens_its_window(env: &WowLuaEnv) {
+    env.state().borrow_mut().populate_shipped_scenario();
     let errors = env.state().borrow().lua_errors.len();
     env.exec(
         r#"
