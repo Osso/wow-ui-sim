@@ -181,13 +181,15 @@ pub(super) fn build_render_list(
 }
 
 /// The frame whose rect and alpha `id` is drawn with: a Cooldown part is drawn
-/// where its Cooldown is.
+/// where its Cooldown is, and a moved message line where its MessageFrame is.
 fn rect_owner(
     registry: &wow_ui_sim::widget::WidgetRegistry,
     id: u64,
 ) -> Option<&wow_ui_sim::widget::Frame> {
     let frame = registry.get(id)?;
-    let owner = registry.cooldown_part(frame).map(|(cooldown, _)| cooldown);
+    let cooldown = registry.cooldown_part(frame).map(|(cooldown, _)| cooldown);
+    let messages = || registry.moved_message_line(frame).map(|(owner, _)| owner);
+    let owner = cooldown.or_else(messages);
     Some(owner.unwrap_or(frame))
 }
 

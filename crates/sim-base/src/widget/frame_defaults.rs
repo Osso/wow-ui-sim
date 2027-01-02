@@ -102,6 +102,7 @@ macro_rules! frame_defaults {
                 justify_h: TextJustify::Center,
                 justify_v: TextJustify::Center,
                 indented_word_wrap: false,
+                message_line_id: None,
                 explicit_font_properties: Default::default(),
                 attributes: Default::default(),
                 backdrop: Backdrop::default(),

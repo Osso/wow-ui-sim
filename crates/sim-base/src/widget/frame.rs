@@ -206,6 +206,8 @@ pub struct FrameCold {
     /// Vertical text justification (TOP, MIDDLE, BOTTOM).
     pub justify_v: TextJustify,
     pub indented_word_wrap: bool,
+    /// The message whose line this FontString of a MessageFrame is.
+    pub message_line_id: Option<i64>,
     /// Font properties set on this FontString; its linked Font does not change them.
     pub explicit_font_properties: super::FontProperties,
     /// Named attributes (for secure frames, unit frames, etc.).

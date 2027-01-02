@@ -2,7 +2,7 @@
 //! The draw order and the dirty strata mask use these rules.
 
 use super::WidgetRegistry;
-use crate::widget::{Frame, FrameStrata, WidgetType};
+use crate::widget::{DrawLayer, Frame, FrameStrata, WidgetType};
 
 /// A part of a Cooldown that a region draws at its own key (clean-room answer
 /// 209, section 1). The Cooldown itself draws the swipe and the bling.
@@ -46,6 +46,14 @@ impl WidgetRegistry {
             return None;
         };
         Some((cooldown, part))
+    }
+
+    /// The MessageFrame and the message of a line in another draw layer than the one of a new line.
+    /// Such a line is drawn in the turn of its FontString, and the other ones with their frame.
+    pub fn moved_message_line(&self, region: &Frame) -> Option<(&Frame, i64)> {
+        let message = region.message_line_id?;
+        let moved = region.draw_layer != DrawLayer::Artwork;
+        Some((self.get(region.parent_id.filter(|_| moved)?)?, message))
     }
 
     /// The strata whose bucket draws a frame or region: that of its outermost

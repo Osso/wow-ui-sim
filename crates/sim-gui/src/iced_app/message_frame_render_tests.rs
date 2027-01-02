@@ -49,7 +49,14 @@ fn paint(
         font_sys: &mut fonts,
         glyph_atlas: &mut atlas,
     };
-    emit_message_frame_text(&mut renderer, frame, id, bounds, frames, 1.0, now);
+    emit_message_frame_text(
+        &mut renderer,
+        frame,
+        bounds,
+        &frames[&id],
+        (1.0, now),
+        |_| true,
+    );
     batch
 }
 
@@ -336,11 +343,10 @@ fn native_line_tops(script: &str, height: f32) -> Vec<i32> {
     emit_message_frame_text(
         &mut renderer,
         frame,
-        id,
         bounds,
-        &state.message_frames,
-        1.0,
-        now,
+        &state.message_frames[&id],
+        (1.0, now),
+        |_| true,
     );
     let mut tops: Vec<i32> = batch
         .vertices
@@ -369,4 +375,73 @@ fn a_native_message_frame_places_messages_in_slots() {
 fn a_native_message_takes_one_slot_for_each_line_height() {
     let messages = r"Chat:AddMessage('M') Chat:AddMessage('M\nM') Chat:AddMessage('M')";
     assert_eq!(native_line_tops(messages, 38.4), [0, 14, 29]);
+}
+
+/// What the whole frame draws in order: `1` and `2` for glyphs of the red and the green message, `T`
+/// for the blue OVERLAY texture. Then the highest glyph of the red message.
+#[cfg(not(feature = "client-wrath"))]
+fn drawn_order(env: &wow_ui_sim::lua_api::WowLuaEnv) -> (String, f32) {
+    use super::super::strata_emit::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    let buckets = {
+        let mut state = env.state().borrow_mut();
+        state.ensure_layout_rects();
+        state.get_strata_buckets().unwrap().clone()
+    };
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("MovedLines").unwrap();
+    let now = state.message_frames[&id].messages.last().unwrap().timestamp;
+    let params = RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+        .root_name(Some("MovedLines"))
+        .message_frames(Some(&state.message_frames))
+        .elapsed_secs(now);
+    let mut fonts = WowFontSystem::new_without_casc();
+    let mut atlas = GlyphAtlas::new();
+    let batch = build_quad_batch_for_registry(params.text_ctx(Some((&mut fonts, &mut atlas))));
+    let (mut order, mut top) = (String::new(), f32::MAX);
+    for vertex in &batch.vertices {
+        let kind = match vertex.color {
+            [1.0, 0.0, 0.0, _] => '1',
+            [0.0, 1.0, 0.0, _] => '2',
+            [0.0, 0.0, 1.0, _] => 'T',
+            _ => continue,
+        };
+        if kind == '1' {
+            top = top.min(vertex.position[1]);
+        }
+        if !order.ends_with(kind) {
+            order.push(kind);
+        }
+    }
+    (order, top)
+}
+
+/// Clean-room answer 261: the FontString of a message line is the line, so its layer moves the line.
+#[cfg(not(feature = "client-wrath"))]
+#[test]
+fn the_draw_layer_of_a_message_line_moves_only_its_place_in_the_order() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local frame = CreateFrame("MessageFrame", "MovedLines", UIParent)
+        frame:SetPoint("CENTER")
+        frame:SetSize(300, 100)
+        frame:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        frame:SetShadowColor(0, 0, 0, 0)
+        frame:SetInsertMode("TOP")
+        local cover = frame:CreateTexture(nil, "OVERLAY")
+        cover:SetAllPoints()
+        cover:SetColorTexture(0, 0, 1)
+        frame:AddMessage("first", 1, 0, 0, 1, 11)
+        frame:AddMessage("second", 0, 1, 0, 1, 12)
+        Line = frame:GetFontStringByID(11)
+        "#,
+    )
+    .unwrap();
+    let (order, top) = drawn_order(&env);
+    assert!(order == "12T" || order == "21T", "{order}");
+    env.exec("Line:SetDrawLayer('OVERLAY', 3); assert(select(2, Line:GetDrawLayer()) == 0)")
+        .unwrap();
+    assert_eq!(drawn_order(&env), ("2T1".to_owned(), top));
+    env.exec("Line:SetDrawLayer('ARTWORK')").unwrap();
+    assert_eq!(drawn_order(&env), (order, top));
 }

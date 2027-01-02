@@ -64,7 +64,7 @@ fn create_message_font_string(
     message_id: i64,
 ) -> u64 {
     let mut font_string = Frame::new(WidgetType::FontString, None, Some(parent_id));
-    font_string.visible = false;
+    font_string.message_line_id = Some(message_id);
     font_string.object_type_name = Some("FontString".to_string());
     font_string.parent_key = Some(format!("MessageID{message_id}"));
     let fs_id = font_string.id;
