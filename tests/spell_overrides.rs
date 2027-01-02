@@ -286,3 +286,35 @@ fn a_numeric_id_keeps_its_cooldown_and_gets_the_icon_and_the_tooltip_of_the_over
         assert(C_TooltipInfo.GetSpellByID(19750).lines[1].leftText == "Fireball")
     "#);
 }
+
+/// Judgment 20271 is a spell of each Paladin. The rows of `SpecializationSpells` replace it for Holy
+/// and Protection, and have none for Retribution.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_specialization_replaces_a_spell_of_the_class() {
+    run(r#"
+        local BASE, HOLY, PROTECTION = 20271, 275773, 275779
+        A_Admin.ResetTalents()
+        A_Admin.SetActionSlot(1, BASE)
+        for index, expected in ipairs({ HOLY, PROTECTION, BASE }) do
+            A_Admin.SetSpec(index)
+            assert(C_Spell.GetOverrideSpell(BASE) == expected, "GetOverrideSpell " .. index)
+            assert(select(2, GetActionInfo(1)) == expected, "GetActionInfo " .. index)
+        end
+        A_Admin.SetSpec(2)
+        assert(C_Spell.GetOverrideSpell(BASE, 0, true, PROTECTION) == BASE)
+        assert(C_SpellBook.FindBaseSpellByID(PROTECTION) == BASE)
+        local slot, bank = C_SpellBook.FindSpellBookSlotForSpell(BASE)
+        local item = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+        assert(item.actionID == BASE and item.spellID == PROTECTION)
+        local count = 0
+        for line = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+            local info = C_SpellBook.GetSpellBookSkillLineInfo(line)
+            for index = 1, info.offSpecID and 0 or info.numSpellBookItems do
+                local found = C_SpellBook.GetSpellBookItemInfo(info.itemIndexOffset + index, bank)
+                count = count + (found.spellID == PROTECTION and 1 or 0)
+            end
+        end
+        assert(count == 1, "the replacing spell has no second item: " .. count)
+    "#);
+}

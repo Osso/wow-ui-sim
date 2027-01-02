@@ -3,6 +3,8 @@
 //! `docs/specs/spell-overrides.md`. Retail, PTR and Forever have talents and supplied overrides,
 //! Mists has glyphs. The other clients have none.
 
+#[cfg(modern_retail_api)]
+use super::specialization_overrides::active_overrides;
 use crate::lua_api::SimState;
 #[cfg(modern_retail_api)]
 use crate::lua_api::globals::missing_surface::traits;
@@ -39,22 +41,45 @@ pub fn resolve(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> u32 {
 /// A supplied override stands for one of an aura, which needs no known spell. The override of a
 /// talent needs a known base and a known replacing spell (VERIFIED, answer 364). INFERRED: the
 /// committed talent makes the replacing spell known, so only the base is tested. CHOSEN: the
-/// supplied one comes before a talent, and the lowest node wins between talents.
+/// supplied one comes before a talent, a talent before the specialization, and the lowest node wins
+/// between talents.
 #[cfg(modern_retail_api)]
 fn next_override(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> Option<u32> {
     let is_allowed = |id: &u32| *id != query.ignored;
     let supplied = sim.supplied_spell_overrides.get(&spell_id).copied();
     supplied.filter(is_allowed).or_else(|| {
-        if !query.is_active_spec || !traits::can_be_replaced(spell_id) {
+        if !query.is_active_spec {
             return None;
         }
-        let found = traits::committed_overrides(sim)
-            .filter(|found| found.base == spell_id && is_allowed(&found.replacement))
-            .min_by_key(|found| found.node_id)?;
-        // Last, because it can read each known spell.
-        let is_active = !query.only_known || player_knows_spell(sim, spell_id);
-        is_active.then_some(found.replacement)
+        talent_override(sim, spell_id, query)
+            .or_else(|| specialization_override(sim, spell_id, query))
     })
+}
+
+#[cfg(modern_retail_api)]
+fn talent_override(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> Option<u32> {
+    if !traits::can_be_replaced(spell_id) {
+        return None;
+    }
+    let found = traits::committed_overrides(sim)
+        .filter(|found| found.base == spell_id && found.replacement != query.ignored)
+        .min_by_key(|found| found.node_id)?;
+    // Last, because it can read each known spell.
+    let is_active = !query.only_known || player_knows_spell(sim, spell_id);
+    is_active.then_some(found.replacement)
+}
+
+/// VERIFIED (answer 364): the base and the replacing spell must be known.
+#[cfg(modern_retail_api)]
+fn specialization_override(sim: &SimState, spell_id: u32, query: &OverrideQuery) -> Option<u32> {
+    let replacement = active_overrides(sim)
+        .find(|found| found.base == spell_id && found.replacement != query.ignored)?
+        .replacement;
+    let is_active = !query.only_known
+        || [spell_id, replacement]
+            .into_iter()
+            .all(|id| player_knows_spell(sim, id));
+    is_active.then_some(replacement)
 }
 
 /// The spell that replaces `spell_id` for the player now, else `spell_id`.
@@ -98,15 +123,22 @@ pub fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
         .filter(|&(_, &replacement)| replacement == spell_id)
         .map(|(&base, _)| base)
         .min();
-    base.or_else(|| {
-        if !traits::can_replace(spell_id) {
-            return None;
-        }
-        traits::committed_overrides(sim)
-            .filter(|found| found.replacement == spell_id)
-            .min_by_key(|found| found.node_id)
+    base.or_else(|| base_of_talent(sim, spell_id)).or_else(|| {
+        active_overrides(sim)
+            .find(|found| found.replacement == spell_id)
             .map(|found| found.base)
     })
+}
+
+#[cfg(modern_retail_api)]
+fn base_of_talent(sim: &SimState, spell_id: u32) -> Option<u32> {
+    if !traits::can_replace(spell_id) {
+        return None;
+    }
+    traits::committed_overrides(sim)
+        .filter(|found| found.replacement == spell_id)
+        .min_by_key(|found| found.node_id)
+        .map(|found| found.base)
 }
 
 #[cfg(not(modern_retail_api))]
