@@ -251,6 +251,7 @@ fn merchant_and_hidden_item_links_apply_preview_gate() {
 }
 
 // INFERRED (simulator mapping): an unknown calculated price needs an explicit host value.
+// Its key has the working level: 571 of the row is 80 after the curve of its era.
 #[test]
 fn calculated_unit_price_requires_explicit_host_input() {
     let env = selected_tooltip_env();
@@ -263,7 +264,7 @@ fn calculated_unit_price_requires_explicit_host_input() {
     env.exec(check_no_sell_price)
         .expect("an unknown calculated price must not imply a row");
 
-    set_item_tooltip_sell_price_unit_prices(&env, &[(211995, 571, 4242)]);
+    set_item_tooltip_sell_price_unit_prices(&env, &[(211995, 80, 4242)]);
     env.exec(r#"
         local data = C_TooltipInfo.GetItemByID(211995)
         local sellPriceLine

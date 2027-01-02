@@ -8,11 +8,12 @@ mod tooltip_full_env_helpers;
 tooltip_selection_getters_fixture! {
     #[cfg(modern_retail_api)]
     const LINE_TYPE_REQUIREMENT: f64 = 5.0;
-    /// Item level and required level of item 19168.
+    /// Item level and required level of item 19168. Retail and PTR: level 29 of the row
+    /// is 13 after the curve of its era.
     const BLACKGUARD_LEVELS: (u32, u32) = if cfg!(feature = "client-wowforever") {
         (70, 60)
     } else {
-        (29, 25)
+        (13, 25)
     };
 
     #[cfg(modern_retail_api)]
