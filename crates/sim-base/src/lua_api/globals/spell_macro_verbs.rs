@@ -11,6 +11,8 @@ pub struct MacroRun {
     pub button: Option<String>,
     /// End of the time limit of the outermost macro.
     pub deadline: Option<Instant>,
+    /// Whether a line has sent a spell with a global cooldown.
+    pub global_cooldown_used: bool,
 }
 
 impl MacroRun {

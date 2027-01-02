@@ -469,8 +469,7 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     let cast_id = reserve_cast_id(state)?;
     send_cast(state, cast_id, request)?;
     if has_global_cooldown(spell_id) {
-        let buttons = &mut borrow_state_mut(state)?.mouse_buttons;
-        buttons.global_cooldown_used = true;
+        borrow_state_mut(state)?.macro_run.global_cooldown_used = true;
     }
     receive_sent_cast(state, cast_id, request.clone())
 }
@@ -526,7 +525,7 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
     let spell_id = request.spell_id;
     let ends_quietly = {
         let sim = borrow_state(state)?;
-        input_has_cast(&sim, spell_id)
+        macro_has_cast(&sim, spell_id)
             || is_repeated_item_cast(&sim, request)
             || targeting_cursor::keeps_same_spell(&sim, request)
     };
@@ -712,12 +711,12 @@ fn refuse_without_combo_target(state: &mut LuaState, spell_id: u32) -> LuaResult
     Ok(refused)
 }
 
-/// One input sends one spell with a global cooldown; the next one ends quietly, for example in a macro
-/// with two casts (VERIFIED on Forever and Mists for a key press, clean room answer 335). INFERRED: the
-/// same for a mouse button, and on the other clients.
-fn input_has_cast(sim: &SimState, spell_id: u32) -> bool {
-    let input = &sim.mouse_buttons;
-    input.input_scope && input.global_cooldown_used && has_global_cooldown(spell_id)
+/// One run of a macro sends one spell with a global cooldown; the next one ends quietly (VERIFIED on
+/// Retail and Forever, clean room answer 710). INFERRED: each sent spell of this kind counts, and the
+/// other clients do the same.
+fn macro_has_cast(sim: &SimState, spell_id: u32) -> bool {
+    let run = &sim.macro_run;
+    run.active && run.global_cooldown_used && has_global_cooldown(spell_id)
 }
 
 fn has_global_cooldown(spell_id: u32) -> bool {
