@@ -871,14 +871,9 @@ const NATIVE_CVARS_OUTSIDE_THE_CAPTURE: &[&str] = &[
     "socialuienabledclient",
     // The capture leaves it out by name: see `insert_capture_excluded_cvar`.
     "ttsusecharactersettings",
-    // Patch pages 11.0.5, 12.0.7 and 12.1.0. INFERRED: they depend on the hardware or the
-    // system, and the computer of the capture had none of them.
-    "aftermath",
-    "aftermathcallstacks",
-    "aftermathshaderdebug",
+    // VERIFIED on Retail and Forever (clean room 691): each normal Windows start registers them.
     "chromaeffectsenable",
     "chromaeffectsfactioncolor",
-    "enablememorytrap",
 ];
 
 /// The YAML holds names of other clients and of older patches. The client gives nil for them.
@@ -931,15 +926,10 @@ const PATCH_12_0_7_CVARS: &[(&str, &str)] = &[
     ("ThreadPoolPerThreadAllocator", "1"),
     ("useBLEEP", "0"),
     ("gxWindowedResolution", "auto"),
-    // {{Test-inline}} rows, published like 12.1.0 AftermathShaderDebug.
-    ("Aftermath", "1"),
-    ("AftermathCallstacks", "0"),
-    ("enableMemoryTrap", "1"),
 ];
 
 #[cfg(feature = "retail-12-1-0")]
 const PATCH_12_1_CVARS: &[(&str, &str)] = &[
-    ("AftermathShaderDebug", "0"),
     ("nameplateForceShowUnitName", "0"),
     ("nameplatePlayRemovalAnimation", "1"),
     ("pingTarget", "0"),

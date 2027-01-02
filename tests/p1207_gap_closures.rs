@@ -87,18 +87,24 @@ fn base_difficulty_queries_map_known_variants() {
     .unwrap();
 }
 
+/// The patch pages name them, but the client does not register them (clean room 691).
 #[cfg(feature = "retail-12-0-7")]
 #[test]
-fn patch_12_0_7_cvars_publish_page_defaults() {
+fn cvars_of_the_patch_pages_without_a_registration_have_no_value() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local expected = {
-            Aftermath = '1', AftermathCallstacks = '0', enableMemoryTrap = '1',
-        }
-        for name, default in pairs(expected) do
-            assert(C_CVar.GetCVarDefault(name) == default, name)
-            assert(C_CVar.GetCVar(name) == default, name)
+        for _, name in ipairs({
+            'Aftermath', 'AftermathCallstacks', 'AftermathShaderDebug', 'enableMemoryTrap',
+        }) do
+            assert(C_CVar.GetCVar(name) == nil, name)
+            assert(C_CVar.GetCVarDefault(name) == nil, name)
+            assert(select('#', C_CVar.SetCVar(name, '1')) == 0, name)
+            assert(C_CVar.GetCVar(name) == nil, name)
+        end
+        for _, name in ipairs({'ChromaEffectsEnable', 'ChromaEffectsFactionColor'}) do
+            assert(C_CVar.GetCVar(name) == '1', name)
+            assert(C_CVar.GetCVarDefault(name) == '1', name)
         end
         "#,
     )
