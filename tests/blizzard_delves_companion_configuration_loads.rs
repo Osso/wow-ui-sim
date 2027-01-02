@@ -355,12 +355,9 @@ fn the_ability_list_previews_a_role_and_does_not_keep_it(env: &WowLuaEnv) {
         ShowUIPanel(list)
         assert(list:IsVisible(), 'ability list')
         local config, node = list:GetConfigID(), C_DelvesUI.GetRoleNodeForCompanion()
-        -- The client tables have no name for the spell of one of the 15 abilities.
-        local named = 0
-        for _, button in ipairs(list.buttons) do
-            if (button.Name:GetText() or '') ~= '' then named = named + 1 end
-        end
-        assert(named == 14, named)
+        -- The client tables have no name for the spell of one of the 15 abilities: the stock list leaves it out.
+        assert(#list.buttons == 14, #list.buttons)
+        for _, button in ipairs(list.buttons) do assert(button.Name:GetText()) end
         HideUIPanel(list)
         assert(not C_Traits.GetNodeInfo(config, node).activeEntry, 'the preview is not kept')
     "#,
