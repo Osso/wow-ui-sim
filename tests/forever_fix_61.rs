@@ -62,16 +62,19 @@ local function check(name, level, classIndex, isEnemy, className)
     local texts = {}
     for i = 1, count do texts[i] = _G['GameTooltipTextLeft' .. i]:GetText() end
     assert(texts[1] == name, 'name line for ' .. name .. ' got ' .. tostring(texts[1]))
-    assert(texts[2] == 'Level ' .. level, 'level line for ' .. name .. ' got ' .. tostring(texts[2]))
     if isEnemy then
-        assert(count == 3, 'NPC tooltip must have 3 lines for ' .. name .. ', got ' .. count .. ': ' .. table.concat(texts, ' | '))
-        assert(texts[3] == 'Humanoid', 'creature line for ' .. name)
+        assert(count == 2, 'NPC tooltip must have 2 lines for ' .. name .. ', got ' .. count .. ': ' .. table.concat(texts, ' | '))
+        local expected = TOOLTIP_UNIT_LEVEL_RACE:format(level, 'Humanoid')
+        assert(texts[2] == expected, 'level line for ' .. name .. ' got ' .. tostring(texts[2]))
         for i = 1, count do
             assert(texts[i] ~= className, 'class-name line must not appear for NPC ' .. name)
         end
     else
-        assert(count == 4, 'player tooltip must keep 4 lines for ' .. name .. ', got ' .. count)
-        assert(texts[4] == className, 'player class line for ' .. name .. ' got ' .. tostring(texts[4]))
+        -- The model of a target has no race, so the word between the level and the kind is open.
+        local first, last = 'Level ' .. level .. ' ', ' (' .. PLAYER .. ')'
+        local isLevelRow = texts[2]:sub(1, #first) == first and texts[2]:sub(-#last) == last
+        assert(isLevelRow, 'level line for ' .. name .. ' got ' .. tostring(texts[2]))
+        assert(texts[3] == className, 'player class line for ' .. name .. ' got ' .. tostring(texts[3]))
     end
 end
 check('Hogger', 11, 1, true, 'Warrior')
