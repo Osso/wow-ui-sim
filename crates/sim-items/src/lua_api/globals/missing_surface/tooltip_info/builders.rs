@@ -779,7 +779,7 @@ pub fn friendly_green(state: &mut LuaState) -> (f64, f64, f64) {
     client_color_or_fallback(state, b"FRIENDLY_STATUS_COLOR", (0.0, 1.0, 0.0))
 }
 
-pub(super) fn client_color_or_fallback(
+pub fn client_color_or_fallback(
     state: &mut LuaState,
     key: &[u8],
     fallback: (f64, f64, f64),

@@ -3,9 +3,10 @@
 use super::builders::populate_item_tooltip_lines;
 use super::spell::tooltip_line_count;
 use crate::items;
-use crate::lua_api::methods::{create_string, table_get, table_get_num, table_set};
+use crate::lua_api::methods::{create_string, table_get, table_set};
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::methods::table_get_num;
 use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::{
     ItemSource, client_color_or_fallback, push_tooltip_line,
 };
