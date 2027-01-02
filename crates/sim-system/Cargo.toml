@@ -31,7 +31,7 @@ icu_properties = { version = "=2.1.2", default-features = false, features = ["co
 unicode-blocks = { version = "=0.1.10", optional = true }
 fixed_decimal = { version = "=0.7.0", features = ["ryu"], optional = true }
 icu_segmenter = { version = "=2.1.1", default-features = false, features = ["compiled_data", "auto"], optional = true }
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "d463c955152e57a5844ba2df491df334cd6eebe6" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "b8295b7cd7bccc135529bfd64f3fea2267e9658e" }
 quick-xml = { version = "0.41", features = ["serialize"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
