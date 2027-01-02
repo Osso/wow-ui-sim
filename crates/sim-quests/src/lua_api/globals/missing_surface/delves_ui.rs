@@ -204,7 +204,7 @@ fn get_curio_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_curio_node_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let kind = usize::from_stack(state, 1)?;
+    let kind = u32::from_stack(state, 1)? as usize;
     let row = companion_argument(state, 2)?;
     let id = row.and_then(|row| row.curio_nodes.get(kind));
     state.push(Val::Num(id.map_or(0.0, |&id| f64::from(id))));
@@ -308,7 +308,7 @@ fn get_role_node_for_companion(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_role_subtree_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let kind = usize::from_stack(state, 1)?;
+    let kind = u32::from_stack(state, 1)? as usize;
     let row = companion_argument(state, 2)?;
     let id = row.and_then(|row| row.role_subtrees.get(kind));
     state.push(Val::Num(id.map_or(0.0, |&id| f64::from(id))));
