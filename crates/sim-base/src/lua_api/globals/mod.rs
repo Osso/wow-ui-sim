@@ -43,5 +43,6 @@ pub mod trade_verbs;
 pub mod unit_api;
 pub mod unit_misc;
 pub mod unit_probes;
+pub mod unit_reaction;
 pub mod unit_stats;
 pub mod utility_system_spell;
