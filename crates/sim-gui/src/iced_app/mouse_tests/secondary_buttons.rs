@@ -212,3 +212,78 @@ fn another_button_does_not_end_a_drag() {
     );
     assert_eq!(log.matches("OnDragStart").count(), 1, "{log}");
 }
+
+const WORLD: Point = Point::new(600.0, 600.0);
+
+/// A frame at `INSIDE`, and buttons that bindings click.
+fn app_with_bindings() -> App {
+    let app = app_with_log("");
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            for _, name in ipairs({ "Plain", "Shifted" }) do
+                local target = CreateFrame("Button", name .. "Target", UIParent)
+                target:RegisterForClicks("AnyDown", "AnyUp")
+                target:SetScript("OnClick", function(_, button, down)
+                    Log = Log .. name .. ":" .. button .. ":" .. tostring(down) .. ";"
+                end)
+            end
+            for index = 3, 5 do
+                assert(SetBindingClick("BUTTON" .. index, "PlainTarget", "B" .. index))
+                assert(SetBindingClick("SHIFT-BUTTON" .. index, "ShiftedTarget", "B" .. index))
+            end
+            "#,
+        )
+        .unwrap();
+    app
+}
+
+#[test]
+fn a_press_on_the_world_runs_the_binding_of_the_button() {
+    for (index, (button, _)) in BUTTONS.into_iter().enumerate() {
+        let name = format!("B{}", index + 3);
+        for (keys, target) in [
+            (iced::keyboard::Modifiers::empty(), "Plain"),
+            (iced::keyboard::Modifiers::SHIFT, "Shifted"),
+        ] {
+            let mut app = app_with_bindings();
+            let _ = app.update(Message::ModifiersChanged(keys));
+            send(&mut app, mouse::Event::ButtonPressed(button), WORLD);
+            assert_eq!(take_log(&app), format!("{target}:{name}:true;"));
+            // The release belongs to the binding, also over a frame.
+            send(&mut app, mouse::Event::ButtonReleased(button), INSIDE);
+            assert_eq!(take_log(&app), format!("{target}:{name}:false;"));
+        }
+    }
+}
+
+#[test]
+fn a_press_on_a_frame_runs_no_binding() {
+    for (button, name) in BUTTONS {
+        let mut app = app_with_bindings();
+        send(&mut app, mouse::Event::ButtonPressed(button), INSIDE);
+        send(&mut app, mouse::Event::ButtonReleased(button), WORLD);
+        assert_eq!(
+            take_log(&app),
+            format!("OnMouseDown:{name}:true;OnMouseUp:{name}:false;")
+        );
+    }
+}
+
+#[test]
+fn a_release_outside_the_window_ends_the_binding() {
+    let mut app = app_with_bindings();
+    send(
+        &mut app,
+        mouse::Event::ButtonPressed(mouse::Button::Middle),
+        WORLD,
+    );
+    let outside = Point::new(-5.0, 150.0);
+    send(
+        &mut app,
+        mouse::Event::ButtonReleased(mouse::Button::Middle),
+        outside,
+    );
+    assert_eq!(take_log(&app), "Plain:B3:true;Plain:B3:false;");
+}

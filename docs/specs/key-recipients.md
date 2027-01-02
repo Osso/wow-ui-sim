@@ -34,8 +34,19 @@ VERIFIED on Retail and Mists (answer 173).
 - [ ] META is no part of a chord (INFERRED).
 - [ ] A character is a separate event. It goes to the EditBox that had the focus at the press, also when another recipient took the key (INFERRED). `OnKeyDown`, then `OnChar`, then `OnKeyUp` (INFERRED).
 
+## Mouse buttons
+
+VERIFIED: the names, and that `BUTTON1` and `BUTTON2` are not for bindings (`Blizzard_SharedXML/BindingUtil.lua:24-37`). The rest is INFERRED.
+
+- [ ] A press of the middle button, button 4 or button 5 that no frame takes runs the binding of `BUTTON3`, `BUTTON4` or `BUTTON5`, with the same lookup of the held modifiers (`SHIFT-BUTTON3`).
+- [ ] No keyboard frame and no EditBox gets this press.
+- [ ] The release goes to the binding that the press ran, also over a frame or outside the window.
+- [ ] A press that a frame takes runs no binding, also when the frame has no click for that button.
+- [ ] Ctrl+Shift+middle click on a frame is for the inspector of the simulator; on the world it runs `CTRL-SHIFT-BUTTON3`.
+
 ## Not modeled
 
+- Bindings of the mouse wheel.
 - The client sorts by strata, a grouping, a second ordering field, then frame level. The grouping and the ordering field are UNKNOWN.
 - `OnChar` reaches only the focused EditBox. The client selects and sorts the recipients of the character separately.
 - The GUI sends no press for AltGraph.

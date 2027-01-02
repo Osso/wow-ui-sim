@@ -68,6 +68,16 @@ impl SecondaryButton {
         }
     }
 
+    /// The name in key bindings. The right button turns the camera and runs none.
+    pub(super) fn binding_key(self) -> Option<&'static str> {
+        match self {
+            Self::Right => None,
+            Self::Middle => Some("BUTTON3"),
+            Self::Button4 => Some("BUTTON4"),
+            Self::Button5 => Some("BUTTON5"),
+        }
+    }
+
     /// The slot in `App::pressed_links`. The left button has slot 0.
     pub(super) fn link_slot(self) -> usize {
         self as usize + 1
