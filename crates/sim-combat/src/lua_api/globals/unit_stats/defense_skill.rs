@@ -42,10 +42,11 @@ fn player_defense(sim: &SimState) -> (f64, f64) {
     let Some(line) = sim.skill_info.line(DEFENSE_SKILL_LINE) else {
         return (0.0, supplied);
     };
-    (
-        f64::from(line.base_rank()),
-        f64::from(line.modifier) + supplied,
-    )
+    let base = match line.rank {
+        0 => 0,
+        rank => rank + line.temp_points,
+    };
+    (f64::from(base), f64::from(line.modifier) + supplied)
 }
 
 /// INFERRED: a PTR character has no Defense skill line. The simulator has no skill lines and

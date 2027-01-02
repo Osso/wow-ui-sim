@@ -25,7 +25,8 @@ pub(super) fn report(reader: &Reader, token: &str) {
 /// `#<name>` and `#{...}` are the marks of `tools/spell_conditions.py` for a variable that the spell does not define and
 /// for an expression with one.
 fn cause(token: &str) -> Cause {
-    if ["@", "#<", "#{"].iter().any(|mark| token.starts_with(mark)) {
+    let is_marked = ["@", "#<", "#{"].iter().any(|mark| token.starts_with(mark));
+    if is_marked || super::text_values::reads_skill(token) {
         Cause::Client
     } else {
         Cause::Simulator

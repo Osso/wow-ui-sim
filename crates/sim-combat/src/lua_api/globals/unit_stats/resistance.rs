@@ -46,6 +46,8 @@ pub(super) fn unit_resistance(state: &mut LuaState) -> LuaResult<u32> {
     let bonus = value.positive + value.negative;
     let total = value.base + bonus;
     let results = if ACTIVE == ClientProfile::WowForever {
+        // VERIFIED (answer 727, c).
+        let total = total.max(0.0);
         [value.base, total, total, bonus]
     } else {
         [value.base, total, value.positive, value.negative]
@@ -60,7 +62,7 @@ pub(super) fn unit_resistance(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn player_total(sim: &SimState, school: i32) -> f64 {
     let value = player_resistance(sim, school);
-    value.base + value.positive + value.negative
+    (value.base + value.positive + value.negative).max(0.0)
 }
 
 /// INFERRED: the equipped items give the bonus, and the race gives the base.

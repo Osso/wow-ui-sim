@@ -1,5 +1,5 @@
-//! The values of the Forever flyouts "Spell Resistances" and "Weapon Skills". INFERRED from the texts and from
-//! `Camelot/SkillsFrame.lua`.
+//! The values of the Forever flyouts "Spell Resistances" and "Weapon Skills". VERIFIED (answer
+//! 727), without `$sgp`: build 70707 does not have that token, and its value is INFERRED from the texts.
 
 use super::parse_number_prefix;
 use crate::lua_api::globals::unit_stats::resistance;
@@ -13,10 +13,10 @@ pub(super) fn read(sim: &SimState, token: &str) -> Option<(f64, usize)> {
     is_end(&token[length..]).then_some((value, length))
 }
 
-/// `$RA`, `$RF`, `$RFR`, `$RN` and `$RS`: the resistance with the bonus.
+/// `$RA`, `$RF`, `$RN` and `$RS`: the resistance with the bonus. `$RFR` reads Fire too, as in the client.
 fn resistance_value(sim: &SimState, token: &str) -> Option<(f64, usize)> {
     const NAMES: [(&str, i32); 5] = [
-        ("RFR", resistance::FROST),
+        ("RFR", resistance::FIRE),
         ("RF", resistance::FIRE),
         ("RA", resistance::ARCANE),
         ("RN", resistance::NATURE),
@@ -27,15 +27,15 @@ fn resistance_value(sim: &SimState, token: &str) -> Option<(f64, usize)> {
 }
 
 /// `$sk43`: the rank of skill line 43. `$skm43`: its modifier. `$sgp43:5`: the share of a glancing blow, in percent,
-/// that stays against a target with 5 more defense than the cap of the player's level. Without the line: 0.
+/// that stays against a target with 5 more defense than the cap of the player's level. None without the line: the token
+/// fails in the client too.
 fn skill_value(sim: &SimState, token: &str) -> Option<(f64, usize)> {
     let (name, rest) = ["skm", "sgp", "sk"]
         .iter()
         .find_map(|name| Some((*name, token.strip_prefix(name)?)))?;
     let (id, digits) = parse_number_prefix(rest);
-    let line = sim.skill_info.line(i32::try_from(id?).ok()?);
-    let rank = line.map_or(0.0, |line| f64::from(line.base_rank()));
-    let modifier = line.map_or(0.0, |line| f64::from(line.modifier));
+    let line = sim.skill_info.line(i32::try_from(id?).ok()?)?;
+    let (rank, modifier) = (f64::from(line.rank), f64::from(line.modifier));
     let length = name.len() + digits;
     match name {
         "sk" => Some((rank, length)),
@@ -46,6 +46,18 @@ fn skill_value(sim: &SimState, token: &str) -> Option<(f64, usize)> {
             Some((share, length + 1 + offset_digits))
         }
     }
+}
+
+/// `$sk43` outside `${...}`: `245`, or `245 (+5)` with the modifier. INFERRED: the two colors.
+pub(super) fn skill_text(sim: &SimState, token: &str) -> Option<(String, usize)> {
+    let (id, digits) = parse_number_prefix(token.strip_prefix("sk")?);
+    let line = sim.skill_info.line(i32::try_from(id?).ok()?)?;
+    let modifier = match line.modifier {
+        0 => String::new(),
+        bonus @ 1.. => format!(" |cff20ff20(+{bonus})|r"),
+        malus => format!(" |cffff2020({malus})|r"),
+    };
+    Some((format!("{}{modifier}", line.rank), 2 + digits))
 }
 
 fn glancing_share(sim: &SimState, skill: f64, offset: f64) -> f64 {

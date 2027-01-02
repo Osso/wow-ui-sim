@@ -253,8 +253,7 @@ fn forever_flyout_texts_read_the_resistances_and_the_weapon_skills() {
     sim.player.equipped_items.clear();
     sim.skill_info.lines = vec![SkillLine {
         id: 43,
-        rank: 98,
-        temp_points: 2,
+        rank: 100,
         modifier: 5,
         ..SkillLine::default()
     }];
@@ -266,9 +265,9 @@ fn forever_flyout_texts_read_the_resistances_and_the_weapon_skills() {
     for (text, want) in [
         ("$RA, $RF, $RFR, $RN, $RS", "10, 0, 0, 0, 0"),
         ("${$RA*75/($PL*5)}.2%", "7.50%"),
-        ("$sk43/${($PL*5)}", "100/100"),
+        ("$sk43/${($PL*5)}", "100 |cff20ff20(+5)|r/100"),
         ("${$sk43+$skm43}", "105"),
-        ("$sk44 and ${$sk44+$skm44}", "0 and 0"),
+        ("$sk44 and ${$sk44+1}", "$sk44 and $sk44+1${$sk44+1}"),
         ("${(100-$sgp43:0)}%, ${(100-$sgp43:15)}%", "5%, 25%"),
     ] {
         assert_eq!(
@@ -278,7 +277,10 @@ fn forever_flyout_texts_read_the_resistances_and_the_weapon_skills() {
         );
     }
     let text = resolve_spell_description(&sim, 1_296_663);
-    assert!(text.starts_with("You have 100/100 skill in "), "{text}");
+    assert!(
+        text.starts_with("You have 100 |cff20ff20(+5)|r/100 skill in "),
+        "{text}"
+    );
     assert!(!text.contains(['$', '{']), "{text}");
 }
 

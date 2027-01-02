@@ -31,13 +31,3 @@ impl SkillInfoState {
         self.lines.iter().find(|line| line.id == id && !line.header)
     }
 }
-
-impl SkillLine {
-    /// With the temporary points; 0 at rank 0.
-    pub fn base_rank(&self) -> i32 {
-        match self.rank {
-            0 => 0,
-            rank => rank + self.temp_points,
-        }
-    }
-}
