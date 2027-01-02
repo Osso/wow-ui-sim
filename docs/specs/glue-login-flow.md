@@ -505,6 +505,9 @@ Both display and glue-screen getters select a bounded host temporary override
 when enabled, otherwise the real currentGameMode CVar (registered default -1).
 Host GameMode rows default empty. Missing rows, record0, and no-override -1 have
 no display table. Empty screen fields return nil; GlueParent owns its fallback.
+On Forever, a CVar of -1 gives record 15, the one game mode of this client
+(`GetCurrentGameModeRecordID`, INFERRED). The record has no
+host row, so the display and screen getters stay empty.
 The old independent screen-name input and Forever display placeholder are gone.
 A_Admin.SetActiveGameMode's optional screen remains an explicit administrative
 host-row fixture, not native row data or a native writer.

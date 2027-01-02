@@ -37,8 +37,16 @@ fn read_current_game_mode_record(cvars: &crate::cvars::CVarStorage) -> LuaResult
             )
         })?
     };
-    Ok((record != -1).then_some(record))
+    Ok((record != -1).then_some(record).or(MODE_OF_CLIENT))
 }
+
+/// The client of Forever has one game mode, record 15, without a value of the CVar. INFERRED: the
+/// CVar keeps its default -1.
+const MODE_OF_CLIENT: Option<i32> = if cfg!(feature = "client-wowforever") {
+    Some(15)
+} else {
+    None
+};
 
 /// INFERRED (R88ak 5.5.4.70631 applied to Mists 5.5.4.70268): return the host
 /// currentGameMode CVar without the unsupported AutoConnectToGameModeRealm path.
