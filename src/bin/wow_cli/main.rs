@@ -316,13 +316,6 @@ enum CascTarget {
         #[arg(long)]
         output: Option<PathBuf>,
     },
-    /// Generate selected Forever spell data from local CASC or the pinned CDN
-    SyncForeverSpells {
-        #[arg(long, value_parser = ["auto", "local", "cdn"], default_value = "auto")]
-        source: String,
-        #[arg(long)]
-        output: Option<PathBuf>,
-    },
 }
 
 fn default_addons_path() -> PathBuf {
@@ -431,21 +424,6 @@ fn run_casc_command(target: CascTarget) {
                 .and_then(|path| {
                     dungeon_score_rarity::populate(&path)?;
                     println!("Generated dungeon score rarity data: {}", path.display());
-                    Ok(())
-                })
-        }
-        CascTarget::SyncForeverSpells { source, output } => {
-            use wow_ui_sim::blizzard_ui_sync::forever_spells::{self, Source};
-            let source = match source.as_str() {
-                "local" => Source::Local,
-                "cdn" => Source::Cdn,
-                _ => Source::Auto,
-            };
-            output
-                .map_or_else(forever_spells::cache_path, Ok)
-                .and_then(|path| {
-                    forever_spells::populate(source, &path)?;
-                    println!("Generated Forever spell data: {}", path.display());
                     Ok(())
                 })
         }

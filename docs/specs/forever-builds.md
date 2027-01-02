@@ -14,6 +14,9 @@ The data tables and the interface files of Forever are from different builds of 
 - [x] `tools/classic_db2.py` holds the build of the tables. A generator for one client takes it from there or has the same number.
 - [x] The interface files of 70707 load on the tables of 71619 without a Lua error, on all screens and with all stock add-ons.
 - [x] A spell that is not in the tables does not exist: 1038, 19977, 19978, 19979, 25890, 25895 and 1325499 went with 71619. No list of the simulator gives them to a character.
+- [x] The program needs no separate spell file. Packages and images of Forever have none.
+- [ ] An optional Forever Docker image has the interface files of `data/blizzard-ui-builds/wowforever.json`; their paths equal `data/blizzard-ui-files/wowforever.txt`. Not checked by an image build.
+- [x] The default Docker workflow publishes only Retail images.
 - [x] Atlas, global strings and global colors stay with the interface files, because these files use their names.
 
 ## Files that name 70707 on purpose

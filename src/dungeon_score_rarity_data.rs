@@ -7,7 +7,7 @@ pub fn generate(
     bytes: &[u8],
     zero: Vec<Range<usize>>,
 ) -> Result<Vec<u8>, String> {
-    let table = crate::forever_db2::decode_all("UIDungeonScoreRarity", bytes, zero)?;
+    let table = sim_system::dungeon_score_db2::decode(bytes, &zero)?;
     if table.unreadable_records != 0 || table.rows.is_empty() {
         return Err("UIDungeonScoreRarity has no complete readable tier data".into());
     }
@@ -16,7 +16,7 @@ pub fn generate(
         profile: profile.to_owned(),
         build: build.to_owned(),
         layout_hash: format!("{:08X}", table.layout_hash),
-        rows: table.rows.into_iter().map(|row| row.columns).collect(),
+        rows: table.rows,
     };
     serde_json::to_vec(&cache)
         .map_err(|error| format!("encode UIDungeonScoreRarity cache: {error}"))

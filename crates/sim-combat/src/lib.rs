@@ -8,7 +8,6 @@ include!("../../../tests/common/profile_fixtures.rs");
 pub mod c_api;
 pub mod client_profile;
 pub mod error;
-pub mod forever_spell_data;
 #[cfg(feature = "client-wowforever")]
 mod forever_starter_spells;
 pub use sim_data_profile::global_strings;
