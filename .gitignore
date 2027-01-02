@@ -29,7 +29,6 @@ flamegraph.svg
 .claude/settings.local.json
 target-perf/
 perf.data*.flamegraph.svg
-tests/rilua_bridge/target/
 .claude/worktrees/
 
 # Local maintenance-only full wowdev listfiles. Runtime should use the curated
