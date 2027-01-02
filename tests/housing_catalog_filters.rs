@@ -62,6 +62,16 @@ const OPEN_CATALOG: &str = r##"
         row:Pick(MenuInputContext.MouseButton, 'LeftButton')
         dropdown:CloseMenu()
     end
+    -- The sort of the searcher, and the marks of "Date Added" and "Alphabetical" in the menu.
+    function markedSort()
+        local dropdown = catalog.Filters.FilterDropdown
+        dropdown:OpenMenu()
+        local menu = dropdown:GetMenuDescription()
+        local date = find(menu, HOUSING_CHEST_SORT_TYPE_DATE_ADDED):IsSelected()
+        local name = find(menu, HOUSING_CHEST_SORT_TYPE_ALPHABETICAL):IsSelected()
+        dropdown:CloseMenu()
+        return strjoin(' ', tostringall(catalog.catalogSearcher:GetSortType(), date, name))
+    end
 "##;
 
 fn open_catalog(supply: &str) -> WowLuaEnv {
@@ -364,11 +374,15 @@ fn stock_sort_menu_orders_the_entries() {
             .unwrap()
     };
     let alphabetical = "Anvil,forge,Zither";
-    assert_eq!(order_after(""), alphabetical);
-    let by_date = order_after("press(HOUSING_CHEST_SORT_TYPE_DATE_ADDED)");
-    assert_eq!(by_date, "forge,Zither,Anvil");
-    let again = order_after("press(HOUSING_CHEST_SORT_TYPE_ALPHABETICAL)");
-    assert_eq!(again, alphabetical);
+    let by_date = "forge,Zither,Anvil";
+    assert_eq!(order_after(""), by_date);
+    let marked = || -> String { env.eval("return markedSort()").unwrap() };
+    assert_eq!(marked(), "0 true false");
+    let sorted = order_after("press(HOUSING_CHEST_SORT_TYPE_ALPHABETICAL)");
+    assert_eq!(sorted, alphabetical);
+    assert_eq!(marked(), "1 false true");
+    let again = order_after("press(HOUSING_CHEST_SORT_TYPE_DATE_ADDED)");
+    assert_eq!(again, by_date);
 }
 
 #[test]
@@ -398,7 +412,7 @@ fn rooms_come_first_and_are_stored_by_their_total() {
     };
     assert_eq!(
         names_after("searcher:RunSearch()"),
-        "Attic,Hall,Total only,Zither"
+        "Hall,Attic,Zither,Total only"
     );
     assert_eq!(
         names_after("searcher:SetStoredOnly(true) searcher:RunSearch()"),

@@ -31,7 +31,7 @@ return function()
     searchText = nil,
     filteredCategoryID = __wow_housing_all_category_id,
     filteredSubcategoryID = nil,
-    sortType = Enum.HousingCatalogSortType and Enum.HousingCatalogSortType.Alphabetical or 0,
+    sortType = Enum.HousingCatalogSortType and Enum.HousingCatalogSortType.DateAdded or 0,
     editorModeContext = nil,
     searchItems = (publish_items()),
     searchResults = {},

@@ -12,7 +12,8 @@ use rilua::vm::state::LuaState;
 use std::cmp::Reverse;
 
 const BASE_VARIANT: i32 = 0;
-/// `Enum.HousingCatalogSortType`; the other member is `DateAdded`.
+/// `Enum.HousingCatalogSortType`. `DateAdded` is 0, the sort of a new searcher.
+const SORT_DATE_ADDED: i32 = 0;
 const SORT_ALPHABETICAL: i32 = 1;
 /// `Enum.HousingCatalogEntryType.Room`.
 const ROOM_ENTRY_TYPE: i32 = 2;
@@ -90,7 +91,7 @@ impl SearchParameters {
             subcategory_id,
             text: SearchText::parse(&text),
             tag_groups,
-            sort_type: sort_type.unwrap_or(SORT_ALPHABETICAL),
+            sort_type: sort_type.unwrap_or(SORT_DATE_ADDED),
         }
     }
 
