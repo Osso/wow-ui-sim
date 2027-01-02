@@ -232,10 +232,18 @@ fn assert_glue_race_surface(env: &WowLuaEnv) {
         assert(api.GetRaceIDFromName("oRc") == 2 and api.GetRaceIDFromName("SCOURGE") == 5)
         assert(select("#", api.GetRaceIDFromName("NoSuchRace")) == 1 and api.GetRaceIDFromName("NoSuchRace") == 0,
             "Q26: GetRaceIDFromName miss -> one numeric 0")
+        assert(api.GetClassIDFromName("PALADIN") == 2 and api.GetClassIDFromName("mage") == 8)
+        assert(select("#", api.GetClassIDFromName("NoSuchClass")) == 1 and api.GetClassIDFromName("NoSuchClass") == 0)
+        assert(select("#", api.FinalizeReincarnation()) == 0)
+        -- Only the kiosk file of PTR and Forever calls it.
+        assert((api.SetCharacterTemplateSetID ~= nil) == {})
+        assert(not api.SetCharacterTemplateSetID or select("#", api.SetCharacterTemplateSetID(257)) == 0)
+        assert(api.GetCurrentRaceMode == nil, "no client registers it")
         assert(api.GetModelAlpha() == 0.5)
         api.SetModelAlpha(2.5) assert(api.GetModelAlpha() == 0)
         api.SetModelAlpha(0 / 0) assert(api.GetModelAlpha() == 0)
-    "##
+    "##,
+        cfg!(feature = "client-wowforever")
     ))
     .expect("Glue-only lookups should be Rust-backed on Glue screens");
 }
@@ -245,8 +253,10 @@ fn assert_glue_lookups_absent_in_game(env: &WowLuaEnv) {
     env.exec(
         r#"
         local api = C_CharacterCreation
-        assert(api.GetRaceIDFromName == nil and api.GetModelAlpha == nil,
-            "Glue-only lookups must be absent again in Game")
+        for _, name in ipairs({"GetRaceIDFromName", "GetModelAlpha", "GetClassIDFromName",
+            "FinalizeReincarnation", "SetCharacterTemplateSetID"}) do
+            assert(api[name] == nil, name .. " must be absent again in Game")
+        end
         "#,
     )
     .expect("Glue-only lookups should be absent after returning to Game");
