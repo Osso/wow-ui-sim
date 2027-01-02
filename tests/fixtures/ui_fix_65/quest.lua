@@ -9,7 +9,7 @@ assert(ItemRefTooltip:IsVisible() and ItemRefTooltip:GetLeftLine(1):GetText() ==
 local data = assert(ItemRefTooltip:GetPrimaryTooltipData())
 local lines = data.lines
 assert(#lines >= 4, 'original quest link lacks its requirements: '..id)
-assert(lines[#lines-2].type == 1 and lines[#lines-2].leftText == ' ')
+assert(lines[#lines-2].type == 0 and lines[#lines-2].leftText == ' ')
 assert(lines[#lines-1].leftText == QUEST_TOOLTIP_REQUIREMENTS)
 assert(lines[#lines].type == 0 and lines[#lines].leftText == ' - '..objective)
 assert(ItemRefTooltip:GetLeftLine(ItemRefTooltip:NumLines()):GetText() == ' - '..objective)

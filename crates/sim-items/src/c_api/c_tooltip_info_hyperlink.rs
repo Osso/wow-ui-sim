@@ -5,10 +5,13 @@ pub mod inputs;
 pub mod parse;
 
 use crate::c_api::tooltip_getter_args::{optional_bool, optional_signed};
+use crate::lua_api::global_colors::client_color_rgb;
 use crate::lua_api::globals::missing_surface::tooltip_info::append_line;
 use crate::lua_api::globals::missing_surface::tooltip_info::compose_tooltip;
+use crate::lua_api::globals::missing_surface::tooltip_info::global_text;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_currency;
 use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::table_set;
 use crate::lua_bridge::FromStack;
 use parse::HyperlinkRequest;
 use rilua::{LuaResult, Val, vm::state::LuaState};
@@ -92,13 +95,39 @@ pub fn quest_hyperlink_tooltip(state: &mut LuaState, id: u32) -> LuaResult<Optio
     };
     let tooltip = compose_tooltip(state, 23.0, (id != 0).then_some(f64::from(id)));
     append_line(state, tooltip, 0.0, &title, None);
-    if crate::client_profile::ACTIVE.uses_retail_model() {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        append_quest_state_rows(state, tooltip, id)?;
         append_quest_requirements(state, tooltip, id)?;
     }
     Ok(Some(tooltip))
 }
 
-// VERIFIED R88h226: a positive requirements count adds a spacer and plain rows.
+/// The row of a quest in the log, then the text of the quest. VERIFIED on Retail and Forever (clean room answer
+/// 681-8). INFERRED: the text is the short one of the objectives.
+fn append_quest_state_rows(state: &mut LuaState, tooltip: Val, id: u32) -> LuaResult<()> {
+    let Ok(id) = i32::try_from(id) else {
+        return Ok(());
+    };
+    let (is_on_quest, text) = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        let is_on_quest = log.entries.iter().any(|entry| entry.quest_id == id);
+        (is_on_quest, log.objective_narratives.get(&id).cloned())
+    };
+    if is_on_quest && let Some(active) = global_text(state, "QUEST_TOOLTIP_ACTIVE") {
+        let color = client_color_rgb(state, "FRIENDLY_STATUS_COLOR");
+        append_line(state, tooltip, 0.0, &active, color);
+    }
+    if let Some(text) = text.filter(|text| !text.is_empty()) {
+        let color = client_color_rgb(state, "HIGHLIGHT_FONT_COLOR");
+        append_line(state, tooltip, 0.0, " ", None);
+        let line = append_line(state, tooltip, 0.0, &text, color);
+        table_set(state, line, "wrapText", Val::Bool(true));
+    }
+    Ok(())
+}
+
+// VERIFIED R88h226 and answer 681-8: a positive requirements count adds a spacer and plain rows.
 // INFERRED: the model's supplied objective count and rows drive this branch.
 fn append_quest_requirements(state: &mut LuaState, tooltip: Val, id: u32) -> LuaResult<()> {
     use crate::c_api::quest_objectives::{objective_count, objectives_for_quest};
@@ -121,8 +150,8 @@ fn append_quest_requirements(state: &mut LuaState, tooltip: Val, id: u32) -> Lua
     let heading = crate::c_api::global_val(state, "QUEST_TOOLTIP_REQUIREMENTS");
     let heading = crate::lua_api::methods::val_to_string(state, heading)
         .ok_or_else(|| rilua::runtime_error("Missing QUEST_TOOLTIP_REQUIREMENTS string"))?;
-    let color = crate::lua_api::global_colors::client_color_rgb(state, "HIGHLIGHT_FONT_COLOR");
-    append_line(state, tooltip, 1.0, " ", None);
+    let color = client_color_rgb(state, "HIGHLIGHT_FONT_COLOR");
+    append_line(state, tooltip, 0.0, " ", None);
     append_line(state, tooltip, 0.0, &heading, None);
     for row in text {
         append_line(state, tooltip, 0.0, &row, color);

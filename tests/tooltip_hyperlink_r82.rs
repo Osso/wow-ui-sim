@@ -157,9 +157,11 @@ tooltip_selection_getters_fixture! {
     }
 
     #[test]
-    fn tooltip_hyperlink_r82_quest_only_publishes_supplied_title() {
+    fn tooltip_hyperlink_r82_quest_shows_its_title_its_state_and_its_text() {
         let env = tooltip_full_env_helpers::load_full_env_without_post_load();
         let id = 89992;
+        let text = "Bring the supplied text to the tooltip.".to_string();
+        env.state().borrow_mut().quest_log_entries.objective_narratives.insert(id, text.clone());
         env.exec(&format!(r#"
             -- R82 Q3 quest prefix: a supplied quest without objectives.
             A_Admin.SetQuestLogEntry({id}, 'Supplied hyperlink quest', false)
@@ -167,8 +169,17 @@ tooltip_selection_getters_fixture! {
             GameTooltip:SetHyperlink('quest:{id}')
             local data = GameTooltip:GetPrimaryTooltipData()
             assert(data and data.type == 23 and data.id == {id})
-            assert(#data.lines == 1 and data.lines[1].type == 0)
-            assert(data.lines[1].leftText == 'Supplied hyperlink quest')
+            -- Clean room answer 681-8.
+            local wanted = {{ 'Supplied hyperlink quest', QUEST_TOOLTIP_ACTIVE, ' ', '{text}' }}
+            assert(#data.lines == #wanted, #data.lines)
+            for index, line in ipairs(data.lines) do
+                assert(line.type == 0 and line.leftText == wanted[index], line.leftText)
+            end
+            local function has_color(line, color)
+                return line.leftColor:GenerateHexColor() == color:GenerateHexColor()
+            end
+            assert(has_color(data.lines[2], FRIENDLY_STATUS_COLOR))
+            assert(has_color(data.lines[4], HIGHLIGHT_FONT_COLOR) and data.lines[4].wrapText)
         "#)).unwrap();
     }
 
