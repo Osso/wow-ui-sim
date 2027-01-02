@@ -94,7 +94,7 @@ A_Admin.SetHousingCatalogBaseEntry([[{
 }]])
 ```
 
-The example is a synthetic scenario, not native catalog evidence. `itemID` is optional. Counts are supplied independently; all other fields in the example are required.
+The example is a synthetic scenario, not native catalog evidence. `itemID` is optional. Counts are supplied independently; all other fields in the example are required. Optional fields for the filters are `isAllowedIndoors`, `isAllowedOutdoors` (default false), `categoryIDs`, `subcategoryIDs` (lists of numbers), `dataTagsByID` (`{"8":"Wood"}`), `size` and `quality`. The catalog lists only entries that are allowed indoors or outdoors, so supply one of the two.
 
 
 ## Layout and expert precision snapshots (Retail and WoW Forever)

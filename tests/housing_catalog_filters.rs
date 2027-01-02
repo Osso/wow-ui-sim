@@ -9,7 +9,8 @@ const OPEN_CATALOG: &str = r##"
     function supply(id, name, fields)
         local values = { totalNumStored = 0, totalNumPlaced = 0, remainingRedeemable = 0,
             numStored = 0, destroyableInstanceCount = 0, iconTexture = 134414, placementCost = 1,
-            firstAcquisitionBonus = 0, canCustomize = false, isUniqueTrophy = false }
+            firstAcquisitionBonus = 0, canCustomize = false, isUniqueTrophy = false,
+            isAllowedIndoors = true }
         for key, value in pairs(fields) do values[key] = value end
         local parts = { ('"recordID":%d,"entryType":%d,"name":"%s","sourceText":"Fixture"')
             :format(id, Enum.HousingCatalogEntryType.Decor, name) }
@@ -85,11 +86,11 @@ fn listed_after(env: &WowLuaEnv, code: &str) -> String {
 fn stock_location_filter_selects_indoor_and_outdoor_entries() {
     let env = open_catalog(
         "supply(1, 'Inside', { isAllowedIndoors = true })
-         supply(2, 'Outside', { isAllowedOutdoors = true })
+         supply(2, 'Outside', { isAllowedIndoors = false, isAllowedOutdoors = true })
          supply(3, 'Anywhere', { isAllowedIndoors = true, isAllowedOutdoors = true })
-         supply(4, 'Unknown', {})",
+         supply(4, 'Nowhere', { isAllowedIndoors = false })",
     );
-    let all = "Anywhere,Inside,Outside,Unknown";
+    let all = "Anywhere,Inside,Outside";
     assert_eq!(listed_after(&env, ""), all);
     let indoors = listed_after(&env, "press(HOUSING_CATALOG_FILTERS_INDOORS)");
     assert_eq!(indoors, "Anywhere,Inside");
@@ -117,6 +118,10 @@ fn stock_collection_filter_selects_owned_entries() {
     assert_eq!(listed_after(&env, ""), all);
     let collected = listed_after(&env, "press(HOUSING_CATALOG_FILTERS_COLLECTED)");
     assert_eq!(collected, "Placed,Redeemable,Stored");
+    let owned: f64 = env
+        .eval("return catalog.catalogSearcher:GetSearchCount()")
+        .unwrap();
+    assert_eq!(owned, 4.0, "two stored, one placed, one unredeemed");
     let uncollected = listed_after(&env, "press(HOUSING_CATALOG_FILTERS_UNCOLLECTED)");
     assert_eq!(uncollected, "Missing");
     assert_eq!(
@@ -157,10 +162,10 @@ fn entry_info_has_the_supplied_filter_data() {
     env.exec(OPEN_CATALOG).unwrap();
     env.exec(
         r#"
-        supply(1, 'Full', { isAllowedIndoors = true, isAllowedOutdoors = true, size = 66,
+        supply(1, 'Full', { isAllowedOutdoors = true, size = 66,
             quality = 3, categoryIDs = '[5,6]', subcategoryIDs = '[51]',
             dataTagsByID = '{"8":"Wood","40":"Elven"}' })
-        supply(2, 'Plain', {})
+        supply(2, 'Plain', { isAllowedIndoors = false })
         local function info(id)
             return C_HousingCatalog.GetCatalogEntryInfo(
                 { recordID = id, entryType = Enum.HousingCatalogEntryType.Decor })
@@ -224,11 +229,13 @@ fn open_furnished_catalog() -> WowLuaEnv {
         A_Admin.SetHousingCatalogFilterGroups([=[[
             {"groupID":31,"groupName":"Material","tags":[
                 {"tagID":8,"tagName":"Wood","orderIndex":1,"anyAssociatedEntries":true},
-                {"tagID":9,"tagName":"Stone","orderIndex":2,"anyAssociatedEntries":true}]},
+                {"tagID":9,"tagName":"Stone","orderIndex":2,"anyAssociatedEntries":true},
+                {"tagID":-33,"tagName":"Other material","orderIndex":3,"anyAssociatedEntries":true}]},
             {"groupID":32,"groupName":"Style","tags":[
                 {"tagID":40,"tagName":"Elven","orderIndex":1,"anyAssociatedEntries":true},
-                {"tagID":41,"tagName":"Orcish","orderIndex":2,"anyAssociatedEntries":true}]}]]=])
-        supply(1, 'Élégant Chair', { categoryIDs = '[5]', subcategoryIDs = '[51]',
+                {"tagID":41,"tagName":"Orcish","orderIndex":2,"anyAssociatedEntries":true},
+                {"tagID":-33,"tagName":"Other style","orderIndex":3,"anyAssociatedEntries":true}]}]]=])
+        supply(1, 'Elegant Chair', { categoryIDs = '[5]', subcategoryIDs = '[51]',
             dataTagsByID = '{"8":"Wood","40":"Elven"}' })
         supply(2, 'Stone Bench', { categoryIDs = '[5]', subcategoryIDs = '[52]',
             dataTagsByID = '{"9":"Stone","41":"Orcish"}' })
@@ -256,7 +263,7 @@ fn open_furnished_catalog() -> WowLuaEnv {
     env
 }
 
-const ALL_FURNITURE: &str = "Lamp,Plain,Stone Bench,Élégant Chair";
+const ALL_FURNITURE: &str = "Elegant Chair,Lamp,Plain,Stone Bench";
 
 #[test]
 fn stock_category_list_selects_the_entries_of_a_category() {
@@ -269,7 +276,7 @@ fn stock_category_list_selects_the_entries_of_a_category() {
 fn stock_subcategory_list_selects_the_entries_of_a_subcategory() {
     let env = open_furnished_catalog();
     let seating = listed_after(&env, "clickCategory(5)");
-    assert_eq!(seating, "Stone Bench,Élégant Chair");
+    assert_eq!(seating, "Elegant Chair,Stone Bench");
     assert_eq!(listed_after(&env, "clickSubcategory(52)"), "Stone Bench");
 }
 
@@ -277,12 +284,13 @@ fn stock_subcategory_list_selects_the_entries_of_a_subcategory() {
 fn stock_search_box_selects_by_name_category_and_tag() {
     let env = open_furnished_catalog();
     for (text, expected) in [
-        ("elegant", "Élégant Chair"),
-        ("seating", "Stone Bench,Élégant Chair"),
+        ("elegant", "Elegant Chair"),
+        ("seating", "Elegant Chair,Stone Bench"),
         ("benches", "Stone Bench"),
         ("stone", "Lamp,Stone Bench"),
-        ("stone -bench", "Lamp"),
-        ("lamp|chair", "Lamp,Élégant Chair"),
+        ("gant ch", "Elegant Chair"),
+        ("chair elegant", ""),
+        ("fixture", ""),
         ("nothing", ""),
         ("", ALL_FURNITURE),
     ] {
@@ -294,13 +302,14 @@ fn stock_search_box_selects_by_name_category_and_tag() {
 #[test]
 fn stock_tag_filter_selects_entries_with_an_active_tag_of_each_group() {
     let env = open_furnished_catalog();
-    let stone = listed_after(&env, "press('Wood', 'Material')");
-    assert_eq!(stone, "Lamp,Stone Bench");
+    let without_wood = listed_after(&env, "press('Wood', 'Material')");
+    assert_eq!(without_wood, "Lamp,Plain,Stone Bench");
+    let tagged = listed_after(&env, "press('Other material', 'Material')");
+    assert_eq!(tagged, "Lamp,Stone Bench");
     assert_eq!(listed_after(&env, "press('Orcish', 'Style')"), "Lamp");
-    assert_eq!(listed_after(&env, "press('Stone', 'Material')"), "");
-    env.exec("press(CHECK_ALL, 'Material')").unwrap();
-    let elven = listed_after(&env, "");
-    assert_eq!(elven, "Lamp,Élégant Chair");
+    // A group without an active tag does not restrict.
+    let elven_or_plain = listed_after(&env, "press('Stone', 'Material')");
+    assert_eq!(elven_or_plain, "Elegant Chair,Lamp,Plain");
     assert_eq!(
         listed_after(&env, "press(CHECK_ALL, 'Style')"),
         ALL_FURNITURE
@@ -339,20 +348,19 @@ fn stock_catalog_lists_only_the_base_variant() {
 #[test]
 fn stock_sort_menu_orders_the_entries() {
     let env = open_catalog(
-        "supply(1, 'Zither', { dateAdded = 300 })
-         supply(2, 'élan statue', { dateAdded = 100 })
-         supply(3, 'Anvil', { dateAdded = 200 })
-         supply(4, 'Forge', {})",
+        "supply(1, 'Zither', {})
+         supply(2, 'forge', {})
+         supply(3, 'Anvil', {})",
     );
     let order_after = |code: &str| {
         listed_after(&env, code);
         env.eval::<String>("return table.concat(listed(), ',')")
             .unwrap()
     };
-    let alphabetical = "Anvil,élan statue,Forge,Zither";
+    let alphabetical = "Anvil,forge,Zither";
     assert_eq!(order_after(""), alphabetical);
     let by_date = order_after("press(HOUSING_CHEST_SORT_TYPE_DATE_ADDED)");
-    assert_eq!(by_date, "Zither,Anvil,élan statue,Forge");
+    assert_eq!(by_date, "Zither,forge,Anvil");
     let again = order_after("press(HOUSING_CHEST_SORT_TYPE_ALPHABETICAL)");
     assert_eq!(again, alphabetical);
 }

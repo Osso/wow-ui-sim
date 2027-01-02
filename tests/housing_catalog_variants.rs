@@ -4,8 +4,9 @@
 use rilua::LuaApiMut;
 use rilua::table_security::wrap_host_secret_number;
 use wow_ui_sim::c_api::c_housing::catalog::{
-    HousingCatalogEntryID, HousingCatalogEntryRecord, HousingCatalogEntryVariantID,
-    HousingCatalogState, HousingCatalogVariantRecord, HousingDecorDyeSlot,
+    HousingCatalogEntryID, HousingCatalogEntryPresentation, HousingCatalogEntryRecord,
+    HousingCatalogEntryVariantID, HousingCatalogState, HousingCatalogVariantRecord,
+    HousingDecorDyeSlot,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -66,6 +67,14 @@ fn inject_catalog(env: &WowLuaEnv) {
     env.state().borrow_mut().housing.catalog = HousingCatalogState {
         entries,
         variants,
+        presentations: [(
+            entry_id,
+            HousingCatalogEntryPresentation {
+                is_allowed_indoors: true,
+                ..Default::default()
+            },
+        )]
+        .into(),
         ..HousingCatalogState::default()
     };
 }
@@ -307,6 +316,13 @@ fn housing_variant_snapshots_do_not_alias_model_or_search_containers() {
 
         first = C_HousingCatalog.CreateCatalogSearcher()
         local second = C_HousingCatalog.CreateCatalogSearcher()
+        first:RunSearch(); second:RunSearch()
+        SECOND = second
+    "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        r#"
+        local second = SECOND
         local source, results = first:GetAllSearchItems(), first:GetCatalogSearchResults()
         assert(source ~= results, 'source and results are distinct containers')
         source[1].variantIdentifier = 99
@@ -317,7 +333,9 @@ fn housing_variant_snapshots_do_not_alias_model_or_search_containers() {
         results[1].recordID = 99
         collectgarbage('collect')
         first:RunSearch()
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.process_timers().unwrap();
     env.exec(
         "assertFixtureIDs(first:GetAllSearchItems()); \

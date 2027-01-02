@@ -21,7 +21,6 @@ mod preview_cart;
 pub mod products;
 pub mod queries;
 mod search;
-mod search_text;
 mod snapshot;
 pub mod storage;
 
@@ -99,7 +98,6 @@ struct BaseEntryInput {
     #[serde(default)]
     size: i32,
     quality: Option<i32>,
-    date_added: Option<i64>,
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -151,7 +149,6 @@ fn store_base_entry(catalog: &mut HousingCatalogState, input: BaseEntryInput) {
             data_tags: input.data_tags,
             size: input.size,
             quality: input.quality,
-            date_added: input.date_added,
         },
     );
 }

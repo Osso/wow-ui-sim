@@ -33,8 +33,9 @@ return function()
     filteredSubcategoryID = nil,
     sortType = Enum.HousingCatalogSortType and Enum.HousingCatalogSortType.Alphabetical or 0,
     editorModeContext = nil,
-    searchItems = {},
+    searchItems = (publish_items()),
     searchResults = {},
+    ownedCount = 0,
     callback = nil,
     inProgress = false,
     tagStatus = active_tags(),
@@ -47,23 +48,22 @@ return function()
     state[name] = default
   end
 
-  -- A group whose tags are all active does not restrict the search.
-  local function restricting_tag_groups()
+  local function tag_groups()
     local groups = {}
     for _, tags in pairs(state.tagStatus) do
-      local active, restricts = {}, false
+      local group = { active = {}, inactive = {} }
       for tagID, enabled in pairs(tags) do
-        if enabled then active[#active + 1] = tagID else restricts = true end
+        table.insert(enabled and group.active or group.inactive, tagID)
       end
-      if restricts then groups[#groups + 1] = active end
+      groups[#groups + 1] = group
     end
     return groups
   end
 
   local function refresh()
-    state.tagGroups = restricting_tag_groups()
+    state.tagGroups = tag_groups()
     state.searchItems = publish_items()
-    state.searchResults = publish_items(state)
+    state.searchResults, state.ownedCount = publish_items(state)
     state.inProgress = false
     if state.callback then
       state.callback()
@@ -154,7 +154,7 @@ return function()
     end
   end
   function searcher:IsSearchInProgress() return state.inProgress end
-  function searcher:GetSearchCount() return #state.searchResults end
+  function searcher:GetSearchCount() return state.ownedCount end
   function searcher:GetNumSearchItems() return #state.searchItems end
   function searcher:GetAllSearchItems() return state.searchItems end
   function searcher:GetCatalogSearchResults() return state.searchResults end
@@ -163,6 +163,5 @@ return function()
     queue_update()
   end
 
-  refresh()
   return searcher
 end

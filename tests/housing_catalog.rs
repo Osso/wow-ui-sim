@@ -274,7 +274,7 @@ const SUPPLY_FILTER_FIXTURE: &str = r##"
             "totalNumStored":1,"totalNumPlaced":0,"remainingRedeemable":0,
             "numStored":1,"destroyableInstanceCount":1,
             "iconTexture":134414,"placementCost":1,"firstAcquisitionBonus":%d,
-            "sourceText":"Fixture","canCustomize":%s,"dataTagsByID":{%s}
+            "sourceText":"Fixture","canCustomize":%s,"isAllowedIndoors":true,"dataTagsByID":{%s}
         }]=], id, Enum.HousingCatalogEntryType.Decor, id, values[2], tostring(values[1]), tags[id]))
     end
     searcher = C_HousingCatalog.CreateCatalogSearcher()
@@ -358,9 +358,10 @@ fn a_searcher_change_searches_in_the_update_loop() {
     // Without auto-update a change waits for a request or for auto-update.
     assert_eq!(
         run("searcher:ToggleCustomizableOnly()"),
-        pair("1,2,3|0", "1,2,3|0")
+        pair("|0", "|0"),
+        "a new searcher has no result before its first search"
     );
-    assert_eq!(run("searcher:RunSearch()"), pair("1,2,3|0", "1|1"));
+    assert_eq!(run("searcher:RunSearch()"), pair("|0", "1|1"));
     assert_eq!(
         run("searcher:SetCustomizableOnly(false)"),
         pair("1|0", "1|0")
@@ -436,6 +437,7 @@ const OPEN_ORIGINAL_FILTER_MENU: &str = r#"
     filters:Initialize(searcher)
     filters:SetCollectionFiltersAvailable(true)
     searcher:SetAutoUpdateOnParamChanges(true)
+    searcher:RunSearch()
     local function find(parent, text)
         for _, row in parent:EnumerateElementDescriptions() do
             if MenuUtil.GetElementText(row) == text then return row end

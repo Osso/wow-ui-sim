@@ -2172,7 +2172,7 @@ const SUPPLY_CHAT_LINK_ENTRIES: &str = r#"
             "totalNumStored":%d,"totalNumPlaced":0,"remainingRedeemable":0,
             "numStored":%d,"destroyableInstanceCount":%d,
             "iconTexture":%d,"placementCost":%d,"firstAcquisitionBonus":0,
-            "sourceText":"Supplied fixture","canCustomize":false
+            "sourceText":"Supplied fixture","canCustomize":false,"isAllowedIndoors":true
         }]], id, Enum.HousingCatalogEntryType.Decor, name, count, count, count, icon, cost))
     end
     supply(900001,'Fixture Lantern',134414,3,2)

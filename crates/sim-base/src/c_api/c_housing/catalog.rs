@@ -58,8 +58,6 @@ pub struct HousingCatalogEntryPresentation {
     pub data_tags: BTreeMap<i32, String>,
     pub size: i32,
     pub quality: Option<i32>,
-    /// When the entry came to the collection, for the sort by date; no field of the entry info.
-    pub date_added: Option<i64>,
 }
 
 /// Stored instances are not a destroyability decision.
