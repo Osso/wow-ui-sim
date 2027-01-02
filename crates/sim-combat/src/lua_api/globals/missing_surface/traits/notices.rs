@@ -5,7 +5,7 @@ use super::ranks::ConfigRanks;
 use super::{OUT_EDGES, TRAIT_COND_DB, TRAIT_NODE_DB, TRAIT_TREE_DB};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, create_table, table_set};
+use crate::lua_api::methods::{create_table, table_set};
 use crate::traits::{TraitNodeInfo, TraitTreeInfo};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
