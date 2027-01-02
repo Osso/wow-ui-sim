@@ -2,7 +2,7 @@
 
 use super::secure_publication_data::{
     CONTEXT_BOTH, CONTEXT_GAME, CONTEXT_GLUE, INFERRED_ROW_COUNT, SOURCE_ROW_COUNT, SOURCE_SHA256,
-    UNIT_MEMBERS, VERIFIED_MEMBERS,
+    UNRECOVERED_MEMBERS, VERIFIED_MEMBERS,
 };
 use super::{
     global_val, register_namespace_function_with_flags, register_namespace_value_with_flags,
@@ -705,7 +705,7 @@ fn remove_namespace_function(state: &mut LuaState, parent: Val, namespace: &str,
 /// Namespace, member, flag and context of each registration, in order.
 pub type Member = (&'static str, &'static str, u8, u8);
 
-/// The table of Retail with the unit functions that it lacks, and on Forever with the difference of
+/// The table of Retail with the globals that it lacks, and on Forever with the difference of
 /// this client: shared members have the same flag (VERIFIED, clean room answer 706). INFERRED: the
 /// 232 Retail names without a recovered Forever registration are there too. A name that Forever does
 /// not have keeps flag 0, which removes it.
@@ -718,7 +718,7 @@ pub fn publication_members() -> &'static [Member] {
         // A later table wins.
         let tables = [
             VERIFIED_MEMBERS,
-            UNIT_MEMBERS,
+            UNRECOVERED_MEMBERS,
             #[cfg(feature = "client-wowforever")]
             RETAIL_INFERRED_MEMBERS,
             #[cfg(feature = "client-wowforever")]
