@@ -53,7 +53,7 @@ fn upload_colour_swatches(pipeline: &mut WowUiPipeline, queue: &wgpu::Queue) -> 
     batch.push_textured_uv(
         swatch_bounds(1),
         entry.uv_rect(),
-        entry.tex_index(),
+        entry.tex_index,
         [1.0; 4],
         BlendMode::Alpha,
     );

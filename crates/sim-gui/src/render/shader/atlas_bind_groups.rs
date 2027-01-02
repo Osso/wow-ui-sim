@@ -56,7 +56,7 @@ pub(super) fn create_atlas_bind_group_layout(device: &wgpu::Device) -> wgpu::Bin
             texture_bind_group_layout_entry(1),
             texture_bind_group_layout_entry(2),
             texture_bind_group_layout_entry(3),
-            texture_bind_group_layout_entry(4),
+            texture_array_bind_group_layout_entry(4),
             sampler_bind_group_layout_entry(5),
             texture_bind_group_layout_entry(6),
             texture_bind_group_layout_entry(7),
@@ -79,6 +79,17 @@ fn texture_bind_group_layout_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
     }
 }
 
+fn texture_array_bind_group_layout_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        ty: wgpu::BindingType::Texture {
+            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+            view_dimension: wgpu::TextureViewDimension::D2Array,
+            multisampled: false,
+        },
+        ..texture_bind_group_layout_entry(binding)
+    }
+}
+
 fn sampler_bind_group_layout_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
@@ -89,7 +100,7 @@ fn sampler_bind_group_layout_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
 }
 
 fn atlas_bind_group_views<'a>(
-    tier_views: [&'a wgpu::TextureView; NUM_TIERS],
+    tier_views: [&'a wgpu::TextureView; NUM_TIERS + 1],
     glyph_view: &'a wgpu::TextureView,
     bc1_view: &'a wgpu::TextureView,
     bc3_view: &'a wgpu::TextureView,
@@ -152,7 +163,7 @@ fn create_atlas_bind_group_entries<'a>(
 pub(super) fn create_atlas_bind_group(
     device: &wgpu::Device,
     layout: &wgpu::BindGroupLayout,
-    tier_views: [&wgpu::TextureView; NUM_TIERS],
+    tier_views: [&wgpu::TextureView; NUM_TIERS + 1],
     glyph_view: &wgpu::TextureView,
     bc1_view: &wgpu::TextureView,
     bc3_view: &wgpu::TextureView,
@@ -196,7 +207,7 @@ mod tests {
     fn create_atlas_bind_group_entries_keeps_sampler_at_binding_five() {
         let _gpu = crate::render::headless::lock_gpu_device_lifetime();
         let (device, _queue) = request_atlas_test_device();
-        let tier_views: [wgpu::TextureView; NUM_TIERS] =
+        let tier_views: [wgpu::TextureView; NUM_TIERS + 1] =
             std::array::from_fn(|_| create_test_view(&device));
         let glyph_view = create_test_view(&device);
         let bc1_view = create_test_view(&device);

@@ -28,11 +28,33 @@ pub(super) fn add_levels(
     if texture.mip_level_count() > 1 {
         return;
     }
+    let levels = resized(
+        device,
+        queue,
+        texture,
+        texture.depth_or_array_layers(),
+        level_count,
+    );
+    *view = levels.create_view(&Default::default());
+    *texture = levels;
+}
+
+/// A texture with more layers or levels and the content of `texture`.
+pub(super) fn resized(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+    layer_count: u32,
+    mip_level_count: u32,
+) -> wgpu::Texture {
     let size = texture.size();
-    let levels = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("WoW UI Atlas with mip levels"),
-        size,
-        mip_level_count: level_count,
+    let larger = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("WoW UI Atlas with more layers or levels"),
+        size: wgpu::Extent3d {
+            depth_or_array_layers: layer_count,
+            ..size
+        },
+        mip_level_count,
         sample_count: 1,
         dimension: texture.dimension(),
         format: texture.format(),
@@ -40,10 +62,22 @@ pub(super) fn add_levels(
         view_formats: &[],
     });
     let mut encoder = device.create_command_encoder(&Default::default());
-    encoder.copy_texture_to_texture(texture.as_image_copy(), levels.as_image_copy(), size);
+    for mip_level in 0..texture.mip_level_count() {
+        let level = |texture| wgpu::TexelCopyTextureInfo {
+            texture,
+            mip_level,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        };
+        let extent = wgpu::Extent3d {
+            width: size.width >> mip_level,
+            height: size.height >> mip_level,
+            ..size
+        };
+        encoder.copy_texture_to_texture(level(texture), level(&larger), extent);
+    }
     queue.submit([encoder.finish()]);
-    *view = levels.create_view(&Default::default());
-    *texture = levels;
+    larger
 }
 
 /// Width, height and RGBA of the levels after level 0, as many as `chain` holds.
@@ -63,7 +97,7 @@ pub(super) fn write_cell_level(
     queue: &wgpu::Queue,
     texture: &wgpu::Texture,
     mip_level: u32,
-    cell_origin: (u32, u32),
+    cell_origin: wgpu::Origin3d,
     dim: u32,
     rgba: &[u8],
 ) {
@@ -72,9 +106,9 @@ pub(super) fn write_cell_level(
             texture,
             mip_level,
             origin: wgpu::Origin3d {
-                x: cell_origin.0 >> mip_level,
-                y: cell_origin.1 >> mip_level,
-                z: 0,
+                x: cell_origin.x >> mip_level,
+                y: cell_origin.y >> mip_level,
+                z: cell_origin.z,
             },
             aspect: wgpu::TextureAspect::All,
         },
@@ -102,7 +136,7 @@ mod tests {
             .into_iter()
             .map(tier_mip_level_count)
             .collect();
-        assert_eq!(counts, vec![7, 8, 9, 10, 12]);
+        assert_eq!(counts, vec![7, 8, 9, 10]);
     }
 
     #[test]
