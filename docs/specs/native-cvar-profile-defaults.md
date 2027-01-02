@@ -42,6 +42,13 @@ Source: the wowless capture `wowf` 1.60.1.71427.
 - [ ] Seven `encounterTimeline*` CVars have the defaults that 70707 registers (VERIFIED, answer 648). The capture of the later build 71427 has no default for them.
 - [ ] The values with evidence from the native 69913 and 70707 builds (`FOREVER_PROFILE_CVARS`) win over the capture.
 
+## Names of the client
+
+- [x] On Retail, PTR and Forever a name is a built-in CVar only if the capture of the client has it. For another name `GetCVar` and `GetCVarDefault` return `nil` and a write stores nothing. A stored value stays in the file ([registration](cvar-registration.md)).
+- [x] `NATIVE_CVARS_OUTSIDE_THE_CAPTURE` has the exceptions. VERIFIED: the script limits (R88bn), `legacyFriendSystemEnabledClient` and `socialUIEnabledClient` (R88h148), and `TTSUseCharacterSettings`, which the capture omits by name. INFERRED: `Aftermath`, `AftermathCallstacks`, `AftermathShaderDebug`, `ChromaEffectsEnable`, `ChromaEffectsFactionColor` and `enableMemoryTrap` of the patch pages depend on the hardware or the system, so the computer of the capture did not list them.
+- [x] `hideHelptips` is no CVar; the host has a setting for the tips ([help tips](help-tips.md)).
+- [x] Test: `tests/wowless_generated_cvars.rs::names_of_other_clients_have_no_value`.
+
 ## Classic clients
 
 Source: the wowless captures `wow_classic` 5.5.4.70268 (Mists) and `wow_classic_era` 1.15.9.70003 (Era and Anniversary), commit `3f355e4`: the builds of their UI files. `tools/gen_cvar_profiles.py` writes them to `crates/sim-data-profile/data/cvar_profile_{mists,era}.rs`. Wrath has no capture; see [Wrath CVar defaults](wrath-cvar-defaults.md).
@@ -49,7 +56,7 @@ Source: the wowless captures `wow_classic` 5.5.4.70268 (Mists) and `wow_classic_
 - [ ] Each captured default replaces the value of `crates/sim-base/src/cvars.yaml`, which holds Retail values. A CVar that the YAML lacks gets its captured default.
 - [ ] `showTutorials` and `lockActionBars` keep the simulator choice `"0"` of all clients (captured: `"1"`). `lastCharacterGuid` keeps its YAML value: the captured `(null)` is a login value (INFERRED).
 - [ ] `C_CVar.GetCVarInfo` returns the captured account, character, locked, secure and readonly flags. It returns nothing for a CVar that is only in the simulator, and the console list omits such a CVar.
-- KNOWN DIFFERENCE from the native client, on all clients: `crates/sim-base/src/cvars.yaml` has names that no capture has (Retail 28, PTR 32, Forever 34, Mists 163, Era and Anniversary 169; most are Retail names on Classic). The simulator treats them as built-in CVars and gives their value. The native client gives `nil`. `C_CVar.GetCVarInfo` and the console list omit them.
+- KNOWN DIFFERENCE from the native client on Mists, Era, Anniversary and Wrath: `crates/sim-base/src/cvars.yaml` has names that their capture does not have (Mists 162, Era and Anniversary 168; most are Retail names). The simulator gives their value; the native client gives `nil`. `C_CVar.GetCVarInfo` and the console list omit them. Retail, PTR and Forever: [below](#names-of-the-client).
 - The captures have lowercase names. A CVar that the YAML lacks appears in lowercase in the console list.
 - The Anniversary profile runs the 1.15.9 UI, so it uses the Era capture. The capture `wow_anniversary` is from the 2.5.6 client and is not used.
 

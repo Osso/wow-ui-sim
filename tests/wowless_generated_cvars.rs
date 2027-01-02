@@ -213,3 +213,39 @@ const CHECK_DEFAULT: &str = r#"
     local _, infoDefault = C_CVar.GetCVarInfo(name)
     assert(infoDefault == wanted, 'metadata default')
 "#;
+
+/// docs/specs/help-tips.md
+#[test]
+fn the_host_hides_the_stock_help_tips() {
+    use crate::common::blizzard_addon_harness as closure;
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
+        "WOW_UI_SIM_TEST_SOURCE_ROOT"
+    )));
+    for shown in [false, true] {
+        let env = closure::new_blizzard_addon_env(&ui);
+        env.state().borrow_mut().show_help_tips = shown;
+        closure::load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_SharedXML"], &[]);
+        assert_eq!(
+            env.eval::<bool>("return HelpTip:AreHelpTipsEnabled()")
+                .unwrap(),
+            shown
+        );
+        env.exec("assert(GetCVar('hideHelptips') == nil)").unwrap();
+    }
+}
+
+/// The client gives nil for a name that its CVar list does not have.
+#[test]
+fn names_of_other_clients_have_no_value() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _, name in ipairs({ "hideHelptips", "questHelper", "colorNameplateNameBySelection",
+            "worldMapOpacity", "nameplateShowFriends", "unlockedExpansionLandingPages" }) do
+            assert(GetCVar(name) == nil and GetCVarDefault(name) == nil, name)
+            assert(select('#', C_CVar.SetCVar(name, "1")) == 0, name)
+        end
+        "#,
+    )
+    .unwrap();
+}

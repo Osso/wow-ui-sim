@@ -72,6 +72,7 @@ fn prepare_startup_env(
     .map_err(wow_ui_sim::Error::Other)?;
     let config = startup_player_config(args, &env.state().borrow().session_wtf_path);
     apply_initial_player_settings(env, &config, selection.as_ref())?;
+    apply_help_tip_setting(env, &config);
     if screen == ScreenKind::Game {
         env.state().borrow_mut().populate_shipped_scenario();
     }
@@ -652,6 +653,13 @@ fn startup_player_config(args: &Args, session_wtf_path: &std::path::Path) -> Sim
     } else {
         SimConfig::default_for_session(session_wtf_path)
     }
+}
+
+/// Older versions had the invented CVar `hideHelptips`; its stored value "0" shows the tips.
+fn apply_help_tip_setting(env: &WowLuaEnv, config: &SimConfig) {
+    let mut state = env.state().borrow_mut();
+    let older_choice = || state.cvars.get_entry("hideHelptips").as_deref() == Some("0");
+    state.show_help_tips = config.show_help_tips.unwrap_or_else(older_choice);
 }
 
 fn initial_class_index(

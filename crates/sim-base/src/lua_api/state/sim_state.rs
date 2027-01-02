@@ -310,6 +310,8 @@ pub struct SimState {
     pub quest_portrait_state: Option<QuestPortraitState>,
     /// Writable session storage selected before any persisted state is loaded.
     pub session_wtf_path: PathBuf,
+    /// The host shows the stock help tips (docs/specs/help-tips.md).
+    pub show_help_tips: bool,
     pub cvars: Box<CVarStorage>,
     /// INFERRED helper-result input for the Retail Midnight landing-page unlock; defaults locked.
     pub expansion_landing_page_unlocked: bool,

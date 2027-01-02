@@ -3,7 +3,7 @@
 //! Regenerate with `python3 tools/gen_cvar_profiles.py`.
 
 #[rustfmt::skip]
-pub static CVAR_NAMES: [&str; 1977] = [
+pub static CVAR_NAMES: [&str; 1973] = [
     "accessibilityscreennarrationenabled",
     "accessibilityscreennarrationspeechrate",
     "accessibilityscreennarrationspeechvolume",
@@ -1004,7 +1004,6 @@ pub static CVAR_NAMES: [&str; 1977] = [
     "heirloomcollectedfilters",
     "heirloomsourcefilters",
     "hidefastloginloadingscreen",
-    "hidehelptips",
     "hidepartyinraid",
     "hiderewardedevents",
     "highestunlockedtieredentrancetier",
@@ -1062,7 +1061,6 @@ pub static CVAR_NAMES: [&str; 1977] = [
     "lastcharacterindex",
     "lastgarrisonmissiontutorial",
     "lastlaunchedexternaleventurl",
-    "lastlockeddelvescompanionabilities",
     "lastlockedtieredentrancecompanionabilities",
     "lastrenownforcovenant1",
     "lastrenownforcovenant2",
@@ -1871,12 +1869,10 @@ pub static CVAR_NAMES: [&str; 1977] = [
     "unitslookatplayers",
     "unitsurnameown",
     "unitvisibility",
-    "unlockedexpansionlandingpages",
     "unlockedmajorfactions",
     "usebleep",
     "useclassicguildui",
     "usecommentatorselectioncircles",
-    "usecompactpartyframes",
     "usedebugallocators",
     "useenglishaudio",
     "usehdrbrightness",

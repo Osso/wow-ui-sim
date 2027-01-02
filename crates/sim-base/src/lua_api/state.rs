@@ -159,6 +159,7 @@ macro_rules! build_empty_sim_state {
             account_cvar_callback_pending: false,
             ui_reloaded: false,
             session_wtf_path: $session_wtf_path,
+            show_help_tips: false,
             cvars: Box::new(cvars),
             #[cfg(feature = "client-wrath")]
             legacy_gamma: 0.0,

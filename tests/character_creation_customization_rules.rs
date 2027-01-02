@@ -137,6 +137,8 @@ fn the_first_selection_is_random_and_then_kept_for_each_sex() {
     assert!(faces.len() > 1, "20 first selections gave only {faces:?}");
 }
 
+// The CVar list of Forever has no `overrideArchive`.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn the_archive_cvar_selects_between_two_sets_of_choices() {
     const UNDEAD: i64 = 5;

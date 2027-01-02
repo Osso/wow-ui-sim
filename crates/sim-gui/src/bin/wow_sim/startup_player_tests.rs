@@ -18,6 +18,32 @@ fn mage_orc_config() -> SimConfig {
     config
 }
 
+/// docs/specs/help-tips.md
+#[test]
+fn the_help_tip_choice_comes_from_the_config_or_an_older_cvar() {
+    let session = tempfile::tempdir().unwrap();
+    for (older, chosen, shown) in [
+        ("{}", None, false),
+        (r#"{"hidehelptips": "1"}"#, None, false),
+        (r#"{"hidehelptips": "0"}"#, None, true),
+        (r#"{"hidehelptips": "0"}"#, Some(false), false),
+        ("{}", Some(true), true),
+    ] {
+        let path = session.path().join("cvars.json");
+        std::fs::write(&path, older).unwrap();
+        let env = WowLuaEnv::with_session_wtf_path(session.path().to_path_buf()).unwrap();
+        let mut config = SimConfig::default_for_session(session.path());
+        config.show_help_tips = chosen;
+        apply_help_tip_setting(&env, &config);
+        assert_eq!(
+            env.state().borrow().show_help_tips,
+            shown,
+            "{older} {chosen:?}"
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), older);
+    }
+}
+
 fn load_initial_player_probe(env: &WowLuaEnv) -> (String, String) {
     let fixture = tempfile::tempdir().unwrap();
     let addon = fixture.path().join("InitialPlayerProbe");

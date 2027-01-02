@@ -95,7 +95,6 @@ fn patch_12_0_7_cvars_publish_page_defaults() {
         r#"
         local expected = {
             Aftermath = '1', AftermathCallstacks = '0', enableMemoryTrap = '1',
-            unlockedExpansionLandingPages = '0',
         }
         for name, default in pairs(expected) do
             assert(C_CVar.GetCVarDefault(name) == default, name)

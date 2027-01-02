@@ -23,6 +23,10 @@ pub struct SimConfig {
     /// Player movement state toggles.
     #[serde(default)]
     pub movement: MovementConfig,
+    /// Show the stock help tips. Without a value they are hidden, unless the CVar file of an
+    /// older version has the choice to show them. See docs/specs/help-tips.md.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_help_tips: Option<bool>,
     /// Path the config was loaded from (not serialized).
     #[serde(skip)]
     path: PathBuf,
@@ -71,6 +75,7 @@ impl SimConfig {
             rot_damage_level: default_rot_level(),
             xp_level: default_xp_level(),
             party_size: 0,
+            show_help_tips: None,
             movement: MovementConfig::default(),
             path: root.join("config.json"),
         }

@@ -241,11 +241,25 @@ fn apply_addon_post_load(
     if pass == EnvironmentPass::SecureDependency {
         return;
     }
+    if folder_name == "Blizzard_SharedXML" {
+        apply_help_tip_choice(env, result);
+    }
     if folder_name == "Blizzard_FrameXML" {
         load_modified_click_defaults(env, toc, result);
         load_profile_game_bindings(env, toc, ctx, result);
     }
     finish_bindings_and_saved_variables(env, toc, folder_name, ctx, saved_vars_mgr, result);
+}
+
+/// Hide the help tips with the switch of the stock `HelpTip`. No stock file uses this flag name.
+fn apply_help_tip_choice(env: &LoaderEnv<'_>, result: &mut LoadResult) {
+    if env.state().borrow().show_help_tips {
+        return;
+    }
+    let hide = "if HelpTip then HelpTip:SetHelpTipsEnabled('SimulatorHost', false) end";
+    if let Err(error) = env.exec(hide) {
+        result.warnings.push(format!("help tips: {error}"));
+    }
 }
 
 fn finish_bindings_and_saved_variables(

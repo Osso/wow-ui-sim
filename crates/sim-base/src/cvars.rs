@@ -464,7 +464,8 @@ fn parse_default_cvars() -> (
     insert_legacy_profile_cvars(&mut defaults, &mut original_names);
     insert_profile_cvars(&mut defaults, &mut original_names);
     insert_script_bucket_cvars(&mut defaults, &mut original_names);
-    remove_profile_cvars(&mut defaults, &mut original_names);
+    #[cfg(modern_retail_api)]
+    keep_client_cvars(&mut defaults, &mut original_names);
     #[cfg(not(modern_retail_api))]
     remove_classic_absent_cvars(&mut defaults, &mut original_names);
     (defaults, original_names, no_default)
@@ -588,8 +589,6 @@ fn insert_retail_fog_cvars(
     original_names: &mut HashMap<String, String>,
 ) {
     for name in [
-        "minimapTrackedInfov2",
-        "useCompactPartyFrames",
         "volumeFogDisableLightScattering",
         "volumeFogDisableNoise",
         "volumeFogDisableShadows",
@@ -857,82 +856,44 @@ fn insert_cvar_defaults(
     }
 }
 
-#[cfg(any(
-    feature = "retail-12-0-0",
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0"
-))]
-fn remove_profile_cvars(
+/// CVars of the native clients that the wowless captures do not list.
+#[cfg(modern_retail_api)]
+const NATIVE_CVARS_OUTSIDE_THE_CAPTURE: &[&str] = &[
+    // VERIFIED (R88bn): docs/specs/script-bucket-throttle-limits.md.
+    "luascriptbucketthrottleenabled",
+    "luascriptbucketthrottlemaxmspersecondnormal",
+    "luascriptbucketthrottlemaxmspersecondrestricted",
+    "luascriptbucketthrottlemaxmsburstnormal",
+    "luascriptbucketthrottlemaxmsburstrestricted",
+    "hardcorescriptthrottlingenabled",
+    // VERIFIED (R88h148): docs/specs/c-factory-m3-social-inputs.md.
+    "legacyfriendsystemenabledclient",
+    "socialuienabledclient",
+    // The capture leaves it out by name: see `insert_capture_excluded_cvar`.
+    "ttsusecharactersettings",
+    // Patch pages 11.0.5, 12.0.7 and 12.1.0. INFERRED: they depend on the hardware or the
+    // system, and the computer of the capture had none of them.
+    "aftermath",
+    "aftermathcallstacks",
+    "aftermathshaderdebug",
+    "chromaeffectsenable",
+    "chromaeffectsfactioncolor",
+    "enablememorytrap",
+];
+
+/// The YAML holds names of other clients and of older patches. The client gives nil for them.
+#[cfg(modern_retail_api)]
+fn keep_client_cvars(
     defaults: &mut HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    remove_cvar_defaults(defaults, original_names, PATCH_12_0_0_REMOVED_CVARS);
-    #[cfg(feature = "retail-12-0-5")]
-    remove_cvar_defaults(defaults, original_names, PATCH_12_0_1_REMOVED_CVARS);
-    #[cfg(feature = "retail-12-0-5")]
-    remove_cvar_defaults(defaults, original_names, PATCH_12_0_5_REMOVED_CVARS);
-    #[cfg(feature = "retail-12-0-7")]
-    remove_cvar_defaults(defaults, original_names, PATCH_12_0_7_REMOVED_CVARS);
-    #[cfg(feature = "retail-12-1-0")]
-    remove_cvar_defaults(defaults, original_names, PATCH_12_1_REMOVED_CVARS);
+    let is_native = |key: &str| {
+        sim_data_profile::cvar_profile::CVARS.contains_key(key)
+            || NATIVE_CVARS_OUTSIDE_THE_CAPTURE.contains(&key)
+    };
+    defaults.retain(|key, _| is_native(key));
+    original_names.retain(|key, _| is_native(key));
 }
-
-#[cfg(not(any(
-    feature = "retail-12-0-0",
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0"
-)))]
-fn remove_profile_cvars(
-    _defaults: &mut HashMap<String, String>,
-    _original_names: &mut HashMap<String, String>,
-) {
-}
-
-#[cfg(any(
-    feature = "retail-12-0-0",
-    feature = "retail-12-0-7",
-    feature = "retail-12-1-0"
-))]
-fn remove_cvar_defaults(
-    defaults: &mut HashMap<String, String>,
-    original_names: &mut HashMap<String, String>,
-    names: &[&str],
-) {
-    for key in names.iter().map(|name| name.to_lowercase()) {
-        defaults.remove(&key);
-        original_names.remove(&key);
-    }
-}
-
-#[cfg(feature = "retail-12-0-0")]
-const PATCH_12_0_0_REMOVED_CVARS: &[&str] = &[
-    "NamePlateHorizontalScale",
-    "NamePlateVerticalScale",
-    "ShowClassColorInFriendlyNameplate",
-];
-
-// 12.0.5 is the first supported epoch after the 12.0.1 removal.
-#[cfg(feature = "retail-12-0-5")]
-const PATCH_12_0_1_REMOVED_CVARS: &[&str] = &[
-    "minimapTrackedInfov2",
-    "useCompactPartyFrames",
-    "nameplateLargerScale",
-    "nameplatePlayerLargerScale",
-    "nameplateSelfAlpha",
-];
-
-// Only names cvars.yaml still carries; nameplateShowFriends and
-// unlockedExpansionLandingPages return in later patches.
-#[cfg(feature = "retail-12-0-5")]
-const PATCH_12_0_5_REMOVED_CVARS: &[&str] = &[
-    "cameraDistanceFixedValue",
-    "endeavorInitiativesLastPoints",
-    "secretChallengeModeRestrictionsForced",
-    "secretCombatRestrictionsForced",
-    "secretEncounterRestrictionsForced",
-    "secretMapRestrictionsForced",
-    "secretPvPMatchRestrictionsForced",
-];
 
 #[cfg(feature = "retail-12-0-5")]
 const PATCH_12_0_5_CVARS: &[(&str, &str)] = &[
@@ -946,15 +907,6 @@ const PATCH_12_0_5_CVARS: &[(&str, &str)] = &[
     ("endeavorInitiativesLastPointsMap", ""),
     ("houseExterior_Hide_Decor", "1"),
     ("transmogPreviewedWeaponToggle", "0"),
-];
-
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
-const PATCH_12_0_7_REMOVED_CVARS: &[&str] = &[
-    "debugGameEvents",
-    "frontendMatchingModes_WowLabs",
-    "last_matchmaking_party_size",
-    "lastCharacterGuid",
-    "skipStartGear",
 ];
 
 #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
@@ -979,8 +931,6 @@ const PATCH_12_0_7_CVARS: &[(&str, &str)] = &[
     ("ThreadPoolPerThreadAllocator", "1"),
     ("useBLEEP", "0"),
     ("gxWindowedResolution", "auto"),
-    // INFERRED simulator default (no landing page unlocked); the page lists none.
-    ("unlockedExpansionLandingPages", "0"),
     // {{Test-inline}} rows, published like 12.1.0 AftermathShaderDebug.
     ("Aftermath", "1"),
     ("AftermathCallstacks", "0"),
@@ -988,20 +938,10 @@ const PATCH_12_0_7_CVARS: &[(&str, &str)] = &[
 ];
 
 #[cfg(feature = "retail-12-1-0")]
-const PATCH_12_1_REMOVED_CVARS: &[&str] = &[
-    "auctionDisplayOnCharacter",
-    "auctionSortByBuyoutPrice",
-    "auctionSortByUnitPrice",
-    "lastLockedDelvesCompanionAbilities",
-    "SlugSupersampling",
-];
-
-#[cfg(feature = "retail-12-1-0")]
 const PATCH_12_1_CVARS: &[(&str, &str)] = &[
     ("AftermathShaderDebug", "0"),
     ("nameplateForceShowUnitName", "0"),
     ("nameplatePlayRemovalAnimation", "1"),
-    ("nameplateShowFriends", "0"),
     ("pingTarget", "0"),
     ("showPingsOnRaidFrames", "1"),
     ("showScreenNarrationDialog", "1"),
@@ -1364,19 +1304,16 @@ mod tests {
         let path = dir.path().join("cvars.json");
         let storage = CVarStorage::with_path(path.clone());
         assert!(storage.set("Sound_MasterVolume", "0.73"));
-        assert!(storage.set("hideHelptips", "0")); // from cvars.yaml only
         for name in sim_data_profile::cvar_profile::CVARS.keys() {
             storage.register(name, Some("7"));
             assert!(!storage.is_runtime_registered(name), "{name}");
         }
         storage.register("Sound_MasterVolume", Some("7"));
-        storage.register("hideHelptips", Some("7"));
         storage.set("checkAddonVersion", "0");
 
         let saved: HashMap<String, String> =
             serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(saved["sound_mastervolume"], "0.73");
-        assert_eq!(saved["hidehelptips"], "0");
     }
 
     /// 12.1.0: autoLootDefault is account wide and survives a new session;
@@ -1468,11 +1405,40 @@ mod tests {
         assert_eq!(storage.get_default("cameraDistanceFixedValue"), None);
     }
 
+    /// A name that the client does not have is hidden, and its stored value stays in the file.
+    #[cfg(modern_retail_api)]
+    #[test]
+    fn a_name_outside_the_capture_has_no_value_and_stays_in_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cvars.json");
+        fs::write(&path, r#"{"hidehelptips": "1", "questhelper": "0"}"#).unwrap();
+        let storage = CVarStorage::with_path(path.clone());
+        for name in [
+            "hideHelptips",
+            "questHelper",
+            "colorNameplateNameBySelection",
+        ] {
+            assert_eq!(storage.get(name), None, "{name}");
+            assert_eq!(storage.get_default(name), None, "{name}");
+            assert!(!storage.set(name, "7"), "{name}");
+        }
+        assert!(storage.set("Sound_MasterVolume", "0.73"));
+        let saved: HashMap<String, String> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["hidehelptips"], "1");
+        assert_eq!(saved["questhelper"], "0");
+        assert_eq!(saved["sound_mastervolume"], "0.73");
+    }
+
     #[cfg(feature = "retail-12-0-7")]
     #[test]
     fn patch_12_0_7_cvar_defaults_match_retail() {
         let storage = CVarStorage::new();
         for (name, value) in PATCH_12_0_7_CVARS {
+            // The capture of PTR 12.1.7 does not have it any more.
+            if cfg!(feature = "client-ptr") && *name == "KioskCharacterTemplateSet" {
+                continue;
+            }
             assert_eq!(storage.get(name), Some((*value).to_string()), "{name}");
             assert_eq!(
                 storage.get_default(name),
@@ -1486,9 +1452,6 @@ mod tests {
             storage.get("gxWindowedResolution"),
             Some("auto".to_string())
         );
-        for name in PATCH_12_0_7_REMOVED_CVARS {
-            assert_eq!(storage.get(name), None, "{name}");
-        }
     }
 }
 

@@ -38,19 +38,19 @@ fn removed_auction_cvars_have_no_value_or_default() {
 }
 
 #[test]
-fn renamed_cvars_stay_absent_and_the_restored_nameplate_cvar_has_its_default() {
+fn renamed_cvars_stay_absent() {
     env()
         .exec(
             r#"
         for _, name in ipairs({"endeavorInitiativesLastPoints",
             "secretChallengeModeRestrictionsForced", "secretCombatRestrictionsForced",
             "secretEncounterRestrictionsForced", "secretMapRestrictionsForced",
-            "secretPvPMatchRestrictionsForced"}) do
+            "secretPvPMatchRestrictionsForced",
+            -- Patch 12.1.0 had it again; the capture of 12.1.5 does not.
+            "nameplateShowFriends"}) do
             assert(GetCVar(name) == nil, name)
             assert(GetCVarDefault(name) == nil, name)
         end
-        assert(GetCVar("nameplateShowFriends") == "0")
-        assert(GetCVarDefault("nameplateShowFriends") == "0")
         "#,
         )
         .unwrap();
