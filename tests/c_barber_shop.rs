@@ -600,6 +600,9 @@ mod client_catalog {
     const DRUID: i32 = 11;
     const BEAR_FORM_SPELL: u32 = 5487;
     const CAT_FORM_SPELL: u32 = 768;
+    /// The race must have bear and cat looks on each client; Forever has them only for night elves
+    /// and tauren.
+    const NIGHT_ELF: usize = 3;
     const BEAR_FORM: &str = r#"
         function Forms()
             local forms = {}
@@ -650,18 +653,19 @@ mod client_catalog {
     fn a_viewed_form_comes_first_and_the_list_has_its_options() {
         let env = seated(DRUID);
         env.exec(BEAR_FORM).unwrap();
-        env.state()
-            .borrow_mut()
-            .known_spells
-            .extend([BEAR_FORM_SPELL, CAT_FORM_SPELL]);
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.player.race_index = NIGHT_ELF;
+            sim.known_spells.extend([BEAR_FORM_SPELL, CAT_FORM_SPELL]);
+        }
         env.exec(
             r#"
             api.SetViewingShapeshiftForm(5)
             assert(api.GetViewingChrModel() == 189)
             local bear, face = unpack(api.GetAvailableCustomizations())
             assert(bear.chrModelID == 189 and #bear.options == 0)
-            assert(face.id == 2 and face.chrModelID == nil and #face.options > 0)
-            assert(Look(10) == nil, "the face of the race is still listed")
+            assert(face.id == 2 and face.chrModelID == nil)
+            assert(face.options[1].id == 901, "the body of the race is still listed")
             "#,
         )
         .unwrap();
@@ -675,7 +679,8 @@ mod client_catalog {
             local cat = api.GetAvailableCustomizations()[1]
             assert(cat.chrModelID == 190 and #cat.options > 0)
             api.SetViewingShapeshiftForm(nil)
-            assert(Look(10) == 21)
+            assert(api.GetAvailableCustomizations()[1].chrModelID == nil)
+            assert(Look(901) == nil)
             "#,
         )
         .unwrap();
