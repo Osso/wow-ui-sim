@@ -469,7 +469,7 @@ const TARGET_DEBUFF_113746: &str = r#"
         assert(d.lines[2] and d.lines[2].leftText == text, name .. ' aura line')
     end
     local aura_text = 'Physical damage taken increased by 5%.'
-    assert(C_Spell.GetSpellDescription(113746) == '', 'aura text must not replace the empty cast description')
+    assert(select('#', C_Spell.GetSpellDescription(113746)) == 0, 'aura text must not replace the missing cast description')
     for _, by_instance in ipairs({false, true}) do
         check('Mystic Touch', aura_text, by_instance, 113746)
         check('Arcane Intellect', 'Intellect increased by 3%.', by_instance, 1459)

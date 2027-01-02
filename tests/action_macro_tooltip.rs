@@ -462,7 +462,7 @@ fn the_attack_spell_shows_its_name_and_the_text_of_the_client() {
     env.exec(
         r##"
         local name, text = C_Spell.GetSpellName(6603), C_Spell.GetSpellDescription(6603)
-        assert((text ~= "") == HAS_TEXT, tostring(text))
+        assert((text ~= nil) == HAS_TEXT, tostring(text))
         A_Admin.SetActionSlot(172, 6603)
         for _, show in ipairs({ { "SetAction", 172 }, { "SetSpellByID", 6603 } }) do
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
