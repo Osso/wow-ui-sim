@@ -2,6 +2,7 @@
 
 use crate::client_profile::ACTIVE;
 use crate::lua_api::SimState;
+use crate::spell_description_resolver::has_aura;
 use crate::spell_power::{
     HEALTH_POWER_TYPE, MANA_POWER_TYPE, SpellPowerCost, base_maximum, units_per_point,
 };
@@ -21,10 +22,9 @@ pub(crate) fn cost_applies(sim: &SimState, cost: &SpellPowerCost) -> bool {
     cost.required_aura_id == 0 || has_required_aura(sim, cost)
 }
 
-/// False for a cost that needs no aura.
+/// False for a cost that needs no aura. The aura can be a hidden passive spell of the specialization.
 pub(crate) fn has_required_aura(sim: &SimState, cost: &SpellPowerCost) -> bool {
-    let mut buffs = sim.player.buffs.iter();
-    buffs.any(|aura| aura.spell_id as u32 == cost.required_aura_id)
+    has_aura(sim, cost.required_aura_id)
 }
 
 /// True when a pool holds less than the lowest price of a cost. A power type without a pool in the

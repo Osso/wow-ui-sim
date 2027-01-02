@@ -26,8 +26,10 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
 
 - [ ] All shown costs are one left text with a line feed between them, in the order of the table:
   `1 Blood`, `1 Frost`, `1 Unholy`. The color is always the highlight color.
-- [ ] A cost with a required aura shows only while the player has the aura. An amount of 0 or less
-  without a part per second has no text. A spell that the player does not know shows its costs also.
+- [ ] A cost with a required aura shows only while the player has the aura. The hidden passive spell of
+  the active specialization is such an aura: Flash of Light has the cost of 137028 for Protection.
+  An amount of 0 or less without a part per second has no text. A spell that the player does not know
+  shows its costs also.
 - [ ] The global string is the cost string of the `PowerType` row of the client, not a name from the
   token: type 5 is `RUNES` but `RUNE_COST`. A part per second adds `_PER_TIME`, or
   `_PER_TIME_NO_BASE` with only that part without a base cost. The `_LARGE` strings are not used. A string that the

@@ -245,3 +245,36 @@ fn the_costs_of_an_absent_aura_are_entries_without_an_amount() {
         format!("{cost}|40 yd range")
     );
 }
+
+/// The player has the hidden passive spell of the active specialization: 137029 of Holy, 137028 of Protection and
+/// 137027 of Retribution (clean room answer 321, C2). Lua does not show it as an aura.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_cost_of_the_active_specialization_is_in_the_tooltip() {
+    const FLASH_OF_LIGHT: u32 = 19750;
+    const FLASH_HEAL: u32 = 2061;
+    let env = env();
+    env.exec("A_Admin.ClearBuffs()").unwrap();
+    for (place, aura) in [(1, 137029), (2, 137028), (3, 137027)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.player.class_index = 2;
+            sim.player.active_spec_index = place;
+        }
+        env.exec(&format!(
+            r#"
+            assert(C_UnitAuras.GetPlayerAuraBySpellID({aura}) == nil)
+            for _, cost in ipairs(C_Spell.GetSpellPowerCost({FLASH_OF_LIGHT})) do
+                assert(cost.hasRequiredAura == (cost.requiredAuraID == {aura}), cost.requiredAuraID)
+                assert((cost.cost > 0) == cost.hasRequiredAura, cost.requiredAuraID)
+            end
+            "#
+        ))
+        .unwrap();
+        let cost = mana_cost_text(&env, FLASH_OF_LIGHT);
+        let row = &rows(&env, FLASH_OF_LIGHT)[0];
+        assert_eq!(*row, format!("{cost}|40 yd range"), "{aura}");
+        // Each of its costs is of a priest.
+        assert_eq!(rows(&env, FLASH_HEAL)[0], "40 yd range|");
+    }
+}
