@@ -4,16 +4,16 @@
 use crate::common;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-/// Supplies entries and opens the stock catalog. `supply(id, name, fields)` adds one entry.
+/// Supplies entries and opens the stock catalog. `supply(id, name, fields)` adds one decor entry.
 const OPEN_CATALOG: &str = r##"
-    function supply(id, name, fields)
+    function supply(id, name, fields, entryType)
         local values = { totalNumStored = 0, totalNumPlaced = 0, remainingRedeemable = 0,
             numStored = 0, destroyableInstanceCount = 0, iconTexture = 134414, placementCost = 1,
             firstAcquisitionBonus = 0, canCustomize = false, isUniqueTrophy = false,
             isAllowedIndoors = true }
         for key, value in pairs(fields) do values[key] = value end
         local parts = { ('"recordID":%d,"entryType":%d,"name":"%s","sourceText":"Fixture"')
-            :format(id, Enum.HousingCatalogEntryType.Decor, name) }
+            :format(id, entryType or Enum.HousingCatalogEntryType.Decor, name) }
         for key, value in pairs(values) do
             parts[#parts + 1] = ('"%s":%s'):format(key, tostring(value))
         end
@@ -348,8 +348,8 @@ fn stock_catalog_lists_only_the_base_variant() {
 #[test]
 fn stock_sort_menu_orders_the_entries() {
     let env = open_catalog(
-        "supply(1, 'Zither', {})
-         supply(2, 'forge', {})
+        "supply(1, 'forge', {})
+         supply(2, 'Zither', {})
          supply(3, 'Anvil', {})",
     );
     let order_after = |code: &str| {
@@ -357,10 +357,45 @@ fn stock_sort_menu_orders_the_entries() {
         env.eval::<String>("return table.concat(listed(), ',')")
             .unwrap()
     };
-    let alphabetical = "Anvil,forge,Zither";
+    let alphabetical = "Zither,forge,Anvil";
     assert_eq!(order_after(""), alphabetical);
     let by_date = order_after("press(HOUSING_CHEST_SORT_TYPE_DATE_ADDED)");
-    assert_eq!(by_date, "Zither,forge,Anvil");
+    assert_eq!(by_date, "forge,Zither,Anvil");
     let again = order_after("press(HOUSING_CHEST_SORT_TYPE_ALPHABETICAL)");
     assert_eq!(again, alphabetical);
+}
+
+#[test]
+fn rooms_come_first_and_are_stored_by_their_total() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(OPEN_CATALOG).unwrap();
+    env.exec(
+        "local room = Enum.HousingCatalogEntryType.Room
+         supply(1, 'Zither', { numStored = 1 })
+         supply(2, 'Total only', { totalNumStored = 1 })
+         supply(3, 'Hall', { totalNumStored = 1 }, room)
+         supply(4, 'Attic', { numStored = 1 }, room)
+         searcher = C_HousingCatalog.CreateCatalogSearcher()
+         function names()
+             local names = {}
+             for _, id in ipairs(searcher:GetCatalogSearchResults()) do
+                 names[#names + 1] = C_HousingCatalog.GetCatalogEntryInfo(id).name
+             end
+             return table.concat(names, ',')
+         end",
+    )
+    .unwrap();
+    let names_after = |code: &str| -> String {
+        env.exec(code).unwrap();
+        env.process_timers().unwrap();
+        env.eval("return names()").unwrap()
+    };
+    assert_eq!(
+        names_after("searcher:RunSearch()"),
+        "Hall,Attic,Zither,Total only"
+    );
+    assert_eq!(
+        names_after("searcher:SetStoredOnly(true) searcher:RunSearch()"),
+        "Hall,Zither"
+    );
 }

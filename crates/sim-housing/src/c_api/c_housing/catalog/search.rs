@@ -16,9 +16,8 @@ const BASE_VARIANT: i32 = 0;
 const SORT_ALPHABETICAL: i32 = 1;
 /// `Enum.HousingCatalogEntryType.Room`.
 const ROOM_ENTRY_TYPE: i32 = 2;
-/// A tag of a group that stands for the entries without a tag of the group. Answer 680 names
-/// -33 and 0xffffffff, which is -1 here; which of them is right is open.
-const UNTAGGED: [i32; 2] = [-33, -1];
+/// The tag of a group that stands for the entries without a tag of the group.
+const NO_TAG: i32 = -33;
 
 /// The parameters of a searcher, with the field names of `searcher.lua`.
 pub(super) struct SearchParameters {
@@ -108,8 +107,8 @@ impl SearchParameters {
             && self.select_text(catalog, entry)
     }
 
-    /// INFERRED: names from A to Z. The entry type is descending, the IDs are ascending.
-    fn sort_key(&self, entry: &Candidate) -> (Reverse<i32>, String, i32, i32) {
+    /// The entry type and the name are descending, the IDs ascending (answer 680b).
+    fn sort_key(&self, entry: &Candidate) -> (Reverse<i32>, Reverse<String>, i32, i32) {
         let name = match self.sort_type {
             SORT_ALPHABETICAL => entry.name.to_ascii_lowercase(),
             _ => String::new(),
@@ -117,7 +116,7 @@ impl SearchParameters {
         let id = entry.id;
         (
             Reverse(id.entry_type),
-            name,
+            Reverse(name),
             id.record_id,
             id.variant_identifier,
         )
@@ -160,7 +159,7 @@ impl TagGroup {
     /// Any active tag of the group is enough. A group without an active tag does not restrict.
     fn select(&self, entry: &HousingCatalogEntryPresentation) -> bool {
         let has_any = |tags: &[i32]| tags.iter().any(|tag| entry.data_tags.contains_key(tag));
-        let selects_untagged = self.active.iter().any(|tag| UNTAGGED.contains(tag));
+        let selects_untagged = self.active.contains(&NO_TAG);
         self.active.is_empty()
             || has_any(&self.active)
             || (selects_untagged && !has_any(&self.inactive))
