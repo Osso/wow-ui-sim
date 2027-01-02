@@ -215,6 +215,7 @@ fn the_reagent_bag_slot_takes_only_a_reagent_bag() {
         r#"
         local reagentSlot = C_Container.ContainerIDToInventoryID(5)
         assert(first == 31 and reagentSlot == 35)
+        assert(C_Container.ContainerIDToInventoryID(6) == nil, "a bank tab is not in a bag slot")
         C_Container.PickupContainerItem(0, 1)
         PutItemInBag(reagentSlot)
         assert(CursorHasItem() and C_Container.GetContainerNumSlots(5) == 0)

@@ -52,6 +52,7 @@ V = VERIFIED (clean-room answers 90 and 91, Mists 5.5.4). I = INFERRED. Era and 
 
 - UNKNOWN: Era and Anniversary native inventory numbers, key capacity of bags, event order outside the items above.
 - The catalog holds two bags (4500, 21841). Sizes and families of all bags come from `ItemSparse` (`tools/gen_bag_capacities.py`); a bag that a client lacks has its Retail values.
+- Retail, PTR and Forever: the reagent bag slot (35) belongs to container 5 only; a bank tab has no carried bag slot. Forever loads the stock button `CharacterReagentBag0Slot`.
 - Retail, PTR and Forever: only a reagent bag goes into the reagent bag slot, and a received item does not go into that bag. The item data has no crafting-reagent flag, so the bag does not refuse another item that the player puts there, and a received reagent goes into a general bag.
 - UNKNOWN: a native swap of two bags with contents. Here the slot keeps its bag.
 - `GetContainerItemPurchaseInfo` and `ShowContainerSellCursor` are not modeled on the classic clients.
