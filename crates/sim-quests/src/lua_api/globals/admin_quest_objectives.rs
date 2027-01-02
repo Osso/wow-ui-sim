@@ -203,7 +203,7 @@ fn decode_objective(state: &mut LuaState, row: Val) -> LuaResult<QuestObjective>
             "SetQuestObjectives: finished must be a boolean",
         ));
     };
-    let optional = read_field(state, row, "optional")? == Some(true);
+    let optional = read_field::<Option<bool>>(state, row, "optional")? == Some(true);
     Ok(QuestObjective {
         text: objective_text(state, row, optional)?,
         objective_type: read_field(state, row, "type")?,
