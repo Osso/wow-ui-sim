@@ -111,9 +111,9 @@ pub type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "retail-12-1-5")]
-    let rows = race_book::of_player(sim, retail_catalogue(sim), BookRows::Shown);
+    let with_talents = talent_items::with_talents(sim, retail_catalogue(sim));
     #[cfg(feature = "retail-12-1-5")]
-    let book = talent_items::with_talents(sim, rows);
+    let book = race_book::of_player(sim, with_talents, BookRows::Shown);
     #[cfg(not(feature = "retail-12-1-5"))]
     let book = class_book::player_book(sim);
     book
@@ -130,22 +130,28 @@ fn retail_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLin
     ])
 }
 
-/// Active spells of the class tab that the player knows, then those of the specialization tab.
-/// The chosen talents have their places in both.
+/// Active spells of the class tab that the player knows, then those of the specialization tab, in
+/// the order of the catalogue. The chosen talents follow in both.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn starter_class_actions(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> + '_ {
-    let lines = player_catalogue(sim);
+    let lines = talent_items::with_talents(sim, retail_catalogue(sim));
     let class_line = lines.get(1).filter(|line| line.spec_id.is_none());
     let spec_line = lines
         .get(2)
         .filter(|line| line.spec_id.is_some() && line.off_spec_id.is_none());
     let own_lines = class_line.into_iter().chain(spec_line);
+    let shown = player_catalogue(sim);
+    let is_shown = move |spell_id: u32| {
+        let mut entries = shown.iter().flat_map(|line| line.spells);
+        entries.any(|entry| entry.spell_id == spell_id)
+    };
     own_lines
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_passive)
         .map(|entry| entry.spell_id)
+        .filter(move |&spell_id| is_shown(spell_id))
         .filter(move |&spell_id| player_knows_spell(sim, spell_id))
 }
 
@@ -296,30 +302,25 @@ fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> boo
     spell_level(sim, spell_id).is_none_or(|level| level <= sim.player.level)
 }
 
-/// The order of the future spells, after the known ones: a spell that the player can learn now, then
-/// by level; active before passive; name; number of the rank on Forever; subtext (VERIFIED, clean
-/// room answer 705). Not modeled: the attribute that turns the passive key off, and the player flag
-/// that turns the level key off.
+/// The order in a tab: known spells, then future ones; a spell above the player level by level;
+/// active before passive; name; number of the rank on Forever; subtext. VERIFIED (clean room answer
+/// 705). Not modeled: the attribute that turns the passive key off, and the player flag that turns
+/// the level key off.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-fn future_order(
+fn book_order(
     entry: &SpellBookEntry,
+    level: i32,
     player_level: i32,
 ) -> (bool, i32, bool, &'static str, i32, &'static str) {
-    if !entry.is_future() {
-        return (false, 0, false, "", 0, "");
-    }
-    let later_level = if entry.available_level > player_level {
-        entry.available_level
-    } else {
-        0
-    };
     let (name, subtext) =
         spell_metadata(entry.spell_id).map_or(("", ""), |(name, subtext, _)| (name, subtext));
     #[cfg(feature = "client-wowforever")]
     let rank = crate::class_spellbook::parse_rank(subtext);
     #[cfg(not(feature = "client-wowforever"))]
     let rank = 0;
-    (true, later_level, entry.is_passive, name, rank, subtext)
+    let later_level = if level > player_level { level } else { 0 };
+    let passive = entry.is_passive;
+    (entry.is_future(), later_level, passive, name, rank, subtext)
 }
 
 /// The learn level of the spell: the one that the host gives, or the one of the table.

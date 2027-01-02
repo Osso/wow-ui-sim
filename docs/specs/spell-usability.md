@@ -72,7 +72,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
   - The row exists also with `Attributes_7` value 0x10000; only `Attributes_4` value 0x8000 hides it (**VERIFIED**, answer 701).
   - It is not known, no name finds it, `IsSpellInSpellBook` is false (**VERIFIED**, answers 275, 279, 285), and a cast from the book does nothing.
   - `FindSpellBookSlotForSpell` finds it only with `includeFutureSpells` (`SpellBookDocumentation.lua`).
-  - In each tab the future rows come last: those that the player can learn now, then by level; active before passive; name; on Forever the number of the rank; subtext (**VERIFIED**, answer 705).
+  - Order in each tab, known rows too (**VERIFIED**, answer 705; `the_book_has_the_order_of_the_client`): known before future; a spell above the player level after the other ones, by level; active before passive; name; on Forever the number of the rank; subtext. A profession tab keeps the order of its table, with the opener first. The starting action bar keeps the order of the class table.
   - A spell of another specialization is a normal row at each level (**VERIFIED** on Mists, answer 193; **INFERRED** here).
 - [ ] `GetSpellBookItemLevelLearned` and `GetSpellLevelLearned` on Forever read the class table, whether the spell is known or not.
 - [ ] Mists: a `FUTURESPELL` is not known, not on the seeded bar, not found by name (VERIFIED code, answer 275), and a cast by ID or slot is refused with `UNIT_SPELLCAST_FAILED` (INFERRED event).

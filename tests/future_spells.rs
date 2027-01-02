@@ -195,3 +195,35 @@ fn the_original_book_shows_the_level_of_a_future_spell() {
     )
     .unwrap();
 }
+
+#[test]
+fn the_book_has_the_order_of_the_client() {
+    env_at_level_20()
+        .exec(
+            r#"
+            local function key(info)
+                local later = info.itemType == Enum.SpellBookItemType.FutureSpell
+                local rank = tonumber((info.subName or ""):match("^Rank (%d+)$")) or 0
+                local level = info.level > 20 and info.level or 0
+                return string.format("%d %03d %d %s\1%03d", later and 1 or 0, level,
+                    info.isPassive and 1 or 0, info.name, rank)
+            end
+            local count, passives = 0, 0
+            for index = 1, Book.GetNumSpellBookSkillLines() do
+                local line = Book.GetSpellBookSkillLineInfo(index)
+                local last
+                local isProfession = line.name == "Mining" or line.name == "Blacksmithing"
+                for slot = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
+                    local info = Book.GetSpellBookItemInfo(slot, Bank)
+                    info.level = Book.GetSpellBookItemLevelLearned(slot, Bank)
+                    local this = key(info)
+                    assert(isProfession or not last or last <= this, this)
+                    last, count = this, count + 1
+                    passives = passives + (info.isPassive and 1 or 0)
+                end
+            end
+            assert(count > 20 and passives > 1, count .. " and " .. passives)
+            "#,
+        )
+        .unwrap();
+}

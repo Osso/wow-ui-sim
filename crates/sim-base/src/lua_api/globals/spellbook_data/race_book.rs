@@ -2,8 +2,8 @@
 //! only the city teleports of his race for a mage. See `docs/specs/spellbook-catalog-projections.md`.
 
 use super::{
-    SkillLineData, SpellBookEntry, future_order, is_hidden_in_book, retail, spell_level,
-    talent_spells,
+    SkillLineData, SpellBookEntry, book_order, is_hidden_in_book, profession_skill_line_for_spell,
+    retail, spell_level, talent_spells,
 };
 use crate::lua_api::state::SimState;
 use crate::use_requirements::player_is_of_races;
@@ -22,58 +22,77 @@ pub(super) enum BookRows {
     All,
 }
 
-/// The spells that the player learns later, each with its level. No spell of this book supersedes
+/// A spell above the player level, and whether its row is a future one. No spell of this book supersedes
 /// another one of it, so the test for a known later rank (answer 705) has no case.
-type Future = Vec<(u32, i32)>;
+type Later = Vec<LaterSpell>;
+
+/// The address of the catalogue, the player, the rows and the later spells.
+type BookKey = (usize, Player, BookRows, Later);
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct LaterSpell {
+    id: u32,
+    level: i32,
+    of_other_spec: bool,
+    is_future: bool,
+}
 
 /// The users of a book hold `&'static` lines, so a book is never freed. The key limits their number.
+/// It has the address of the catalogue, which is different for each set of chosen talents.
 pub(super) fn of_player(sim: &SimState, catalogue: Book, rows: BookRows) -> Book {
-    static BOOKS: OnceLock<Mutex<HashMap<(Player, BookRows, Future), Book>>> = OnceLock::new();
+    static BOOKS: OnceLock<Mutex<HashMap<BookKey, Book>>> = OnceLock::new();
     let player = &sim.player;
-    let key = (
+    let player = (
         player.class_index,
         player.active_spec_index,
         player.race_index,
         player.faction(),
     );
-    let future = match rows {
-        BookRows::Shown => future_spells(sim, catalogue),
+    let later = match rows {
+        BookRows::Shown => later_spells(sim, catalogue),
         BookRows::All => Vec::new(),
     };
     let mut books = BOOKS.get_or_init(Mutex::default).lock().expect("books");
     *books
-        .entry((key, rows, future))
-        .or_insert_with_key(|(_, rows, future)| build(sim, catalogue, *rows, future))
+        .entry((catalogue.as_ptr() as usize, player, rows, later))
+        .or_insert_with_key(|(_, _, rows, later)| build(sim, catalogue, *rows, later))
 }
 
 /// The client also lists an unlearned class spell at or below the player level (VERIFIED, answer
 /// 705). Here the player knows each of these, so the case does not occur.
 /// A spell of an off specialization is no future spell: the client stores it as a normal one
 /// (VERIFIED on Mists, clean room answer 193; INFERRED here).
-fn future_spells(sim: &SimState, catalogue: Book) -> Future {
-    let own_lines = catalogue.iter().filter(|line| line.off_spec_id.is_none());
-    own_lines
-        .flat_map(|line| line.spells)
-        .filter_map(|entry| {
+fn later_spells(sim: &SimState, catalogue: Book) -> Later {
+    let is_learned =
+        |id| sim.known_spells.contains(&id) || talent_spells(sim).any(|spell| spell == id);
+    let in_line = |line: &'static SkillLineData| {
+        let of_other_spec = line.off_spec_id.is_some();
+        line.spells.iter().filter_map(move |entry| {
             let id = entry.spell_id;
             let level = spell_level(sim, id).filter(|&level| level > sim.player.level)?;
-            let is_learned =
-                sim.known_spells.contains(&id) || talent_spells(sim).any(|spell| spell == id);
-            (!is_learned).then_some((id, level))
+            Some(LaterSpell {
+                id,
+                level,
+                of_other_spec,
+                is_future: !of_other_spec && !is_learned(id),
+            })
         })
-        .collect()
+    };
+    catalogue.iter().flat_map(in_line).collect()
 }
 
-fn build(sim: &SimState, catalogue: Book, rows: BookRows, future: &Future) -> Book {
-    let level_of = |line: &SkillLineData, id| {
-        let later = future.iter().find(|&&(later, _)| later == id);
-        later
-            .filter(|_| line.off_spec_id.is_none())
-            .map_or(0, |&(_, level)| level)
-    };
+fn build(sim: &SimState, catalogue: Book, rows: BookRows, later: &Later) -> Book {
     let lines = catalogue.iter().map(|line| {
+        let later_spell = |id| {
+            let of_other_spec = line.off_spec_id.is_some();
+            later
+                .iter()
+                .find(|spell| spell.id == id && spell.of_other_spec == of_other_spec)
+        };
         let entries = line.spells.iter().map(|entry| SpellBookEntry {
-            available_level: level_of(line, entry.spell_id),
+            available_level: later_spell(entry.spell_id)
+                .filter(|spell| spell.is_future)
+                .map_or(0, |spell| spell.level),
             ..*entry
         });
         let has_row = |entry: &SpellBookEntry| {
@@ -82,11 +101,23 @@ fn build(sim: &SimState, catalogue: Book, rows: BookRows, future: &Future) -> Bo
                     .is_none_or(|mask| player_is_of_races(sim, mask))
         };
         let mut spells: Vec<_> = entries.filter(has_row).collect();
-        spells.sort_by_key(|entry| future_order(entry, sim.player.level));
+        if !is_profession(line) {
+            spells.sort_by_key(|entry| {
+                let level = later_spell(entry.spell_id).map_or(0, |spell| spell.level);
+                book_order(entry, level, sim.player.level)
+            });
+        }
         SkillLineData {
             spells: spells.leak(),
             ..*line
         }
     });
     lines.collect::<Vec<_>>().leak()
+}
+
+/// The opener of a profession comes first (VERIFIED, answer 705), so its tab keeps its order.
+fn is_profession(line: &SkillLineData) -> bool {
+    line.spells
+        .iter()
+        .any(|entry| profession_skill_line_for_spell(entry.spell_id).is_some())
 }

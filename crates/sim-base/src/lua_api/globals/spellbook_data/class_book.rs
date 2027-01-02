@@ -96,7 +96,7 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     #[cfg(feature = "client-wowforever")]
     {
         drop_hidden_spells(&mut lines);
-        put_future_spells_last(&mut lines, sim.player.level);
+        put_in_forever_order(&mut lines, sim.player.level);
     }
     #[cfg(feature = "client-mists")]
     {
@@ -156,12 +156,13 @@ fn shows_future_spells(sim: &SimState) -> bool {
     !sim.cvars.get_bool("spellBookHideFutureSpells")
 }
 
-/// The known spells keep their order. See [`super::future_order`].
 #[cfg(feature = "client-wowforever")]
-fn put_future_spells_last(lines: &mut [Line], player_level: i32) {
+fn put_in_forever_order(lines: &mut [Line], player_level: i32) {
     for line in lines {
-        line.spells
-            .sort_by_key(|item| super::future_order(&entry(item), player_level));
+        line.spells.sort_by_key(|item| {
+            let level = class_spellbook::spell(item.0).map_or(0, |spell| spell.level);
+            super::book_order(&entry(item), level, player_level)
+        });
     }
 }
 
