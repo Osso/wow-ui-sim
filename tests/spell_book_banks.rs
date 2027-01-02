@@ -225,7 +225,7 @@ fn a_bad_bank_or_a_missing_spell_is_an_error() {
                     local ok, message = pcall(query, BOOK_SPELL, bank)
                     local text = name .. ' ' .. tostring(bank) .. ': ' .. tostring(message)
                     assert(not ok, text)
-                    assert(message:find("bad argument #2 to 'C_SpellBook." .. name .. "'", 1, true), text)
+                    assert(message:find("bad argument #2 to '?' (", 1, true), text)
                     assert(message:find('C_SpellBook.' .. name .. '(spellID [, spellBank', 1, true), text)
                 end
                 assert(query(BOOK_SPELL, nil) == true, name)

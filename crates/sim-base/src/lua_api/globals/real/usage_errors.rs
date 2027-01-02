@@ -79,6 +79,7 @@ const PROTECTED_READERS: &[&str] = &[
     "C_StoreSecure.GetProductGroupInfo",
     "C_StoreSecure.GetProductInfo",
     "C_StoreSecure.GetProducts",
+    "C_StoreSecure.GetVASGuildFollowInfoForCharacterByGUID",
     "C_StoreSecure.GetVASGuildMasterInfoForCharacterByGUID",
     "C_StoreSecure.GetWoWAccountGUIDFromName",
     "C_StoreSecure.PurchaseVASProduct",

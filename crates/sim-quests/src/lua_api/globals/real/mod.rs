@@ -90,3 +90,8 @@ pub mod wrath_achievements;
 pub mod wrath_globals;
 #[cfg(feature = "client-wrath")]
 pub mod wrath_quest_dialog;
+
+#[cfg(not(feature = "client-wrath"))]
+const DIFFICULTY_INFO_USAGE: &str = "Usage: local name, instanceType, isHeroic, isChallengeMode, displayHeroic, displayMythic, toggleDifficultyID, isLFR, minPlayers, maxPlayers, isUserSelectable = GetDifficultyInfo(difficultyID)";
+#[cfg(not(feature = "client-wrath"))]
+const LEGACY_DIFFICULTY_USAGE: &str = "Usage: local result = IsLegacyDifficulty(difficultyID)";

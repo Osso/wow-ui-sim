@@ -36,6 +36,7 @@ const IS_KNOWN_USAGE: &str =
     "Usage: local isKnown = C_SpellBook.IsSpellKnown(spellID [, spellBank])";
 const IS_IN_BOOK_USAGE: &str = "Usage: local isInSpellBook = C_SpellBook.IsSpellInSpellBook(spellID [, spellBank, includeOverrides])";
 const IS_KNOWN_OR_IN_BOOK_USAGE: &str = "Usage: local isKnownOrInSpellBook = C_SpellBook.IsSpellKnownOrInSpellBook(spellID [, spellBank, includeOverrides])";
+const LOSS_OF_CONTROL_USAGE: &str = "Usage: local lossOfControlInfo = C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo(spellBookItem)";
 const AUTO_CAST_USAGE: &str = "Usage: local autoCastAllowed, autoCastEnabled = C_SpellBook.GetSpellBookItemAutoCast(spellBookItem)";
 const SET_AUTO_CAST_USAGE: &str =
     "Usage: C_SpellBook.SetSpellBookItemAutoCastEnabled(spellBookItem, spellBank, enabled)";
@@ -838,12 +839,12 @@ fn c_spell_book_get_spell_book_item_cooldown_duration(state: &mut LuaState) -> L
 ))]
 mod cooldown_query {
     use super::{
-        LuaResult, LuaState, Val, cooldown_spell_for_book_entry, read_spell_book_item_arguments,
+        LOSS_OF_CONTROL_USAGE, LuaResult, LuaState, Val, cooldown_spell_for_book_entry,
+        read_spell_book_item_arguments,
     };
 
     const COOLDOWN_API: &str = "C_SpellBook.GetSpellBookItemCooldown";
     const LOSS_OF_CONTROL_API: &str = "C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo";
-    const LOSS_OF_CONTROL_USAGE: &str = "Usage: local lossOfControlInfo = C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo(spellBookItem)";
 
     fn authenticate_book_selector(state: &LuaState, position: i32, api: &str) -> LuaResult<Val> {
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, position))
@@ -915,7 +916,6 @@ mod cooldown_query {
     any(feature = "profile-retail", feature = "client-ptr")
 )))]
 mod cooldown_query {
-    use super::FromStack;
     #[cfg(not(all(
         any(feature = "profile-retail", feature = "client-ptr"),
         feature = "retail-12-0-5"
@@ -972,6 +972,8 @@ mod cooldown_query {
 
     #[cfg(not(feature = "client-wowforever"))]
     pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
+        use super::FromStack;
+
         let slot = i32::from_stack(state, 1)?;
         if spellbook_data::player_slot(state, slot).is_none() {
             state.push(Val::Nil);
@@ -988,8 +990,8 @@ mod cooldown_query {
     }
 
     pub(super) fn get_loss_of_control(state: &mut LuaState) -> LuaResult<u32> {
-        let slot = i32::from_stack(state, 1)?;
-        if spellbook_data::player_slot(state, slot).is_none() {
+        let (slot, _) = super::read_spell_book_item_arguments(state, super::LOSS_OF_CONTROL_USAGE)?;
+        if spellbook_data::player_slot(state, slot as i32).is_none() {
             state.push(Val::Nil);
             return Ok(1);
         }

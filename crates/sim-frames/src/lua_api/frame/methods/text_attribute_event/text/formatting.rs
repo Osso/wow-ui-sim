@@ -583,13 +583,13 @@ pub(super) fn resolve_font_object_arg(state: &mut LuaState, value: Val) -> LuaRe
         Val::Table(_) => Ok(value),
         Val::Str(_) => {
             let name = val_to_string(state, value)
-                .ok_or_else(|| runtime_error("SetFontObject requires a font object"))?;
+                .ok_or_else(|| usage_error(state, 2, "Usage: self:SetFontObject(font)"))?;
             let font_object = table_get(state, Val::Table(state.global), &name);
             matches!(font_object, Val::Table(_))
                 .then_some(font_object)
-                .ok_or_else(|| runtime_error("SetFontObject requires a font object"))
+                .ok_or_else(|| usage_error(state, 2, "Usage: self:SetFontObject(font)"))
         }
-        _ => Err(runtime_error("SetFontObject requires a font object")),
+        _ => Err(usage_error(state, 2, "Usage: self:SetFontObject(font)")),
     }
 }
 

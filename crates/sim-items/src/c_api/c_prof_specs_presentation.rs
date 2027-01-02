@@ -164,12 +164,10 @@ fn catalog_description(_id: i32, _kind: DescriptionKind) -> &'static str {
 }
 
 fn source_text(state: &mut LuaState) -> LuaResult<u32> {
-    let path_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "Usage: local description = C_ProfSpecs.GetDescriptionForPath(pathID)",
-    )?;
-    let config_id = read_untainted_signed32_argument(state, 2, "expected configID")?;
+    const USAGE: &str =
+        "Usage: local sourceText = C_ProfSpecs.GetSourceTextForPath(pathID, configID)";
+    let path_id = read_untainted_signed32_argument(state, 1, USAGE)?;
+    let config_id = read_untainted_signed32_argument(state, 2, USAGE)?;
     let text = borrow_state(state)?
         .profession_spec_inputs
         .presentation

@@ -191,7 +191,7 @@ fn tooltip_totem_slot_reader_truncates_after_subtracting_one() {
         assert(not pcall(C_TooltipInfo.GetTotem, 4294967296))
         assert(not pcall(C_TooltipInfo.GetTotem, 0 / 0))
         local _, message = pcall(C_TooltipInfo.GetTotem, 'searing')
-        assert(message == "bad argument #1 to 'GetTotem' (outside of expected range 0 to 4294967295"
+        assert(message == "bad argument #1 to '?' (outside of expected range 0 to 4294967295"
             .. " - Usage: local data = C_TooltipInfo.GetTotem(slot))", message)
         "#,
     )

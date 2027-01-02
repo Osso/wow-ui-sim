@@ -70,7 +70,7 @@ fn an_amount_out_of_range_is_an_argument_error() {
             local get = C_CurrencyInfo[name]
             for _, amount in ipairs({-12345, -0.5, 2 ^ 53}) do
                 local ok, message = pcall(get, amount)
-                assert(not ok and message:find("bad argument #1 to '" .. name .. "'", 1, true), tostring(message))
+                assert(not ok and message:find("bad argument #1 to '?' (", 1, true), tostring(message))
             end
             assert(not pcall(get) and not pcall(get, nil))
         end

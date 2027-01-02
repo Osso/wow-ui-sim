@@ -91,29 +91,30 @@ fn a_number_outside_the_argument_type_is_a_range_error() {
     "#);
 }
 
-/// The usage texts are VERIFIED (clean room answers 224 and 234), the name in quotes is INFERRED.
+/// The usage texts are VERIFIED (clean room answers 224 and 234). `pcall` calls the function, so the
+/// error has no name.
 #[test]
 fn the_errors_have_the_text_of_the_client() {
     run(r#"
         local usages = {
-            GetActionDisplayCount = {'?', 'local displayCount = ', ' [, maxDisplayCount, replacementString]'},
-            GetActionUseCount = {'GetActionUseCount', 'local count = '},
-            GetActionCooldown = {'?', 'local cooldownInfo = '},
-            GetActionCharges = {'?', 'local chargeInfo = '},
-            GetActionLossOfControlCooldownInfo = {'?', 'local lossOfControlInfo = '},
-            IsUsableAction = {'IsUsableAction', 'local isUsable, isLackingResources = '},
-            GetActionTexture = {'GetActionTexture', 'local textureFileID = '},
-            HasAction = {'HasAction', 'local hasAction = '},
-            IsConsumableAction = {'IsConsumableAction', 'local isConsumableAction = '},
-            IsStackableAction = {'IsStackableAction', 'local isStackableAction = '},
+            GetActionDisplayCount = {'local displayCount = ', ' [, maxDisplayCount, replacementString]'},
+            GetActionUseCount = {'local count = '},
+            GetActionCooldown = {'local cooldownInfo = '},
+            GetActionCharges = {'local chargeInfo = '},
+            GetActionLossOfControlCooldownInfo = {'local lossOfControlInfo = '},
+            IsUsableAction = {'local isUsable, isLackingResources = '},
+            GetActionTexture = {'local textureFileID = '},
+            HasAction = {'local hasAction = '},
+            IsConsumableAction = {'local isConsumableAction = '},
+            IsStackableAction = {'local isStackableAction = '},
         }
         local function expect(name, slot, text)
             local _, err = pcall(C_ActionBar[name], slot)
             assert(string.find(err, text, 1, true), err)
         end
         for name in pairs(QUERIES) do
-            local quoted, returns, optional = unpack(usages[name])
-            local start = "bad argument #1 to '" .. quoted .. "' ("
+            local returns, optional = unpack(usages[name])
+            local start = "bad argument #1 to '?' ("
             local usage = 'Usage: ' .. returns .. 'C_ActionBar.' .. name
                 .. '(actionID' .. (optional or '') .. '))'
             expect(name, nil, start .. usage)

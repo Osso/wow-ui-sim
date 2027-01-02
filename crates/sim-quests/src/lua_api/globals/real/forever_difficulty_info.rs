@@ -6,6 +6,7 @@ use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 pub(crate) use sim_base::lua_api::globals::real::forever_difficulty_info::DifficultyInfoObservation;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use std::collections::HashMap;
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -56,7 +57,8 @@ fn validate_row(row: &DifficultyInfoObservation) -> LuaResult<()> {
 }
 
 fn difficulty_info(state: &mut LuaState) -> LuaResult<u32> {
-    let input = f64::from_stack(state, 1)?;
+    let input = f64::from_stack(state, 1)
+        .map_err(|_| usage_error(state, 1, super::DIFFICULTY_INFO_USAGE))?;
     let id = input as u32;
     if input != f64::from(id) {
         return Ok(0);
@@ -119,7 +121,8 @@ fn push_difficulty_info(state: &mut LuaState, row: &DifficultyInfoObservation) {
 
 // INFERRED: InstanceDocumentation.lua:180 supplies a nilable legacy flag.
 fn is_legacy_difficulty(state: &mut LuaState) -> LuaResult<u32> {
-    let input = f64::from_stack(state, 1)?;
+    let input = f64::from_stack(state, 1)
+        .map_err(|_| usage_error(state, 1, super::LEGACY_DIFFICULTY_USAGE))?;
     let id = input as u32;
     let legacy = if input == f64::from(id) {
         borrow_state(state)?

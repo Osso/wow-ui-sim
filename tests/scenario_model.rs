@@ -358,7 +358,7 @@ fn the_step_record_reads_a_signed_step_id() {
         assert(select(11, C_Scenario.GetStepInfo(999)) == nil)
         for _, value in ipairs({ {}, "abc", true, 2147483648 }) do
             local ok, message = pcall(query, value)
-            assert(not ok and message == "bad argument #1 to 'GetScenarioStepInfo' ("
+            assert(not ok and message == "bad argument #1 to '?' ("
                 .. "outside of expected range -2147483648 to 2147483647 - Usage: local scenarioStepInfo"
                 .. " = C_ScenarioInfo.GetScenarioStepInfo([scenarioStepID]))", message)
         end

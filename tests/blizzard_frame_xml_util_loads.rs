@@ -557,7 +557,7 @@ fn area_poi_timed_consumer_and_arguments(env: &WowLuaEnv) {
         assert(n == 2 and timed == true and hidden == true, 'timed POI with hidden timer')
         for _, value in ipairs({false, {}, 'not a number', 2147483648}) do
             local ok, message = pcall(f, value)
-            local text = "bad argument #1 to 'IsAreaPOITimed' (outside of expected range "
+            local text = "bad argument #1 to '?' (outside of expected range "
                 .. "-2147483648 to 2147483647 - Usage: local isTimed, "
             assert(not ok and message:find(text, 1, true), message)
         end

@@ -443,15 +443,6 @@ fn read_relation_id(state: &LuaState, usage: &str) -> LuaResult<i32> {
     crate::c_api::helpers::read_untainted_signed32_argument(state, 1, usage)
 }
 
-// INFERRED R88h243: the Retail chat handler passes the decimal link field
-// through the original Wardrobe selection without converting it to a number.
-fn read_wardrobe_set_id(state: &LuaState, api: &str) -> LuaResult<i32> {
-    if ACTIVE.uses_retail_model() {
-        return read_relation_id(state, api);
-    }
-    i32::from_stack(state, 1)
-}
-
 fn push_relation_ids(state: &mut LuaState, ids: impl IntoIterator<Item = i64>) -> LuaResult<u32> {
     let array = create_table(state);
     for (index, id) in ids.into_iter().enumerate() {
@@ -551,7 +542,7 @@ pub(super) fn get_usable_sets(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED (R88cs pending): missing records retain the shim's zero result.
 pub(super) fn get_base_set_id(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_wardrobe_set_id(
+    let id = read_relation_id(
         state,
         "Usage: local baseTransmogSetID = C_TransmogSets.GetBaseSetID(transmogSetID)",
     )?;
@@ -567,7 +558,7 @@ pub(super) fn get_base_set_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_primary_appearances(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_wardrobe_set_id(
+    let id = read_relation_id(
         state,
         "Usage: local apppearances = C_TransmogSets.GetSetPrimaryAppearances(transmogSetID)",
     )?;
@@ -792,7 +783,7 @@ fn build_set_info(state: &mut LuaState, entry: &TransmogSetInfo) -> Val {
 }
 
 pub(super) fn get_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_wardrobe_set_id(
+    let id = read_relation_id(
         state,
         "Usage: local set = C_TransmogSets.GetSetInfo(transmogSetID)",
     )?;

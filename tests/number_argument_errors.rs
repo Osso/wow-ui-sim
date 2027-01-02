@@ -16,7 +16,7 @@ fn run(script: &str) {
             local function rejects(value, detail)
                 local ok, message = pcall(query, value)
                 assert(not ok and message ==
-                    "bad argument #1 to 'GetFactionDataByIndex' (" .. detail .. ")", message)
+                    "bad argument #1 to '?' (" .. detail .. ")", message)
             end
             {script}"#
         ))
@@ -64,7 +64,7 @@ fn a_plain_spell_id_accepts_a_secret_value_from_an_untainted_caller_only() {
         assert(pcall(C_Spell.IsSelfBuff, secret))
         debug.setstacktaint("Addon")
         local ok, message = pcall(C_Spell.IsSelfBuff, secret)
-        assert(not ok and message == "bad argument #1 to 'IsSelfBuff' (Usage: local hasSelfEffectsOnly"
+        assert(not ok and message == "bad argument #1 to '?' (Usage: local hasSelfEffectsOnly"
             .. " = C_Spell.IsSelfBuff(spellID). Secret values are only allowed during untainted "
             .. "execution for this argument.)", message)
     "#);
@@ -87,14 +87,14 @@ fn an_import_entry_names_its_bad_field() {
             return {row}
         end
         for _, field in ipairs({"nodeID", "ranksGranted", "ranksPurchased", "selectionEntryID"}) do
-            local start = " to 'ImportLoadout' (Current Field: [" .. field .. "], "
+            local start = " to '?' (Current Field: [" .. field .. "], "
             fails("5" .. start .. range, entry(field, "abc"))
             fails("6" .. start .. range, entry(field, 2147483648), "text")
             fails("5" .. start, entry(field, nil))
             assert(pcall(C_ClassTalents.ImportLoadout, 1, entry(field, -1), "Name"))
         end
-        fails("4 to 'ImportLoadout' (", {7})
-        fails("2 to 'ImportLoadout' (", 7)
+        fails("4 to '?' (", {7})
+        fails("2 to '?' (", 7)
     "#);
 }
 
@@ -120,7 +120,7 @@ fn run_getters(script: &str) {
             local usage = "Usage: local data = C_TooltipInfo." .. name .. "(" .. argument .. ")"
             local function rejects(value, detail)
                 local ok, message = pcall(C_TooltipInfo[name], value)
-                assert(not ok and message == "bad argument #1 to '" .. name .. "' (" .. detail .. ")",
+                assert(not ok and message == "bad argument #1 to '?' (" .. detail .. ")",
                     name .. " " .. tostring(value) .. ": " .. tostring(message))
             end
             {script}

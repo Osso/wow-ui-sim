@@ -365,7 +365,7 @@ fn scroll_child_rejects_everything_but_a_frame_and_keeps_the_old_child() {
         local function rejects(...)
             local child = ...
             local ok, message = pcall(function() sf:SetScrollChild(child) end)
-            assert(not ok and message == usage, tostring(message))
+            assert(not ok and message:sub(-#usage) == usage, tostring(message))
             assert(sf:GetScrollChild() == old and old:GetParent() == sf)
         end
         assert(not pcall(function() sf:SetScrollChild() end))

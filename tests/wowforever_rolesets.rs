@@ -42,7 +42,7 @@ fn combat_log_rolesets_preserve_membership_and_frame_isolation() {
 
         -- VERIFIED (R88f.L.1, Forever 1.60.1.70707): a table reaches the usage-error path.
         local ok, message = pcall(function() button:SetRolesets({}) end)
-        assert(not ok and message == "Usage: self:SetRolesets([rolesetsString])", "SetRolesets reports the verified usage text")
+        assert(not ok and message:find("bad argument #1 to 'SetRolesets' (Usage: self:SetRolesets([rolesetsString]))", 1, true), "SetRolesets reports the verified usage text")
     "#,
     )
     .unwrap();
