@@ -69,10 +69,13 @@ fn original_mastery_hover_shows_linear_rating_contribution() {
     env.exec(OPEN_PAPER_DOLL).unwrap();
     env.exec(HOVER_MASTERY).unwrap();
     for (rating, expected) in [
-        (520, "Mastery: 520 [+4.00%]"),
-        (1040, "Mastery: 1,040 [+8.00%]"),
+        (184, "Mastery: 184 [+4.00%]"),
+        (368, "Mastery: 368 [+8.00%]"),
     ] {
-        env.state().borrow_mut().player.stats.mastery_rating = rating;
+        let mut sim = env.state().borrow_mut();
+        sim.player.level = 90;
+        sim.player.stats.mastery_rating = rating;
+        drop(sim);
         let lines: String = env.eval("return HoverMastery()").unwrap();
         assert!(lines.contains(expected), "missing {expected}: {lines}");
     }

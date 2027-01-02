@@ -36,6 +36,7 @@ use crate::weapon_damage::{
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::combat_ratings::Rating;
 use sim_base::lua_api::globals::unit_stats::SYNTHETIC_ATTACK_SPEED;
 use sim_base::lua_api::globals::unit_stats::UnitStats;
 pub(crate) use sim_base::lua_api::globals::unit_stats::is_secondary_power_type;
@@ -249,10 +250,11 @@ fn unit_ranged_attack_power(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `UnitCriticalStrike(unit)` — retail returns a single percent-chance
-/// number. Approximates crit % from the rating.
+/// number: the percentage of the crit rating at the level of the unit.
 fn unit_critical_strike(state: &mut LuaState) -> LuaResult<u32> {
     let stats = stats_for(state);
-    state.push(Val::Num(rating_to_percent(stats.crit_rating)));
+    let crit = Rating::Crit.percent(f64::from(stats.crit_rating), stats.level);
+    state.push(Val::Num(crit));
     Ok(1)
 }
 
@@ -261,11 +263,11 @@ fn unit_ranged_critical_strike(state: &mut LuaState) -> LuaResult<u32> {
     unit_critical_strike(state)
 }
 
-/// `UnitSpellHaste(unit)` — retail returns a percent-chance number from
-/// the player's haste rating.
+/// `UnitSpellHaste(unit)`: the percentage of the haste rating at the level of the unit.
 fn unit_spell_haste(state: &mut LuaState) -> LuaResult<u32> {
     let stats = stats_for(state);
-    push_stat_number(state, rating_to_percent(stats.haste_rating))?;
+    let haste = Rating::Haste.percent(f64::from(stats.haste_rating), stats.level);
+    push_stat_number(state, haste)?;
     Ok(1)
 }
 
@@ -525,14 +527,6 @@ fn has_sp_effects_attack_power(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-/// Approximate rating-to-percent conversion used by the sim's stat
-/// model. Retail uses per-expansion divisors; 180 is an acceptable
-/// middle-ground for The War Within crit/haste without hard-coding a
-/// DR curve.
-fn rating_to_percent(rating: i32) -> f64 {
-    (rating as f64) / 180.0
-}
 
 fn base_avoidance_percent(primary_stat: f64) -> f64 {
     5.0 + primary_stat / 100.0

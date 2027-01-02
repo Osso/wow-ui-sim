@@ -2,7 +2,9 @@
 
 use super::env;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};
+use wow_ui_sim::lua_api::state::{
+    EffectiveAttackPower, PlayerState, PowerRegen, WeaponAttackPower,
+};
 
 fn assert_outputs(env: &WowLuaEnv, query: &str, expected: &[f64]) {
     let values = expected
@@ -28,12 +30,22 @@ fn assert_outputs(env: &WowLuaEnv, query: &str, expected: &[f64]) {
     .unwrap_or_else(|error| panic!("{query}: {error}"));
 }
 
+fn set_mastery_percent(player: &mut PlayerState, percent: i32) {
+    player.level = 90;
+    let per_percent = if cfg!(feature = "client-wowforever") {
+        10
+    } else {
+        46
+    };
+    player.stats.mastery_rating = percent * per_percent;
+}
+
 fn configured_env() -> WowLuaEnv {
     let env = env();
     let guid: String = env.eval("return UnitGUID('player')").unwrap();
     {
         let mut state = env.state().borrow_mut();
-        state.player.stats.mastery_rating = 520;
+        set_mastery_percent(&mut state.player, 4);
         state.player.stats.spell_power_to_attack_power = 135.0;
         state.player.stats.attack_power_to_spell_power = 42.0;
         state.player.stats.spell_penetration = 77.0;
@@ -77,8 +89,8 @@ fn configured_env() -> WowLuaEnv {
 #[test]
 fn mastery_tracks_existing_rating_and_effect_component() {
     let env = env();
-    for (rating, expected) in [(520, 4.0), (1040, 8.0)] {
-        env.state().borrow_mut().player.stats.mastery_rating = rating;
+    for (percent, expected) in [(4, 4.0), (8, 8.0)] {
+        set_mastery_percent(&mut env.state().borrow_mut().player, percent);
         assert_outputs(&env, "GetMastery()", &[expected]);
         let (total, coefficient): (f64, f64) = env.eval("return GetMasteryEffect()").unwrap();
         assert_eq!((total, coefficient), (8.0 + expected, 1.0));

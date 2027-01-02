@@ -3,6 +3,7 @@
 
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::c_api::charge_state::SpellChargeState;
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::cast_completion::tick_casting;
 
@@ -21,7 +22,14 @@ const HELPERS: &str = r#"
     A_Admin.SetManualClock(1000)
 "#;
 
-/// A caster with enough mana. 170 haste rating is 1 percent.
+/// 20 percent haste at the start level.
+const HASTE_RATING: i32 = match ACTIVE {
+    ClientProfile::Retail | ClientProfile::Ptr => 212,
+    ClientProfile::WowForever => 200,
+    _ => 3400,
+};
+
+/// A caster with enough mana.
 fn caster(haste_rating: i32) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create env");
     {
@@ -88,7 +96,7 @@ fn a_queued_cast_can_be_cancelled() {
 
 #[test]
 fn haste_changes_the_global_cooldown_of_the_client() {
-    let env = caster(3400);
+    let env = caster(HASTE_RATING);
     run(&env, "CastSpellByID(642)");
     let seconds = if cfg!(any(
         feature = "client-wrath",
@@ -355,7 +363,7 @@ fn a_spell_that_the_player_does_not_know_has_a_cooldown_duration() {
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn the_base_cooldown_has_no_haste() {
-    let env = caster(3400);
+    let env = caster(HASTE_RATING);
     run(
         &env,
         r#"

@@ -138,12 +138,15 @@ fn an_empowered_spell_shows_its_duration() {
     const REV_ENGINES: u32 = 405726;
     let env = env();
     let with_haste = |rating| {
-        env.state().borrow_mut().player.stats.haste_rating = rating;
+        let mut sim = env.state().borrow_mut();
+        sim.player.level = 90;
+        sim.player.stats.haste_rating = rating;
+        drop(sim);
         [FIRE_BREATH, REV_ENGINES].map(|spell| cast_text(&env, spell))
     };
     assert_eq!(with_haste(0), ["2.5 sec empower", "2 sec empower"]);
     // 25 percent.
-    assert_eq!(with_haste(4250), ["2 sec empower", "2 sec empower"]);
+    assert_eq!(with_haste(1100), ["2 sec empower", "2 sec empower"]);
 }
 
 /// The client text of Attack is empty on Forever, Era and Anniversary, so it has no row there.

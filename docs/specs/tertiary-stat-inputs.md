@@ -4,18 +4,18 @@ Next55 covers exactly three pending 12.0.5 PlayerScript rows from the [retained 
 
 | Exact retained ID | Literal added annotation | Existing input → getter expectation |
 |---|---|---|
-| `global api-PlayerScript GetAvoidance-420` | `PlayerScript GetAvoidance` / `+ SecretWhenUnitStatsRestricted` | `avoidance_rating = 2250` → `12.5` |
-| `global api-PlayerScript GetLifesteal-442` | `PlayerScript GetLifesteal` / `+ SecretWhenUnitStatsRestricted` | `leech_rating = 585` → `3.25` |
-| `global api-PlayerScript GetSpeed-480` | `PlayerScript GetSpeed` / `+ SecretWhenUnitStatsRestricted` | `speed_rating = 1395` → `7.75` |
+| `global api-PlayerScript GetAvoidance-420` | `PlayerScript GetAvoidance` / `+ SecretWhenUnitStatsRestricted` | `avoidance_rating = 2250` → `2250 / 36.80052531` at level 90 |
+| `global api-PlayerScript GetLifesteal-442` | `PlayerScript GetLifesteal` / `+ SecretWhenUnitStatsRestricted` | `leech_rating = 585` → `585 / 69.00098495` at level 90 |
+| `global api-PlayerScript GetSpeed-480` | `PlayerScript GetSpeed` / `+ SecretWhenUnitStatsRestricted` | `speed_rating = 1395` → `1395 / 11.50016416` at level 90 |
 
-These concrete host inputs are chosen fixtures, not native catalog/acquisition evidence. **GUESS / INFERRED assistant conversion:** 180 rating per percentage point, clamped nonnegative. This coefficient reuses the existing common conversion, but is neither native-verified nor a user-selected native coefficient. The requested scope permits this guess; absent native conversion evidence does not block bounded simulator development.
+These concrete host inputs are chosen fixtures, not native catalog/acquisition evidence. The conversion is the one of the client table `CombatRatings` at the level of the player ([rule](combat-rating-indices.md)), clamped nonnegative.
 
 ## What it must do
 
 ### Current snapshot and shared rating lookup
 
 - [x] Under `retail-12-0-5`, the three getters read existing `CharacterStats` fields at indices21 avoidance,17 lifesteal,14 speed (`CR_SPEED = 14`, [indices](combat-rating-indices.md); 13 before 2026-12-23). No duplicate percentage fields or input struct.
-- [x] **INFERRED:** percentage results equal `max(current_rating / 180, 0)`. These three cases are explicit in the ratio helper rather than classified as unknown indices.
+- [x] **INFERRED:** percentage results equal `max(current_rating / rating for one percent, 0)`, from the client table ([rule](combat-rating-indices.md)). These three cases are explicit in the ratio helper rather than classified as unknown indices.
 - [x] `GetCombatRating(21/17/14)` exposes raw ratings, including negatives; `GetCombatRatingBonus` exposes matching clamped percentages from the same snapshot. These supporting queries earn no additional row424/426 credit.
 - [x] Live host replacement of one typed field changes only its corresponding outputs. Default/explicit zero follows a demonstrated nonzero transition; independent environments do not share fields or restriction state.
 - [x] Queries leave the rating snapshot and restriction input unchanged. Existing crit9 and unknown999 controls retain current behavior, including the existing explicit-value helper's unknown-index180 conversion.

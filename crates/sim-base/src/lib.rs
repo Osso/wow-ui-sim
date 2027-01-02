@@ -69,6 +69,7 @@ pub mod base_mana;
     feature = "client-wowforever"
 ))]
 pub mod class_spellbook;
+pub mod combat_ratings;
 pub mod friendships;
 mod mount_capabilities;
 pub mod player_power;

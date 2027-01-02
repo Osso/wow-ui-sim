@@ -187,24 +187,6 @@ impl CharacterStats {
             .count();
         stats.armor += (armor_slots as i32) * 4500;
     }
-
-    pub fn crit_pct(&self) -> f64 {
-        self.crit_rating as f64 / 180.0
-    }
-    pub fn haste_pct(&self) -> f64 {
-        self.haste_rating as f64 / 170.0
-    }
-    pub fn mastery_pct(&self) -> f64 {
-        self.mastery_rating as f64 / 130.0
-    }
-    /// INFERRED (player guides): half of the damage bonus.
-    pub fn versatility_reduction_pct(&self) -> f64 {
-        self.versatility_pct() / 2.0
-    }
-
-    pub fn versatility_pct(&self) -> f64 {
-        self.versatility_rating as f64 / 205.0
-    }
 }
 
 /// Host-supplied Forever defense and hit inputs carried across recomputes.

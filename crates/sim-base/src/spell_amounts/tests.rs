@@ -58,7 +58,8 @@ mod retail {
     #[test]
     fn a_mastery_spell_adds_the_mastery_of_the_player() {
         let mut unit = SimState::default().player;
-        unit.stats.mastery_rating = 1_300;
+        unit.level = 90;
+        unit.stats.mastery_rating = 460;
         let key = AmountKey::Effect(183997, 1);
         assert_eq!(limits_of(key, 's', player(90), &unit), (0.0, 0.0));
         let power = Power {
