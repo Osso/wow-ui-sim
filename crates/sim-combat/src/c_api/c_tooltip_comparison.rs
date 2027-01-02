@@ -1,5 +1,5 @@
 use sim_base::c_api::c_tooltip_comparison::ItemIdentity;
-use sim_base::c_api::item_spell::item_guid::item_guid_at;
+use sim_base::c_api::item_spell::item_guid::{item_guid_at, supplied_guid_identity};
 pub mod change_rows;
 pub mod model;
 pub mod worn;
@@ -83,8 +83,12 @@ pub fn read_item(state: &mut LuaState, index: i32, api: Api) -> LuaResult<Compar
     let guid_value = table_get(state, table, "guid");
     let guid_value = api.readable(state, guid_value, index)?;
     let guid = val_to_string(state, guid_value);
-    let identity = comparison_guid(guid.as_deref());
-    let identity = match identity {
+    let supplied = match guid.as_deref() {
+        Some(guid) => supplied_guid_identity(&mut *borrow_state_mut(state)?, guid),
+        None => None,
+    };
+    let identity = supplied.map(ItemIdentity::Owned);
+    let identity = match identity.or_else(|| comparison_guid(guid.as_deref())) {
         Some(identity) => identity,
         None => {
             let link_value = table_get(state, table, "hyperlink");

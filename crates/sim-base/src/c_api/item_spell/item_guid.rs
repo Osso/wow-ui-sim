@@ -22,3 +22,16 @@ pub fn item_guid_at(sim: &mut SimState, place: ItemSlot) -> Option<String> {
         },
     }
 }
+
+/// The worn item whose GUID the host supplied.
+pub fn supplied_guid_place(sim: &SimState, guid: &str) -> Option<ItemSlot> {
+    let mut supplied = sim.equipped_item_tooltip_guids.iter();
+    let (&slot, _) = supplied.find(|(_, supplied)| *supplied == guid)?;
+    Some(ItemSlot::Equipment(slot))
+}
+
+/// The identity of the worn item whose GUID the host supplied.
+pub fn supplied_guid_identity(sim: &mut SimState, guid: &str) -> Option<u64> {
+    let place = supplied_guid_place(sim, guid)?;
+    ensure_identity(sim, place)
+}
