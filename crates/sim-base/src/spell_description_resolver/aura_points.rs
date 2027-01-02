@@ -6,8 +6,8 @@ use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state::SimState;
 use crate::spell_amounts::{AmountKey, is_direct};
 
-/// VERIFIED on Retail and Forever: the client keeps the order and each 0 of the server.
-/// The supplied amounts, or those that the simulator calculates.
+/// The supplied amounts, or those that the simulator calculates. VERIFIED on Retail and Forever: the client keeps the
+/// order and each 0 of the server.
 pub(crate) fn aura_points(sim: &SimState, aura: &AuraInfo, source_unit: &str) -> Vec<i32> {
     let input = sim.aura_tooltip_inputs.get(&aura.aura_instance_id);
     let points = match input.and_then(|input| input.points.as_ref()) {
