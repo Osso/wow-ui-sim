@@ -27,6 +27,7 @@ from gen_spell_table import (
     HELPFUL,
     ITEM,
     ITEM_ID,
+    NOT_FOUND_BY_NAME,
     Spell,
     build_table,
     check_table,
@@ -45,14 +46,14 @@ SPELL_NAME = """ID,Name_lang
 44511,No Icon
 4,No Misc Row
 """
-SPELL_MISC = """SpellID,DifficultyID,SpellIconFileDataID,SchoolMask,Attributes_0,Attributes_2,Attributes_4
-7,2,999,127,96,1,0
-7,0,135812,4,0,2,0
-300,0,11,16,65,0,0
-70000,0,135812,1,33,1,0
-20,0,136243,2,18,32,16777217
-44511,0,0,0,96,0,-1
-4,5,12,4,64,0,0
+SPELL_MISC = """SpellID,DifficultyID,SpellIconFileDataID,SchoolMask,Attributes_0,Attributes_2,Attributes_4,Attributes_7
+7,2,999,127,96,1,0,0
+7,0,135812,4,0,2,0,0
+300,0,11,16,65,0,0,0
+70000,0,135812,1,33,1,0,0
+20,0,136243,2,18,32,16777217,0
+44511,0,0,0,96,0,-1,0
+4,5,12,4,64,0,0,0
 """
 SPELL = """ID,NameSubtext_lang
 70000,Rang 1
@@ -85,7 +86,7 @@ ROWS = [
     (7, Spell("Fireball", 135812, "Rank 1", school=4, target=6, flags=ENEMY + ITEM, effects=2)),
     (20, Spell("", 136243, school=2, flags=4 + 16 + 32 + ATTACK_ACTION + AUTO_REPEAT)),
     (300, Spell("Fireball", 11, "Rank 1", school=16, flags=1 + ANY_FRIEND)),
-    (44511, Spell("No Icon", target=121, flags=7 + FRIEND + ITEM_ID, effects=1)),
+    (44511, Spell("No Icon", target=121, flags=7 + FRIEND + ITEM_ID + NOT_FOUND_BY_NAME, effects=1)),
     (70000, Spell("Épée", 135812, "Rang 1", school=1, target=25, flags=EPEE_FLAGS, effects=3)),
 ]
 SOURCES = {
@@ -181,7 +182,7 @@ class SpellTableTest(unittest.TestCase):
 
     def test_a_missing_column_is_an_error(self):
         columns = (
-            ("SpellMisc", "Attributes_0", "Attributes_2", "Attributes_4"),
+            ("SpellMisc", "Attributes_0", "Attributes_2", "Attributes_4", "Attributes_7"),
             ("SpellEffect", "Effect", "EffectAttributes", "ImplicitTarget_0", "ImplicitTarget_1"),
             ("SpellTargetRestrictions", "Targets"),
         )

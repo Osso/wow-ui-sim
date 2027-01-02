@@ -56,6 +56,10 @@ pub enum SpellFlag {
     Item = 65536,
     /// The target mask has the ID of an item: the upgrade of an heirloom.
     ItemId = 131072,
+    /// `Attributes_4` value 0x8000: no text finds the spell, and it has no row in the book.
+    NotFoundByName = 262144,
+    /// `Attributes_7` value 0x10000: the spell has no row in the book.
+    NoBookRow = 524288,
 }
 
 /// Icon 0: the client has none for the spell. The name can be empty. The other values are 0 or

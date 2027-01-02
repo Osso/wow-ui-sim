@@ -187,13 +187,13 @@ pub fn player_knows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) 
     sim.known_spells.contains(&spell_id) || known_player_spells(sim).any(|known| known == spell_id)
 }
 
-/// The name list: the known spells that a text can name. A recipe is not in it, and on Mists no
-/// hidden spell. A mount is. Wrath reads the slots of its own spellbook.
+/// The name list: the known spells that a text can name. A recipe and a spell that the client
+/// hides from names are not in it. A mount is. Wrath reads the slots of its own spellbook.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn known_name_spells(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> {
-    known_player_spells(sim).filter(|&spell_id| !is_recipe(spell_id) && !is_hidden(spell_id))
+    known_player_spells(sim).filter(|&spell_id| !is_recipe(spell_id) && is_found_by_name(spell_id))
 }
 
 /// INFERRED: a recipe is a spell with the trade spell attribute.
@@ -203,14 +203,13 @@ fn is_recipe(spell_id: u32) -> bool {
 }
 
 #[cfg(not(feature = "client-wrath"))]
-fn is_hidden(spell_id: u32) -> bool {
+fn is_found_by_name(spell_id: u32) -> bool {
     #[cfg(feature = "client-mists")]
-    return crate::class_spellbook::is_hidden(spell_id);
+    return !crate::class_spellbook::is_hidden(spell_id);
+    // VERIFIED on Retail (clean room answer 243), INFERRED on Forever. The tables of Era and
+    // Wrath do not have the attribute.
     #[cfg(not(feature = "client-mists"))]
-    {
-        let _ = spell_id;
-        false
-    }
+    !crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
 }
 
 /// A recipe or a mount is known and has no item in the book. Known gap: the `Mount` record flag
