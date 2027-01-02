@@ -5,7 +5,6 @@ use crate::lua_api::frame::methods::{
 };
 use crate::lua_api::methods::registry_set;
 use crate::lua_api::methods::table_set_static;
-use crate::lua_bridge::stack_val;
 use rilua::{LuaApiMut, Val};
 pub(crate) use sim_system::lua_api::env_init::frames::init_builtin_frames;
 use sim_system::lua_api::env_init::frames::mirror_child_key;
