@@ -294,8 +294,8 @@ fn push_node_array_fields(state: &mut LuaState, info: Val, node: &crate::traits:
 /// An edge that starts at a node: the child node, and the row that the child holds.
 type OutEdge = (u32, &'static TraitEdgeInfo);
 
-/// The edges by start node, ordered by child node. The rows list them at the child.
-/// Native keeps the row order of `TraitEdge` (INFERRED); our rows do not hold the edge ID.
+/// The edges by start node, in the row order of `TraitEdge` (INFERRED, clean room answer 451,
+/// part 4). The rows list them at the child.
 static OUT_EDGES: LazyLock<HashMap<u32, Vec<OutEdge>>> = LazyLock::new(|| {
     let mut out_edges: HashMap<u32, Vec<OutEdge>> = HashMap::new();
     for node in TRAIT_NODE_DB.values() {
@@ -305,7 +305,7 @@ static OUT_EDGES: LazyLock<HashMap<u32, Vec<OutEdge>>> = LazyLock::new(|| {
         }
     }
     for edges in out_edges.values_mut() {
-        edges.sort_by_key(|&(child, _)| child);
+        edges.sort_by_key(|(_, row)| row.id);
     }
     out_edges
 });

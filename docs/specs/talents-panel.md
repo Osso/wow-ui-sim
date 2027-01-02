@@ -60,7 +60,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] `isActive` (clean room answer 451): an edge of type 2 or 3 is active when its start node has all its ranks, or one rank with node flag 16; type 4 needs one rank; types 0, 1 and 5 are never active.
 - [ ] A target node that is not visible has no row. A node that is not visible itself has an empty `visibleEdges` and `meetsEdgeRequirements` false. INFERRED: native leaves both fields unfilled, and the API documentation lists them as not nilable.
 - [ ] `meetsEdgeRequirements` uses the same active rule on the incoming edges: all type 3 active, no type 4 active, and one active type 2 when type 2 exists.
-- Known difference: the rows are in ascending target order. Native keeps the lookup order, INFERRED as ascending `TraitEdge` ID, which our generated rows do not hold.
+- [ ] The rows are in ascending `TraitEdge` ID order, not sorted by target (clean room answer 451, part 4; INFERRED). The place of hotfix rows is UNKNOWN.
 
 ### Rank limits (clean room answer 464)
 

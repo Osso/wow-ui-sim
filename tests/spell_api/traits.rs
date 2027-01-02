@@ -95,11 +95,11 @@ fn test_traits_get_node_info_exposes_position_fields() {
     feature = "client-ptr",
     feature = "client-wowforever"
 ))]
-/// A node, its maximum rank, and its rows for the unlocked nodes.
+/// A node, its maximum rank, and its rows for the unlocked nodes in the order of `TraitEdge`.
 const PARENT: (u32, u32, &str) = if FOREVER {
     (105701, 3, "105693")
 } else {
-    (81621, 2, "93357 103861")
+    (81621, 2, "103861 93357")
 };
 
 #[cfg(any(

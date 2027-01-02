@@ -25,7 +25,7 @@ pub struct NodeInfo {
     pub sub_tree_id: u32,
     pub entry_ids: Vec<u32>,
     pub cond_ids: Vec<u32>,
-    pub edges: Vec<(u32, u32, u32)>, // (source_node_id, edge_type, visual_style)
+    pub edges: Vec<RawEdge>,
     pub group_ids: Vec<u32>,
     pub group_cond_ids: Vec<u32>,
 }
@@ -69,7 +69,7 @@ pub fn denormalize(data: &AllData) -> (Vec<TreeInfo>, Vec<NodeInfo>) {
 fn build_node_info(
     n: &RawNode,
     joins: &JoinMaps,
-    edges_by_target: &std::collections::HashMap<u32, Vec<(u32, u32, u32)>>,
+    edges_by_target: &std::collections::HashMap<u32, Vec<RawEdge>>,
 ) -> NodeInfo {
     let entry_ids = joins
         .node_to_entries
@@ -112,17 +112,13 @@ fn group_nodes_by_tree(nodes: &[RawNode]) -> std::collections::HashMap<u32, Vec<
     map
 }
 
-fn group_edges_by_target(
-    edges: &[RawEdge],
-) -> std::collections::HashMap<u32, Vec<(u32, u32, u32)>> {
+fn group_edges_by_target(edges: &[RawEdge]) -> std::collections::HashMap<u32, Vec<RawEdge>> {
     let mut map = std::collections::HashMap::new();
     for e in edges {
         // LeftTraitNodeID = prerequisite (source), RightTraitNodeID = dependent (target)
-        map.entry(e.right_node_id).or_insert_with(Vec::new).push((
-            e.left_node_id,
-            e.edge_type,
-            e.visual_style,
-        ));
+        map.entry(e.right_node_id)
+            .or_insert_with(Vec::new)
+            .push(e.clone());
     }
     map
 }
@@ -270,6 +266,7 @@ fn write_trait_edge_info_struct(out: &mut File) -> std::io::Result<()> {
         out,
         "TraitEdgeInfo",
         &[
+            "pub id: u32",
             "pub source_node_id: u32",
             "pub edge_type: u32",
             "pub visual_style: u32",
@@ -347,13 +344,13 @@ fn format_node_info_value(node: &NodeInfo) -> String {
     )
 }
 
-fn format_edge_values(edges: &[(u32, u32, u32)]) -> String {
+fn format_edge_values(edges: &[RawEdge]) -> String {
     edges
         .iter()
-        .map(|&(src, etype, vstyle)| {
+        .map(|edge| {
             format!(
-                "TraitEdgeInfo {{ source_node_id: {}, edge_type: {}, visual_style: {} }}",
-                src, etype, vstyle
+                "TraitEdgeInfo {{ id: {}, source_node_id: {}, edge_type: {}, visual_style: {} }}",
+                edge.id, edge.left_node_id, edge.edge_type, edge.visual_style
             )
         })
         .collect::<Vec<_>>()
