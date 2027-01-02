@@ -30,10 +30,13 @@ use rilua::Val;
 use rilua::vm::state::LuaState;
 pub(crate) use sim_base::lua_api::globals::inventory_probes::inventory_item_link;
 pub(crate) use sim_base::lua_api::globals::inventory_probes::is_equipment_slot;
+use sim_base::lua_api::globals::inventory_probes::is_player_inventory_slot;
 pub(super) use sim_base::lua_api::globals::inventory_probes::player_equipped_item_id;
 #[cfg(feature = "retail-12-1-5")]
 use sim_base::spell_description_resolver::conditions::active_specialization;
 use sim_inventory::is_named_bag_slot;
+/// `GetInventoryItemCount` of a slot without an item (VERIFIED on Retail and Forever).
+const EMPTY_SLOT_COUNT: i32 = 1;
 const DURABILITY_ALERT_SLOT_IDS: [i32; 11] = [1, 3, 5, 6, 7, 8, 9, 10, 16, 17, 18];
 const DURABILITY_WARNING_STATUS: i32 = 1;
 const DURABILITY_BROKEN_STATUS: i32 = 2;
@@ -367,13 +370,28 @@ pub fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(ammo.map_or(1.0, |ammo| ammo.count as f64)));
         return Ok(1);
     }
-    let stack =
-        classic_bag_slots::mirrored_item(&*borrow_state(state)?, slot).map(|item| item.stack_count);
-    // INFERRED: an ordinary bag has no count; a bag button shows every count above 0.
-    let single = i32::from(classic_bag_slots::bag_of_slot(&*borrow_state(state)?, slot).is_none());
-    let count = player_equipped_item_id(state, &unit, slot)
-        .map(|_| stack.unwrap_or(single))
-        .unwrap_or(0);
+    if unit != "player" {
+        state.push(Val::Num(0.0));
+        return Ok(1);
+    }
+    if !is_player_inventory_slot(&*borrow_state(state)?, slot) {
+        return Ok(0);
+    }
+    let item_id = player_equipped_item_id(state, &unit, slot);
+    let count = match item_id {
+        Some(item_id) => slot_item_count(&*borrow_state(state)?, slot, item_id),
+        None => EMPTY_SLOT_COUNT,
+    };
     state.push(Val::Num(f64::from(count)));
     Ok(1)
+}
+
+fn slot_item_count(sim: &SimState, slot: i32, item_id: u32) -> i32 {
+    if let Some(item) = classic_bag_slots::mirrored_item(sim, slot) {
+        return item.stack_count;
+    }
+    match classic_bag_slots::bag_of_slot(sim, slot) {
+        Some(bag) => classic_bag_slots::bag_count(sim, bag, item_id),
+        None => 1,
+    }
 }

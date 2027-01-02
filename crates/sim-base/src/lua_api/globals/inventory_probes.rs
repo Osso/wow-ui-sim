@@ -12,6 +12,15 @@ pub fn is_equipment_slot(slot: i32) -> bool {
     (FIRST_EQUIPMENT_SLOT_ID..=LAST_PROFESSION_SLOT_ID).contains(&slot)
 }
 
+/// The player has this inventory slot, with or without an item in it.
+pub fn is_player_inventory_slot(sim: &SimState, slot: i32) -> bool {
+    is_equipment_slot(slot)
+        || is_named_bag_slot(slot)
+        || crate::c_api::world_loot_object::is_equippable_spell_slot(slot)
+        || classic_bag_slots::is_mirrored_slot(slot)
+        || classic_bag_slots::bag_of_slot(sim, slot).is_some()
+}
+
 pub fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Option<u32> {
     if unit != "player" {
         return None;
@@ -20,16 +29,13 @@ pub fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> O
     if let Some(item) = classic_bag_slots::mirrored_item(&sim, slot) {
         return Some(item.item_id);
     }
+    if !is_player_inventory_slot(&sim, slot) {
+        return None;
+    }
     let bag = sim
         .bag_info
         .values()
         .find(|bag| bag.inventory_slot == Some(slot));
-    let is_equipment_slot = is_equipment_slot(slot)
-        || is_named_bag_slot(slot)
-        || crate::c_api::world_loot_object::is_equippable_spell_slot(slot);
-    if !is_equipment_slot && bag.is_none() {
-        return None;
-    }
     sim.player
         .equipped_items
         .get(&slot)

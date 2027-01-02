@@ -12,7 +12,7 @@ VERIFIED: the argument list, the `false` defaults and the single `count` return 
 - [ ] `includeReagentBank` adds nothing, because no supported client has a reagent bank. VERIFIED for Retail and PTR, INFERRED for the others.
 - [ ] `includeUses` gives the sum of the [charges that are left](item-use.md#stack) only if the count is above zero, the item does not stack and its last charge destroys it (negative `ItemEffect.Charges`). All other items keep their count. VERIFIED for Retail and PTR, INFERRED for the others.
 - [ ] INFERRED: the charge sum reads carried items only. Such an item only in the bank gives 0 with `includeBank` and `includeUses`.
-- [ ] `GetInventoryItemCount("player", slot)` gives 0 for an equipped ordinary bag, so a bag button shows no number. INFERRED: the wiki gives the number of stored items; question 726 to the clean room is open.
+- [ ] `GetInventoryItemCount("player", slot)` gives 0 for an equipped ordinary bag, whatever it holds, so a bag button shows no number (clean room 726: VERIFIED for Retail, INFERRED for Forever). A quiver, an ammo pouch and a soul bag give the sum of the stacks inside, another item its own stack, an empty slot 1, and a slot that does not exist gives no value (VERIFIED for Retail and Forever, INFERRED for the others). For another unit it gives 0, because the simulator has no items of other units.
 
 ## Known gaps
 

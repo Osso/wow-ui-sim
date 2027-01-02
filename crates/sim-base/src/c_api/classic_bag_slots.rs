@@ -40,6 +40,11 @@ pub fn accepts_item(sim: &SimState, bag: i32, item_id: u32) -> bool {
             .is_none_or(|class| class == KEY_ITEM_CLASS)
 }
 
+/// The inventory slot shows an item of the bank or the keyring.
+pub fn is_mirrored_slot(inventory_slot: i32) -> bool {
+    layout().is_some_and(|layout| layout.mirrored_location(inventory_slot).is_some())
+}
+
 /// The bank item or key that an inventory slot shows.
 pub fn mirrored_item(sim: &SimState, inventory_slot: i32) -> Option<&BagItem> {
     let location = layout()?.mirrored_location(inventory_slot)?;
@@ -52,6 +57,22 @@ pub fn bag_of_slot(sim: &SimState, inventory_slot: i32) -> Option<i32> {
         .iter()
         .find(|(_, info)| info.inventory_slot == Some(inventory_slot))
         .map(|(&bag, _)| bag)
+}
+
+/// The container counts its contents on its own slot: quiver, ammo pouch and soul bag
+/// (`ItemSubClass.DisplayFlags`, bit 4).
+fn counts_its_contents(sim: &SimState, item_id: u32) -> bool {
+    let kind = sim.item_kind(item_id);
+    kind.is_some_and(|kind| matches!((kind.class, kind.subclass), (1, 1) | (11, _)))
+}
+
+/// The count on a bag slot: the stacks of a bag that counts its contents, else 0.
+pub fn bag_count(sim: &SimState, bag: i32, item_id: u32) -> i32 {
+    if !counts_its_contents(sim, item_id) {
+        return 0;
+    }
+    let contents = sim.bag_items.iter().filter(|((place, _), _)| *place == bag);
+    contents.map(|(_, item)| item.stack_count).sum()
 }
 
 /// The bag item that sits in the bag slot of a container. An equipped item of
