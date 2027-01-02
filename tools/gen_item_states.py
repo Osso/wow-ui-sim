@@ -5,9 +5,9 @@ Usage: python3 tools/gen_item_states.py CACHE_DIR
 
 upgrade_levels.tsv: bonus list, its level, the highest level of its group, and the ID and the name of the track.
 A track without a name has the ID 0 or one that is not in `SharedString`.
-crafting_qualities.tsv: quality, and the atlas of its chat icon.
+crafting_qualities.tsv: quality, and the atlas of its small icon.
 item_qualities.tsv: item, and its quality.
-locks_CLIENT.tsv: item, and the entries of its lock separated by "|". An entry is `item:name`, or
+locks_CLIENT.tsv: item, and the entries of its lock separated by "|". An entry is `item:ID:name`, or
 `skill:lock type:rank:name of the lock type`.
 PTR has the rows of Retail; the program checks this. Forever has only locks.
 """
@@ -20,6 +20,8 @@ from gen_item_use import effect_build
 OUTPUT = Path(__file__).resolve().parents[1] / "data/item_states"
 UPGRADE_GROUP = "34"
 ITEM_ENTRY, SKILL_ENTRY = "1", "2"
+# A group entry with this flag can be the level of an item, but not the highest one.
+NOT_HIGHEST = 1
 
 
 def upgrade_levels(tables):
@@ -27,17 +29,19 @@ def upgrade_levels(tables):
     for row in tables.rows("ItemBonusListGroupEntry"):
         group, level = row["ItemBonusListGroupID"], int(row["SequenceValue"])
         entries[group, row["ItemBonusListID"]] = level
-        highest[group] = max(level, highest.get(group, 0))
+        if not int(row["Flags"]) & NOT_HIGHEST:
+            highest[group] = max(level, highest.get(group, 0))
     tracks = {row["ID"]: row["String_lang"] for row in tables.rows("SharedString")}
     for row in tables.rows("ItemBonus"):
         bonus_list, group = row["ParentItemBonusListID"], row["Value_0"]
-        if row["Type"] == UPGRADE_GROUP and (group, bonus_list) in entries:
-            yield int(bonus_list), entries[group, bonus_list], highest[group], row["Value_1"], tracks.get(row["Value_1"], "")
+        level = entries.get((group, bonus_list), 0)
+        if row["Type"] == UPGRADE_GROUP and 0 < level <= highest.get(group, 0):
+            yield int(bonus_list), level, highest[group], row["Value_1"], tracks.get(row["Value_1"], "")
 
 
 def crafting_qualities(tables):
     atlases = {row["ID"]: row["Name"] for row in tables.rows("UiTextureAtlasElement")}
-    sets = {row["ID"]: atlases[row["IconChat"]] for row in tables.rows("CraftingQualityAtlasSet")}
+    sets = {row["ID"]: atlases[row["IconSmall"]] for row in tables.rows("CraftingQualityAtlasSet")}
     for row in tables.rows("CraftingQuality"):
         if row["CraftingQualityAtlasSetID"] in sets:
             yield int(row["ID"]), sets[row["CraftingQualityAtlasSetID"]]
@@ -57,7 +61,7 @@ def locks(tables):
     def entry(lock, slot):
         kind, index, rank = (lock[f"{field}_{slot}"] for field in ("Type", "_Index", "Skill"))
         if kind == ITEM_ENTRY:
-            return f"item:{items[index]['Display_lang']}"
+            return f"item:{index}:{items[index]['Display_lang']}"
         if kind == SKILL_ENTRY:
             return f"skill:{index}:{rank}:{lock_types[index]}"
         return None

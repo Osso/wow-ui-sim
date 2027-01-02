@@ -17,7 +17,7 @@
 6354	skill:1:1:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
 6355	skill:1:70:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
 6712	skill:1:1:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
-7209	item:Tazan's Key|skill:1:1:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
+7209	item:7208:Tazan's Key|skill:1:1:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
 7868	skill:5:0:Open|skill:6:0:Treasure (DND)
 7869	skill:1:70:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
 12033	skill:1:275:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
@@ -29,6 +29,6 @@
 16885	skill:1:250:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
 24282	skill:1:5000:Pick Lock
 208838	skill:1:1:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)
-221192	item:Dormant Runestone|skill:5:0:Open|skill:6:0:Treasure (DND)
-227937	item:Artifact Storage Key|skill:1:175:Pick Lock|skill:5:0:Open
+221192	item:281359:Dormant Runestone|skill:5:0:Open|skill:6:0:Treasure (DND)
+227937	item:228912:Artifact Storage Key|skill:1:175:Pick Lock|skill:5:0:Open
 241233	skill:1:305:Pick Lock|skill:5:0:Open|skill:6:0:Treasure (DND)

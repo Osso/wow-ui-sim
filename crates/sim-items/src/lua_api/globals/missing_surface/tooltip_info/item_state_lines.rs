@@ -2,22 +2,26 @@
 //! item tooltip. See `docs/specs/tooltip-item-state-rows.md`.
 
 use super::builders::{client_color_or_fallback, format_text, item_row, tooltip_detail_color};
-use super::cooldown_text::cooldown_text;
+use super::cooldown_text::time_left_text;
 use super::item_detail_lines::required_text;
 use super::item_set_lines::append_wrapped;
-use super::use_requirement_lines::has_skill;
-use super::{append_line, format_global_pair, format_global_text};
+use super::use_requirement_lines::{has_skill, named_text};
+use super::{append_line, format_global_numeric, format_global_pair, format_global_text};
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_spell::helpers::item_subclass_name;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemKind;
 use crate::lua_api::methods::{borrow_state, create_string, table_set};
+use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::atlas::ATLAS_DB;
 use sim_base::c_api::c_transmog_collection::illusion_catalog::ILLUSIONS;
 use sim_base::item_states::{
     LockEntry, crafting_quality_atlas, item_crafting_quality, lock_of, upgrade_level,
 };
+use sim_base::lua_api::globals::real::merchant_purchases::bag_item_count;
+use sim_base::lua_api::globals::spellbook_data::player_knows_spell;
 use sim_base::use_requirements::SkillRequirement;
 use sim_inventory::AppliedTransmog;
 
@@ -27,6 +31,9 @@ const LINE_TYPE_UPGRADE_LEVEL: f64 = 32.0;
 const LINE_TYPE_ERROR: f64 = 41.0;
 const MODIFIER_CRAFTING_QUALITY: u8 = 38;
 const LOCK_TYPE_ENCRYPTED: u32 = 20;
+/// The skill lines of the lock types that items have: lockpicking, inscription and enchanting.
+const LOCK_SKILL_LINES: [(u32, u32); 3] = [(1, 633), (20, 773), (169, 333)];
+const PICK_LOCK: u32 = 1804;
 const ITEM_CLASS_PROFESSION: u8 = 19;
 const INVENTORY_TYPE_PROFESSION_TOOL: u8 = 29;
 /// The skill lines of the item subclasses of class 19, from subclass 0 on.
@@ -82,8 +89,10 @@ pub fn append_crafting_quality(
     let Some(atlas) = quality.and_then(crafting_quality_atlas) else {
         return Ok(());
     };
-    // INFERRED: the markup of `Professions.GetChatIconMarkupForQuality`.
-    let icon = format!("|A:{atlas}:17:15::1|a");
+    let key = atlas.to_ascii_lowercase();
+    let size = ATLAS_DB.get(key.as_str());
+    let (width, height) = size.map_or((0, 0), |info| (info.width as u32, info.height as u32));
+    let icon = format!("|A:{atlas}:{height}:{width}:0:-1|a");
     let text = format_global_text(state, "PROFESSIONS_CRAFTING_QUALITY", &icon)?;
     let color = tooltip_detail_color(state);
     append_wrapped(state, tooltip, LINE_TYPE_CRAFTING_QUALITY, &text, color);
@@ -112,7 +121,7 @@ pub fn append_creator(
     Ok(())
 }
 
-/// "Locked", or "Encrypted" for a lock that needs decryption.
+/// "Locked" or "Encrypted", and what opens the lock.
 pub fn append_lock(state: &mut LuaState, tooltip: Val, item_id: u32) -> LuaResult<()> {
     let lock = lock_of(item_id);
     if lock.is_empty() {
@@ -121,11 +130,69 @@ pub fn append_lock(state: &mut LuaState, tooltip: Val, item_id: u32) -> LuaResul
     let is_encrypted = lock.iter().any(|entry| {
         matches!(entry, LockEntry::Skill { lock_type, .. } if *lock_type == LOCK_TYPE_ENCRYPTED)
     });
+    // INFERRED: a slot without a rank, for example "Open", names no requirement.
+    let needed = lock
+        .iter()
+        .find(|entry| !matches!(entry, LockEntry::Skill { rank: 0, .. }));
+    let can_open = match needed {
+        Some(entry) => can_open(&*borrow_state(state)?, entry),
+        None => false,
+    };
     let key = if is_encrypted { "ENCRYPTED" } else { "LOCKED" };
-    let text = required_text(state, key)?;
-    let gold = gold(state);
-    append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(gold));
+    let heading = required_text(state, key)?;
+    append_difficulty(state, tooltip, &heading, can_open);
+    match needed {
+        Some(LockEntry::Item { name, .. }) => {
+            let text = format_global_text(state, "LOCKED_WITH_ITEM", name)?;
+            let color = tooltip_detail_color(state);
+            append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
+        }
+        Some(LockEntry::Skill { rank, name, .. }) => {
+            let text = named_text(state, "ITEM_MIN_SKILL", name, Some(*rank))?;
+            append_difficulty(state, tooltip, &text, can_open);
+        }
+        None => {}
+    }
     Ok(())
+}
+
+fn can_open(sim: &SimState, entry: &LockEntry) -> bool {
+    let (line, rank, name) = match *entry {
+        LockEntry::Item { id, .. } => return bag_item_count(sim, id) > 0,
+        // Retail has no lockpicking rank. INFERRED: a player who has the spell opens each lock.
+        LockEntry::Skill { lock_type: 1, .. } if ACTIVE.uses_retail_model() => {
+            return player_knows_spell(sim, PICK_LOCK);
+        }
+        LockEntry::Skill {
+            lock_type,
+            rank,
+            name,
+        } => {
+            let lines = LOCK_SKILL_LINES.iter();
+            let line = lines.copied().find(|(kind, _)| *kind == lock_type);
+            (line.map_or(0, |(_, line)| line), rank, name)
+        }
+    };
+    let skill = SkillRequirement {
+        line,
+        rank,
+        name,
+        is_riding: false,
+    };
+    has_skill(sim, &skill)
+}
+
+/// INFERRED: the color of a lock that the player can open is that of an easy one.
+fn append_difficulty(state: &mut LuaState, tooltip: Val, text: &str, can_open: bool) {
+    let (line_type, color) = if can_open {
+        let green = client_color_or_fallback(state, b"EASY_DIFFICULTY_COLOR", (0.25, 0.75, 0.25));
+        (LINE_TYPE_NONE, green)
+    } else {
+        let red =
+            client_color_or_fallback(state, b"IMPOSSIBLE_DIFFICULTY_COLOR", (1.0, 0.13, 0.13));
+        (LINE_TYPE_ERROR, red)
+    };
+    append_line(state, tooltip, line_type, text, Some(color));
 }
 
 /// "Transmogrified to:", the item whose look is shown, and the illusion.
@@ -214,27 +281,26 @@ fn has_profession(state: &LuaState, line: u32, name: &'static str) -> LuaResult<
     Ok(has_skill(&*borrow_state(state)?, &skill))
 }
 
-/// How long the player can still give the item back. INFERRED: the time has the form of an item cooldown.
+/// How long the player can still give the item back.
 pub fn append_refund_time(state: &mut LuaState, tooltip: Val, seconds: i64) -> LuaResult<()> {
-    let milliseconds = u64::try_from(seconds).unwrap_or_default() * 1000;
-    let Some(text) = cooldown_text(state, "REFUND_TIME_REMAINING", milliseconds) else {
-        return Ok(());
-    };
-    let blue = client_color_or_fallback(state, b"BATTLENET_FONT_COLOR", (0.51, 0.773, 1.0));
+    let time = timer_text(state, seconds)?;
+    let text = format_global_text(state, "REFUND_TIME_REMAINING", &time)?;
+    let blue = client_color_or_fallback(state, b"REFUND_TOOLTIP_COLOR", (0.0, 0.8, 1.0));
     append_wrapped(state, tooltip, LINE_TYPE_NONE, &text, blue);
     Ok(())
 }
 
-/// The hint of an offer that the player can buy in another amount. INFERRED: each item that stacks has it.
-pub fn append_vendor_stack_hint(state: &mut LuaState, tooltip: Val, item_id: u32) -> LuaResult<()> {
-    let stacks = item_row(state, item_id).is_some_and(|item| item.stackable > 1);
-    if !stacks || !ACTIVE.shares_retail_12_api() {
-        return Ok(());
+/// Hours and minutes from 3660 seconds on, else one unit. INFERRED: the global strings of the two units.
+fn timer_text(state: &mut LuaState, seconds: i64) -> LuaResult<String> {
+    const HOUR_AND_MINUTE: i64 = 3660;
+    if seconds < HOUR_AND_MINUTE {
+        return time_left_text(state, "INT_SPELL_DURATION", seconds as f64);
     }
-    let text = required_text(state, "ITEM_VENDOR_STACK_BUY")?;
-    let green = client_color_or_fallback(state, b"GREEN_FONT_COLOR", (0.1, 1.0, 0.1));
-    append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(green));
-    Ok(())
+    let (hours, minutes) = (seconds / 3600, seconds % 3600 / 60);
+    let hours = format_global_numeric(state, "INT_SPELL_DURATION_HOURS", hours as f64)?;
+    let minutes = format_global_numeric(state, "INT_SPELL_DURATION_MIN", minutes as f64)?;
+    let delimiter = required_text(state, "TIME_UNIT_DELIMITER")?;
+    Ok(format!("{hours}{delimiter}{minutes}"))
 }
 
 fn gold(state: &mut LuaState) -> (f64, f64, f64) {

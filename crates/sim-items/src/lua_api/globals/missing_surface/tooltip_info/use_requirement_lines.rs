@@ -103,7 +103,12 @@ pub(super) fn skill_text(
     }
 }
 
-fn named_text(state: &mut LuaState, key: &str, name: &str, rank: Option<u32>) -> LuaResult<String> {
+pub(super) fn named_text(
+    state: &mut LuaState,
+    key: &str,
+    name: &str,
+    rank: Option<u32>,
+) -> LuaResult<String> {
     let format = required_text(state, key)?;
     let mut values = vec![create_string(state, name)];
     values.extend(rank.map(|rank| Val::Num(f64::from(rank))));

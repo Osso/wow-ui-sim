@@ -17,6 +17,7 @@ pub struct UpgradeLevel {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LockEntry {
     Item {
+        id: u32,
         name: &'static str,
     },
     Skill {
@@ -101,8 +102,12 @@ pub fn lock_of(item_id: u32) -> Vec<LockEntry> {
 }
 
 fn lock_entry(text: &'static str) -> LockEntry {
-    if let Some(name) = text.strip_prefix("item:") {
-        return LockEntry::Item { name };
+    if let Some(key) = text.strip_prefix("item:") {
+        let (id, name) = key.split_once(':').expect("a key has an ID and a name");
+        return LockEntry::Item {
+            id: number(id),
+            name,
+        };
     }
     let mut parts = text.splitn(4, ':').skip(1);
     let mut next = || parts.next().expect("a skill entry has four parts");
