@@ -12,4 +12,4 @@ The client can select an enemy, a friend and a unit to interact with, without a 
 - [ ] A helpful spell without a named unit goes to a friendly target, else to the soft friend, else to the target. INFERRED on the clients other than Retail.
 - [ ] `A_Admin.SetSoftTargets(enemy, friend, interact)` is one refresh: each argument is the token of an existing unit or nil.
 
-Not modelled: the simulator has no world, so it does not search for soft units by range and angle, and a changed setting counts at the next refresh. `SoftTargetMatchLocked` is not read. The GUIDs of `PLAYER_SOFT_INTERACT_CHANGED` are not secret. A soft unit that is only in the enemy list (`enemy1`) has its name and GUID; other values need a target, focus or group unit.
+Not modelled: the simulator has no world, so it does not search for soft units by range and angle, and a changed setting counts at the next refresh. `SoftTargetMatchLocked` is not read. The GUIDs of `PLAYER_SOFT_INTERACT_CHANGED` are not secret. A soft unit that is only in the enemy list (`enemy1`) has its name and GUID and can be attacked; its other values come when it is the target.

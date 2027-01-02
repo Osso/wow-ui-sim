@@ -203,6 +203,6 @@ pub fn is_attackable_unit(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
             .as_ref()
             .map(|target| target.is_enemy || target.reaction < 4)
             .unwrap_or(false),
-        _ => false,
+        other => listed_enemy(&st, other).is_some(),
     })
 }

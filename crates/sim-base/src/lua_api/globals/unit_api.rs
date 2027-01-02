@@ -120,6 +120,17 @@ fn raid_token(sim: &SimState, own: &str) -> Option<String> {
     (token != own).then_some(token)
 }
 
+/// The client token of a soft unit. A unit that is only in the list of enemies has none.
+fn own_soft_token<'a>(sim: &SimState, soft: &'a str) -> Option<&'a str> {
+    let Some(guid) = super::targeting_verbs::listed_enemy_guid(sim, soft) else {
+        return Some(soft);
+    };
+    let target = sim.current_target.as_ref();
+    target
+        .is_some_and(|target| target.guid == guid)
+        .then_some("target")
+}
+
 pub fn raid_roster_index(sim: &SimState, unit: &str) -> Option<usize> {
     if !is_raid_group(sim) {
         return None;
@@ -136,9 +147,9 @@ pub fn resolve_pointer<'a>(sim: &'a SimState, unit: &'a str) -> &'a str {
     let pointed = if unit.eq_ignore_ascii_case("mouseover") {
         sim.mouseover.unit()
     } else {
-        // A unit of the enemy list has no token of its own.
-        let soft = sim.soft_targets.unit(unit);
-        soft.filter(|token| !token.starts_with("enemy"))
+        sim.soft_targets
+            .unit(unit)
+            .and_then(|soft| own_soft_token(sim, soft))
     };
     pointed.unwrap_or(unit)
 }
