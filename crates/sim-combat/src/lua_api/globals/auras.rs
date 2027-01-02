@@ -1006,6 +1006,7 @@ mod tests {
             guid: guid.to_string(),
             classification: "normal".to_string(),
             creature_type: "Humanoid".to_string(),
+            race_index: None,
             reaction: 1,
             interaction: Default::default(),
         }

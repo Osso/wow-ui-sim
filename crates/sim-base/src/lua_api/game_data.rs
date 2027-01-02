@@ -584,6 +584,21 @@ pub const RACE_DATA: &[(&'static str, &str, &str)] = &[
     ("Earthen", "EarthenDwarf", "Neutral"),
 ];
 
+/// The `ChrRaces` ID of a `RACE_DATA` row. Races with one ID for each side give the first one.
+pub fn race_id(race_index: usize) -> u32 {
+    match RACE_DATA.get(race_index).map_or("", |race| race.1) {
+        "Goblin" => 9,
+        "BloodElf" => 10,
+        "Draenei" => 11,
+        "Worgen" => 22,
+        "Pandaren" => 24,
+        "Dracthyr" => 52,
+        "EarthenDwarf" => 84,
+        // The first eight races have the ID of their list position.
+        _ => race_index as u32 + 1,
+    }
+}
+
 type PartyFixture<'a> = (&'a str, usize, i32, i32, i32);
 /// Default party member definitions: (name, race_index, class_index, percent of `start_health`,
 /// percent of the maximum mana). The mana counts only for a class that shows mana.

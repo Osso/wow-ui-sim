@@ -146,6 +146,7 @@ fn selected_target_changes_do_not_reinterpret_cast_snapshot() {
         guid: "Player-1-00000002".into(),
         classification: "normal".into(),
         creature_type: "Humanoid".into(),
+        race_index: None,
         reaction: 5,
         has_vehicle_ui: false,
         interaction: Default::default(),

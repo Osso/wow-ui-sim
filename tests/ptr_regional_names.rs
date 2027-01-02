@@ -20,9 +20,12 @@ mod original_consumer {
         assert!(loaded.iter().any(|name| name == "Blizzard_UnitFrame"));
         // Supplied separator fixture, as in the Forever preservation test.
         // Constants publication and the native separator are not this contract.
-        env.exec("Constants.CharacterNameSeparatorConsts = { CHARACTERNAME_SURNAME_SEPARATOR = '-' }")
-            .unwrap();
-        env.exec(r#"
+        env.exec(
+            "Constants.CharacterNameSeparatorConsts = { CHARACTERNAME_SURNAME_SEPARATOR = '-' }",
+        )
+        .unwrap();
+        env.exec(
+            r#"
             local info = debug.getinfo(UnitFrame_Update, 'S')
             assert(info.what == 'Lua')
             assert(info.source:gsub('\\', '/'):match('Blizzard_UnitFrame/Mainline/UnitFrame.lua$'))
@@ -31,7 +34,9 @@ mod original_consumer {
             RegionalNameFrame = CreateFrame('Frame')
             RegionalNameFrame.unit = 'player'
             RegionalNameFrame.name = RegionalNameFrame:CreateFontString()
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         env
     }
 
@@ -55,6 +60,7 @@ mod original_consumer {
             guid: "Creature-0-0-0-0-31146-1".into(),
             classification: "normal".into(),
             creature_type: "Humanoid".into(),
+            race_index: None,
             reaction: 1,
             has_vehicle_ui: false,
             interaction: Default::default(),
@@ -75,7 +81,10 @@ mod original_consumer {
         let env = load_unit_frame();
         supply_names(&env);
         assert_display(&env, "player", "Ada-Lovelace");
-        env.state().borrow_mut().player.regional_unique_names_enabled = true;
+        env.state()
+            .borrow_mut()
+            .player
+            .regional_unique_names_enabled = true;
         assert_display(&env, "player", "Ada");
         assert_display(&env, "target", "Mira-Stone");
         env.state().borrow_mut().player.should_display_surname = Some(true);
@@ -83,23 +92,36 @@ mod original_consumer {
         assert_display(&env, "target", "Mira-Stone");
         env.state().borrow_mut().player.should_display_surname = Some(false);
         assert_display(&env, "player", "Ada");
-        env.state().borrow_mut().player.regional_unique_names_enabled = false;
+        env.state()
+            .borrow_mut()
+            .player
+            .regional_unique_names_enabled = false;
         assert_display(&env, "player", "Ada-Lovelace");
         assert_display(&env, "target", "Mira-Stone");
         env.exec("assert(select('#', RegionalUniqueNamesEnabled()) == 1); assert(select('#', C_PlayerInfo.ShouldDisplaySurname()) == 1)").unwrap();
-        env.state().borrow_mut().player.regional_unique_names_enabled = true;
+        env.state()
+            .borrow_mut()
+            .player
+            .regional_unique_names_enabled = true;
         env.state().borrow_mut().player.should_display_surname = None;
         assert_display(&env, "target", "Mira-Stone");
-        env.exec(r#"
+        env.exec(
+            r#"
             RegionalNameFrame.unit = 'player'
             local ok, message = pcall(UnitFrame_Update, RegionalNameFrame)
             assert(not ok and message:find('surname visibility has not been supplied', 1, true))
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         let other = WowLuaEnv::new().unwrap();
-        other.exec(r#"
+        other
+            .exec(
+                r#"
             assert(RegionalUniqueNamesEnabled() == false)
             local ok, message = pcall(C_PlayerInfo.ShouldDisplaySurname)
             assert(not ok and message:find('surname visibility has not been supplied', 1, true))
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
     }
 }

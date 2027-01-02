@@ -5,7 +5,6 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::state::SimState;
 
 #[cfg(feature = "client-wrath")]
@@ -315,16 +314,7 @@ pub(crate) fn bar_candidates(sim: &SimState) -> Vec<(i32, u32, &'static str)> {
 }
 
 fn race_bit(race_index: usize) -> u32 {
-    let file_name = RACE_DATA.get(race_index).map_or("", |race| race.1);
-    // `ChrRaces` IDs; the first eight races have the ID of their list position.
-    let race_id = match file_name {
-        "BloodElf" => 10,
-        "Draenei" => 11,
-        "Worgen" => 22,
-        "Goblin" => 9,
-        "Pandaren" => 24,
-        _ => race_index as u32 + 1,
-    };
+    let race_id = crate::lua_api::game_data::race_id(race_index);
     1u32.checked_shl(race_id - 1).unwrap_or(0)
 }
 

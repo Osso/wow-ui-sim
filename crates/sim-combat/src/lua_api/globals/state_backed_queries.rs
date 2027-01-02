@@ -5,7 +5,7 @@
 //! public query globals still read static Lua bootstrap defaults.
 
 use crate::c_api::item_spell::item_link_for_id;
-use crate::lua_api::game_data::RACE_DATA;
+use crate::lua_api::game_data::{RACE_DATA, race_id};
 use crate::lua_api::globals::real::texture_result::texture_value;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::create_string;
@@ -25,6 +25,7 @@ pub(crate) use sim_base::lua_api::globals::state_backed_queries::dispatch_event_
 pub(crate) use sim_base::lua_api::globals::state_backed_queries::dispatch_formatted_game_error;
 pub(crate) use sim_base::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 pub(crate) use sim_base::lua_api::globals::state_backed_queries::loot_slot_display;
+use sim_base::lua_api::globals::targeting_verbs::unit_record;
 
 pub fn get_money(state: &mut LuaState) -> LuaResult<u32> {
     let money = {
@@ -269,26 +270,34 @@ pub fn is_open_loot_roll(sim: &SimState, roll_id: i32) -> bool {
     roll.is_some_and(|roll| roll.remaining_ms(sim.clock_now()) > 0.0)
 }
 
+/// The name, the file name and the ID of the race of the unit; a creature gives its own name.
+/// VERIFIED on Retail and Forever (clean-room answer 697), INFERRED on the other clients: a unit
+/// without a race gives no values.
 pub fn unit_race(state: &mut LuaState) -> LuaResult<u32> {
     let Some(unit) = super::unit_misc::read_existing_unit(state)? else {
         return Ok(0);
     };
-    let race_index = {
-        let sim = borrow_state(state)?;
-        let member_race = super::unit_api::active_group_member_index(&sim, &unit)
-            .and_then(|index| sim.party_members.get(index))
-            .and_then(|member| member.race_index);
-        member_race
-            .unwrap_or(sim.player.race_index)
-            .min(RACE_DATA.len().saturating_sub(1))
+    let Some((name, race_index)) = race_record(&*borrow_state(state)?, &unit) else {
+        return Ok(0);
     };
-    let (localized, english, _) = RACE_DATA[race_index];
-    let localized = create_string(state, localized);
-    let english = create_string(state, english);
-    state.push(localized);
-    state.push(english);
-    state.push(Val::Num((race_index + 1) as f64));
+    let name = create_string(state, &name);
+    let file_name = create_string(state, RACE_DATA[race_index].1);
+    state.push(name);
+    state.push(file_name);
+    state.push(Val::Num(f64::from(race_id(race_index))));
     super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 3)
+}
+
+fn race_record(sim: &SimState, unit: &str) -> Option<(String, usize)> {
+    let record = unit_record(sim, unit)?;
+    let race_index = record.race_index?;
+    let race = RACE_DATA.get(race_index)?;
+    let name = if record.is_player {
+        race.0.to_owned()
+    } else {
+        record.name.clone()
+    };
+    Some((name, race_index))
 }
 
 /// `UnitSex` / `UnitSexBase`. INFERRED: no unit has a modeled base sex

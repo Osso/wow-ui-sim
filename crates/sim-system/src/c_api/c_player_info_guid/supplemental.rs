@@ -153,7 +153,7 @@ fn get_name(state: &mut LuaState) -> LuaResult<u32> {
 fn identity(sim: &SimState, location: &ResolvedLocation) -> RemotePlayerIdentity {
     if location.token.as_deref() == Some("player") {
         return RemotePlayerIdentity {
-            race_id: Some((sim.player.race_index + 1) as u32),
+            race_id: Some(crate::lua_api::game_data::race_id(sim.player.race_index)),
             sex: Some(sim.player.sex),
         };
     }

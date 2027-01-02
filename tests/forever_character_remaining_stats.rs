@@ -108,6 +108,7 @@ mod forever {
             interaction: Default::default(),
             classification: "normal".into(),
             creature_type: "Humanoid".into(),
+            race_index: None,
             reaction: 5,
         });
         assert!(env.eval::<bool>("return UnitUsesAmmo('target')").unwrap());
@@ -190,6 +191,7 @@ mod forever {
             class_index: 1,
             classification: "normal".into(),
             creature_type: "Humanoid".into(),
+            race_index: None,
             reaction: 2,
             has_vehicle_ui: false,
             interaction: Default::default(),
@@ -242,6 +244,7 @@ mod forever {
                 guid: "Player-0-1".into(),
                 classification: "normal".into(),
                 creature_type: "Humanoid".into(),
+                race_index: None,
                 reaction: 5,
                 has_vehicle_ui: false,
                 interaction: Default::default(),

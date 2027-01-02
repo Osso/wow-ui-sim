@@ -80,6 +80,10 @@ The captures do not establish a valid unsurnamed player's second-value payload,
 native name-policy defaults or separator value. Unsupplied surname projection
 remains simulator policy; no blanket native parity is claimed for those states.
 
+- `UnitRace` gives the race of the unit itself: a player has the race name, the file name and the
+  `ChrRaces` ID; a creature with a race has its own name, the file name and the ID. A unit without a
+  race gives no values. VERIFIED on Retail and Forever (clean room answer 697), INFERRED elsewhere.
+
 ## Focused coverage and limits
 
 - `src/paths.rs` tests exact Unicode selection, missing root/account/realm/character,

@@ -19,6 +19,7 @@ fn npc(guid: &str) -> TargetInfo {
         guid: guid.into(),
         classification: "elite".into(),
         creature_type: "Humanoid".into(),
+        race_index: None,
         reaction: 2,
         has_vehicle_ui: false,
         interaction: Default::default(),

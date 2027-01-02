@@ -21,6 +21,7 @@ fn unit(guid: &str) -> TargetInfo {
         guid: guid.to_owned(),
         classification: String::new(),
         creature_type: String::new(),
+        race_index: None,
         reaction: 1,
         interaction: UnitInteraction::default(),
     }

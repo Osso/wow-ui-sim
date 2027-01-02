@@ -59,6 +59,7 @@ pub(super) fn lady_liadrin_target() -> sim_input::TargetInfo {
         guid: "Player-0000-0000BEEF".to_string(),
         classification: "normal".to_string(),
         creature_type: "Blood Elf".to_string(),
+        race_index: Some(8),
         reaction: 5,
         has_vehicle_ui: false,
         interaction: Default::default(),

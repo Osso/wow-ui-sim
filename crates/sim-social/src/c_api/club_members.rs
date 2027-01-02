@@ -108,7 +108,7 @@ fn sync_guild_display_fields(sim: &mut crate::lua_api::SimState) {
             member.class_id = Some(sim.player.class_index as i32);
             member.race = crate::lua_api::game_data::RACE_DATA
                 .get(sim.player.race_index)
-                .map(|_| (sim.player.race_index + 1) as i32);
+                .map(|_| crate::lua_api::game_data::race_id(sim.player.race_index) as i32);
             member.level = Some(sim.player.level as i32);
             member.zone = Some(sim.world.zone_name.clone());
         }

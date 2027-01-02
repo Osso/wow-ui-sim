@@ -128,6 +128,7 @@ fn can_loot_unit_requires_dead_enemy_target() {
         class_index: 1,
         classification: "normal".into(),
         creature_type: "Humanoid".into(),
+        race_index: None,
         reaction: 2,
         has_vehicle_ui: false,
         interaction: Default::default(),

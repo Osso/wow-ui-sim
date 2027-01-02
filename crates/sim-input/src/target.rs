@@ -31,6 +31,8 @@ pub struct TargetInfo {
     pub classification: String,
     /// "Humanoid", "Beast", "Demon", "Undead", "Elemental", "Dragonkin", etc.
     pub creature_type: String,
+    /// The race of the unit: 0-based index into `RACE_DATA`. A creature has none unless supplied.
+    pub race_index: Option<usize>,
     /// 1-8: 1=Hostile, 4=Neutral, 5=Friendly (relative to player).
     pub reaction: i32,
     pub interaction: UnitInteraction,

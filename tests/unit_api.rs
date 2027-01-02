@@ -18,6 +18,42 @@ fn test_unit_race_returns_name_and_file() {
     assert_eq!(file, "Human");
 }
 
+/// Clean-room answer 697: a creature without a race gives no values, not the race of the player.
+#[test]
+fn unit_race_of_a_target_is_the_race_of_that_unit() {
+    let env = env();
+    env.exec(
+        r##"
+        A_Admin.SetTarget("Boar", 10, 1, true)
+        assert(select("#", UnitRace("target")) == 0, "a creature without a race")
+        A_Admin.SetTarget("Birch", 70, 11, false)
+        local name, file, id = UnitRace("target")
+        assert(name == "Night Elf" and file == "NightElf" and id == 4, "the race of a player")
+        "##,
+    )
+    .unwrap();
+    env.state()
+        .borrow_mut()
+        .current_target
+        .as_mut()
+        .unwrap()
+        .race_index = Some(8);
+    env.exec(r#"assert(select(3, UnitRace("target")) == 10, "the ID of a blood elf")"#)
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let target = sim.current_target.as_mut().unwrap();
+        target.is_player = false;
+    }
+    env.exec(
+        r##"
+        local name, file, id = UnitRace("target")
+        assert(name == "Birch" and file == "BloodElf" and id == 10, "a creature gives its own name")
+        "##,
+    )
+    .unwrap();
+}
+
 // ============================================================================
 // UnitSex
 // ============================================================================

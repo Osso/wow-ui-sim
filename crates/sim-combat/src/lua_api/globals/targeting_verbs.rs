@@ -55,6 +55,7 @@ pub(crate) fn cast_target_for_unit(
             guid,
             health: 1,
             health_max: 1,
+            race_index: None,
             ..player_target_info(sim)
         })
     })
@@ -439,6 +440,7 @@ fn target_totem(state: &mut LuaState) -> LuaResult<u32> {
             is_player: false,
             guid: format!("Creature-0-0-0-0-{}-{slot:010X}", totem.spell_id),
             creature_type: "Totem".to_string(),
+            race_index: None,
             health: 1,
             health_max: 1,
             ..player_target_info(&sim)

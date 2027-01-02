@@ -223,6 +223,7 @@ fn weapon_attack_power_uses_existing_guid_and_never_creates_entities() {
         guid: "Creature-0-0-0-0-448-000042".into(),
         classification: "normal".into(),
         creature_type: "Humanoid".into(),
+        race_index: None,
         reaction: 2,
         has_vehicle_ui: false,
         interaction: Default::default(),

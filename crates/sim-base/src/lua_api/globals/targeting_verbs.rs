@@ -87,6 +87,7 @@ pub fn player_target_info(st: &crate::lua_api::state::SimState) -> TargetInfo {
         interaction: Default::default(),
         classification: "normal".to_string(),
         creature_type: "Humanoid".to_string(),
+        race_index: Some(st.player.race_index),
         reaction: 5,
     }
 }
@@ -97,7 +98,9 @@ pub fn resolve_party_token(
 ) -> Option<TargetInfo> {
     let idx = super::unit_api::active_group_member_index(st, token)?;
     st.party_members.get(idx).map(|member| {
-        party_member_to_target_info(member, super::unit_misc::guid_for_unit(st, token))
+        let guid = super::unit_misc::guid_for_unit(st, token);
+        let race_index = member.race_index.unwrap_or(st.player.race_index);
+        party_member_to_target_info(member, guid, race_index)
     })
 }
 
@@ -134,11 +137,12 @@ fn default_enemy_target_info() -> TargetInfo {
         interaction: Default::default(),
         classification: "normal".to_string(),
         creature_type: "Humanoid".to_string(),
+        race_index: None,
         reaction: 2,
     }
 }
 
-fn party_member_to_target_info(m: &PartyMember, guid: String) -> TargetInfo {
+fn party_member_to_target_info(m: &PartyMember, guid: String, race_index: usize) -> TargetInfo {
     TargetInfo {
         unit_id: "target".to_string(),
         name: m.name.clone(),
@@ -157,6 +161,7 @@ fn party_member_to_target_info(m: &PartyMember, guid: String) -> TargetInfo {
         interaction: Default::default(),
         classification: "normal".to_string(),
         creature_type: "Humanoid".to_string(),
+        race_index: Some(race_index),
         reaction: 5,
     }
 }

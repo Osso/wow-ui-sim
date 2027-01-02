@@ -59,6 +59,12 @@ fn class_label(class_index: i32) -> String {
         .to_string()
 }
 
+/// A player without a race has no race in the level row.
+fn race_name(race_index: Option<usize>) -> String {
+    let race = race_index.and_then(|index| RACE_DATA.get(index));
+    race.map_or_else(String::new, |race| race.0.to_owned())
+}
+
 fn target_tooltip_info(target: &TargetInfo) -> UnitTooltipInfo {
     // R88h269 VERIFIED (70707): the creature path's optional label is the
     // CreatureType itself; only the player-like path looks up ChrClasses.
@@ -66,21 +72,21 @@ fn target_tooltip_info(target: &TargetInfo) -> UnitTooltipInfo {
     UnitTooltipInfo {
         name: target.name.clone(),
         level: target.level,
-        race: target.creature_type.clone(),
+        race: if target.is_player {
+            race_name(target.race_index)
+        } else {
+            target.creature_type.clone()
+        },
         class_name: class_line_for(target.is_player, target.class_index),
         color: class_color(target.class_index),
     }
 }
 
 fn player_tooltip_info(player: &PlayerState) -> UnitTooltipInfo {
-    let race = RACE_DATA
-        .get(player.race_index)
-        .map(|(name, _, _)| (*name).to_string())
-        .unwrap_or_else(|| "Unknown".to_string());
     UnitTooltipInfo {
         name: player.name.clone(),
         level: player.level,
-        race,
+        race: race_name(Some(player.race_index)),
         class_name: class_label(player.class_index),
         color: class_color(player.class_index),
     }
@@ -90,15 +96,10 @@ fn player_tooltip_info(player: &PlayerState) -> UnitTooltipInfo {
 // tooltips print the member race like the player route; members without a
 // supplied race fall back to the player's race via `unit_tooltip_info`.
 fn party_tooltip_info(member: &PartyMember, fallback_race_index: usize) -> UnitTooltipInfo {
-    let race_index = member.race_index.unwrap_or(fallback_race_index);
-    let race = RACE_DATA
-        .get(race_index)
-        .map(|(name, _, _)| (*name).to_string())
-        .unwrap_or_else(|| "Unknown".to_string());
     UnitTooltipInfo {
         name: member.name.clone(),
         level: member.level,
-        race,
+        race: race_name(Some(member.race_index.unwrap_or(fallback_race_index))),
         class_name: class_label(member.class_index),
         color: class_color(member.class_index),
     }

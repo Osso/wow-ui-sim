@@ -3,6 +3,7 @@
 //! 750-line cap without disturbing the public `A_Admin.*` surface.
 
 use crate::class_power::class_pool;
+use crate::lua_api::game_data::RACE_DATA;
 use sim_input::TargetInfo;
 
 /// Build a `TargetInfo` with default stats from admin-supplied unit
@@ -42,8 +43,22 @@ pub fn make_target_info(
         guid,
         classification: "normal".to_string(),
         creature_type: "Humanoid".to_string(),
+        race_index: (!is_enemy).then(|| race_of_class(class_index)),
         reaction: if is_enemy { 2 } else { 5 },
         has_vehicle_ui: false,
         interaction: Default::default(),
     }
+}
+
+/// A race that can have the class on every client: an index into `RACE_DATA`.
+fn race_of_class(class_index: i32) -> usize {
+    let file_name = match class_index {
+        3 => "Dwarf",
+        7 => "Orc",
+        11 | 12 => "NightElf",
+        13 => "Dracthyr",
+        _ => "Human",
+    };
+    let position = RACE_DATA.iter().position(|race| race.1 == file_name);
+    position.expect("a listed race")
 }

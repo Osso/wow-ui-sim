@@ -61,6 +61,7 @@ fn hyperlink_unit_guids_do_not_invent_lookup_rows() {
             guid: target_guid.into(),
             level: 10,
             creature_type: "Humanoid".into(),
+            race_index: None,
             class_index: 1,
             health: 100,
             health_max: 100,

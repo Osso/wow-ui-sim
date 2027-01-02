@@ -84,6 +84,7 @@ mod retail {
             guid: "Creature-0-0-0-0-123-1".into(),
             classification: "normal".into(),
             creature_type: "Humanoid".into(),
+            race_index: None,
             reaction: 1,
             has_vehicle_ui: false,
             interaction: Default::default(),

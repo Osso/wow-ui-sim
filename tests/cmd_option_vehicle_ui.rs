@@ -23,6 +23,7 @@ fn seed_vehicle_ui_env(player_vehicle_ui: bool, target_vehicle_ui: bool) -> WowL
             guid: "Creature-0-0-0-0-448-000042".into(),
             classification: "normal".into(),
             creature_type: "Humanoid".into(),
+            race_index: None,
             reaction: 2,
             interaction: Default::default(),
         });
