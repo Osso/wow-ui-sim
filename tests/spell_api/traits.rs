@@ -409,7 +409,8 @@ fn test_traits_get_trait_system_flags_for_class_config() {
 fn env_with_active_config() -> WowLuaEnv {
     let env = env();
     let config = env.state().borrow().talents.active_config_id;
-    env.exec(&format!("ACTIVE_CONFIG = {config}")).unwrap();
+    env.exec(&format!("A_Admin.ResetTalents() ACTIVE_CONFIG = {config}"))
+        .unwrap();
     env
 }
 

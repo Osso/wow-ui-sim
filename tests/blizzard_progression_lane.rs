@@ -593,6 +593,7 @@ fn original_class_talent_inspect_copy_uses_supplied_string() {
 
 #[cfg(feature = "client-retail")]
 const TRAIT_PATH_FIXTURE: &str = r#"
+    A_Admin.ResetTalents()
     assert(C_AddOns.LoadAddOn("Blizzard_RemixArtifactUI"))
     local cfg = C_ClassTalents.GetActiveConfigID()
     local tree = C_Traits.GetConfigInfo(cfg).treeIDs[1]

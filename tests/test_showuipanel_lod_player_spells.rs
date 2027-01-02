@@ -442,7 +442,7 @@ post_wrath_ui_fixture! {
 fn player_spells_export_disabled_callback_tracks_unspent_hero_points() {
     test_timeout! {
         let env = setup_env();
-        // The hero talents start at level 71.
+        // The hero talents start at level 71, with one point.
         env.state().borrow_mut().player.level = 71;
         common::install_error_collector(&env, "__hero_export_gate_errors");
         clear_recorded_lua_errors(&env);
@@ -469,7 +469,7 @@ fn player_spells_export_disabled_callback_tracks_unspent_hero_points() {
                 let max_points = max_points_for_currency(currency_id);
                 state.talents.currency_spent.insert(currency_id, max_points);
             }
-            state.talents.currency_spent.insert(hero_currency_id, 10);
+            state.talents.currency_spent.insert(hero_currency_id, 0);
             hero_currency_id
         };
 
@@ -505,7 +505,7 @@ fn player_spells_export_disabled_callback_tracks_unspent_hero_points() {
             .borrow_mut()
             .talents
             .currency_spent
-            .insert(hero_currency_id, 11);
+            .insert(hero_currency_id, 1);
 
         let disabled_without_points: bool = env
             .eval(
