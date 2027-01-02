@@ -107,6 +107,7 @@ fn read_pet(state: &mut LuaState, record: Val) -> LuaResult<PetState> {
         can_abandon: flag(state, record, "canAbandon"),
         can_rename: flag(state, record, "canRename"),
         creature_family_id: read_family(state, record)?,
+        creature_type_id: read_creature_type(state, record)?,
         reaction: START_REACTION,
         order: Some(PetOrder::Follow),
         ..PetState::default()
@@ -114,14 +115,30 @@ fn read_pet(state: &mut LuaState, record: Val) -> LuaResult<PetState> {
 }
 
 fn read_family(state: &mut LuaState, record: Val) -> LuaResult<Option<u32>> {
-    let id = match table_get(state, record, "creatureFamilyID") {
-        Val::Nil => return Ok(None),
-        Val::Num(id) => id as u32,
-        _ => 0,
+    let Some(id) = optional_id(state, record, "creatureFamilyID") else {
+        return Ok(None);
     };
     let family = crate::c_api::creature_family::by_id(id);
     let family = family.ok_or_else(|| runtime_error("SetPet: unknown creatureFamilyID"))?;
     Ok(Some(family.id))
+}
+
+fn read_creature_type(state: &mut LuaState, record: Val) -> LuaResult<Option<u32>> {
+    let Some(id) = optional_id(state, record, "creatureTypeID") else {
+        return Ok(None);
+    };
+    let found = sim_base::c_api::creature_type::by_id(id);
+    let found = found.ok_or_else(|| runtime_error("SetPet: unknown creatureTypeID"))?;
+    Ok(Some(found.id))
+}
+
+/// A value that is no number is ID 0, which no table has.
+fn optional_id(state: &mut LuaState, record: Val, key: &str) -> Option<u32> {
+    match table_get(state, record, key) {
+        Val::Nil => None,
+        Val::Num(id) => Some(id as u32),
+        _ => Some(0),
+    }
 }
 
 fn read_vitals(state: &mut LuaState, record: Val) -> LuaResult<PetVitals> {

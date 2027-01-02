@@ -20,6 +20,7 @@ pub(crate) use sim_base::lua_api::globals::group_queries::existing_unit_level;
 pub(crate) use sim_base::lua_api::globals::group_queries::is_attackable_unit;
 use sim_base::lua_api::globals::group_queries::is_friendly_unit;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_class_index;
+use sim_base::lua_api::globals::group_queries::unit_creature_type as creature_type_of_unit;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_exists_in_state;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_name_for;
 pub(super) use sim_base::lua_api::globals::group_queries::visible_party_member;
@@ -555,27 +556,22 @@ fn unit_classification(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// A unit that does not exist, or whose type is not known, gives nil.
 fn unit_creature_type(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let creature_type = {
-        let st = borrow_state(state)?;
-        match canonical_unit(&st, &unit) {
-            "target" => st
-                .current_target
-                .as_ref()
-                .map(|target| target.creature_type.clone())
-                .unwrap_or_else(|| "Humanoid".to_string()),
-            "focus" => st
-                .current_focus
-                .as_ref()
-                .map(|target| target.creature_type.clone())
-                .unwrap_or_else(|| "Humanoid".to_string()),
-            _ => "Humanoid".to_string(),
-        }
+    let creature_type = creature_type_of_unit(&*borrow_state(state)?, &unit);
+    let Some(name) = creature_type else {
+        state.push(Val::Nil);
+        return Ok(1);
     };
-    let value = create_string(state, &creature_type);
-    state.push(value);
-    Ok(1)
+    let id = sim_base::c_api::creature_type::by_name(&name).map(|found| found.id);
+    let name = create_string(state, &name);
+    state.push(name);
+    if cfg!(feature = "client-wrath") {
+        return Ok(1);
+    }
+    state.push(id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    super::real::unit_secret_predicates::finish_identity_restricted(state, &[&unit], 2)
 }
 
 #[cfg(feature = "retail-12-0-5")]

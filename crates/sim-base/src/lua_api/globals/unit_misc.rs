@@ -166,7 +166,9 @@ pub fn unit_token_for_guid(sim: &crate::lua_api::state::SimState, guid: &str) ->
     if guid == sim.player.guid {
         return Some("player".to_string());
     }
+    let is_pet = existing_guid_for_unit(sim, "pet").as_deref() == Some(guid);
     target_or_focus_token_from_guid(sim, guid)
+        .or(is_pet.then_some("pet"))
         .map(str::to_string)
         .or_else(|| party_token_from_guid(sim, guid))
 }

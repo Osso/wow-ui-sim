@@ -612,45 +612,20 @@ fn test_c_creature_info_get_race_info_unknown() {
 // ============================================================================
 
 #[test]
-fn test_c_creature_info_get_creature_type_ids() {
-    let env = env();
-    let count: i32 = env
-        .eval("return #C_CreatureInfo.GetCreatureTypeIDs()")
-        .unwrap();
-    assert_eq!(count, 10);
-}
-
-#[test]
-fn test_c_creature_info_get_creature_type_info_beast() {
-    let env = env();
-    let (name, type_id): (String, i32) = env
-        .eval(
+fn creature_types_are_the_rows_of_the_client() {
+    env()
+        .exec(
             r#"
-            local info = C_CreatureInfo.GetCreatureTypeInfo(1)
-            return info.name, info.creatureTypeID
+            local info = C_CreatureInfo.GetCreatureTypeInfo
+            local ids = C_CreatureInfo.GetCreatureTypeIDs()
+            for _, id in ipairs(ids) do
+                assert(info(id).id == id)
+            end
+            assert(#ids >= 11 and info(5).name == "Giant" and info(6).name == "Undead")
+            assert(info(9).name == "Mechanical" and info(99) == nil)
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Beast");
-    assert_eq!(type_id, 1);
-}
-
-#[test]
-fn test_c_creature_info_get_creature_type_info_humanoid() {
-    let env = env();
-    let name: String = env
-        .eval("return C_CreatureInfo.GetCreatureTypeInfo(7).name")
-        .unwrap();
-    assert_eq!(name, "Humanoid");
-}
-
-#[test]
-fn test_c_creature_info_get_creature_type_info_unknown() {
-    let env = env();
-    let name: String = env
-        .eval("return C_CreatureInfo.GetCreatureTypeInfo(99).name")
-        .unwrap();
-    assert_eq!(name, "Unknown");
 }
 
 // ============================================================================
