@@ -440,6 +440,12 @@ impl WidgetRegistry {
         }
         if self.layout_changes_place(id, layout) {
             self.mark_moved(id);
+            if self
+                .get(id)
+                .is_some_and(|frame| frame.horiz_tile || frame.vert_tile)
+            {
+                self.mark_tiles(id);
+            }
         }
         let frame = self.widgets.get_mut(&id)?;
         frame.layout_rect = Some(layout.rect);
@@ -479,7 +485,7 @@ fn stored_frame_size(frame: &Frame, scale: &LayoutPixelScale) -> (f32, f32) {
 }
 
 /// The frame-unit size `GetSize` reports from the frame's current layout state.
-fn resolved_frame_size(frame: &Frame, scale: &LayoutPixelScale) -> (f32, f32) {
+pub(super) fn resolved_frame_size(frame: &Frame, scale: &LayoutPixelScale) -> (f32, f32) {
     // FontString:GetWidth reports its text extent even when anchors determine the rect.
     if frame.widget_type == WidgetType::FontString && frame.width > 0.0 {
         return stored_frame_size(frame, scale);

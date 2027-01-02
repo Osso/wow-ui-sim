@@ -28,6 +28,7 @@ mod statusbar;
 mod statusbar_fill;
 pub(crate) use statusbar_fill::tick_statusbar_fills;
 pub(super) mod texture;
+pub(crate) use sim_frames::lua_api::frame::methods::widgets::texture::tick_drawn_tiles;
 pub(crate) use texture::texture_file_size;
 pub(crate) mod tooltip;
 use crate::lua_bridge::table_set_rust_fn_static;

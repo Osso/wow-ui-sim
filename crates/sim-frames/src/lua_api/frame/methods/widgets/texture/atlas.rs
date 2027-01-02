@@ -288,6 +288,7 @@ pub(crate) fn apply_atlas_to_frame(
         if layout.reset_tex_coords {
             frame.tex_coords = None;
             frame.tex_coords_quad = None;
+            frame.drawn_tiles = [None; 2];
         }
         store_atlas_sampling(frame, atlas_name, layout, info);
         replace_tile_and_slice_state(frame, info);
@@ -766,7 +767,10 @@ fn load_texture_file_dimensions(state: &mut LuaState) -> LuaResult<(u32, u32)> {
     Ok(textures.get_or_load_texture_size(&path).unwrap_or((0, 0)))
 }
 
-fn resolve_texture_source_path(path: Option<String>, file_id: Option<i64>) -> Option<String> {
+pub(super) fn resolve_texture_source_path(
+    path: Option<String>,
+    file_id: Option<i64>,
+) -> Option<String> {
     // The stored path is authoritative for atlas assignments, which may retain
     // an earlier file ID. Numeric sources use SetTexture's manifest route.
     match path {

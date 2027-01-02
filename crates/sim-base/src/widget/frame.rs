@@ -324,6 +324,9 @@ pub struct FrameCold {
     /// Stored when 8-arg SetTexCoord is called, used by tiling code to detect
     /// UV-based repeat tiling (BackdropTemplateMixin) where values >1.0 encode repeat counts.
     pub tex_coords_quad: Option<[f32; 8]>,
+    /// The last drawn width and height of a repeated picture, until new texture coordinates.
+    /// `GetTexCoord` reads them; the renderer does not.
+    pub drawn_tiles: [Option<f32>; 2],
     /// Atlas base texture coordinates — the sub-region on the texture file.
     pub atlas_tex_coords: Option<(f32, f32, f32, f32)>,
     /// Atlas name (if set via SetAtlas).

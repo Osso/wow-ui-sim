@@ -5,6 +5,7 @@ mod anchor_dependents;
 mod anchor_edits;
 pub mod button_slots;
 mod collapse;
+mod drawn_tiles;
 pub mod edge_fade;
 mod frame_storage;
 mod pixel_scale;
@@ -145,6 +146,8 @@ pub struct WidgetRegistry {
     size_changed_ids: FxHashSet<u64>,
     /// StatusBars whose fill must be placed again in their next frame update.
     marked_statusbars: FxHashSet<u64>,
+    /// Textures with a tile setting that must store their drawn size.
+    marked_tiles: FxHashSet<u64>,
     region_animations: region_animation::RegionAnimations,
     edge_fades: edge_fade::EdgeFades,
     radial_progress_bars: radial_progress::RadialProgressBars,

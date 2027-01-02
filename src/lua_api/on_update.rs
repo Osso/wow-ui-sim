@@ -133,6 +133,7 @@ fn dispatch_tick_handlers(
     super::script_helpers::dispatch_on_update(state, ids, elapsed)?;
     super::editbox_update::flush_state(state)?;
     super::frame::methods::widgets::tick_statusbar_fills(state, elapsed)?;
+    super::frame::methods::widgets::tick_drawn_tiles(state)?;
     timings.dispatch_handlers = started.elapsed();
     crate::c_api::duration_text_binding::tick(state, elapsed)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

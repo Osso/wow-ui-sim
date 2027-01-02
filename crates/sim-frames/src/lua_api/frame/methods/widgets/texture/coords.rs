@@ -1,8 +1,11 @@
 //! Blend mode, tex coords, thickness, tiling, snapping, slice, and vertex offset methods.
 
 use super::super::shared::{bool_arg, opt_f32, opt_string, val_to_f64};
+use super::atlas::resolve_texture_source_path;
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
+use crate::widget::Frame;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -153,6 +156,7 @@ fn read_wrath_tex_coords(state: &mut LuaState) -> LuaResult<Vec<f32>> {
 pub(crate) fn apply_rect_tex_coords(frame: &mut crate::widget::Frame, rect: [f32; 4]) {
     frame.tex_coords = Some(rect.into());
     frame.tex_coords_quad = None;
+    frame.drawn_tiles = [None; 2];
 }
 
 /// Quad form (eight floats: TLx, TLy, BLx, BLy, TRx, TRy, BRx, BRy) and its bounding box.
@@ -163,6 +167,7 @@ fn apply_quad_tex_coords(frame: &mut crate::widget::Frame, quad: [f32; 8]) {
     let bottom = quad[1].max(quad[3]).max(quad[5]).max(quad[7]);
     frame.tex_coords = Some((left, right, top, bottom));
     frame.tex_coords_quad = Some(quad);
+    frame.drawn_tiles = [None; 2];
 }
 
 /// Store a corner tuple as `SetTexCoord` does and report whether it changed. An upright picture
@@ -183,35 +188,87 @@ pub(in crate::lua_api::frame::methods::widgets) fn store_tex_coords(
 
 pub(super) fn get_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let sim = borrow_state(state)?;
-    if let Some(frame) = sim.widgets.get(id) {
-        if let Some(quad) = frame.tex_coords_quad {
-            drop(sim);
-            for value in quad {
-                state.push(Val::Num(value as f64));
-            }
-            return Ok(8);
-        }
-        if let Some((left, right, top, bottom)) = frame.tex_coords {
-            drop(sim);
-            return push_rect_tex_coords_as_corners(state, left, right, top, bottom);
-        }
-    }
-    drop(sim);
-    push_rect_tex_coords_as_corners(state, 0.0, 1.0, 0.0, 1.0)
-}
-
-fn push_rect_tex_coords_as_corners(
-    state: &mut LuaState,
-    left: f32,
-    right: f32,
-    top: f32,
-    bottom: f32,
-) -> LuaResult<u32> {
-    for value in [left, top, left, bottom, right, top, right, bottom] {
-        state.push(Val::Num(value as f64));
+    let quad = {
+        let sim = borrow_state(state)?;
+        let frame = sim.widgets.get(id);
+        frame.map_or(WHOLE_PICTURE, |frame| repeated_quad(&sim, frame))
+    };
+    for value in quad {
+        state.push(Val::Num(f64::from(value)));
     }
     Ok(8)
+}
+
+const WHOLE_PICTURE: [f32; 8] = [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0];
+
+fn stored_quad(frame: &Frame) -> [f32; 8] {
+    let corners = |(left, right, top, bottom)| [left, top, left, bottom, right, top, right, bottom];
+    frame
+        .tex_coords_quad
+        .or_else(|| frame.tex_coords.map(corners))
+        .unwrap_or(WHOLE_PICTURE)
+}
+
+/// VERIFIED (answers 450, 6 and 692, F): the drawing of a repeated picture replaces each coordinate
+/// of the file that is not 0 by the number of repeats.
+fn repeated_quad(sim: &SimState, frame: &Frame) -> [f32; 8] {
+    let mut quad = stored_quad(frame);
+    if frame.drawn_tiles == [None; 2] {
+        return quad;
+    }
+    let Some(tile) = tile_size(sim, frame) else {
+        return quad;
+    };
+    let (left, right, top, bottom) = frame.atlas_tex_coords.unwrap_or((0.0, 1.0, 0.0, 1.0));
+    let entry = [(left, right - left), (top, bottom - top)];
+    for axis in 0..2 {
+        let Some(drawn) = frame.drawn_tiles[axis].filter(|_| tile[axis] > 0.0) else {
+            continue;
+        };
+        let (start, span) = entry[axis];
+        for value in quad.iter_mut().skip(axis).step_by(2) {
+            if start + *value * span != 0.0 {
+                *value = (drawn / tile[axis] - start) / span;
+            }
+        }
+    }
+    quad
+}
+
+/// The size of one repeat: the file in whole pixels, divided by the scale of the atlas canvas.
+/// INFERRED: the scale is the size of the entry in pixels by its size in units.
+fn tile_size(sim: &SimState, frame: &Frame) -> Option<[f32; 2]> {
+    let path = resolve_texture_source_path(frame.texture.clone(), frame.texture_file_data_id)?;
+    let textures = sim.texture_manager();
+    let (width, height) = textures.borrow_mut().get_or_load_texture_size(&path)?;
+    let atlas = frame
+        .atlas
+        .as_deref()
+        .and_then(crate::atlas::get_atlas_info);
+    let scale = atlas
+        .map(|entry| entry.info)
+        .filter(|info| !info.size_is_override && info.width > 0.0 && info.height > 0.0)
+        .map_or([1.0; 2], |info| {
+            let (raw_width, raw_height) = info.raw_size;
+            [
+                raw_width as f32 / info.width,
+                raw_height as f32 / info.height,
+            ]
+        });
+    Some([
+        (width as f32 / scale[0]).trunc(),
+        (height as f32 / scale[1]).trunc(),
+    ])
+}
+
+/// Store the drawn size of the visible repeated pictures whose layout or setting changed.
+pub fn tick_drawn_tiles(state: &mut LuaState) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    for id in sim.widgets.visible_marked_tiles() {
+        sim.resolve_queried_layout(id);
+        sim.widgets.draw_tiles(id);
+    }
+    Ok(())
 }
 
 pub(super) fn reset_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
@@ -220,6 +277,7 @@ pub(super) fn reset_tex_coord(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.tex_coords = None;
         frame.tex_coords_quad = None;
+        frame.drawn_tiles = [None; 2];
     }
     Ok(0)
 }
@@ -275,6 +333,9 @@ pub(super) fn set_horiz_tile(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.horiz_tile = enabled;
+        if enabled {
+            sim.widgets.mark_tiles(id);
+        }
     }
     Ok(0)
 }
@@ -296,6 +357,9 @@ pub(super) fn set_vert_tile(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.vert_tile = enabled;
+        if enabled {
+            sim.widgets.mark_tiles(id);
+        }
     }
     Ok(0)
 }

@@ -102,6 +102,58 @@ fn xml_texture_without_a_size_takes_its_free_axes_from_the_file() {
     assert_eq!(sizes, "7x5 101x5 7x103");
 }
 
+/// Clean-room answers 450, 6 and 692, F. The file has 7 x 5 pixels.
+#[test]
+fn a_drawn_repeated_texture_gives_its_repeats() {
+    let Fixture { env, .. } = &Fixture::new();
+    let coords = || -> String {
+        env.eval(
+            r#"
+            local left, top, _, bottom, right = FileDimensionTexture:GetTexCoord()
+            return string.format('%.2f %.2f %.2f %.2f', left, right, top, bottom)
+            "#,
+        )
+        .unwrap()
+    };
+    let run = |code: &str| {
+        env.exec(&format!("local t = FileDimensionTexture; {code}"))
+            .unwrap()
+    };
+    run(
+        r"t:SetPoint('CENTER'); t:SetTexture([[Interface\AddOns\FileDimensionProbe\wide]])
+        t:SetSize(14, 20); t:SetHorizTile(true)",
+    );
+    assert_eq!(coords(), "0.00 1.00 0.00 1.00", "before the frame update");
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(coords(), "0.00 2.00 0.00 1.00", "horizontal");
+
+    run("t:SetTexCoord(0, 0.5, 0, 1)");
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(
+        coords(),
+        "0.00 0.50 0.00 1.00",
+        "new coordinates, same size"
+    );
+    run("t:SetWidth(21); t:SetVertTile(true)");
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(coords(), "0.00 3.00 0.00 4.00", "both axes");
+
+    run("t:SetHorizTile(false); t:SetSize(70, 10)");
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(
+        coords(),
+        "0.00 3.00 0.00 2.00",
+        "the horizontal repeats stay"
+    );
+    run("t:Hide(); t:SetHeight(50)");
+    env.fire_on_update(0.016).unwrap();
+    assert_eq!(
+        coords(),
+        "0.00 3.00 0.00 2.00",
+        "a hidden texture is not drawn"
+    );
+}
+
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn texture_has_no_file_dimension_getters() {

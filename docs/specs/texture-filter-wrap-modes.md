@@ -23,6 +23,11 @@ The tests of this spec were written without a build and have not run, so no item
 - [ ] The tiling and the wrap modes of an atlas entry end when a file, a colour or no image replaces it (no image: the wrap modes stay). A file name or file ID on a button slot or a slider thumb takes the file step of `SetTexture` (clean-room answers 449 and 453). `SetAtlas` does not change `GetHorizTile`/`GetVertTile` (VERIFIED on Retail, PTR, Forever and Mists, answer 450).
 - [ ] XML has no `filterMode`.
 
+### `GetTexCoord` of a repeated picture
+
+- [ ] With `SetHorizTile(true)` or `SetVertTile(true)`, the first drawing after a change of the size or the setting replaces each coordinate of that axis that is not 0: the drawn size divided by the size of the file in whole pixels (VERIFIED, answers 450 and 692, F). In this simulator the drawing is the next frame update of a visible texture. With an atlas entry, the scale of its canvas divides the size of the file.
+- [ ] Before this drawing, and with a size of 0 or without a file, the coordinates do not change. `SetHorizTile(false)` keeps them. `SetTexCoord` gives new ones until the next change of the size.
+
 ### Rendering
 
 - [ ] A `CLAMP` + `LINEAR` quad has no sampling flag, and its vertices do not change.

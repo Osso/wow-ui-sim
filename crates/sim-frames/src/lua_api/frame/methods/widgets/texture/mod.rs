@@ -17,6 +17,7 @@ pub(in crate::lua_api::frame::methods) use color::{
     store_font_string_color, store_texture_vertex_color_bytes,
 };
 pub(in crate::lua_api::frame::methods) use coords::blend_token;
+pub use coords::tick_drawn_tiles;
 pub(super) use coords::{apply_rect_tex_coords, store_tex_coords};
 
 use crate::lua_bridge::table_set_rust_fn;
