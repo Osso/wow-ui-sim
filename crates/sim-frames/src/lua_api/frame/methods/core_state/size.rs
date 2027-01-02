@@ -137,7 +137,7 @@ pub fn set_size(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_width = secret_width;
         frame.secret_height = secret_height;
-        frame.clear_string_height();
+        frame.clear_string_size();
     }
     let size_changed = current.width != width || current.height != height;
     if size_changed {
@@ -269,7 +269,7 @@ pub(crate) fn store_width(
 
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_width = secret_width;
-        frame.clear_string_height();
+        frame.clear_string_size();
     }
     let changed = current.width != width;
     if changed {
@@ -321,7 +321,7 @@ pub fn set_height(state: &mut LuaState) -> LuaResult<u32> {
 
     if let Some(frame) = sim.widgets.get_mut(id) {
         frame.secret_height = secret_height;
-        frame.clear_string_height();
+        frame.clear_string_size();
     }
     if current.height == height {
         if current.height_is_text_auto {

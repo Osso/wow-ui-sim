@@ -647,7 +647,7 @@ pub(super) fn set_countdown_font(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         if let Some(child) = sim.widgets.get_mut_visual(child_id) {
             child.font = Some(font_path.unwrap_or(font_name));
-            child.clear_string_height();
+            child.clear_string_size();
             if let Some(height) = font_height {
                 child.load_font_size(height);
             }

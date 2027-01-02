@@ -81,7 +81,9 @@ pub struct Frame {
     /// Whether height was set by text auto-sizing (vs explicit SetHeight/anchors).
     pub height_is_text_auto: bool,
     /// The string height of a FontString since its last clear; see `string_height.rs`.
-    pub string_height: Option<super::StoredStringHeight>,
+    pub string_height: Option<super::StoredStringExtent>,
+    /// The string width, kept and cleared like the height.
+    pub string_width: Option<super::StoredStringExtent>,
     /// Clamp rect insets (left, right, top, bottom) applied during layout resolution.
     pub clamp_rect_insets: (f32, f32, f32, f32),
     pub clamped_to_screen: bool,

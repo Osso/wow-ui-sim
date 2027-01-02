@@ -181,6 +181,34 @@ fn the_shadow_of_a_font_object_is_in_the_width() {
     assert_eq!(width, 16.0);
 }
 
+/// Answer 288: the width stays until the text is measured again.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_read_width_stays_after_a_new_shadow_of_the_font_object() {
+    let widths: (f64, f64, f64) = env()
+        .eval(
+            r#"
+            local object = CreateFont("LaterShadow")
+            object:SetFont("Fonts\\Kern.ttf", 10, "")
+            local text = UIParent:CreateFontString()
+            text:SetFontObject(object)
+            text:SetText("VA")
+            local before = text:GetStringWidth()
+            object:SetShadowOffset(1, -1)
+            local kept = text:GetStringWidth()
+            text:SetText("V")
+            text:SetText("VA")
+            return before, kept, text:GetStringWidth()
+            "#,
+        )
+        .unwrap();
+    assert_eq!(widths, (15.0, 15.0, 16.0));
+}
+
 // `A A` takes 20 px and `VA` 15 px: the shadow leaves too little room for both.
 #[test]
 fn a_shadow_takes_room_from_wrapped_and_shortened_text() {

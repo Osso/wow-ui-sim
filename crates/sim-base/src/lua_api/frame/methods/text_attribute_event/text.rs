@@ -265,7 +265,7 @@ pub fn refresh_after_measurement_input_change(
     change: MeasurementInputChange,
 ) {
     if change.clears_string_height() {
-        clear_string_height(state, id);
+        clear_string_size(state, id);
     }
     if change.is_font_extent() && !invalidate_font_extent(state, id) {
         return;
@@ -283,11 +283,11 @@ pub fn refresh_after_measurement_input_change(
     update_auto_text_height(state, id, mark_rect_dirty, string_height);
 }
 
-fn clear_string_height(state: &LuaState, id: u64) {
+fn clear_string_size(state: &LuaState, id: u64) {
     if let Ok(mut sim) = borrow_state_mut(state)
         && let Some(frame) = sim.widgets.get_mut(id)
     {
-        frame.clear_string_height();
+        frame.clear_string_size();
     }
 }
 

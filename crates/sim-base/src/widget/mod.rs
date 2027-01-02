@@ -45,7 +45,7 @@ pub use frame_types::texture_alpha_from_byte;
 pub use registry::ButtonState;
 pub use registry::WidgetRegistry;
 pub(crate) use registry::{is_region, is_strata_root_boundary, starts_render_group};
-pub use string_height::{StoredStringHeight, TextScreen};
+pub use string_height::{StoredStringExtent, TextScreen};
 pub use texture_filter::TextureFilter;
 pub use vertex_color::VertexColor;
 pub use wrap_mode::WrapMode;

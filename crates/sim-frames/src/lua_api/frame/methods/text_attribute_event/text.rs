@@ -706,13 +706,35 @@ pub(crate) fn keep_unresolved_string_height(state: &LuaState, id: u64) -> LuaRes
 }
 
 /// Return FontString-local width; R88d verifies native cached width is divided by FontString scale.
-/// Text that `SetWidth` and a line limit cut has the width of its "..." copy.
 pub(super) fn get_string_width(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let cut = truncation::cut_text_width(state, id);
-    let width = cut.unwrap_or_else(|| measure_text_width(state, id));
+    let width = read_string_width(state, id)?;
     state.push(Val::Num(width));
     Ok(1)
+}
+
+/// The string width of `id`. A FontString keeps it until its next clear, like the height. Text
+/// that `SetWidth` and a line limit cut has the width of its "..." copy.
+fn read_string_width(state: &LuaState, id: u64) -> LuaResult<f64> {
+    let stored = {
+        let sim = borrow_state(state)?;
+        let screen = text_screen(&sim);
+        let frame = sim.widgets.get(id);
+        frame.and_then(|frame| frame.stored_string_width(screen))
+    };
+    if let Some(width) = stored {
+        return Ok(width);
+    }
+    let cut = truncation::cut_text_width(state, id);
+    let width = cut.unwrap_or_else(|| measure_text_width(state, id));
+    let mut sim = borrow_state_mut(state)?;
+    let screen = text_screen(&sim);
+    if let Some(frame) = sim.widgets.get_mut(id)
+        && frame.widget_type == WidgetType::FontString
+    {
+        frame.store_string_width(screen, width);
+    }
+    Ok(width)
 }
 
 /// Return FontString-local height; R88d verifies native cached height is divided by FontString scale.

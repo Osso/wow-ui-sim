@@ -94,6 +94,6 @@ fn update_message_font_string(state: &mut LuaState, font_string_id: u64, message
     let text = crate::render::with_plural_words(message.text.clone());
     frame.text_stripped = Some(crate::dump::strip_wow_escapes(&text));
     frame.text = Some(text);
-    frame.clear_string_height();
+    frame.clear_string_size();
     frame.text_color = crate::widget::Color::new(message.r, message.g, message.b, message.a);
 }

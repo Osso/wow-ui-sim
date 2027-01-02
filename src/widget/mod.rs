@@ -48,7 +48,7 @@ pub use registry::{
     PivotTransform, RadialProgress, RegionTransform, RenderDirtyBatch, RenderDirtySource,
     WidgetRegistry,
 };
-pub use string_height::{StoredStringHeight, TextScreen};
+pub use string_height::{StoredStringExtent, TextScreen};
 pub use texture_filter::TextureFilter;
 pub use vertex_color::VertexColor;
 pub use wrap_mode::WrapMode;
