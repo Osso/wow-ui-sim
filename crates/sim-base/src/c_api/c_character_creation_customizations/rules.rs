@@ -1,7 +1,10 @@
 //! Which customization options and choices a character can see (clean-room answer 351).
 
-use super::catalog::{ChoiceRow, Novelty, OptionRow, RequirementRow, options_of, requirement};
+use super::catalog::{
+    ChoiceRow, FormRow, Novelty, OptionRow, RequirementRow, options_of, requirement,
+};
 use crate::lua_api::SimState;
+use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use std::collections::BTreeMap;
 
 const PLAYER_REQUIREMENT: u32 = 1;
@@ -16,6 +19,8 @@ pub struct Character {
     pub race: i64,
     pub sex: i64,
     pub class: i64,
+    /// The form that the barber shows. `None` is the model of the race.
+    pub model: Option<u32>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,6 +65,13 @@ impl Rules<'_> {
     /// Requirement 0 and an ID without a row have no condition.
     pub(super) fn passes(&self, id: u32) -> bool {
         requirement(id).is_none_or(|row| self.admits(row) && self.has_required_choices(row))
+    }
+
+    /// INFERRED: the spell and the level are the whole `PlayerCondition` of the form.
+    pub fn offers_form(&self, form: &FormRow) -> bool {
+        self.passes(form.req)
+            && (form.spell == 0 || player_knows_spell(self.sim, form.spell))
+            && self.sim.player.level >= form.level
     }
 
     pub fn valid_choices<'b>(
@@ -151,4 +163,10 @@ fn unlocked(sim: &SimState, row: &RequirementRow) -> bool {
     let quests = &sim.quest_log_entries.completed_quest_ids;
     (row.achievement == 0 || achievements.contains(&row.achievement))
         && (row.quest == 0 || quests.contains(&row.quest))
+        && (row.appearance == 0 || has_collected(sim, row.appearance))
+}
+
+fn has_collected(sim: &SimState, source: i32) -> bool {
+    let mut appearances = sim.world.transmog_appearances.iter();
+    appearances.any(|row| row.source_id == source && row.is_collected)
 }

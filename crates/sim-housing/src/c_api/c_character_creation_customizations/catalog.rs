@@ -1,12 +1,13 @@
 //! Glue customization projection from the pinned DB2 exports of the client.
 
-use super::Category;
 use super::rules::Character;
 use super::rules::Rules;
 use super::rules::is_new;
+use super::{Category, PublishedValue, set_field};
 use crate::lua_api::SimState;
 use sim_base::c_api::c_character_creation_customizations::catalog::CATALOG;
 pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::ChoiceRow;
+pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::FormRow;
 pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::OptionRow;
 pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::options_of;
 pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::requirement;
@@ -44,16 +45,47 @@ pub(super) fn new_choices(sim: &SimState) -> Vec<(i32, i32)> {
         .collect()
 }
 
-pub(super) fn categories(rules: &Rules) -> Vec<Category> {
+/// The forms that the player can change in the barber shop.
+pub(super) fn offered_forms(rules: &Rules) -> Vec<&'static FormRow> {
+    let forms = CATALOG.forms.iter();
+    forms.filter(|form| rules.offers_form(form)).collect()
+}
+
+/// Whether the category of the form stands for this shapeshift form.
+pub(super) fn is_shapeshift(form: &FormRow, form_id: u32) -> bool {
+    let mut categories = CATALOG.categories.iter();
+    categories.any(|row| row.id == form.category && row.form_id == form_id)
+}
+
+/// The categories of the shown model, and one for each of `forms`.
+pub(super) fn categories(rules: &Rules, forms: &[&FormRow]) -> Vec<Category> {
     let mut by_category = BTreeMap::<_, Vec<_>>::new();
     for option in options_of(rules.character) {
         if let Some(listed) = option.list(rules) {
             by_category.entry(option.category).or_default().push(listed);
         }
     }
-    CATALOG
-        .categories
-        .iter()
-        .filter_map(|row| Some(row.publish(by_category.remove(&row.id)?)))
-        .collect()
+    for form in forms {
+        by_category.entry(form.category).or_default();
+    }
+    let rows = CATALOG.categories.iter();
+    rows.filter_map(|row| {
+        let mut category = row.publish(by_category.remove(&row.id)?);
+        if let Some(form) = forms.iter().find(|form| form.category == row.id) {
+            mark_form(&mut category, form);
+        }
+        Some(category)
+    })
+    .collect()
+}
+
+/// INFERRED: `needsNativeFormCategory` is true. The stock UI then shows the button that goes
+/// back to the body of the race.
+fn mark_form(category: &mut Category, form: &FormRow) {
+    let fields = &mut category.fields;
+    let model = PublishedValue::Number(f64::from(form.model));
+    set_field(fields, "chrModelID", model);
+    set_field(fields, "subcategory", PublishedValue::Boolean(false));
+    let native = PublishedValue::Boolean(true);
+    set_field(fields, "needsNativeFormCategory", native);
 }

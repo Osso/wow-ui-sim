@@ -30,6 +30,22 @@ pub struct Catalog {
     pub categories: Vec<CategoryRow>,
     pub options: BTreeMap<u32, Vec<OptionRow>>,
     requirements: BTreeMap<u32, RequirementRow>,
+    pub forms: Vec<FormRow>,
+}
+
+/// A `ConditionalChrModel` row of an ordinary barber chair: a form of a druid or a demon of a
+/// warlock. The generator leaves out fields without a condition.
+#[derive(Deserialize)]
+pub struct FormRow {
+    pub model: u32,
+    pub category: u32,
+    #[serde(default)]
+    pub req: u32,
+    /// The player must know this spell.
+    #[serde(default)]
+    pub spell: u32,
+    #[serde(default)]
+    pub level: i32,
 }
 
 /// A `ChrCustomizationReq` row. The generator leaves out fields without a condition.
@@ -48,6 +64,9 @@ pub struct RequirementRow {
     pub achievement: i32,
     #[serde(default)]
     pub quest: i32,
+    /// `ItemModifiedAppearance` that the player must have collected.
+    #[serde(default)]
+    pub appearance: i32,
     /// Option ID and the choices of it that satisfy the requirement.
     #[serde(default)]
     pub choices: Vec<(u32, Vec<u32>)>,
@@ -65,7 +84,7 @@ pub struct CategoryRow {
     zoom: i32,
     distance: f64,
     flags: u32,
-    form_id: u32,
+    pub form_id: u32,
 }
 
 #[derive(Deserialize)]
@@ -107,10 +126,15 @@ pub fn requirement(id: u32) -> Option<&'static RequirementRow> {
 }
 
 pub fn options_of(character: Character) -> &'static [OptionRow] {
+    let model = character.model.or_else(|| race_model(character));
+    let options = model.and_then(|model| CATALOG.options.get(&model));
+    options.map_or(&[], Vec::as_slice)
+}
+
+fn race_model(character: Character) -> Option<u32> {
     let wanted = (character.race, character.sex);
     let model = CATALOG.models.iter().find(|row| (row.0, row.1) == wanted);
-    let options = model.and_then(|(_, _, model)| CATALOG.options.get(model));
-    options.map_or(&[], Vec::as_slice)
+    model.map(|(_, _, model)| *model)
 }
 
 struct ListedChoice {

@@ -426,6 +426,9 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 - The random function is `RandomizeCustomizationChoices`. It sends `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`.
 - `ClearPreviewChoices(true)` forgets the choice memory. It does not remove the choices made in the chair.
 - Clients without a catalog, and a chair without a character, store each choice without a test.
+- **VERIFIED (answer 692 E):** the list also has one category for each form of a druid and each demon of a warlock, when `ConditionalChrModel` allows it: the class and, for a druid, the condition of the form. `chrModelID` is the model of the form, `spellShapeshiftFormID` comes from the category, and `subcategory` is false. `SetViewingShapeshiftForm` and `SetViewingChrModel` set the viewed model. The list then has the options of this model, and its category is first.
+- **INFERRED:** the condition of a druid form is the known spell or the level of its `PlayerCondition`. A form that the player does not have clears the viewed model, and `BARBER_SHOP_CLOSE` also clears it. A viewed form has one category, not two. `needsNativeFormCategory` is true for a form, so that the stock UI shows the button to the body of the race. A change of the model sends `BARBER_SHOP_CAMERA_VALUES_UPDATED` at once and `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE` after the call.
+- A choice that needs an appearance is open when the player has collected it (`ReqItemModifiedAppearanceID`).
 - `ApplyCustomizationChoices` keeps the choices. `Cancel`, `ResetCustomizationChoices` and `BARBER_SHOP_CLOSE` go back to the choices of the last Apply (INFERRED).
 
 Tests: `tests/c_barber_shop.rs`, `barber_shows_the_body_types_and_categories_of_the_player` in `tests/retail_visible_ui_5.rs`.

@@ -19,7 +19,11 @@ TABLES = (
     "ChrCustomizationCategory", "ChrCustomizationOption", "ChrCustomizationChoice",
     "ChrCustomizationReq", "ChrCustomizationReqChoice",
     "ChrRaceXChrModel", "ChrRaces", "UiTextureAtlasElement",
+    "ConditionalChrModel", "PlayerCondition", "ContentTuning",
 )
+# ConditionalChrModel.Flags: the models of an ordinary barber chair (1 warlock, 2 druid). The other
+# bits are mounts and other chairs.
+ORDINARY_CHAIR = 1 | 2
 # ChrCustomizationReq.ReqType bit 0 and ChrCustomizationChoice.Flags.
 PLAYER_REQUIREMENT, SHOW_LOCKED = 1, 0x40
 
@@ -99,17 +103,19 @@ def project_requirements(rows, groups, race_bits):
         races=allowed_races(row, race_bits),
         achievement=int(row["ReqAchievementID"]),
         quest=int(row["ReqQuestID"]),
-        no_reader=int(row["RegionGroupMask"]) or int(row["ReqItemModifiedAppearanceID"]),
+        appearance=int(row["ReqItemModifiedAppearanceID"]),
+        no_reader=int(row["RegionGroupMask"]),
         choices=list(groups[int(row["ID"])].items()),
     ), **({} if row["OverrideArchive"] == "-1" else {"archive": int(row["OverrideArchive"])})}
         for row in rows}
 
 
-def used_requirements(options, requirements):
+def used_requirements(options, forms, requirements):
     used = {row.get("req") for option in options for row in (option, *option["choices"])}
+    used |= {form.get("req") for form in forms}
     used = {key: value for key, value in requirements.items() if key in used}
     if unread := [key for key, value in used.items() if "no_reader" in value]:
-        raise SystemExit(f"region or appearance requirements have no reader: {unread}")
+        raise SystemExit(f"region requirements have no reader: {unread}")
     return used
 
 
@@ -140,6 +146,25 @@ def project_categories(rows, atlas_names):
     } for row in rows]
 
 
+def form_condition(condition, tunings):
+    """The spell or the level that a PlayerCondition asks for."""
+    spell, tuning = int(condition["SpellID_0"]), condition["ContentTuningID"]
+    level = 0 if tuning == "0" else int(tunings[tuning]["MinLevelSquish"])
+    if not (spell or level):
+        raise SystemExit(f"PlayerCondition {condition['ID']} has no reader")
+    return without_defaults(spell=spell, level=level)
+
+
+def project_forms(tables):
+    conditions = {row["ID"]: row for row in tables["PlayerCondition"]}
+    tunings = {row["ID"]: row for row in tables["ContentTuning"]}
+    return [{
+        "model": int(row["ChrModelID"]), "category": int(row["ChrCustomizationCategoryID"]),
+        **without_defaults(req=int(row["ChrCustomizationReqID"])),
+        **(form_condition(conditions[row["PlayerConditionID"]], tunings) if row["PlayerConditionID"] != "0" else {}),
+    } for row in tables["ConditionalChrModel"] if int(row["Flags"]) & ORDINARY_CHAIR]
+
+
 def project_catalog(tables, hashes, build):
     race_models = [[int(row[key]) for key in ("ChrRacesID", "Sex", "ChrModelID")]
                    for row in tables["ChrRaceXChrModel"]]
@@ -156,16 +181,19 @@ def project_catalog(tables, hashes, build):
     requirements = project_requirements(tables["ChrCustomizationReq"], groups, race_bits)
     choices = index_choices(choice_rows, requirements, client_patch(build))
     options = project_options(tables["ChrCustomizationOption"], choices, requirements)
-    rows = [option for model in set(default_models.values()) for option in options[model]]
-    category_ids = {option["category"] for option in rows}
+    forms = project_forms(tables)
+    models = sorted({*default_models.values(), *(form["model"] for form in forms)})
+    rows = [option for model in models for option in options[model]]
+    category_ids = {row["category"] for row in (*rows, *forms)}
     atlas_names = {row["ID"]: row["Name"] for row in tables["UiTextureAtlasElement"]}
     categories = project_categories(tables["ChrCustomizationCategory"], atlas_names)
     return {
         "source": {"build": build, "sha256": hashes},
         "models": [[race, sex, model] for (race, sex), model in default_models.items()],
         "categories": [row for row in categories if row["id"] in category_ids],
-        "requirements": used_requirements(rows, requirements),
-        "options": {model: options[model] for model in sorted(set(default_models.values()))},
+        "requirements": used_requirements(rows, forms, requirements),
+        "options": {model: options[model] for model in models},
+        "forms": forms,
     }
 
 

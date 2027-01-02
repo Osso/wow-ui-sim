@@ -417,23 +417,19 @@ fn set_viewing_altered_form_writes_state_and_fires_force_update() {
 }
 
 #[test]
-fn set_viewing_shapeshift_form_accepts_nil_and_id() {
+fn a_form_that_the_player_does_not_have_clears_the_viewed_model() {
     let env = WowLuaEnv::new().expect("env");
-    env.eval::<()>("C_BarberShop.SetViewingShapeshiftForm(31)")
-        .unwrap();
-    assert_eq!(
-        env.state().borrow().barber_shop.viewing_shapeshift_form,
-        Some(31)
-    );
-    env.eval::<()>("C_BarberShop.SetViewingShapeshiftForm(nil)")
-        .unwrap();
-    assert!(
-        env.state()
-            .borrow()
-            .barber_shop
-            .viewing_shapeshift_form
-            .is_none()
-    );
+    env.exec(
+        r#"
+        C_BarberShop.SetViewingChrModel(900)
+        assert(C_BarberShop.GetViewingChrModel() == 900)
+        C_BarberShop.SetViewingShapeshiftForm(31)
+        assert(C_BarberShop.GetViewingChrModel() == nil)
+        C_BarberShop.SetViewingShapeshiftForm(nil)
+        assert(C_BarberShop.GetViewingChrModel() == nil)
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -605,6 +601,101 @@ mod client_catalog {
             A_Admin.FireEvent("BARBER_SHOP_OPEN")
             assert(C_BarberShop.GetCurrentCharacterData().fileName == "EarthenDwarf")
             assert(#C_BarberShop.GetAvailableCustomizations() > 0)
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[cfg(not(feature = "client-wowforever"))]
+    const WARLOCK: i32 = 9;
+    const DRUID: i32 = 11;
+    const BEAR_FORM_SPELL: u32 = 5487;
+    const BEAR_FORM: &str = r#"
+        function Forms()
+            local forms = {}
+            for index, category in ipairs(api.GetAvailableCustomizations()) do
+                if category.chrModelID then forms[category.chrModelID] = index end
+            end
+            return forms
+        end
+        function Bear() return api.GetAvailableCustomizations()[Forms()[189]] end
+    "#;
+
+    fn queued(env: &WowLuaEnv, name: &str) -> usize {
+        let sim = env.state().borrow();
+        sim.events.iter().filter(|event| event.name == name).count()
+    }
+
+    #[test]
+    fn a_druid_has_a_category_for_each_known_form() {
+        let env = seated(DRUID);
+        env.exec(BEAR_FORM).unwrap();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.player.level = 1;
+            sim.known_spells.clear();
+        }
+        env.exec("assert(Forms()[189] == nil)").unwrap();
+        env.state()
+            .borrow_mut()
+            .known_spells
+            .insert(BEAR_FORM_SPELL);
+        env.exec(
+            r#"
+            assert(Forms()[189] > 1)
+            local bear = Bear()
+            assert(bear.id == 6 and bear.spellShapeshiftFormID == 5)
+            assert(bear.needsNativeFormCategory and not bear.subcategory)
+            assert(#bear.options == 0, #bear.options)
+            assert(Look(10) == 21)
+            "#,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn a_viewed_form_comes_first_with_its_own_options() {
+        let env = seated(DRUID);
+        env.exec(BEAR_FORM).unwrap();
+        env.state()
+            .borrow_mut()
+            .known_spells
+            .insert(BEAR_FORM_SPELL);
+        env.exec(
+            r#"
+            api.SetViewingShapeshiftForm(5)
+            assert(api.GetViewingChrModel() == 189)
+            local first = api.GetAvailableCustomizations()[1]
+            assert(first.chrModelID == 189 and #first.options > 0)
+            assert(Look(10) == nil, "the face of the race is still listed")
+            "#,
+        )
+        .unwrap();
+        let update = "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE";
+        assert_eq!(queued(&env, update), 1);
+        env.exec("api.SetViewingShapeshiftForm(5)").unwrap();
+        assert_eq!(queued(&env, update), 1);
+        env.exec("api.SetViewingShapeshiftForm(nil); assert(Look(10) == 21)")
+            .unwrap();
+    }
+
+    #[test]
+    fn a_warrior_has_no_forms() {
+        let env = seated(WARRIOR);
+        env.exec(BEAR_FORM).unwrap();
+        env.exec("assert(next(Forms()) == nil)").unwrap();
+    }
+
+    #[test]
+    #[cfg(not(feature = "client-wowforever"))]
+    fn a_warlock_has_the_categories_of_the_demons() {
+        let env = seated(WARLOCK);
+        env.exec(BEAR_FORM).unwrap();
+        env.exec(
+            r#"
+            local count = 0
+            for _ in pairs(Forms()) do count = count + 1 end
+            assert(count == 9, count)
             "#,
         )
         .unwrap();

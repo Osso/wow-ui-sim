@@ -1,8 +1,12 @@
 //! `C_BarberShop` on the client catalog. It uses the rules and the choice memory of character
 //! creation; its selection is the worn look of the player plus the choices made in the chair.
 
+use super::catalog::FormRow;
 use super::rules::{Character, Rules, Selection};
-use super::{catalog, catalog_records, mark_seen, push_categories, selection, validation};
+use super::{
+    Category, PublishedValue, catalog, finalize, mark_seen, push_category, push_sequence,
+    selection, validation,
+};
 use crate::c_api::c_character_creation::{race_id_of_file_name, race_identity};
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -43,11 +47,49 @@ fn seated_character(state: &LuaState) -> LuaResult<Option<Character>> {
     }
     let race = player_race(&sim);
     let sitting = sim.barber_shop.current_character.as_ref();
-    Ok(sitting.zip(race).map(|(sitting, race)| Character {
+    let Some((sitting, race)) = sitting.zip(race) else {
+        return Ok(None);
+    };
+    let character = Character {
         race,
         sex: i64::from(sitting.sex),
         class: i64::from(sim.player.class_index),
+        model: None,
+    };
+    Ok(Some(Character {
+        model: viewed_model(&sim, character),
+        ..character
     }))
+}
+
+fn forms_of(sim: &SimState, character: Character) -> Vec<&'static FormRow> {
+    catalog::offered_forms(&Rules {
+        sim,
+        character,
+        selection: &Selection::new(),
+    })
+}
+
+/// INFERRED: a model that is no form of the player shows the body of the race.
+fn viewed_model(sim: &SimState, character: Character) -> Option<u32> {
+    let viewed = u32::try_from(sim.barber_shop.viewing_chr_model?).ok()?;
+    let forms = forms_of(sim, character);
+    forms
+        .iter()
+        .any(|form| form.model == viewed)
+        .then_some(viewed)
+}
+
+/// The model of a shapeshift form that the player has.
+pub(crate) fn model_of_form(state: &LuaState, form_id: i32) -> LuaResult<Option<i32>> {
+    let (Some(character), Ok(form_id)) = (seated_character(state)?, u32::try_from(form_id)) else {
+        return Ok(None);
+    };
+    let forms = forms_of(&*borrow_state(state)?, character);
+    let form = forms
+        .iter()
+        .find(|form| catalog::is_shapeshift(form, form_id));
+    Ok(form.map(|form| form.model as i32))
 }
 
 fn player_race(sim: &SimState) -> Option<i64> {
@@ -72,6 +114,7 @@ pub fn after_host_event(state: &mut LuaState, event: &str) -> LuaResult<()> {
         let mut sim = borrow_state_mut(state)?;
         sim.barber_shop.discard();
         sim.barber_shop.current_character = None;
+        sim.barber_shop.viewing_chr_model = None;
     }
     Ok(())
 }
@@ -107,15 +150,42 @@ impl Chair {
     }
 }
 
-/// Known gap: the forms of a druid or warlock are other models, which the catalog does not have.
+/// The categories of the shown model and the forms of the player, the shown one first.
 pub(crate) fn publish(state: &mut LuaState) -> LuaResult<u32> {
     let Some(chair) = chair(state)? else {
         // VERIFIED (retail-ui85 answer:5): fill failure returns ZERO Lua values (not nil).
         return Ok(0);
     };
     chair.keep(state, &chair.selection)?;
-    let records = catalog_records(state, chair.character, &chair.selection)?;
-    push_categories(state, records)
+    let mut records = {
+        let sim = borrow_state(state)?;
+        let rules = Rules {
+            sim: &sim,
+            character: chair.character,
+            selection: &chair.selection,
+        };
+        catalog::categories(&rules, &catalog::offered_forms(&rules))
+    };
+    finalize(&mut records);
+    if let Some(model) = chair.character.model {
+        move_to_front(&mut records, model);
+    }
+    push_sequence(state, &records, push_category);
+    Ok(1)
+}
+
+/// VERIFIED (answer 692 E1): after the sort. INFERRED: the order numbers stay.
+fn move_to_front(records: &mut [Category], model: u32) {
+    let is_shown = |(key, value): &(String, PublishedValue)| {
+        key == "chrModelID"
+            && matches!(value, PublishedValue::Number(id) if *id == f64::from(model))
+    };
+    let shown = records
+        .iter()
+        .position(|row| row.fields.iter().any(is_shown));
+    if let Some(shown) = shown {
+        records[..=shown].rotate_right(1);
+    }
 }
 
 /// Whether the choice was written; `None` without a catalog list. A choice of the player must

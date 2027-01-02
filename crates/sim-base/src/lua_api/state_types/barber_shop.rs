@@ -73,10 +73,8 @@ pub struct BarberShopState {
     pub viewing_altered_form: bool,
     /// `GetViewingChrModel` return — the addon hides `BodyTypes` when
     /// non-nil because mount/dynaflight customization owns the camera.
+    /// A shapeshift form sets its model here.
     pub viewing_chr_model: Option<i32>,
-    /// Currently-previewed shapeshift form id (Druid forms). The addon
-    /// hides body-type buttons whenever this is non-nil.
-    pub viewing_shapeshift_form: Option<i32>,
     /// Customization category rows from the host. `None` selects the client
     /// catalog for `current_character` on Retail, PTR and Forever, and returns
     /// no values without a character or on another client.

@@ -22,6 +22,8 @@
 //!   `SetViewingChrModel`, `RotateCamera`, `ResetCameraRotation`, and
 //!   `SetSelectedSex` fire `BARBER_SHOP_CAMERA_VALUES_UPDATED` so the
 //!   addon's one-shot listener resets the model rotation.
+//! - A change of the viewed form or model also queues
+//!   `BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE`.
 
 use crate::c_api::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -43,6 +45,7 @@ use crate::lua_api::state_types::{
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::offer_verbs::push_event;
 
 #[cfg(any(
     feature = "client-mists",
@@ -352,16 +355,29 @@ fn set_viewing_altered_form(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_viewing_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
-    let form_id = optional_int_from_stack(state, 1);
-    borrow_state_mut(state)?.barber_shop.viewing_shapeshift_form = form_id;
-    dispatch_event_now(state, "BARBER_SHOP_CAMERA_VALUES_UPDATED", &[])?;
-    Ok(0)
+    let model = match optional_int_from_stack(state, 1) {
+        Some(form_id) => client_catalog::model_of_form(state, form_id)?,
+        None => None,
+    };
+    view_model(state, model)
 }
 
 fn set_viewing_chr_model(state: &mut LuaState) -> LuaResult<u32> {
-    let chr_model_id = optional_int_from_stack(state, 1);
-    borrow_state_mut(state)?.barber_shop.viewing_chr_model = chr_model_id;
+    let model = optional_int_from_stack(state, 1);
+    view_model(state, model)
+}
+
+/// INFERRED: the list is announced after the call, because the stock UI stores its selected
+/// category only then.
+fn view_model(state: &mut LuaState, model: Option<i32>) -> LuaResult<u32> {
+    let before = {
+        let mut sim = borrow_state_mut(state)?;
+        std::mem::replace(&mut sim.barber_shop.viewing_chr_model, model)
+    };
     dispatch_event_now(state, "BARBER_SHOP_CAMERA_VALUES_UPDATED", &[])?;
+    if before != model {
+        push_event(state, "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE")?;
+    }
     Ok(0)
 }
 

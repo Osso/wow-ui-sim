@@ -127,10 +127,7 @@ fn without_seen_novelty(state: &LuaState, mut records: Vec<Category>) -> LuaResu
     let seen = &sim.barber_shop.seen_choices;
     for choice in choices_of(&mut records) {
         if choice.id().is_some_and(|id| seen.contains(&id)) {
-            choice.fields.retain(|(key, _)| key != "isNew");
-            choice
-                .fields
-                .push(("isNew".into(), PublishedValue::Boolean(false)));
+            set_field(&mut choice.fields, "isNew", PublishedValue::Boolean(false));
         }
     }
     Ok(records)
@@ -151,6 +148,7 @@ fn creation_character(state: &mut LuaState) -> LuaResult<Option<Character>> {
         race,
         sex: sim.character_create_selected_sex,
         class: sim.character_create_selected_class_id,
+        model: None,
     }))
 }
 
@@ -160,11 +158,12 @@ fn catalog_records(
     selection: &Selection,
 ) -> LuaResult<Vec<Category>> {
     let sim = borrow_state(state)?;
-    Ok(catalog::categories(&Rules {
+    let rules = Rules {
         sim: &sim,
         character,
         selection,
-    }))
+    };
+    Ok(catalog::categories(&rules, &[]))
 }
 
 // VERIFIED R79b/R79c (#305/#314/#319): sort stored keys, then assign 1-based
@@ -190,8 +189,16 @@ fn sort_stored_keys<T>(records: &mut [T], key: impl Fn(&T) -> i64) {
 }
 
 fn set_position(fields: &mut Vec<(String, PublishedValue)>, position: usize) {
-    fields.retain(|(key, _)| key != "orderIndex");
-    fields.push(("orderIndex".into(), PublishedValue::Number(position as f64)));
+    set_field(
+        fields,
+        "orderIndex",
+        PublishedValue::Number(position as f64),
+    );
+}
+
+fn set_field(fields: &mut Vec<(String, PublishedValue)>, name: &str, value: PublishedValue) {
+    fields.retain(|(key, _)| key != name);
+    fields.push((name.into(), value));
 }
 
 // All builders leave exactly one rooted value on the stack. Parents stay rooted
