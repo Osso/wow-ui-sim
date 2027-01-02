@@ -15,22 +15,21 @@ use rilua::{LuaResult, Val};
 /// The game rule that allows spectating: its id and its name in `Enum.GameRule`.
 const SPECTATING_RULE: (i32, &str) = (49, "AfterDeathSpectatingUI");
 
+pub const NAMESPACE: &str = "C_SpectatingUI";
+pub const MEMBERS: &[(&str, rilua::RustFn)] = &[
+    ("IsSpectating", is_spectating),
+    ("GetSpectateTargetInfo", target_info),
+    ("GetSpectatingPlayerSpellItemQuality", spell_item_quality),
+    ("LeaveSpectateMode", leave_spectate_mode),
+    ("SpectateChange", spectate_change),
+    ("StartSpectating", start_spectating),
+];
+
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    register_methods(
-        state,
-        "C_SpectatingUI",
-        &[
-            ("IsSpectating", is_spectating),
-            ("GetSpectateTargetInfo", target_info),
-            ("GetSpectatingPlayerSpellItemQuality", spell_item_quality),
-            ("LeaveSpectateMode", leave_spectate_mode),
-            ("SpectateChange", spectate_change),
-            ("StartSpectating", start_spectating),
-        ],
-    )
+    register_methods(state, NAMESPACE, MEMBERS)
 }
 
 pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
