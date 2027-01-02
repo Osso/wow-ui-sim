@@ -97,12 +97,20 @@ fn set_membership(set: &mut HashSet<u32>, id: u32, include: bool) {
 }
 
 fn path_description(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_untainted_signed32_argument(state, 1, "expected pathID")?;
+    let id = read_untainted_signed32_argument(
+        state,
+        1,
+        "Usage: local description = C_ProfSpecs.GetDescriptionForPath(pathID)",
+    )?;
     push_description(state, id, DescriptionKind::Path)
 }
 
 fn perk_description(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_untainted_signed32_argument(state, 1, "expected perkID")?;
+    let id = read_untainted_signed32_argument(
+        state,
+        1,
+        "Usage: local description = C_ProfSpecs.GetDescriptionForPerk(perkID)",
+    )?;
     push_description(state, id, DescriptionKind::Perk)
 }
 
@@ -156,7 +164,11 @@ fn catalog_description(_id: i32, _kind: DescriptionKind) -> &'static str {
 }
 
 fn source_text(state: &mut LuaState) -> LuaResult<u32> {
-    let path_id = read_untainted_signed32_argument(state, 1, "expected pathID")?;
+    let path_id = read_untainted_signed32_argument(
+        state,
+        1,
+        "Usage: local description = C_ProfSpecs.GetDescriptionForPath(pathID)",
+    )?;
     let config_id = read_untainted_signed32_argument(state, 2, "expected configID")?;
     let text = borrow_state(state)?
         .profession_spec_inputs

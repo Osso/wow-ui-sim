@@ -88,12 +88,7 @@ pub(crate) const LAST_TUTORIAL_ID: u32 = if cfg!(classic_client_api) { 61 } else
 
 pub(crate) const TRIGGER_USAGE: &str = "Usage: Trigger(\"tutorial\")";
 
-/// VERIFIED for Mists only; the text of the other clients is not known.
-const FLAG_USAGE: &str = if cfg!(feature = "client-mists") {
-    "Usage: FlagTutorial(\"tutorial\")"
-} else {
-    TRIGGER_USAGE
-};
+const FLAG_USAGE: &str = "Usage: FlagTutorial(\"tutorial\")";
 
 // R88fh, answer 253, VERIFIED: a valid ID reads one bit; other IDs return no values.
 pub fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {

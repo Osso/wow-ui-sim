@@ -290,14 +290,7 @@ fn mapvalues(state: &mut LuaState) -> LuaResult<u32> {
     let count = state.top.saturating_sub(state.base);
     let func = stack_val(state, 1);
     if !matches!(func, Val::Function(_)) {
-        let got = if count == 0 {
-            "no value"
-        } else {
-            func.type_name()
-        };
-        return Err(runtime_error(format!(
-            "bad argument #1 to '?' (function expected, got {got})"
-        )));
+        return Err(rilua::stdlib::type_error(state, 0, "function"));
     }
     let values = state.stack[state.base..state.top].to_vec();
     // The mapped values stay on the stack, where the garbage collector sees them.
@@ -571,9 +564,7 @@ pub fn pcall(state: &mut LuaState) -> LuaResult<u32> {
 /// before the unwind, without the client wrapper of the global handler.
 pub fn xpcall(state: &mut LuaState) -> LuaResult<u32> {
     if state.top - state.base < 2 {
-        return Err(runtime_error(
-            "bad argument #2 to 'xpcall' (value expected)",
-        ));
+        return Err(rilua::stdlib::arg_error(state, 2, "value expected"));
     }
     let func = stack_val(state, 1);
     let handler = stack_val(state, 2);

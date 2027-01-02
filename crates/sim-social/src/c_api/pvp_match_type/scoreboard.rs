@@ -17,6 +17,7 @@ use serde::Serialize;
 use sim_base::c_api::pvp_match_type::scoreboard::Score;
 pub(crate) use sim_base::c_api::pvp_match_type::scoreboard::Scoreboard;
 use sim_base::c_api::pvp_match_type::scoreboard::StatColumn;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 mod classic_queries;
 
@@ -195,7 +196,11 @@ pub fn active_match_state(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn team_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_untainted_signed32_argument(state, 1, "faction index")? as usize;
+    let index = read_untainted_signed32_argument(
+        state,
+        1,
+        "Usage: local info = C_PvP.GetTeamInfo(factionIndex)",
+    )? as usize;
     let value = {
         let sim = borrow_state(state)?;
         let team = super::on_pvp_map(&sim)
@@ -207,7 +212,11 @@ fn team_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn score_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_untainted_signed32_argument(state, 1, "score index")?;
+    let index = read_untainted_signed32_argument(
+        state,
+        1,
+        "Usage: local info = C_PvP.GetScoreInfo(offsetIndex)",
+    )?;
     let index = (index as usize).wrapping_sub(1);
     let (value, active) = {
         let sim = borrow_state(state)?;
@@ -217,13 +226,15 @@ fn score_info(state: &mut LuaState) -> LuaResult<u32> {
     push_score(state, value, active)
 }
 
+const SCORE_BY_GUID_USAGE: &str = "Usage: local info = C_PvP.GetScoreInfoByPlayerGuid(guid)";
+
 fn score_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    let (guid, _) = read_untainted_value(state, 1, "WOWGUID")?;
+    let (guid, _) = read_untainted_value(state, 1, SCORE_BY_GUID_USAGE)?;
     let Val::Str(_) = guid else {
-        return Err(runtime_error("GetScoreInfoByPlayerGuid: expected WOWGUID"));
+        return Err(usage_error(state, 1, SCORE_BY_GUID_USAGE));
     };
-    let guid = val_to_string(state, guid)
-        .ok_or_else(|| runtime_error("GetScoreInfoByPlayerGuid: expected WOWGUID"))?;
+    let guid =
+        val_to_string(state, guid).ok_or_else(|| usage_error(state, 1, SCORE_BY_GUID_USAGE))?;
     let (value, active) = {
         let sim = borrow_state(state)?;
         let row = sim.scoreboard.scores.iter().find(|row| row.guid == guid);

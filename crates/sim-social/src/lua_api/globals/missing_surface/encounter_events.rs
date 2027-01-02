@@ -8,6 +8,7 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const STATE_REGISTRY_KEY: &str = "__wow_C_EncounterEvents_state";
 const COLORS_KEY: &str = "colors";
@@ -16,9 +17,9 @@ const NEXT_HANDLE_KEY: &str = "nextSoundHandle";
 /// `Enum.EncounterEventColorTrigger.TimelineEventHighlight`.
 const LAST_COLOR_TRIGGER: i32 = 2;
 const GET_COLOR_USAGE: &str =
-    "local color = C_EncounterEvents.GetEventColor(encounterEventID, trigger)";
+    "Usage: local color = C_EncounterEvents.GetEventColor(encounterEventID, trigger)";
 const SET_COLOR_USAGE: &str =
-    "C_EncounterEvents.SetEventColor(encounterEventID, trigger [, color])";
+    "Usage: C_EncounterEvents.SetEventColor(encounterEventID, trigger [, color])";
 
 pub fn register_encounter_events_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_EncounterEvents")?;
@@ -44,7 +45,7 @@ fn event_trigger_args(state: &mut LuaState) -> Option<(u32, i32)> {
 fn color_trigger(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
     parse_trigger(stack_val(state, 2), state)
         .filter(|trigger| *trigger <= LAST_COLOR_TRIGGER)
-        .ok_or_else(|| plain_usage_error(state, &format!("Usage: {usage}")))
+        .ok_or_else(|| usage_error(state, 2, usage))
 }
 
 /// One value: the override, or nil for an unset slot or an unknown event.

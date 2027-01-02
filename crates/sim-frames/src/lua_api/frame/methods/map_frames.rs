@@ -130,7 +130,7 @@ fn set_icon_scale(state: &mut LuaState) -> LuaResult<u32> {
     let bound = f64::from(f32::MAX);
     let scale = super::methods_helpers::numeric_f64(state, stack_val(state, 2))
         .filter(|scale| (-bound..=bound).contains(scale))
-        .ok_or_else(|| usage_error(state, 2, "Usage: Minimap:SetIconScale(scale)"))?;
+        .ok_or_else(|| usage_error(state, 2, "Usage: self:SetIconScale(scale)"))?;
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
         frame.minimap_icon_scale = scale as f32;
     }

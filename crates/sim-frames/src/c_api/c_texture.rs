@@ -214,7 +214,7 @@ fn set_url_texture(state: &mut LuaState) -> LuaResult<u32> {
         return Err(usage_error(
             state,
             1,
-            "bad argument #1 to 'SetURLTexture' (Usage: C_Texture.SetURLTexture(texture, url))",
+            "Usage: C_Texture.SetURLTexture(texture, url)",
         ));
     }
     String::from_stack(state, 2)?;

@@ -10,9 +10,9 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use sim_items::c_api::c_tooltip_info_item_context::authenticate_arguments;
+use sim_items::c_api::c_tooltip_info_item_context::parse_item_id;
 use sim_items::c_api::c_tooltip_info_item_context::parse_optional_item_context;
 use sim_items::c_api::c_tooltip_info_item_context::parse_optional_treasure_level;
-use sim_items::c_api::c_tooltip_info_item_context::parse_u32;
 use sim_items::c_api::c_tooltip_info_item_context::select_item;
 
 /// Publish only into the existing, globally rooted namespace.
@@ -23,7 +23,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 fn get_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let arguments = authenticate_arguments(state)?;
     let key = ItemTooltipContext {
-        item_id: parse_u32(arguments[0], 1)?,
+        item_id: parse_item_id(state, arguments[0])?,
         item_context: parse_optional_item_context(state, arguments[2], 3)?,
         treasure_context_level: parse_optional_treasure_level(state, arguments[3], 4)?,
     };

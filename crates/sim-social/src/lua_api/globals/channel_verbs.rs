@@ -244,7 +244,7 @@ pub fn list_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
         _ => {
             return Err(plain_usage_error(
                 state,
-                "Usage: ListChannelByName(channel)",
+                "Usage: ListChannelByName(\"channel\")",
             ));
         }
     };

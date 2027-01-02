@@ -31,7 +31,7 @@ fn set_preview_texture(state: &mut LuaState) -> LuaResult<u32> {
         return Err(usage_error(
             state,
             1,
-            "bad argument #1 to 'SetScreenshotPreviewTexture' (Usage: C_ReportSystem.SetScreenshotPreviewTexture(textureObject))",
+            "Usage: C_ReportSystem.SetScreenshotPreviewTexture(textureObject)",
         ));
     }
     Ok(0)

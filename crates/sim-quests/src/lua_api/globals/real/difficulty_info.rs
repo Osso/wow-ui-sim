@@ -136,14 +136,15 @@ pub(crate) fn difficulty_row(id: i32) -> Option<&'static Difficulty> {
     difficulties().iter().find(|row| row.id == id)
 }
 
-fn difficulty_argument(state: &mut LuaState) -> LuaResult<Option<&'static Difficulty>> {
-    let id = f64::from_stack(state, 1)
-        .map_err(|_| usage_error(state, 1, "Usage: expected difficultyID number"))?;
+const DIFFICULTY_INFO_USAGE: &str = "Usage: local name, instanceType, isHeroic, isChallengeMode, displayHeroic, displayMythic, toggleDifficultyID, isLFR, minPlayers, maxPlayers, isUserSelectable = GetDifficultyInfo(difficultyID)";
+
+fn difficulty_argument(state: &LuaState, usage: &str) -> LuaResult<Option<&'static Difficulty>> {
+    let id = f64::from_stack(state, 1).map_err(|_| usage_error(state, 1, usage))?;
     Ok(difficulties().iter().find(|row| f64::from(row.id) == id))
 }
 
 fn get_difficulty_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(row) = difficulty_argument(state)? else {
+    let Some(row) = difficulty_argument(state, DIFFICULTY_INFO_USAGE)? else {
         return Ok(0);
     };
     let flag = |bit: u32| Val::Bool(row.flags & bit != 0);
@@ -176,7 +177,10 @@ fn get_difficulty_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_legacy_difficulty(state: &mut LuaState) -> LuaResult<u32> {
-    let row = difficulty_argument(state)?;
+    let row = difficulty_argument(
+        state,
+        "Usage: local result = IsLegacyDifficulty(difficultyID)",
+    )?;
     let value = row.map_or(Val::Nil, |row| Val::Bool(row.flags & LEGACY != 0));
     state.push(value);
     Ok(1)

@@ -652,21 +652,17 @@ fn can_abandon_id(sim: &crate::lua_api::SimState, id: i32) -> LuaResult<bool> {
     Ok(ready && classification & 256 == 0 && !conditional_blocked)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn is_account_quest(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = super::helpers::read_untainted_signed32_argument(
         state,
         1,
         "Usage: local isAccountQuest = C_QuestLog.IsAccountQuest(questID)",
     )?;
-    let account = account_quest_for_id(state, Some(quest_id))?;
-    state.push(Val::Bool(account));
-    Ok(1)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-fn is_account_quest(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = validate_supplied_relation_id(stack_val(state, 1), "questID must be a number")?;
     let account = account_quest_for_id(state, quest_id)?;
     state.push(Val::Bool(account));
     Ok(1)
@@ -677,10 +673,10 @@ fn is_account_quest(state: &mut LuaState) -> LuaResult<u32> {
     feature = "client-ptr",
     feature = "client-wowforever"
 ))]
-fn account_quest_for_id(state: &LuaState, quest_id: Option<i32>) -> LuaResult<bool> {
-    let Some(quest_id) = quest_id.filter(|id| *id >= 1) else {
+fn account_quest_for_id(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
+    if quest_id < 1 {
         return Ok(false);
-    };
+    }
     let sim = borrow_state(state)?;
     Ok(sim
         .quest_log_entries

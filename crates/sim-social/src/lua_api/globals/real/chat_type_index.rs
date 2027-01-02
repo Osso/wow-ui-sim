@@ -195,16 +195,7 @@ fn get_chat_type_index(state: &mut LuaState) -> LuaResult<u32> {
                 .unwrap_or_default();
             lookup_type(&name).unwrap_or(0)
         }
-        value => {
-            let got = if state.top <= state.base {
-                "no value"
-            } else {
-                value.type_name()
-            };
-            return Err(runtime_error(format!(
-                "bad argument #1 to 'GetChatTypeIndex' (string expected, got {got})"
-            )));
-        }
+        _ => return Err(rilua::stdlib::type_error(state, 0, "string")),
     };
     state.push(Val::Num(index as f64));
     Ok(1)

@@ -17,56 +17,44 @@ pub(crate) const ACTION_SLOT_COUNT: u32 = match ACTIVE {
 /// The texts in the argument errors of one query.
 pub(crate) struct SlotQuery {
     /// `?` for a query that the client runs in a protected call (INFERRED).
-    name: &'static str,
     usage: &'static str,
 }
 
 // VERIFIED: the usage texts on Retail, PTR, Forever and Mists (clean room answers 224 and 234).
 // INFERRED on Era and Anniversary.
 pub(crate) const DISPLAY_COUNT: SlotQuery = SlotQuery {
-    name: "?",
     usage: "Usage: local displayCount = C_ActionBar.GetActionDisplayCount(actionID [, maxDisplayCount, replacementString])",
 };
 pub(crate) const USE_COUNT: SlotQuery = SlotQuery {
-    name: "GetActionUseCount",
     usage: "Usage: local count = C_ActionBar.GetActionUseCount(actionID)",
 };
 // INFERRED: the texts, from the documentation of the client and the queries above.
 pub(crate) const CONSUMABLE: SlotQuery = SlotQuery {
-    name: "IsConsumableAction",
     usage: "Usage: local isConsumableAction = C_ActionBar.IsConsumableAction(actionID)",
 };
 pub(crate) const STACKABLE: SlotQuery = SlotQuery {
-    name: "IsStackableAction",
     usage: "Usage: local isStackableAction = C_ActionBar.IsStackableAction(actionID)",
 };
 pub(crate) const COOLDOWN: SlotQuery = SlotQuery {
-    name: "?",
     usage: "Usage: local cooldownInfo = C_ActionBar.GetActionCooldown(actionID)",
 };
 pub(crate) const CHARGES: SlotQuery = SlotQuery {
-    name: "?",
     usage: "Usage: local chargeInfo = C_ActionBar.GetActionCharges(actionID)",
 };
 pub(crate) const LOSS_OF_CONTROL: SlotQuery = SlotQuery {
-    name: "?",
     usage: "Usage: local lossOfControlInfo = C_ActionBar.GetActionLossOfControlCooldownInfo(actionID)",
 };
 pub(crate) const USABLE: SlotQuery = SlotQuery {
-    name: "IsUsableAction",
     usage: "Usage: local isUsable, isLackingResources = C_ActionBar.IsUsableAction(actionID)",
 };
 pub(crate) const TEXTURE: SlotQuery = SlotQuery {
-    name: "GetActionTexture",
     usage: "Usage: local textureFileID = C_ActionBar.GetActionTexture(actionID)",
 };
 pub(crate) const HAS_ACTION: SlotQuery = SlotQuery {
-    name: "HasAction",
     usage: "Usage: local hasAction = C_ActionBar.HasAction(actionID)",
 };
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) const RANGE_CHECK: SlotQuery = SlotQuery {
-    name: "EnableActionRangeCheck",
     usage: "Usage: C_ActionBar.EnableActionRangeCheck(actionID, enable)",
 };
 
@@ -76,7 +64,7 @@ pub(crate) fn read_action_slot(state: &LuaState, query: &SlotQuery) -> LuaResult
     if ACTIVE == ClientProfile::Wrath {
         return Ok(Some(wrath_slot(state)));
     }
-    let index = read_converted_slot(state, query.name, query.usage)?;
+    let index = read_converted_slot(state, query.usage)?;
     Ok(slot_index(index).map(|index| index + 1))
 }
 

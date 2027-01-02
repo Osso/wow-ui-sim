@@ -24,13 +24,12 @@ const LEAST_ROWS: usize = 2;
 const MAX_TEXTURES: usize = 10;
 /// The space between the image and the text.
 const GAP: f32 = 5.12;
-const USAGE: &str = "Usage: GameTooltip:AddTexture(\"filename\" [, minx, maxx, miny, maxy])";
 
 pub(super) fn add_texture(state: &mut LuaState, tooltip_id: u64) -> LuaResult<()> {
     let Some((row, _)) = attachment_row(state, tooltip_id, LEAST_ROWS, MAX_TEXTURES)? else {
         return Ok(());
     };
-    let coords = texture_coordinates(state)?;
+    let coords = texture_coordinates(state, tooltip_id)?;
     let Some(source) = texture_argument(state) else {
         return Ok(());
     };
@@ -106,15 +105,33 @@ fn last_image_is_above(sim: &crate::lua_api::state::SimState, tooltip_id: u64, r
 }
 
 /// No coordinates, or all four.
-fn texture_coordinates(state: &LuaState) -> LuaResult<[f32; 4]> {
+fn texture_coordinates(state: &LuaState, tooltip_id: u64) -> LuaResult<[f32; 4]> {
     if matches!(stack_val(state, 3), Val::Nil) {
         return Ok([0.0, 1.0, 0.0, 1.0]);
     }
     let mut coords = [0.0; 4];
     for (index, coord) in (3..).zip(&mut coords) {
-        *coord = opt_f32(state, index).ok_or_else(|| usage_error(state, index, USAGE))?;
+        let Some(value) = opt_f32(state, index) else {
+            let usage = add_texture_usage(&*borrow_state(state)?, tooltip_id);
+            return Err(usage_error(state, index, &usage));
+        };
+        *coord = value;
     }
     Ok(coords)
+}
+
+fn add_texture_usage(sim: &crate::lua_api::state::SimState, tooltip_id: u64) -> String {
+    let name = sim
+        .widgets
+        .get(tooltip_id)
+        .and_then(|frame| frame.name.as_deref())
+        .unwrap_or("<unnamed>");
+    let arguments = if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        "UITextureAsset [, minx, maxx, miny, maxy] or [, textureInfoTable]"
+    } else {
+        "\"filename\" [, minx, maxx, miny, maxy]"
+    };
+    format!("Usage: {name}:AddTexture({arguments})")
 }
 
 /// A tooltip without the template has no such texture.

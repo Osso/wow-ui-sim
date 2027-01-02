@@ -7,6 +7,7 @@ use crate::lua_api::methods::{borrow_state, create_string, create_table, table_s
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Every client but 3.3.5a has this read; `ENABLED` gates unrelated
@@ -87,7 +88,9 @@ pub(crate) fn get_legacy_objective_count(state: &mut LuaState) -> LuaResult<u32>
 }
 
 pub(crate) fn get_legacy_leaderboard(state: &mut LuaState) -> LuaResult<u32> {
-    let objective_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    let objective_index = Option::<f64>::from_stack(state, 1)
+        .map_err(|_| plain_usage_error(state, "Usage: GetQuestLogLeaderBoard(index)"))?
+        .unwrap_or(0.0) as i32;
     let Some(quest_id) = read_legacy_quest_id(state, 2)? else {
         return Ok(0);
     };

@@ -4,7 +4,10 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use crate::specializations;
 use rilua::vm::state::LuaState;
-use rilua::{LuaError, LuaResult, RuntimeError, Val};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
+
+const USAGE: &str = "Usage: SetLootSpecialization(specializationID)";
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
@@ -41,11 +44,7 @@ fn set(state: &mut LuaState) -> LuaResult<u32> {
 /// inventing a local update or a `PLAYER_LOOT_SPEC_UPDATED` response.
 fn set_retail(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Num(_)) {
-        return Err(LuaError::Runtime(RuntimeError {
-            message: "Usage: SetLootSpecialization(specializationID)".into(),
-            level: 1,
-            traceback: vec![],
-        }));
+        return Err(usage_error(state, 1, USAGE));
     }
     Ok(0)
 }
@@ -54,11 +53,7 @@ fn set_simulator(state: &mut LuaState) -> LuaResult<u32> {
     let value = match stack_val(state, 1) {
         Val::Num(number) => number as i64,
         _ => {
-            return Err(LuaError::Runtime(RuntimeError {
-                message: "Usage: SetLootSpecialization(specializationID)".into(),
-                level: 1,
-                traceback: vec![],
-            }));
+            return Err(usage_error(state, 1, USAGE));
         }
     };
     let mut sim = borrow_state_mut(state)?;

@@ -13,7 +13,7 @@ pub(crate) use sim_base::lua_api::globals::real::spell_flyout_legacy::numeric;
 #[cfg(modern_retail_api)]
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use sim_base::lua_api::globals::real::spell_flyout_legacy::signed_integer;
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(not(feature = "client-wrath"))]
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaResult<()> {
@@ -101,8 +101,9 @@ fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) if value.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&value) => {
             Ok(value as u32)
         }
-        _ => Err(rilua::runtime_error(
-            "GetCallPetSpellInfo expects a numeric spell ID",
+        _ => Err(plain_usage_error(
+            state,
+            "Usage: GetCallPetSpellInfo(spellID)",
         )),
     }
 }

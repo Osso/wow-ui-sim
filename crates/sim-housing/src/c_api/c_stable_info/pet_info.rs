@@ -7,6 +7,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, tabl
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
@@ -182,8 +183,10 @@ fn read_slot(state: &LuaState) -> LuaResult<u32> {
         Val::Num(slot) if slot >= first && slot <= f64::from(u32::MAX) && slot.fract() == 0.0 => {
             Ok(slot as u32)
         }
-        _ => Err(runtime_error(
-            "stable slot must be a positive integral luaIndex",
+        _ => Err(usage_error(
+            state,
+            1,
+            "Usage: local petInfo = C_StableInfo.GetStablePetInfo(index)",
         )),
     }
 }

@@ -315,9 +315,7 @@ fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
     Err(usage_error(
         state,
         2,
-        &format!(
-            "bad argument #1 to 'SetTarget' ({reason}Usage: local success = self:SetTarget(target))"
-        ),
+        &format!("{reason}Usage: local success = self:SetTarget(target)"),
     ))
 }
 

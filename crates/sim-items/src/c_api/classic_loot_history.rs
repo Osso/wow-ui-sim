@@ -34,7 +34,7 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn number(state: &LuaState, position: i32, usage: &str) -> LuaResult<f64> {
     coerce_number(state, stack_val(state, position))
-        .ok_or_else(|| plain_usage_error(state, &format!("Usage: C_LootHistory.{usage}")))
+        .ok_or_else(|| plain_usage_error(state, &format!("Usage: {usage}")))
 }
 
 /// Two numbers of a call, both checked before use.

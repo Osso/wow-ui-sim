@@ -333,10 +333,7 @@ fn publish_error(state: &mut LuaState, text_global: &str) -> LuaResult<()> {
 
 fn read_claim_indices(state: &mut LuaState) -> LuaResult<Option<(usize, usize)>> {
     let mail_index = stack_i32(state, 1).ok_or_else(|| {
-        plain_usage_error(
-            state,
-            "Usage: TakeInboxItem(messageIndex[, attachmentIndex])",
-        )
+        plain_usage_error(state, "Usage: TakeInboxItem(messageIndex, attachIndex)")
     })?;
     // VERIFIED (R88h174): nil, nonnumeric and zero select the first occupied slot.
     // The simulator stores only occupied slots; its first slot is always index 0.

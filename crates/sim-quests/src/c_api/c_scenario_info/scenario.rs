@@ -173,7 +173,8 @@ fn get_bonus_step_reward_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(step_id) = step_argument(state) else {
         return Err(plain_usage_error(
             state,
-            "Usage: C_Scenario.GetBonusStepRewardQuestID(stepID)",
+            // The native text has no closing bracket.
+            "Usage: GetBonusStepRewardQuestID(stepIndex",
         ));
     };
     let quest_id = step_by_id(&borrow_state(state)?.scenario, step_id)

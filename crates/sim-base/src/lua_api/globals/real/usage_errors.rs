@@ -149,8 +149,10 @@ pub fn plain_usage_error(state: &LuaState, usage: &str) -> LuaError {
 
 fn reads_protected(text: &str) -> bool {
     let signature = text.split_once("Usage: ").map_or(text, |(_, usage)| usage);
-    let call = signature.split('(').next().unwrap_or(signature);
-    let name = call.rsplit(' ').next().unwrap_or(call);
+    let call = signature
+        .split_once(" = ")
+        .map_or(signature, |(_, call)| call);
+    let name = call.split('(').next().unwrap_or(call);
     PROTECTED_READERS.binary_search(&name).is_ok()
 }
 
@@ -164,6 +166,7 @@ mod tests {
         for text in [
             "Usage: local data = C_TooltipInfo.GetOutfit(outfitID)",
             "must be a finite number - Usage: C_Calendar.EventGetInvite(index)",
+            "Usage: local isRegistered, (units)* = self:IsEventRegistered(eventName)",
         ] {
             assert!(reads_protected(text), "{text}");
         }

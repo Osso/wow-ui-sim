@@ -185,7 +185,7 @@ fn set_modified_click(state: &mut LuaState) -> LuaResult<u32> {
         _ => {
             return Err(plain_usage_error(
                 state,
-                "Usage: SetModifiedClick(action, modifier)",
+                "Usage: SetModifiedClick(\"action\", \"binding\")",
             ));
         }
     };

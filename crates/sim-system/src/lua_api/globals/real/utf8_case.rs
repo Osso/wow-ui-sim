@@ -25,22 +25,22 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn upper(state: &mut LuaState) -> LuaResult<u32> {
-    map_case(state, "upper", to_upper)
+    map_case(state, to_upper)
 }
 
 fn lower(state: &mut LuaState) -> LuaResult<u32> {
-    map_case(state, "lower", to_lower)
+    map_case(state, to_lower)
 }
 
-fn map_case(state: &mut LuaState, name: &str, map: fn(char) -> char) -> LuaResult<u32> {
-    let input = string_argument(state, name)?;
+fn map_case(state: &mut LuaState, map: fn(char) -> char) -> LuaResult<u32> {
+    let input = string_argument(state)?;
     let mapped = map_utf8(&input, map);
     let interned = state.gc.intern_string(&mapped);
     state.push(Val::Str(interned));
     Ok(1)
 }
 
-fn string_argument(state: &LuaState, name: &str) -> LuaResult<Vec<u8>> {
+fn string_argument(state: &LuaState) -> LuaResult<Vec<u8>> {
     match stack_val(state, 1) {
         Val::Str(s) => Ok(state
             .gc
@@ -49,16 +49,7 @@ fn string_argument(state: &LuaState, name: &str) -> LuaResult<Vec<u8>> {
             .map(|s| s.data().to_vec())
             .unwrap_or_default()),
         number @ Val::Num(_) => Ok(number.to_string().into_bytes()),
-        other => {
-            let got = if state.top <= state.base {
-                "no value"
-            } else {
-                other.type_name()
-            };
-            Err(runtime_error(format!(
-                "bad argument #1 to '{name}' (string expected, got {got})"
-            )))
-        }
+        _ => Err(rilua::stdlib::type_error(state, 0, "string")),
     }
 }
 

@@ -582,37 +582,32 @@ fn require_tooltip_object(
     usage: &str,
     expected_type: WidgetType,
 ) -> LuaResult<u64> {
+    // INFERRED: the text of a wrong receiver; the native position is not known.
+    let bad_object = |reason: &str| match method_name {
+        Some(name) => rilua::runtime_error(format!("calling '{name}' on bad self ({reason})")),
+        None => usage_error(state, index, &format!("{reason} - {usage}")),
+    };
     let value = stack_val(state, index);
     if matches!(value, Val::Nil) {
         return Err(usage_error(state, index, usage));
     }
-    let id = frame_id_from_stack_unrestricted(state, index).map_err(|_| {
-        inferred::inferred_bad_self_error(method_name, usage, frame_conversion_reason(value))
-    })?;
-    ensure_not_fully_locked_down(state, id).map_err(|error| {
-        inferred::inferred_bad_self_error(method_name, usage, &error.to_string())
-    })?;
-    crate::c_api::unit_aura_access::ensure_script_object_accessible(state, id).map_err(
-        |error| inferred::inferred_bad_self_error(method_name, usage, &error.to_string()),
-    )?;
+    let id = frame_id_from_stack_unrestricted(state, index)
+        .map_err(|_| bad_object(frame_conversion_reason(value)))?;
+    ensure_not_fully_locked_down(state, id).map_err(|error| bad_object(&error.to_string()))?;
+    crate::c_api::unit_aura_access::ensure_script_object_accessible(state, id)
+        .map_err(|error| bad_object(&error.to_string()))?;
 
     let actual_type = {
         let sim = borrow_state(state)?;
         sim.widgets.get(id).map(|frame| frame.widget_type)
     };
     let Some(actual_type) = actual_type else {
-        return Err(inferred::inferred_bad_self_error(
-            method_name,
-            usage,
+        return Err(bad_object(
             "Attempt to find 'this' in non-framescript object",
         ));
     };
     if actual_type != expected_type {
-        return Err(inferred::inferred_bad_self_error(
-            method_name,
-            usage,
-            "Wrong object type for function",
-        ));
+        return Err(bad_object("Wrong object type for function"));
     }
     Ok(id)
 }

@@ -222,7 +222,13 @@ fn read_required_id(state: &LuaState, member: &str, name: &str) -> LuaResult<i32
         .map(f64::trunc)
         .filter(|number| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(number))
         .map(|number| number as i32)
-        .ok_or_else(|| usage_error(state, 1, &format!("Usage: C_PingSecure.{member}({name})")))
+        .ok_or_else(|| {
+            usage_error(
+                state,
+                1,
+                &format!("Usage: local result = C_PingSecure.{member}({name})"),
+            )
+        })
 }
 
 /// WM38: nil or missing is absent. Other values convert to an integer (0 when
@@ -249,7 +255,7 @@ fn read_guid(state: &LuaState) -> LuaResult<String> {
         _ => Err(usage_error(
             state,
             1,
-            "Usage: C_PingSecure.SendUnitPing(target [, type, isPlayerResource])",
+            "Usage: local result = C_PingSecure.SendUnitPing(target [, type, isPlayerResource])",
         )),
     }
 }

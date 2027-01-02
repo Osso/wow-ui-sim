@@ -23,7 +23,7 @@ pub(crate) use sim_base::c_api::helpers::push_nil;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use sim_base::c_api::helpers::read_input;
 pub(crate) use sim_base::c_api::helpers::read_untainted_signed32_argument;
-#[cfg(all(community_api, not(feature = "client-wowforever")))]
+#[cfg(community_api)]
 pub(crate) use sim_base::c_api::helpers::read_untainted_string_argument;
 pub(crate) use sim_base::c_api::helpers::read_untainted_truthy_argument;
 #[cfg(any(classic_client_api, not(feature = "client-wrath")))]

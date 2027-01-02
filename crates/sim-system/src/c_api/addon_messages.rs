@@ -57,11 +57,6 @@ pub fn send_game_data(state: &mut LuaState) -> LuaResult<u32> {
     push_result(state, result)
 }
 
-#[cfg(feature = "client-wowforever")]
-fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
-    send_chat(state, "addon")
-}
-
 fn send_addon_message_logged(state: &mut LuaState) -> LuaResult<u32> {
     send_chat(state, "addon_logged")
 }
@@ -151,13 +146,12 @@ fn validate_payload(prefix: &str, message: &str, limit: usize) -> u32 {
     }
 }
 
-#[cfg(not(feature = "client-wowforever"))]
 fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local result = C_ChatInfo.SendAddonMessage(params)";
-    let prefix = read_retail_string(state, 1, USAGE)?;
-    let message = read_retail_string(state, 2, USAGE)?;
-    let channel = read_retail_optional_string(state, 3, "PARTY", USAGE)?;
-    let target = read_retail_optional_string(state, 4, "", USAGE)?;
+    let prefix = read_chat_string(state, 1, USAGE)?;
+    let message = read_chat_string(state, 2, USAGE)?;
+    let channel = read_chat_optional_string(state, 3, "PARTY", USAGE)?;
+    let target = read_chat_optional_string(state, 4, "", USAGE)?;
     let result = {
         let sim = borrow_state(state)?;
         validate_chat(&sim, &prefix, &message, &channel, &target)
@@ -168,8 +162,7 @@ fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
     push_result(state, result)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
-fn read_retail_string(state: &LuaState, index: i32, usage: &str) -> LuaResult<String> {
+fn read_chat_string(state: &LuaState, index: i32, usage: &str) -> LuaResult<String> {
     let value = stack_val(state, index);
     if rilua::table_security::is_secret_value(state, value) {
         let reason = format!("{usage}. Secret values are not allowed for this argument.");
@@ -179,8 +172,7 @@ fn read_retail_string(state: &LuaState, index: i32, usage: &str) -> LuaResult<St
     String::from_utf8(bytes).map_err(|_| super::helpers::usage_error(state, index, usage))
 }
 
-#[cfg(not(feature = "client-wowforever"))]
-fn read_retail_optional_string(
+fn read_chat_optional_string(
     state: &LuaState,
     index: i32,
     default: &str,
@@ -189,7 +181,7 @@ fn read_retail_optional_string(
     if matches!(stack_val(state, index), Val::Nil) {
         Ok(default.to_owned())
     } else {
-        read_retail_string(state, index, usage)
+        read_chat_string(state, index, usage)
     }
 }
 

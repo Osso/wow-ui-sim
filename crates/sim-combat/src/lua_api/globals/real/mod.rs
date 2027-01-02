@@ -71,7 +71,6 @@ pub mod pvp_talent_info;
 #[cfg(not(feature = "client-wrath"))]
 pub mod runes;
 pub mod shapeshift;
-pub mod source_location;
 pub mod specialization_helpers;
 pub mod specialization_legacy;
 #[cfg(feature = "retail-12-1-5")]

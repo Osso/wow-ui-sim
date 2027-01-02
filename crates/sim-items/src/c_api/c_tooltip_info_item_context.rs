@@ -9,6 +9,7 @@ use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const API_NAME: &str = "C_TooltipInfo.GetItemByID";
 const GET_ITEM_BY_ID_USAGE: &str = "Usage: local data = C_TooltipInfo.GetItemByID(itemID [, quality, itemContext, treasureContextLevel])";
@@ -53,15 +54,11 @@ pub fn parse_optional_treasure_level(
     Ok(Some(signed as u32))
 }
 
-pub fn parse_u32(value: Val, position: i32) -> LuaResult<u32> {
-    if let Val::Num(number) = value {
-        if is_exact_u32(number) {
-            return Ok(number as u32);
-        }
+pub fn parse_item_id(state: &LuaState, value: Val) -> LuaResult<u32> {
+    match value {
+        Val::Num(number) if is_exact_u32(number) => Ok(number as u32),
+        _ => Err(usage_error(state, 1, GET_ITEM_BY_ID_USAGE)),
     }
-    Err(rilua::runtime_error(format!(
-        "{API_NAME}: argument {position} requires a finite integral u32 number"
-    )))
 }
 
 fn is_exact_u32(number: f64) -> bool {

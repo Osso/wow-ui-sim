@@ -7,13 +7,12 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use std::collections::HashMap;
 
-pub(super) fn read_enable(state: &LuaState, function: &str, usage: &str) -> LuaResult<bool> {
+pub(super) fn read_enable(state: &LuaState, usage: &str) -> LuaResult<bool> {
     if matches!(stack_val(state, 2), Val::Nil) {
-        return Err(crate::c_api::action_button_hover::argument_error(
-            2, function, usage,
-        ));
+        return Err(usage_error(state, 2, usage));
     }
     let value = crate::c_api::action_button_hover::unknown_policy::read_accessible_argument(
         state, 2, usage,

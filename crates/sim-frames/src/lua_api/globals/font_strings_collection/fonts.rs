@@ -23,6 +23,7 @@ use sim_base::lua_api::globals::font_strings_collection::fonts::{
     SHADOW_COLOR_KEYS, TEXT_COLOR_KEYS, font_fields,
 };
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 use std::collections::HashSet;
 
@@ -423,7 +424,7 @@ fn font_set_font_object(state: &mut LuaState) -> LuaResult<u32> {
         Val::Str(_) => resolve_font_object(state, target),
         _ => None,
     }
-    .ok_or_else(|| runtime_error("SetFontObject requires a font object"))?;
+    .ok_or_else(|| usage_error(state, 2, "Usage: self:SetFontObject(font)"))?;
     link_font_source(state, font, resolved)?;
     Ok(0)
 }

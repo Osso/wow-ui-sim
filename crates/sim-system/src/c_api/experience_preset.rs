@@ -7,7 +7,7 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 pub(crate) use sim_base::c_api::experience_preset::CVAR;
-const FUNCTION: &str = "SetForeverExperiencePresetPreLogin";
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 const USAGE: &str = "Usage: C_GameRules.SetForeverExperiencePresetPreLogin(preset)";
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -15,7 +15,12 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = super::helpers::ensure_namespace(state, "C_GameRules")?;
-    table_set_rust_fn(state, namespace, FUNCTION, set_preset)?;
+    table_set_rust_fn(
+        state,
+        namespace,
+        "SetForeverExperiencePresetPreLogin",
+        set_preset,
+    )?;
     #[cfg(feature = "client-wowforever")]
     register_forever_observation(state, namespace)?;
     // PTR Mainline/GraphicsOverrides.lua:105 calls the getter. PTR has no observation.
@@ -112,13 +117,9 @@ fn update_observation(state: &mut LuaState, preset: Option<bool>) -> LuaResult<u
     Ok(0)
 }
 
-fn argument_error(reason: &str) -> rilua::LuaError {
-    rilua::runtime_error(format!("bad argument #1 to '{FUNCTION}' ({reason})"))
-}
-
 fn read_preset(state: &LuaState) -> LuaResult<u8> {
     let number = match stack_val(state, 1) {
-        Val::Nil => return Err(argument_error(USAGE)),
+        Val::Nil => return Err(usage_error(state, 1, USAGE)),
         Val::Num(number) => number,
         Val::Str(reference) => state
             .gc
@@ -129,13 +130,15 @@ fn read_preset(state: &LuaState) -> LuaResult<u8> {
         _ => 0.0,
     };
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(argument_error(&format!(
-            "integer overflow attempting to store {number:.6}"
-        )));
+        return Err(usage_error(
+            state,
+            1,
+            &format!("integer overflow attempting to store {number:.6}"),
+        ));
     }
     let preset = number.trunc() as i32 as u8;
     if preset > 1 {
-        return Err(argument_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
     Ok(preset)
 }

@@ -181,7 +181,7 @@ fn a_step_argument_follows_the_number_rule_of_lua() {
         for _, argument in ipairs({ "", "abc", {}, true }) do
             assert(C_Scenario.GetStepInfo(argument) == "Step 2")
             local ok, message = pcall(C_Scenario.GetBonusStepRewardQuestID, argument)
-            assert(not ok and message:find("Usage: C_Scenario.GetBonusStepRewardQuestID", 1, true))
+            assert(not ok and message:find("Usage: GetBonusStepRewardQuestID(stepIndex", 1, true))
         end
         assert(not pcall(C_Scenario.GetBonusStepRewardQuestID))
         for _, argument in ipairs({ 1, "1", "1 ", "0x1", 1.7, "1.7" }) do

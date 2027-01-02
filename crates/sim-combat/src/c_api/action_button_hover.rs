@@ -5,7 +5,7 @@
 
 pub(crate) mod unknown_policy;
 
-use super::number_argument::{NumberKind, number_or_reason};
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::table_set_rust_fn_static;
@@ -23,20 +23,15 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-pub(crate) fn argument_error(index: i32, function: &str, reason: &str) -> rilua::LuaError {
-    rilua::runtime_error(format!("bad argument #{index} to '{function}' ({reason})"))
-}
-
 /// Subtract before truncation: 0 is unusable, but 0.25 selects converted slot 0.
 fn read_slot(state: &LuaState, function: &str) -> LuaResult<Option<u32>> {
     let usage = format!("Usage: C_ActionBar.{function}(actionID)");
-    let converted = read_converted_slot(state, function, &usage)?;
+    let converted = read_converted_slot(state, &usage)?;
     Ok(super::action_slot::slot_index(converted))
 }
 
-pub(crate) fn read_converted_slot(state: &LuaState, function: &str, usage: &str) -> LuaResult<i32> {
-    let number = number_or_reason(state, 1, NumberKind::Uint32, usage)
-        .map_err(|reason| argument_error(1, function, &reason))?;
+pub(crate) fn read_converted_slot(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    let number = read_usage_number(state, 1, NumberKind::Uint32, usage)?;
     Ok(unknown_policy::narrow_converted_slot(
         (number - 1.0).trunc(),
     ))
