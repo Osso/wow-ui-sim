@@ -1,7 +1,6 @@
 //! The active auto repeat, as Auto Shot and Shoot. The client table has the flag of each such spell.
 //! Its shots are not modelled. See `docs/specs/spell-targeting-cursor.md`.
 
-use crate::lua_api::SimState;
 use crate::lua_api::globals::combat_verbs::targeting_cursor;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 #[cfg(not(feature = "client-wrath"))]
@@ -52,12 +51,6 @@ const SHOOT: u32 = 5019;
 /// after the send too.
 pub(crate) fn stop_shoot(state: &mut LuaState) -> LuaResult<()> {
     stop_if_active(state, SHOOT).map(drop)
-}
-
-/// The item types that the repeat needs, if the player wears none of them.
-pub(crate) fn missing_weapon(sim: &SimState, spell_id: u32) -> Option<&'static str> {
-    let (types, is_met) = crate::spell_requirements::worn_types(sim, spell_id)?;
-    (can_repeat(spell_id) && !is_met).then_some(types)
 }
 
 /// A client without the cursor rules has another cast order, which has no auto repeat here.

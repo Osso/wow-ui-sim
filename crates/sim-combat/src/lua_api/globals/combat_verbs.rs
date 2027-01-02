@@ -27,6 +27,7 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::FormRefusal;
 use crate::lua_bridge::{FromStack, stack_val};
 use crate::peaceful_spells::is_peaceful_spell;
+use crate::spell_requirements::missing_worn_types;
 use crate::widget::AttributeValue;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -533,7 +534,7 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
     if refuse_blocked_cast(state, spell_id)?
         || refuse_unready(state, request)?
         || refuse_in_combat(state, spell_id)?
-        || refuse_without_weapon(state, spell_id)?
+        || refuse_without_worn_item(state, spell_id)?
     {
         return Ok(true);
     }
@@ -693,10 +694,9 @@ fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
     Ok(refused)
 }
 
-/// An auto repeat needs its weapon. INFERRED, with the error and its place. The same need of each other
-/// spell is not tested.
-fn refuse_without_weapon(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
-    let missing = auto_repeat::missing_weapon(&*borrow_state(state)?, spell_id);
+/// A spell needs a worn item of its types: a dagger for Backstab. INFERRED, with the error and its place.
+fn refuse_without_worn_item(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let missing = missing_worn_types(&*borrow_state(state)?, spell_id);
     let Some(types) = missing else {
         return Ok(false);
     };

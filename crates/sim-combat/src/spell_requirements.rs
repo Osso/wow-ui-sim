@@ -28,3 +28,9 @@ pub fn worn_types(sim: &SimState, spell_id: u32) -> Option<(&'static str, bool)>
     let is_met = worn.any(|item| fits(item.item_id).unwrap_or(false));
     Some((names, is_met))
 }
+
+/// The names of the item types that the spell needs, if the player wears none of them.
+pub(crate) fn missing_worn_types(sim: &SimState, spell_id: u32) -> Option<&'static str> {
+    let (names, is_met) = worn_types(sim, spell_id)?;
+    (!is_met).then_some(names)
+}

@@ -5,7 +5,8 @@ use crate::items::get_item;
 #[test]
 fn each_default_item_has_a_row_on_the_active_client() {
     let items = CLIENT_ITEMS;
-    let ids = (items.worn.iter().map(|&(_, id)| id))
+    let worn = items.armor.iter().chain(items.hands);
+    let ids = (worn.map(|&(_, id)| id))
         .chain(items.carried_bags)
         .chain(items.toys.iter().map(|&(id, _)| id))
         .chain(items.heirlooms.iter().map(|seed| seed.item_id))
@@ -35,7 +36,7 @@ fn the_default_character_can_wear_its_items() {
         ClientProfile::WowForever => 20, // The level of the shipped scenario.
         _ => DEFAULT_MAX_PLAYER_LEVEL,
     };
-    for &(slot, id) in CLIENT_ITEMS.worn {
+    for &(slot, id) in CLIENT_ITEMS.armor.iter().chain(CLIENT_ITEMS.hands) {
         let item = get_item(id).unwrap();
         let types: &[u8] = match slot {
             5 => &[5, 20],

@@ -11,6 +11,7 @@ use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
+use crate::spell_requirements::missing_worn_types;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 pub use sim_base::c_api::action_usability::ActionUsability;
@@ -34,7 +35,11 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
     if let Some(&supplied) = sim.spell_action_usability.get(&spell_id) {
         return supplied;
     }
-    if !admitted || lacks_reagent(sim, spell_id) || sim.blocking_form(spell_id).is_some() {
+    if !admitted
+        || lacks_reagent(sim, spell_id)
+        || sim.blocking_form(spell_id).is_some()
+        || missing_worn_types(sim, spell_id).is_some()
+    {
         return ActionUsability::Unusable;
     }
     if lacks_power(sim, spell_id) {
