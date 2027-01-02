@@ -24,6 +24,7 @@ use crate::items;
 use crate::lua_api::frame::methods::widgets::tooltip::text_markup::{
     TooltipColorSegment, tooltip_line_text_and_color,
 };
+use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::create_string;
@@ -466,15 +467,12 @@ pub fn create_identified_tooltip(state: &mut LuaState, tooltip_type: f64, id: u3
 }
 
 pub fn item_quality_color(quality: u8) -> (f64, f64, f64) {
-    match quality {
-        0 => (0.62, 0.62, 0.62),
-        1 => (1.0, 1.0, 1.0),
-        2 => (0.12, 1.0, 0.0),
-        3 => (0.0, 0.44, 0.87),
-        4 => (0.64, 0.21, 0.93),
-        5 => (1.0, 0.5, 0.0),
-        _ => (1.0, 1.0, 1.0),
-    }
+    ITEM_QUALITY_COLORS_DATA
+        .iter()
+        .find(|row| row.0 == i32::from(quality))
+        .map_or((1.0, 1.0, 1.0), |&(_, red, green, blue, _)| {
+            (red, green, blue)
+        })
 }
 
 pub fn push_item_name_line(state: &mut LuaState, lines: Val, item: &items::ItemInfo) {
