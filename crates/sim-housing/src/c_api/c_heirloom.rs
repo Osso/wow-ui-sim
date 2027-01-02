@@ -72,11 +72,12 @@ fn receive_heirloom_copy(sim: &mut SimState, item_id: u32) -> Option<i32> {
     if !known || !sim.world.collected_heirlooms.contains(&item_id) {
         return None;
     }
+    let hyperlink = upgrades::heirloom_link(sim, item_id);
     // INFERRED (R88h247): pick the first available general carried slot.
     sim.inventory_mut().receive_bag_item(BagItem {
         item_id,
         stack_count: 1,
-        hyperlink: None,
+        hyperlink,
         durability: None,
         applied_transmog: None,
         owned_identity: None,

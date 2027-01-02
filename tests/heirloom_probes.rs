@@ -116,6 +116,44 @@ fn set_heirloom_by_item_id_populates_game_tooltip() {
     assert_eq!(result, "Lionheart Helm");
 }
 
+/// Retail and PTR have heirloom upgrades. See `docs/specs/heirloom-upgrades.md`.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_heirloom_tooltip_shows_the_upgrades_that_the_player_has() {
+    const HELM: u32 = 122_245;
+    let env = crate::common::env_with_tooltip_data();
+    crate::common::collection_rows::supply_heirlooms(&env);
+    {
+        let world = &mut env.state().borrow_mut().world;
+        world.heirlooms[0].item_id = HELM;
+        world.heirlooms[0].upgrade_level = 2;
+        world.collected_heirlooms.insert(HELM);
+    }
+    env.exec(
+        r#"
+        local HELM, HEARTHSTONE = 122245, 6948
+        local function expectLevel(data, level, place)
+            local text = HEIRLOOM_UPGRADE_TOOLTIP_FORMAT:format(level, 6)
+            local line = data.lines[3]
+            assert(line.leftText == text, place .. ": " .. tostring(line.leftText))
+            assert(line.type == 0 and data.lines[2].itemLevel, place)
+        end
+        expectLevel(C_TooltipInfo.GetHeirloomByItemID(HELM), 2, "journal")
+        expectLevel(C_TooltipInfo.GetHyperlink(C_Heirloom.GetHeirloomLink(HELM)), 2, "link")
+        expectLevel(C_TooltipInfo.GetItemByID(HELM), 0, "item without bonus lists")
+        A_Admin.ClearBags()
+        C_Heirloom.CreateHeirloom(HELM)
+        expectLevel(C_TooltipInfo.GetBagItem(0, 1), 2, "created copy")
+        A_Admin.UncollectHeirloom(HELM)
+        expectLevel(C_TooltipInfo.GetHeirloomByItemID(HELM), 0, "not collected")
+        for _, line in ipairs(C_TooltipInfo.GetItemByID(HEARTHSTONE).lines) do
+            assert(not line.leftText:find("Heirloom Upgrade", 1, true))
+        end
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn create_heirloom_adds_collected_item_to_bag() {
     let env = env();

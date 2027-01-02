@@ -7,6 +7,12 @@ impl EquippedItem {
         parse_bounded_item_link(self.hyperlink.as_deref()?)
     }
 
+    /// The bonus lists in the link.
+    pub fn bonus_lists(&self) -> Vec<u32> {
+        let link = self.parsed_link();
+        link.map_or_else(Vec::new, |link| link.bonus_lists().to_vec())
+    }
+
     /// Enchantment ID in the link, 0 without one.
     pub fn enchant_id(&self) -> u32 {
         self.parsed_link().map_or(0, |link| link.enchant_id)
@@ -19,6 +25,11 @@ impl EquippedItem {
 }
 
 impl ParsedItemLink {
+    pub fn bonus_lists(&self) -> &[u32] {
+        let context = self.descriptor.bonus_context.as_ref();
+        context.map_or(&[], |context| &context.bonus_list_ids)
+    }
+
     /// Gem item IDs of the four sockets, 0 for an empty socket.
     pub fn gem_ids(&self) -> [u32; 4] {
         let [first, second, third] = self.socket_item_ids;

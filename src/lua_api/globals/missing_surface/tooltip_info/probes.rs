@@ -21,6 +21,7 @@ use super::sources::parse_spell_source;
 use super::sources::recipe_output_item;
 use super::sources::tooltip_for_bag_item;
 use super::sources::tooltip_for_equipped_item;
+use super::sources::tooltip_for_item_link;
 use super::sources::tooltip_for_item_source;
 use super::sources::tooltip_for_send_mail_item;
 use super::sources::tooltip_for_trade_player_item;
@@ -36,6 +37,7 @@ use super::spell::{tooltip_for_button_spell, tooltip_for_spell_id, tooltip_for_t
 use super::unit::tooltip_for_world_cursor;
 use super::unit::tooltip_for_world_loot;
 use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
+use crate::c_api::item_descriptor::parse_bounded_item_link;
 use crate::c_api::number_argument::read_enum_number;
 use crate::c_api::tooltip_getter_args::{
     optional_signed, optional_slot_number, record_id, signed, slot_number,
@@ -59,6 +61,7 @@ use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_housing::c_api::c_heirloom::upgrades::heirloom_link;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::probes::c_tooltip_get_achievement_by_id;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::probes::c_tooltip_get_backpack_token;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::probes::c_tooltip_get_companion_pet;
@@ -399,7 +402,12 @@ pub(super) fn c_tooltip_get_toy_by_item_id(state: &mut LuaState) -> LuaResult<u3
 
 pub(super) fn c_tooltip_get_heirloom_by_item_id(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = record_id(state, 1, usage!("GetHeirloomByItemID(itemID)"))?;
-    let tooltip = tooltip_for_item_id(state, item_id);
+    let link = heirloom_link(&*borrow_state(state)?, item_id);
+    let tooltip = match link.and_then(|link| parse_bounded_item_link(&link)) {
+        Some(link) => tooltip_for_item_link(state, &link, true)?,
+        None => None,
+    };
+    let tooltip = tooltip.unwrap_or_else(|| tooltip_for_item_id(state, item_id));
     state.push(tooltip);
     Ok(1)
 }

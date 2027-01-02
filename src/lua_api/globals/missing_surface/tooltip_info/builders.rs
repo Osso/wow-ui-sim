@@ -54,6 +54,7 @@ use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::report
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::table_get_int;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::tooltip_detail_color;
 use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::with_owned_item_level;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::heirloom_line::append_heirloom_upgrade;
 use sim_items::lua_api::globals::missing_surface::tooltip_info::item_collection_lines::{
     append_appearance_feedback, append_cosmetic_mark, append_cosmetic_use, append_equipment_sets,
     append_toy_lines,
@@ -190,6 +191,7 @@ fn populate_item_tooltip_lines(
     let lines = table_get(state, tooltip, "lines");
     push_item_name_line(state, lines, item);
     let leading = append_item_level_line(state, tooltip, item)
+        .and_then(|()| append_heirloom_upgrade(state, tooltip, item_id, source.bonus_lists()))
         .and_then(|()| append_cosmetic_mark(state, tooltip, item_id))
         .and_then(|()| append_possession_lines(state, tooltip, item_id, item, owned))
         .and_then(|()| append_toy_lines(state, tooltip, item_id));
