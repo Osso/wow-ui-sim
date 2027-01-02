@@ -182,7 +182,7 @@ fn a_spell_that_two_talents_teach_has_one_row_in_the_tab_of_the_class() {
             return table.concat(found, " ")
         end
         local CLASS_TAB = "2"
-        for _, case in ipairs({ { 7, 3, 5394, 81022 }, { 10, 1, 115203, 80654 } }) do
+        for _, case in ipairs({ { 7, 3, 5394, 81022 }, { 10, 1, 115203, 101068 } }) do
             local class, spec, spell, node = unpack(case)
             A_Admin.SetPlayerClass(class)
             A_Admin.SetSpec(spec)
