@@ -228,7 +228,6 @@ pub(crate) fn unit_belongs_to_player(sim: &crate::lua_api::state::SimState, unit
     };
     let token = super::unit_api::canonical_unit(sim, unit);
     matches!(token, "player" | "self" | "pet" | "vehicle")
-        || existing_guid_for_unit(sim, "pet").as_ref() == Some(&guid)
         || sim.player_owned_or_controlled_unit_guids.contains(&guid)
 }
 
