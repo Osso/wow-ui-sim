@@ -255,6 +255,23 @@ fn emitted_text(
     indent: f32,
     outline: TextOutline,
 ) -> QuadBatch {
+    let style = crate::render::glyph::TextStyle {
+        color: [1.0; 4],
+        justify_h,
+        justify_v: TextJustify::Left,
+        shadow: None,
+        shadow_offset: (0.0, 0.0),
+        outline,
+        alpha_gradient: None,
+    };
+    emitted_styled_text(text, indent, style)
+}
+
+fn emitted_styled_text(
+    text: &str,
+    indent: f32,
+    style: crate::render::glyph::TextStyle,
+) -> QuadBatch {
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();
     let mut batch = QuadBatch::new();
@@ -274,15 +291,7 @@ fn emitted_text(
                 rule: SMOOTH,
                 indent,
             },
-            style: crate::render::glyph::TextStyle {
-                color: [1.0; 4],
-                justify_h,
-                justify_v: TextJustify::Left,
-                shadow: None,
-                shadow_offset: (0.0, 0.0),
-                outline,
-                alpha_gradient: None,
-            },
+            style,
             pre_stripped: None,
         },
         0,
@@ -378,6 +387,27 @@ fn ring(distance: i32) -> Vec<(i32, i32)> {
         .flat_map(|x| steps.iter().map(move |y| (*x, *y)))
         .filter(|point| *point != (0, 0))
         .collect()
+}
+
+/// The shadow lies under the outline, and the outline under the fill (answer 725).
+#[test]
+fn the_shadow_is_drawn_before_the_outline_and_the_fill() {
+    const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
+    let style = crate::render::glyph::TextStyle {
+        color: [1.0; 4],
+        justify_h: TextJustify::Left,
+        justify_v: TextJustify::Left,
+        shadow: Some(RED),
+        shadow_offset: (1.0, -1.0),
+        outline: TextOutline::Outline,
+        alpha_gradient: None,
+    };
+    let batch = emitted_styled_text("M", 0.0, style);
+    let colors: Vec<_> = batch.vertices.chunks(4).map(|quad| quad[0].color).collect();
+    let mut expected = vec![[0.0, 0.0, 0.0, 1.0]; 10];
+    expected[0] = RED;
+    expected[9] = [1.0; 4];
+    assert_eq!(colors, expected);
 }
 
 #[test]
