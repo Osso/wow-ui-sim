@@ -1,3 +1,4 @@
+use crate::lua_api::state_types::DEFAULT_REALM_NAME;
 use std::collections::BTreeSet;
 #[cfg(not(feature = "client-wrath"))]
 pub mod undelete;
@@ -55,15 +56,24 @@ pub struct CharacterGroupInput {
 /// R88ad.8 connection snapshot read by `GetServerName` and `IsConnectedToServer`.
 #[derive(Clone, Debug, Default)]
 pub struct GlueServerState {
-    /// Native connection-availability flag; its writers are host transitions.
-    pub available: bool,
+    /// The name of the realm; `None` is `DEFAULT_REALM_NAME`.
     pub name: Option<String>,
     /// `Cfg_Configs` row hit with its first and second Booleans; `None` is a miss.
     pub config: Option<(bool, bool)>,
     /// Result of the native connection-value test, published only on a row hit.
     pub additional_connection_flag: bool,
-    /// Stored realm number of a present connection object.
+    /// The number of the realm; `None` is 1.
     pub realm_number: Option<i32>,
+}
+
+impl GlueServerState {
+    pub fn realm_name(&self) -> &str {
+        self.name.as_deref().unwrap_or(DEFAULT_REALM_NAME)
+    }
+
+    pub fn realm_number(&self) -> i32 {
+        self.realm_number.unwrap_or(1)
+    }
 }
 
 /// One stored R88ad.10 audio handle. Backend activity is a host input.

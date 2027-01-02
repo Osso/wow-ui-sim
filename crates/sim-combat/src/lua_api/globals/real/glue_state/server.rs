@@ -4,6 +4,7 @@
 use crate::lua_api::methods::{borrow_state, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use sim_base::c_api::c_login::is_connected_to_wow;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let globals: [(&str, RustFn); 4] = [
@@ -18,34 +19,27 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-/// Zero values while the connection-availability flag is clear; otherwise the
-/// name, both configuration Booleans, the additional Boolean and realm number.
+/// Zero values without a connection to a realm; otherwise the name, both
+/// configuration Booleans, the additional Boolean and the realm number.
 fn get_server_name(state: &mut LuaState) -> LuaResult<u32> {
-    let server = borrow_state(state)?.glue_state.server.clone();
-    if !server.available {
+    if !is_connected_to_wow(state)? {
         return Ok(0);
     }
-    let name = match server.name {
-        Some(name) => create_string(state, &name),
-        None => Val::Nil,
-    };
+    let server = borrow_state(state)?.glue_state.server.clone();
+    let name = create_string(state, server.realm_name());
     let (first, second) = server.config.unwrap_or_default();
     let additional = server.config.is_some() && server.additional_connection_flag;
     state.push(name);
     state.push(Val::Bool(first));
     state.push(Val::Bool(second));
     state.push(Val::Bool(additional));
-    state.push(
-        server
-            .realm_number
-            .map_or(Val::Nil, |realm| Val::Num(f64::from(realm))),
-    );
+    state.push(Val::Num(f64::from(server.realm_number())));
     Ok(5)
 }
 
 fn is_connected_to_server(state: &mut LuaState) -> LuaResult<u32> {
-    let available = borrow_state(state)?.glue_state.server.available;
-    state.push(Val::Bool(available));
+    let connected = is_connected_to_wow(state)?;
+    state.push(Val::Bool(connected));
     Ok(1)
 }
 

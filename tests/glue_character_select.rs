@@ -5247,7 +5247,6 @@ fn original_creation_background_tracks_supplied_model() {
 #[cfg(feature = "client-retail")]
 fn original_character_template_tray_tracks_supplied_catalog() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
-    env.state().borrow_mut().glue_state.server.available = true;
     for available in [true, false] {
         env.state().borrow_mut().character_create_templates = if available {
             vec![("Expedition".into(), "Scenario template".into())]
