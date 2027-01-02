@@ -36,6 +36,12 @@
       "source": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70783",
       "source_sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
       "subset_sha256": "968c77f171dab9d1451eeae92921e2a2c0a5eb2db072621ee2d76d62cefacab1"
+    },
+    "SpellMisc-class-talent-subset.csv": {
+      "source": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70783",
+      "source_sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
+      "subset_sha256": "4604c591b24760719c14b1246feaa7d13620807441ef14bc4c3cba07f99a5b32",
+      "selection": "DifficultyID == 0, spells of the class talent trees (TraitNode, TraitNodeXTraitNodeEntry, TraitNodeEntry, TraitDefinition); columns SpellID and Attributes_0"
     }
   }
 }
