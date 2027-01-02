@@ -2,4 +2,4 @@
 
 pub mod methods;
 
-pub(crate) use methods::methods_hierarchy::recalculate_strata_level_pub;
+pub(crate) use methods::methods_hierarchy::inherit_strata;

@@ -30,9 +30,6 @@ pub struct Frame {
     pub raised: u64,
     /// Whether frame level was explicitly set (not inherited from parent).
     pub has_fixed_frame_level: bool,
-    /// Optional level offset from parent (from XML frameLevel attribute).
-    /// `level_under` uses it instead of the default parent level + 1.
-    pub frame_level_offset: Option<i32>,
     /// Whether `useParentLevel`/`SetUsingParentLevel(true)` was explicitly
     /// requested. This is what `IsUsingParentLevel()` reports — distinct from
     /// merely being non-fixed: a bare XML `frameLevel` is non-fixed (it shifts
@@ -630,12 +627,12 @@ impl Frame {
         true
     }
 
-    /// The level this frame gets from a parent on `parent_level`.
+    /// The level this frame gets from a new parent on `parent_level`.
     pub fn level_under(&self, parent_level: i32) -> i32 {
         if self.uses_parent_level {
             parent_level
         } else {
-            parent_level + self.frame_level_offset.unwrap_or(1)
+            parent_level + 1
         }
     }
 }

@@ -394,12 +394,9 @@ fn normalize_edit_mode_selection_layers(
         frame.has_fixed_frame_strata = false;
         frame.frame_strata = parent_strata;
         frame.has_fixed_frame_level = false;
-        frame.frame_level = frame.level_under(parent_level);
     }
-    crate::lua_api::frame::methods::methods_hierarchy::recalculate_strata_level_pub(
-        &mut sim.widgets,
-        frame_id,
-    );
+    crate::lua_api::frame::inherit_strata(&mut sim.widgets, frame_id);
+    sim.request_frame_level(frame_id, parent_level + 1);
 }
 
 /// An error of a script goes to the error handler and the creation goes on. VERIFIED for frame

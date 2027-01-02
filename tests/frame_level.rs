@@ -76,6 +76,39 @@ fn a_fixed_frame_level_ends_the_level_update() {
     env().exec(FIXED_LEVEL_SCENARIO).unwrap();
 }
 
+const NEW_PARENT_SCENARIO: &str = r##"
+local function levels(...)
+    local out = {}
+    for i = 1, select("#", ...) do out[i] = (select(i, ...)):GetFrameLevel() end
+    return table.concat(out, ",")
+end
+local host = CreateFrame("Frame", nil, UIParent)
+host:SetFrameLevel(20)
+host:SetFrameStrata("HIGH")
+local frame = CreateFrame("Frame", nil, UIParent)
+frame:SetFrameLevel(9)
+local child = CreateFrame("Frame", nil, frame)
+child:SetFrameLevel(19)
+local grandchild = CreateFrame("Frame", nil, child)
+local other = CreateFrame("Frame", nil, frame)
+other:SetFrameStrata("LOW")
+other:SetFixedFrameStrata(true)
+other:SetFrameLevel(19)
+frame:SetParent(host)
+assert(levels(frame, child, grandchild, other) == "21,31,32,19", levels(frame, child, grandchild, other))
+assert(child:GetFrameStrata() == "HIGH" and other:GetFrameStrata() == "LOW")
+frame:SetParent(nil)
+assert(levels(frame, child, grandchild, other) == "0,10,11,19", levels(frame, child, grandchild, other))
+assert(frame:GetFrameStrata() == "MEDIUM" and child:GetFrameStrata() == "MEDIUM", "no parent")
+"##;
+
+/// Stock `UIWidgetBaseControlZoneTemplateMixin:OnLoad` sets such a level before the widget
+/// manager gives the widget its container.
+#[test]
+fn a_new_parent_keeps_the_distance_of_the_descendants() {
+    env().exec(NEW_PARENT_SCENARIO).unwrap();
+}
+
 const USING_PARENT_LEVEL_SCENARIO: &str = r##"
 local function levels(...)
     local out = {}

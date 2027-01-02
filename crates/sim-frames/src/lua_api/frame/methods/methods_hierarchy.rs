@@ -2,6 +2,7 @@
 
 use crate::widget::FrameStrata;
 use crate::widget::WidgetRegistry;
+use sim_base::lua_api::frame::methods::methods_hierarchy::propagate_strata_level_pub;
 
 /// A proposed parent creates a cycle when its ancestry already contains the child.
 /// The existing hierarchy is assumed acyclic; this checks the new edge before mutation.
@@ -24,6 +25,7 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
     let old_parent_id = widgets.get(child_id).and_then(|frame| frame.parent_id);
     let same_parent = old_parent_id.is_some() && old_parent_id == new_parent_id;
     let was_visible = widgets.is_ancestor_visible(child_id);
+    let old_level = widgets.get(child_id).map_or(0, |frame| frame.frame_level);
 
     if !same_parent {
         // Before the move: the strata that lose the subtree rebuild too.
@@ -35,7 +37,8 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
     update_child_parent_link(widgets, child_id, new_parent_id, same_parent, parent_props);
     if !same_parent {
         widgets.copy_window_movement_context(child_id, new_parent_id);
-        recalculate_strata_level(widgets, child_id);
+        inherit_strata(widgets, child_id);
+        shift_descendant_levels(widgets, child_id, old_level);
         widgets.inherit_raised(child_id, new_parent_id);
     }
 
@@ -53,6 +56,16 @@ pub fn reparent_widget(widgets: &mut WidgetRegistry, child_id: u64, new_parent_i
         if let Some(mask) = widgets.get(child_id).and_then(|texture| texture.own_mask) {
             reparent_widget(widgets, mask, new_parent_id);
         }
+    }
+}
+
+/// The descendants keep their distance to a frame that got a level from a new parent.
+fn shift_descendant_levels(widgets: &mut WidgetRegistry, id: u64, old_level: i32) {
+    let delta = widgets
+        .get(id)
+        .map_or(0, |frame| frame.frame_level - old_level);
+    if delta != 0 {
+        propagate_strata_level_pub(widgets, id, delta);
     }
 }
 
@@ -125,14 +138,14 @@ fn update_child_parent_link(
     if same_parent {
         return;
     }
-    if let Some((parent_strata, parent_level, _, _)) = parent_props {
-        if !frame.has_fixed_frame_strata {
-            frame.frame_strata = parent_strata;
-        }
-        frame.move_level(frame.level_under(parent_level));
-    } else {
-        frame.move_level(0);
+    // Without a parent: strata MEDIUM, level 0 (clean-room answer 685).
+    let (strata, level) = parent_props.map_or((FrameStrata::Medium, 0), |(strata, level, _, _)| {
+        (strata, frame.level_under(level))
+    });
+    if !frame.has_fixed_frame_strata {
+        frame.frame_strata = strata;
     }
+    frame.move_level(level);
 }
 
 fn attach_to_new_parent(widgets: &mut WidgetRegistry, child_id: u64, new_parent_id: Option<u64>) {
@@ -143,37 +156,21 @@ fn attach_to_new_parent(widgets: &mut WidgetRegistry, child_id: u64, new_parent_
     }
 }
 
-pub fn recalculate_strata_level_pub(widgets: &mut WidgetRegistry, root_id: u64) {
-    recalculate_strata_level(widgets, root_id);
-}
-
-// A parent level of `None` stands for "below a fixed level": the strata still
-// goes down, the levels stay.
-fn recalculate_strata_level(widgets: &mut WidgetRegistry, root_id: u64) {
+/// The strata of a frame goes down to each descendant without a fixed strata.
+pub fn inherit_strata(widgets: &mut WidgetRegistry, root_id: u64) {
     let Some(root) = widgets.get(root_id) else {
         return;
     };
-    let root_strata = root.frame_strata;
-    let root_level = (!root.has_fixed_frame_level).then_some(root.frame_level);
-    let mut queue: Vec<(u64, FrameStrata, Option<i32>)> = root
-        .children
-        .iter()
-        .map(|&id| (id, root_strata, root_level))
-        .collect();
-
-    while let Some((child_id, parent_strata, parent_level)) = queue.pop() {
+    let strata = root.frame_strata;
+    let mut queue = root.children.clone();
+    while let Some(child_id) = queue.pop() {
         let Some(child) = widgets.get_mut_visual(child_id) else {
             continue;
         };
         if !child.has_fixed_frame_strata {
-            child.frame_strata = parent_strata;
+            child.frame_strata = strata;
+            queue.extend(child.children.iter().copied());
         }
-        let child_level = parent_level
-            .map(|level| child.level_under(level))
-            .filter(|&level| child.move_level(level));
-        let child_strata = child.frame_strata;
-        let children = child.children.iter();
-        queue.extend(children.map(|&id| (id, child_strata, child_level)));
     }
 }
 

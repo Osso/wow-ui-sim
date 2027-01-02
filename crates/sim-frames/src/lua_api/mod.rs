@@ -26,7 +26,6 @@ pub mod script_object_transfer;
 pub mod sim_substates;
 pub mod simple_html;
 pub mod state;
-pub mod state_frame_level;
 pub mod state_types;
 pub mod taint;
 pub mod timer_layout;
