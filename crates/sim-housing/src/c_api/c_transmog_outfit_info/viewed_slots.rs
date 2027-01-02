@@ -1,5 +1,6 @@
 //! Exact viewed-slot tuple lookup with authenticated secret-selector access.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -36,6 +37,9 @@ fn read_selector(state: &LuaState, index: i32) -> LuaResult<i32> {
 }
 
 fn get_viewed_outfit_slot_info(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let key = (
         read_selector(state, 1)?,
         read_selector(state, 2)?,

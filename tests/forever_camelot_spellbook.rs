@@ -348,6 +348,34 @@ fn transmog_needs_rule_109_and_its_cvar() {
     .unwrap();
 }
 
+/// Without rule 109 no outfit action runs.
+#[test]
+fn outfit_actions_stop_without_rule_109() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local outfits = C_TransmogOutfitInfo
+        local function add(name)
+            local before = #(outfits.GetOutfitsInfo() or {})
+            outfits.AddNewOutfit(name, 132089)
+            return #(outfits.GetOutfitsInfo() or {}) - before
+        end
+        assert(add('On') == 1, 'with the rule')
+        A_Admin.SetGameRule('TransmogEnabled', nil)
+        assert(add('Off') == 0, 'without the rule')
+        for _, name in ipairs({'AddNewOutfit', 'CommitOutfitInfo', 'CommitAndApplyAllPending', 'CommitPendingSituations', 'ChangeDisplayedOutfit',
+                'ChangeToOutfit', 'ChangeViewedOutfit', 'ClearDisplayedOutfit', 'ClearOutfit',
+                'SetOutfitToSet', 'SetOutfitToOutfit', 'SetPendingTransmogSheatheCategory',
+                'SetSecondarySlotState', 'GetPendingTransmogCost', 'GetViewedOutfitSlotInfo'}) do
+            assert(select('#', outfits[name](1, 1, 1)) == 0, name)
+        end
+        A_Admin.SetGameRule('TransmogEnabled', true)
+        assert(add('On again') == 1, 'with the rule again')
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn default_availability_opens_spellbook_and_refreshes_outfit_tab() {
     let env = load_original_with_rule(None, supply_in_gamepad_style);

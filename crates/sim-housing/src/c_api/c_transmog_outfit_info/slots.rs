@@ -1,5 +1,6 @@
 //! Outfit-slot topology and per-outfit secondary shoulder selection.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
@@ -188,6 +189,9 @@ fn get_secondary(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_secondary(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let slot = read_slot(state)?;
     let enabled = bool::from_stack(state, 2)?;
     if !matches!(slot, 1 | 2) {

@@ -1,5 +1,6 @@
 //! Per-viewed-outfit situation selection and pending overlay.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -116,6 +117,9 @@ pub(super) fn commit_situations(state: &LuaState) -> LuaResult<()> {
 }
 
 fn commit_pending(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     commit_situations(state)?;
     dispatch_event_now(state, "VIEWED_TRANSMOG_OUTFIT_SITUATIONS_CHANGED", &[])?;
     dispatch_event_now(state, "TRANSMOG_OUTFITS_CHANGED", &[])?;

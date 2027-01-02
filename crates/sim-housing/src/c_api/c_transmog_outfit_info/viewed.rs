@@ -1,5 +1,6 @@
 //! Catalog-backed viewed outfit selection, separate from applied/pending state.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -24,6 +25,9 @@ fn get_currently_viewed_outfit_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn change_viewed_outfit(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let Val::Num(id) = value else {
         return Err(rilua::runtime_error(

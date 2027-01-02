@@ -42,7 +42,19 @@ pub(crate) fn matching_count(sim: &SimState, reagent_id: i32) -> i64 {
     bags + matching_roots(sim, reagent_id, mask)
 }
 
-fn admitted_root(bag: i32, mask: u32) -> bool {
+/// Forever counts the bank only while the player can use its reagents. INFERRED (clean room 403).
+fn uses_bank(sim: &SimState, mask: u32) -> bool {
+    use crate::client_profile::ClientProfile;
+    if ACTIVE == ClientProfile::WowForever {
+        let restricted = sim
+            .game_rules
+            .fixed_rule_value(211, "CraftFromBankRestricted");
+        return crate::lua_api::globals::real::bank_reagents::are_allowed(sim, restricted != 0);
+    }
+    mask & 32 != 0
+}
+
+fn admitted_root(sim: &SimState, bag: i32, mask: u32) -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
     // The last bank index of `Enum.BagIndex` of the client. INFERRED applicability.
     let last_bank = match ACTIVE {
@@ -51,7 +63,7 @@ fn admitted_root(bag: i32, mask: u32) -> bool {
         ClientProfile::Wrath => 16,
     };
     CARRIED_BAG_IDS.contains(&bag)
-        || (mask & 32 != 0 && (LAST_CARRIED_BAG_ID + 1..=last_bank).contains(&bag))
+        || (uses_bank(sim, mask) && (LAST_CARRIED_BAG_ID + 1..=last_bank).contains(&bag))
 }
 
 fn admitted_container(sim: &SimState, mut bag: i32, mask: u32) -> bool {
@@ -62,7 +74,7 @@ fn admitted_container(sim: &SimState, mut bag: i32, mask: u32) -> bool {
         }
         bag = parent;
     }
-    admitted_root(bag, mask)
+    admitted_root(sim, bag, mask)
 }
 
 fn matching_roots(sim: &SimState, reagent_id: i32, mask: u32) -> i64 {
@@ -98,7 +110,7 @@ fn container_is_root(sim: &SimState, bag: i32, mask: u32) -> bool {
     !sim.spell_reagent_inventory
         .container_parents
         .contains_key(&bag)
-        && admitted_root(bag, mask)
+        && admitted_root(sim, bag, mask)
 }
 
 /// R88p.p3: mask 2 scans candidates; only magnitude greater than one qualifies.
@@ -141,6 +153,6 @@ fn equipped_root_allowed(sim: &SimState, slot: i32, item_id: u32, mask: u32) -> 
         !sim.spell_reagent_inventory
             .container_parents
             .contains_key(bag)
-            && admitted_root(*bag, mask)
+            && admitted_root(sim, *bag, mask)
     })
 }

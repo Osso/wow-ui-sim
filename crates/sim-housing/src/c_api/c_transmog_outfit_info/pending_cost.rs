@@ -1,5 +1,6 @@
 //! Explicit pending-cost snapshot query; no pricing or transaction lifecycle.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -27,6 +28,9 @@ fn validate_cost(cost: u64) -> LuaResult<()> {
 }
 
 fn get_pending_transmog_cost(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let snapshot = {
         let sim = borrow_state(state)?;
         if let Some(snapshot) = sim.pending_transmog_cost {
