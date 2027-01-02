@@ -31,6 +31,8 @@ use rilua::vm::state::LuaState;
 pub(crate) use sim_base::lua_api::globals::inventory_probes::inventory_item_link;
 pub(crate) use sim_base::lua_api::globals::inventory_probes::is_equipment_slot;
 pub(super) use sim_base::lua_api::globals::inventory_probes::player_equipped_item_id;
+#[cfg(feature = "retail-12-1-5")]
+use sim_base::spell_description_resolver::conditions::active_specialization;
 use sim_inventory::is_named_bag_slot;
 const DURABILITY_ALERT_SLOT_IDS: [i32; 11] = [1, 3, 5, 6, 7, 8, 9, 10, 16, 17, 18];
 const DURABILITY_WARNING_STATUS: i32 = 1;
@@ -99,14 +101,25 @@ pub fn can_inspect(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The simulator knows the talents of the player only. Those of another unit are a supplied reply.
+#[cfg(feature = "retail-12-1-5")]
+fn reply_to_inspect(sim: &mut SimState, unit: &str) {
+    sim.inspect_specialization_cache = None;
+    sim.scenario_observations.inspect_talent_loadout = Default::default();
+    let player = existing_guid_for_unit(sim, "player");
+    if player.is_none() || existing_guid_for_unit(sim, unit) != player {
+        return;
+    }
+    if let (Some(guid), Some(spec)) = (player, active_specialization(sim)) {
+        sim.inspect_specialization_cache = Some((guid, spec.id));
+        sim.scenario_observations.inspect_talent_loadout = sim.talents.active_loadout_state();
+    }
+}
+
 pub fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     #[cfg(feature = "retail-12-1-5")]
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.inspect_specialization_cache = None;
-        sim.scenario_observations.inspect_talent_loadout = Default::default();
-    }
+    reply_to_inspect(&mut *borrow_state_mut(state)?, &unit);
     let guid = {
         let st = borrow_state(state)?;
         if !is_player_or_their_pet(&st, &unit) {
@@ -356,8 +369,10 @@ pub fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
     }
     let stack =
         classic_bag_slots::mirrored_item(&*borrow_state(state)?, slot).map(|item| item.stack_count);
+    // INFERRED: an ordinary bag has no count; a bag button shows every count above 0.
+    let single = i32::from(classic_bag_slots::bag_of_slot(&*borrow_state(state)?, slot).is_none());
     let count = player_equipped_item_id(state, &unit, slot)
-        .map(|_| stack.unwrap_or(1))
+        .map(|_| stack.unwrap_or(single))
         .unwrap_or(0);
     state.push(Val::Num(f64::from(count)));
     Ok(1)

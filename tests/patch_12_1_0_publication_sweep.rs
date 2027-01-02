@@ -32,6 +32,12 @@ fn inspected_spec_cache_is_read_by_player_spells(env: &WowLuaEnv) {
     "#).unwrap();
     assert_eq!(mismatch, 0);
     env.exec("NotifyInspect('player')").unwrap();
+    let (reply, own): (i32, i32) = env.eval(r#"
+        return C_SpecializationInfo.GetInspectSpecialization('player'),
+            (C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization()))
+    "#).unwrap();
+    assert!(own != 0 && reply == own);
+    env.exec("A_Admin.SetPartySize(1) NotifyInspect('party1')").unwrap();
     assert!(env.state().borrow().inspect_specialization_cache.is_none());
 }
 }

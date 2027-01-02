@@ -188,6 +188,24 @@ fn notify_inspect_queues_inspect_ready_for_player_guid() {
     assert_eq!(event_log::take(&env), [expected]);
 }
 
+/// A bag button shows every count above 0.
+#[cfg(modern_retail_api)]
+#[test]
+fn an_equipped_bag_has_no_count() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let (item, count): (bool, i32) = env
+        .eval(
+            r#"
+            local slot = C_Container.ContainerIDToInventoryID(1)
+            return GetInventoryItemID("player", slot) ~= nil, GetInventoryItemCount("player", slot)
+        "#,
+        )
+        .unwrap();
+    assert!(item);
+    assert_eq!(count, 0);
+}
+
 #[test]
 fn notify_inspect_ignores_uninspectable_target() {
     let env = env();
