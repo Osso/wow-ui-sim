@@ -1,4 +1,5 @@
-//! `$d` with the talents, the auras and the haste of the player (clean room answer 713, B).
+//! `$d` and `$o` with the talents, the auras and the haste of the player (clean room answers 713, B
+//! and 718, C).
 
 #[cfg(any(
     feature = "client-retail",
@@ -57,4 +58,28 @@ fn an_aura_of_the_player_changes_a_duration() {
     assert_eq!(shown(&[15_275], 0, true, "$589d"), "24 sec");
     assert_eq!(shown(&[11_175], 0, true, "${$116d*100}"), "665");
     assert_eq!(shown(&[15_275], 0, false, "$589d"), "18 sec");
+}
+
+/// Frenzied Regeneration (22842) heals 8 each second for 3 seconds and once more at the start. 106224 doubles the
+/// duration, and 372945 adds one second and a third of the period.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn an_aura_of_the_player_changes_a_total() {
+    assert_eq!(shown(&[], 0, true, "$22842o1"), "32");
+    assert_eq!(shown(&[106_224], 0, true, "$22842o1"), "56");
+    assert_eq!(shown(&[106_224], 0, false, "$22842o1"), "32");
+    // 4 seconds by 1.33 and one tick: 4.0075 ticks of 8, 32.06.
+    assert_eq!(shown(&[372_945], 0, true, "${$22842o1*100}"), "3206");
+}
+
+/// Shadow Word: Pain has 6 ticks of 5, and 15275 adds 2. Rake has 3 ticks of 16, and 1218476 makes the 3 seconds
+/// between them 1. That change of the period stays in the text of an aura of another unit.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn an_aura_of_the_player_changes_a_total() {
+    assert_eq!(shown(&[], 0, true, "$589o1, $1822o2"), "30, 48");
+    assert_eq!(shown(&[15_275], 0, true, "$589o1"), "40");
+    assert_eq!(shown(&[15_275], 0, false, "$589o1"), "30");
+    assert_eq!(shown(&[1_218_476], 0, true, "$1822o2"), "144");
+    assert_eq!(shown(&[1_218_476], 0, false, "$1822o2"), "144");
 }

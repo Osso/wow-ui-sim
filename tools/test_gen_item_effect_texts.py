@@ -541,6 +541,15 @@ class TokenTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(effect_text(cache).certain_text(60)[0], "Rips for 60, or 60 over 24 sec.")
 
+    def test_a_total_that_the_player_changes_keeps_its_token_and_its_period(self):
+        """Clean room answer 718, C: haste and one tick more, with the default period."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+        text.misc[12] |= {"Attributes_5": str(0x2200)}
+        self.assertEqual(text.tick_fields(12, 0), {"every": "5200", "longer": "1", "haste": "1"})
+        text.misc[12]["Attributes_5"] = "0"
+        self.assertEqual(list(text.tick_fields(12, 0)), ["ticks"])
+
     def test_the_characters_behind_a_name_in_an_expression_have_no_effect(self):
         """Clean room answer 397, 2."""
         with tempfile.TemporaryDirectory() as cache:
