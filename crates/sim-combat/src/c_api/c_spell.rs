@@ -548,6 +548,10 @@ pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32)
     {
         return f64::from(level);
     }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(spell) = crate::class_spellbook::spell(spell_id) {
+        return f64::from(spell.level);
+    }
     #[cfg(feature = "client-mists")]
     return crate::class_spellbook::spell(spell_id).map_or(0.0, |spell| f64::from(spell.level));
     #[cfg(not(feature = "client-mists"))]

@@ -35,7 +35,7 @@ PTR and WoWForever declare these queries in their pinned `SpellBookDocumentation
 ## Known gaps (current cycle)
 
 - [ ] WoWForever: the native client tests the ID of an active override against the list of base IDs. The simulator tests the base ID.
-- [ ] WoWForever: the order of the book items is INFERRED. It decides which of two spells with equal highest levels is kept. The simulated book has no future spells (native: UNKNOWN).
+- [ ] WoWForever: the order of the book items is INFERRED. It decides which of two spells with equal highest levels is kept. INFERRED: a future rank is no low rank and makes no known rank low.
 - [ ] Original spellbook consumer RED/GREEN and all profile gates remain unverified.
 
 ## Out of scope

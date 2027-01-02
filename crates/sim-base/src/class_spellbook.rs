@@ -71,6 +71,14 @@ impl CatalogSpell {
         (self.level > player.level && self.is_for(&catalog().tabs, player)).then_some(self.level)
     }
 
+    /// The level of a spell that the player can learn, now or later. INFERRED for the spells at or
+    /// below his level: the stock book calls them trainable.
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) fn future_level(&self, player: &PlayerFilter) -> Option<i32> {
+        self.is_for(&catalog().tabs, player)
+            .then(|| self.level.max(1))
+    }
+
     #[cfg(classic_client_api)]
     pub fn is_new_at(&self, level: i32, tabs: &[Tab], player: &PlayerFilter) -> bool {
         self.level == level && self.is_for(tabs, player)

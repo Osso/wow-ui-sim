@@ -65,6 +65,14 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Mists, off specialization tabs: every spell of the specialization, also above the player level, is `SPELL` and `GetSpellAvailableLevel` gives 0 (VERIFIED).
 - [ ] Mists: a spell at or below the player level is known in this model, so no item gives the vendor text "See Trainer". An active specialization spell at or below the level that is not known has no item (INFERRED).
 - [ ] Mists: `GetSpellLevelLearned(spellID)` looks up the spell only, without a book, known spell or level check; without a record it gives 0 (VERIFIED). A supplied learn level is the record when the host gives one.
+- [ ] Retail, PTR, Forever: a spell of the class that the player does not know yet is a `FutureSpell` row with its learn level (`tests/future_spells.rs`):
+  - Retail and PTR: the spells of the class and the active specialization above the player level. Forever: each spell of the class table that is not known; the stock book writes "Level N" above the player level, and else "See your trainer".
+  - The row exists also with `Attributes_7` value 0x10000; only `Attributes_4` value 0x8000 hides it (**VERIFIED**, answer 701).
+  - It is not known, no name finds it, `IsSpellInSpellBook` is false (**VERIFIED**, answers 275, 279, 285), and a cast from the book does nothing.
+  - `FindSpellBookSlotForSpell` finds it only with `includeFutureSpells` (`SpellBookDocumentation.lua`).
+  - In each tab the future rows come last, by level, active before passive, name (**VERIFIED** on Mists, answer 274; **INFERRED** here). On Forever the known rows have the Mists order too.
+  - A spell of another specialization is a normal row at each level (**VERIFIED** on Mists, answer 193; **INFERRED** here).
+- [ ] `GetSpellBookItemLevelLearned` and `GetSpellLevelLearned` on Forever read the class table, whether the spell is known or not.
 - [ ] Mists: a `FUTURESPELL` is not known, not on the seeded bar, not found by name (VERIFIED code, answer 275), and a cast by ID or slot is refused with `UNIT_SPELLCAST_FAILED` (INFERRED event).
 - [ ] Mists: `C_SpellBook.GetSpellBookItemInfo` and `GetSpellBookItemType` agree with the legacy function. Natively Mists does not register `GetSpellBookItemInfo` (VERIFIED); the simulator still does.
 - [ ] Wrath, Era, Anniversary, Retail, PTR, Forever: every spell book item is `SPELL` or `Spell`. UNKNOWN for Era and Anniversary.
@@ -81,7 +89,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 ## Known gaps
 
-- Retail, PTR and Forever have no `FutureSpell` rows here. Natively a spell that is not learned yet has a row also with `Attributes_7` value 0x10000, and only `Attributes_4` value 0x8000 hides it (VERIFIED, answer 701).
+- Forever: which spells get a future row is INFERRED from the class table: each spell of the class and race that the player does not know, in all its ranks. The CVar `spellBookHideFutureSpells` (answer 272) is not modeled.
 - A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). The mount data has no flags, so the simulator leaves out every mount.
 - The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
 - Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.
