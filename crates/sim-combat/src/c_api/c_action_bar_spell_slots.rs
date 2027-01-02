@@ -8,8 +8,6 @@ use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
-#[cfg(not(feature = "client-wrath"))]
-use sim_base::c_api::spell_overrides::ASSISTED_COMBAT_SPELL;
 
 /// VERIFIED: `ActionBarFrameDocumentation.lua` declares the queries for Retail (12.0.5), Forever
 /// (74-88), Mists and Era (48, 471, 696). Wrath has no documentation of this namespace.
@@ -44,14 +42,14 @@ pub fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> 
 }
 
 /// VERIFIED on Retail, PTR and Forever (clean room answer 656, Q2): a slot holds the spell itself;
-/// the other spells of the rotation do not count. PTR and Forever take the set to search.
+/// the other spells of the rotation do not count. INFERRED: as for one slot, the player must know it. PTR and Forever take the set to search.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn has_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(ptr_forever_api)]
     let set = crate::lua_bridge::stack_val(state, 1);
     let found = {
         let sim = borrow_state(state)?;
-        let slots = effective_spell_slots(&sim, ASSISTED_COMBAT_SPELL);
+        let slots = assisted_slots(&sim);
         #[cfg(ptr_forever_api)]
         let slots = slots.filter(|&slot| slot_matches_set(slot, set));
         slots.count() > 0
@@ -60,13 +58,13 @@ pub(crate) fn has_assisted_combat_action_buttons(state: &mut LuaState) -> LuaRes
     Ok(1)
 }
 
-/// INFERRED: the same marker as `HasAssistedCombatActionButtons`, for one slot.
+/// VERIFIED on Retail and Forever (clean room answer 692, A3): the slot itself holds the spell, not through a macro, and
+/// the player knows it.
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) fn is_assisted_combat_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = Option::<f64>::from_stack(state, 1)?;
     let marked = slot.is_some_and(|slot| {
-        borrow_state(state)
-            .is_ok_and(|sim| effective_slot_spell(&sim, slot as u32) == Some(ASSISTED_COMBAT_SPELL))
+        borrow_state(state).is_ok_and(|sim| assisted_slots(&sim).any(|found| found == slot as u32))
     });
     state.push(Val::Bool(marked));
     Ok(1)
@@ -113,6 +111,14 @@ fn effective_spell_slots(sim: &SimState, spell_id: u32) -> impl Iterator<Item = 
         .keys()
         .copied()
         .filter(move |&slot| effective_slot_spell(sim, slot) == Some(spell_id))
+}
+
+/// The slots with the one-button rotation, for a player who knows it.
+#[cfg(not(feature = "client-wrath"))]
+fn assisted_slots(sim: &SimState) -> impl Iterator<Item = u32> + '_ {
+    super::c_assisted_combat_action::action_spell(sim)
+        .into_iter()
+        .flat_map(|spell| effective_spell_slots(sim, spell))
 }
 
 #[cfg(feature = "retail-12-0-5")]
@@ -180,15 +186,13 @@ fn collect_sorted_spell_slots(sim: &SimState, spell_id: u32) -> Vec<u32> {
 
 #[cfg(not(feature = "client-wrath"))]
 fn find_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
-    let slots = {
-        let sim = borrow_state(state)?;
-        super::c_assisted_combat_action::action_spell(&sim)
-            .map(|id| collect_sorted_spell_slots(&sim, id))
-    };
-    let Some(slots) = slots.filter(|slots| !slots.is_empty()) else {
+    let mut slots: Vec<_> = assisted_slots(&*borrow_state(state)?).collect();
+    if slots.is_empty() {
         state.push(Val::Nil);
         return Ok(1);
-    };
+    }
+    // Ascending order is simulator policy, not native ordering.
+    slots.sort_unstable();
     let table = create_table(state);
     state.push(table);
     for (index, slot) in slots.into_iter().enumerate() {

@@ -285,13 +285,9 @@ impl Default for ActionBarStateInfo {
 }
 
 /// Explicit assisted-combat inputs exposed through `C_AssistedCombat`.
-/// Action identity and next-cast recommendation are independent inputs;
-/// no recommendation engine or automatic action identity is modeled here.
+/// No recommendation engine is modeled here.
 #[derive(Clone, Debug, Default)]
 pub struct AssistedCombatState {
-    /// Supplied assisted action spell identity; unconfigured means absent.
-    /// Never inferred from recommendations or action-bar contents.
-    pub action_spell_id: Option<u32>,
     pub next_cast_spell_id: Option<u32>,
 }
 

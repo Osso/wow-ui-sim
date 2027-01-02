@@ -1,4 +1,4 @@
-//! `C_AssistedCombat`. The action and the recommendation are supplied inputs; the rotation is the
+//! `C_AssistedCombat`. The recommendation is a supplied input; the rotation is the
 //! table that `tools/gen_assisted_combat.py` writes. See `docs/specs/assisted-combat-rotation.md`.
 
 #[cfg(modern_retail_api)]
@@ -26,10 +26,10 @@ pub const METHODS: &[(&str, rilua::RustFn)] = &[
     ("IsAvailable", is_available),
 ];
 
-/// The supplied spell, or the one-button rotation of a player who knows it (INFERRED).
+/// The one-button rotation, for a player who knows it, never the recommendation (VERIFIED on Retail and Forever, clean
+/// room answer 692, A2).
 pub(super) fn action_spell(sim: &SimState) -> Option<u32> {
-    let known = player_knows_spell(sim, ASSISTED_COMBAT_SPELL).then_some(ASSISTED_COMBAT_SPELL);
-    sim.assisted_combat.action_spell_id.or(known)
+    player_knows_spell(sim, ASSISTED_COMBAT_SPELL).then_some(ASSISTED_COMBAT_SPELL)
 }
 
 fn query_action_spell(state: &mut LuaState) -> LuaResult<u32> {
