@@ -2405,3 +2405,63 @@ fn adding_a_frame_keeps_every_array_entry_from_earlier_levels() {
         )
         .unwrap();
 }
+
+/// Clean-room answer 698: each name without a table gives one warning on each object, and the
+/// other mixins are still copied.
+#[test]
+fn a_mixin_name_without_a_table_gives_a_warning() {
+    let t = load_test_xml(
+        "bad-mixin",
+        r##"
+        <Ui xmlns="http://www.blizzard.com/wow/ui/">
+            <Script>BadMixinNumber = 7; BadMixinEmpty = {}; BadMixinGood = { Good = true }</Script>
+            <Frame name="BadMixinTemplate" virtual="true" mixin="BadMixinMissing, BadMixinGood">
+                <Layers><Layer level="ARTWORK">
+                    <Texture parentKey="Tex" mixin="BadMixinMissing, BadMixinGood"/>
+                    <FontString parentKey="Text" mixin="BadMixinMissing"/>
+                </Layer></Layers>
+                <Animations>
+                    <AnimationGroup parentKey="Group" mixin="BadMixinMissing">
+                        <Alpha parentKey="Fade" mixin="BadMixinGood"/>
+                    </AnimationGroup>
+                </Animations>
+            </Frame>
+            <Frame name="BadMixinXml" parent="UIParent" inherits="BadMixinTemplate"
+                mixin="BadMixinNumber, BadMixinEmpty"/>
+        </Ui>
+        "##,
+    );
+    let warnings = || -> Vec<String> {
+        let sim = t.env.state();
+        let mut sim = sim.borrow_mut();
+        let mut texts = std::mem::take(&mut sim.pending_warnings);
+        texts.retain(|text| text.contains("bad mixin"));
+        texts.into_iter().collect()
+    };
+    let regions = ["Texture", "FontString", "AnimationGroup"]
+        .map(|object| format!("{object}: Has bad mixin: BadMixinMissing"));
+    let expect = |found: Vec<String>, own: &[&str]| {
+        let mut expected: Vec<String> = own.iter().map(|text| text.to_string()).collect();
+        expected.extend(regions.clone());
+        let (mut found, mut expected) = (found, expected);
+        found.sort();
+        expected.sort();
+        assert_eq!(found, expected);
+    };
+    expect(
+        warnings(),
+        &[
+            "BadMixinXml: Has bad mixin: BadMixinMissing",
+            "BadMixinXml: Has bad mixin: BadMixinNumber",
+        ],
+    );
+    t.env
+        .exec("BadMixinLua = CreateFrame('Frame', nil, UIParent, 'BadMixinTemplate')")
+        .unwrap();
+    expect(warnings(), &["Frame: Has bad mixin: BadMixinMissing"]);
+    t.assert_lua_true(
+        "BadMixinXml.Good and BadMixinXml.Tex.Good and BadMixinXml.Group.Fade.Good \
+         and BadMixinLua.Good and BadMixinLua.Tex.Good",
+        "the good mixins are copied",
+    );
+}
