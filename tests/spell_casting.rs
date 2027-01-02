@@ -60,6 +60,8 @@ fn cast_bar_visibility_uses_game_rule_during_spell_cast_lifecycle() {
                 "A_Admin.SetGameRule('PlayerCastBarDisabled', {disabled})"
             ))
             .expect("game-rule input should be supplied");
+            env.exec("TargetUnit('player')").expect("target the player");
+            place_flash_of_light(&env);
             env.exec("UseAction(1)").expect("spell cast should start");
 
             let (casting, shown): (bool, bool) = env

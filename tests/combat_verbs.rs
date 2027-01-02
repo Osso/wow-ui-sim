@@ -425,10 +425,8 @@ fn attack_target_starts_auto_attack_marker() {
     let env = env();
     env.exec("AttackTarget()").unwrap();
     assert_eq!(cast_marker(&env).as_deref(), Some("Auto Attack"));
-    if !cfg!(feature = "client-wrath") {
-        let name: String = env.eval("return (UnitCastingInfo('player'))").unwrap();
-        assert_eq!(name, "Auto Attack");
-    }
+    env.exec("assert(UnitCastingInfo('player') == nil)")
+        .unwrap();
 }
 
 #[test]

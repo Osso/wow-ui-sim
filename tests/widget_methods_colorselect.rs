@@ -1170,10 +1170,11 @@ fn a_tiled_fill_keeps_its_picture_and_an_atlas_fill_is_cropped() {
     env.exec(FILL_BAR).unwrap();
     env.exec("bar:SetMinMaxValues(0, 100) bar:SetValue(50) fill:SetHorizTile(true)")
         .unwrap();
-    let full = "0.00 0.00 0.00 1.00 1.00 0.00 1.00 1.00";
+    // The width of 100 holds 12.5 repeats of the file.
+    let repeats = "0.00 0.00 0.00 1.00 12.50 0.00 12.50 1.00";
     env.fire_on_update(0.01).unwrap();
     let shown: (String, String) = env.eval("return edges(), picture()").unwrap();
-    assert_eq!((shown.0.as_str(), shown.1.as_str()), ("0.0 100.0", full));
+    assert_eq!((shown.0.as_str(), shown.1.as_str()), ("0.0 100.0", repeats));
 
     env.exec("bar:SetRotatesTexture(true) bar:SetStatusBarTexture('UI-HUD-CooldownManager-Bar') fill:SetHorizTile(false)")
         .unwrap();
