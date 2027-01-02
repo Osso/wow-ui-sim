@@ -95,7 +95,7 @@ fn query_refund_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn query_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn query_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
     let groups = borrow_state(state)?
         .housing
         .catalog

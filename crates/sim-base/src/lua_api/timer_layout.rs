@@ -147,6 +147,11 @@ pub fn defer_rust_event(
             .gc
             .alloc_closure(Closure::Rust(RustClosure::new(dispatch, label))),
     );
+    defer_callback(state, callback)
+}
+
+/// Queue a function for the next timer-processing boundary.
+pub fn defer_callback(state: &mut LuaState, callback: Val) -> LuaResult<u64> {
     let id = next_timer_id(state)?;
     store_timer_callback(state, id, callback);
     let app = state

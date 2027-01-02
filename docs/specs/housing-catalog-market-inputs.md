@@ -32,6 +32,7 @@ VERIFIED: Retail `HousingCatalogUIDocumentation.lua:43–49,83–90,171–184` d
 - `tests/housing_catalog.rs::the_market_answers_the_supplied_products`, `::the_market_starts_without_products`
 - `tests/blizzard_housing_templates_loads.rs::original_catalog_cart_respects_supplied_limit`
 - `tests/blizzard_housing_templates_loads.rs::original_catalog_filters_apply_supplied_group_ids`
+- `tests/housing_catalog.rs::original_filter_menu_toggles_the_searcher` (Retail and PTR); the searcher rules are in [catalog variants](housing-catalog-variants.md)
 - `tests/blizzard_housing_templates_loads.rs::original_catalog_tooltip_tracks_refund_timestamp`
 
 ## Known gaps (current cycle)

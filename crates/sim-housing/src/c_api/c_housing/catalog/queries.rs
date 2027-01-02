@@ -1,14 +1,15 @@
 //! Plain public selectors preserve caller taint; secret fields are not unwrapped.
 
-use super::HousingCatalogEntryID;
 use super::input::{
     read_entry_id, read_integer_field, read_public_integer, read_selector, read_variant_id,
 };
 use super::snapshot;
+use super::{HousingCatalogEntryID, HousingCatalogEntryVariantID};
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::item_spell::parse_item_id_key;
 use crate::lua_api::methods::{borrow_state, table_set_static};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_api::timer_layout::defer_callback;
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::LuaApiMut;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
@@ -51,9 +52,19 @@ fn install_searcher_factory(state: &mut LuaState, namespace: Val) -> LuaResult<(
     let factory = state.load(include_str!("searcher.lua"))?;
     let call_base = state.top;
     state.push(Val::Function(factory.gc_ref()));
-    let publisher = Closure::Rust(RustClosure::new(search_items, "HousingCatalogSearchItems"));
-    let publisher = state.gc.alloc_closure(publisher);
-    state.push(Val::Function(publisher));
+    let natives: [(&'static str, rilua::RustFn); 3] = [
+        ("HousingCatalogSearchItems", search_items),
+        (
+            "HousingCatalogFilterGroups",
+            super::market_inputs::query_filter_groups,
+        ),
+        ("HousingCatalogDeferUpdate", defer_update),
+    ];
+    for (name, native) in natives {
+        let native = Closure::Rust(RustClosure::new(native, name));
+        let native = state.gc.alloc_closure(native);
+        state.push(Val::Function(native));
+    }
     state.call_function(call_base, 1)?;
     let create_searcher = state.stack_get(call_base);
     table_set_static(state, namespace, "CreateCatalogSearcher", create_searcher);
@@ -197,14 +208,38 @@ fn variant_infos(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn defer_update(state: &mut LuaState) -> LuaResult<u32> {
+    let update = Val::from_stack(state, 1)?;
+    defer_callback(state, update)?;
+    Ok(0)
+}
+
+/// Arguments: customizable only, first acquisition bonus only. Both exclude an entry as
+/// `HousingCatalogSearcherAPIDocumentation.lua` says. INFERRED: an entry without these
+/// data is excluded too.
 fn search_items(state: &mut LuaState) -> LuaResult<u32> {
-    let ids: Vec<_> = borrow_state(state)?
-        .housing
-        .catalog
-        .variants
-        .keys()
-        .copied()
-        .collect();
+    let customizable_only = stack_val(state, 1) == Val::Bool(true);
+    let bonus_only = stack_val(state, 2) == Val::Bool(true);
+    let ids: Vec<_> = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.housing.catalog;
+        let is_included = |id: &HousingCatalogEntryVariantID| {
+            let entry = HousingCatalogEntryID {
+                record_id: id.record_id,
+                entry_type: id.entry_type,
+            };
+            let presentation = catalog.presentations.get(&entry);
+            (!customizable_only || presentation.is_some_and(|entry| entry.can_customize))
+                && (!bonus_only
+                    || presentation.is_some_and(|entry| entry.first_acquisition_bonus > 0))
+        };
+        catalog
+            .variants
+            .keys()
+            .copied()
+            .filter(is_included)
+            .collect()
+    };
     snapshot::push_ids(state, &ids);
     Ok(1)
 }

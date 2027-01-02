@@ -1,5 +1,29 @@
 -- Catalog lifecycle retained from the temporary owner; data comes only from Rust.
-local publish_items = ...
+local publish_items, publish_filter_groups, defer = ...
+
+-- Each parameter has Set<name>, Is<name>Active and Toggle<name>.
+local BOOLEAN_PARAMETERS = {
+  CustomizableOnly = false,
+  AllowedIndoors = true,
+  AllowedOutdoors = true,
+  Collected = true,
+  Uncollected = true,
+  FirstAcquisitionBonusOnly = false,
+  StoredOnly = false,
+  BaseVariantOnly = false,
+}
+
+-- VERIFIED (676): the tags of the catalog start as active.
+local function active_tags()
+  local status = {}
+  for _, group in ipairs(publish_filter_groups()) do
+    status[group.groupID] = {}
+    for _, tag in pairs(group.tags) do
+      status[group.groupID][tag.tagID] = true
+    end
+  end
+  return status
+end
 
 return function()
   local __wow_housing_all_category_id = Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID
@@ -8,83 +32,122 @@ return function()
     filteredCategoryID = __wow_housing_all_category_id,
     filteredSubcategoryID = nil,
     sortType = Enum.HousingCatalogSortType and Enum.HousingCatalogSortType.Alphabetical or 0,
-    customizableOnly = false,
-    allowedIndoors = true,
-    allowedOutdoors = true,
-    collected = true,
-    uncollected = true,
-    firstAcquisitionBonusOnly = false,
-    storedOnly = false,
-    baseVariantOnly = false,
     editorModeContext = nil,
     searchItems = {},
     searchResults = {},
     callback = nil,
     inProgress = false,
-    tagStatus = {},
+    tagStatus = active_tags(),
+    autoUpdate = false,
+    dirty = false,
+    searchRequested = false,
+    updateQueued = false,
   }
+  for name, default in pairs(BOOLEAN_PARAMETERS) do
+    state[name] = default
+  end
 
+  -- The other parameters select nothing: the records have no data for them.
   local function refresh()
-    -- Filters are retained parameters, not modeled matching predicates.
     state.searchItems = publish_items()
-    state.searchResults = publish_items()
+    state.searchResults = publish_items(state.CustomizableOnly, state.FirstAcquisitionBonusOnly)
     state.inProgress = false
     if state.callback then
       state.callback()
     end
   end
 
+  -- VERIFIED (676, Retail): a search needs a request, or a change with auto-update.
+  local function needs_search()
+    return state.searchRequested or (state.dirty and state.autoUpdate)
+  end
+
+  local function update()
+    state.updateQueued = false
+    if needs_search() then
+      state.searchRequested, state.dirty = false, false
+      refresh()
+    end
+  end
+
+  local function queue_update()
+    if needs_search() and not state.updateQueued then
+      state.updateQueued = true
+      defer(update)
+    end
+  end
+
+  local function mark_dirty()
+    state.dirty = true
+    queue_update()
+  end
+
+  local function set_parameter(values, key, value)
+    if values[key] ~= value then
+      values[key] = value
+      mark_dirty()
+    end
+  end
+
   local searcher = {}
+  for name in pairs(BOOLEAN_PARAMETERS) do
+    searcher["Set" .. name] = function(_, enabled) set_parameter(state, name, not not enabled) end
+    searcher["Is" .. name .. "Active"] = function() return state[name] end
+    searcher["Toggle" .. name] = function()
+      state[name] = not state[name]
+      mark_dirty()
+    end
+  end
   function searcher:SetResultsUpdatedCallback(callback)
     state.callback = callback
   end
-  function searcher:SetAutoUpdateOnParamChanges(_enabled) end
-  function searcher:SetStoredOnly(enabled) state.storedOnly = not not enabled end
-  function searcher:IsStoredOnlyActive() return state.storedOnly end
-  function searcher:SetBaseVariantOnly(enabled) state.baseVariantOnly = not not enabled end
-  function searcher:IsBaseVariantOnlyActive() return state.baseVariantOnly end
-  function searcher:ToggleStoredOnly() state.storedOnly = not state.storedOnly end
-  function searcher:ToggleBaseVariantOnly() state.baseVariantOnly = not state.baseVariantOnly end
-  function searcher:SetEditorModeContext(mode) state.editorModeContext = mode end
+  function searcher:SetAutoUpdateOnParamChanges(enabled)
+    state.autoUpdate = not not enabled
+    queue_update()
+  end
+  function searcher:SetEditorModeContext(mode) set_parameter(state, "editorModeContext", mode) end
   function searcher:GetEditorModeContext() return state.editorModeContext end
-  function searcher:SetAllowedIndoors(enabled) state.allowedIndoors = not not enabled end
-  function searcher:IsAllowedIndoorsActive() return state.allowedIndoors end
-  function searcher:SetAllowedOutdoors(enabled) state.allowedOutdoors = not not enabled end
-  function searcher:IsAllowedOutdoorsActive() return state.allowedOutdoors end
-  function searcher:SetCollected(enabled) state.collected = not not enabled end
-  function searcher:IsCollectedActive() return state.collected end
-  function searcher:SetUncollected(enabled) state.uncollected = not not enabled end
-  function searcher:IsUncollectedActive() return state.uncollected end
-  function searcher:SetCustomizableOnly(enabled) state.customizableOnly = not not enabled end
-  function searcher:IsCustomizableOnlyActive() return state.customizableOnly end
-  function searcher:SetFirstAcquisitionBonusOnly(enabled) state.firstAcquisitionBonusOnly = not not enabled end
-  function searcher:IsFirstAcquisitionBonusOnlyActive() return state.firstAcquisitionBonusOnly end
-  function searcher:SetSortType(sortType) state.sortType = sortType end
+  function searcher:SetSortType(sortType) set_parameter(state, "sortType", sortType) end
   function searcher:GetSortType() return state.sortType end
-  function searcher:SetFilteredCategoryID(categoryID) state.filteredCategoryID = categoryID or __wow_housing_all_category_id end
+  function searcher:SetFilteredCategoryID(categoryID)
+    set_parameter(state, "filteredCategoryID", categoryID or __wow_housing_all_category_id)
+  end
   function searcher:GetFilteredCategoryID() return state.filteredCategoryID end
-  function searcher:SetFilteredSubcategoryID(subcategoryID) state.filteredSubcategoryID = subcategoryID end
+  function searcher:SetFilteredSubcategoryID(subcategoryID)
+    set_parameter(state, "filteredSubcategoryID", subcategoryID)
+  end
   function searcher:GetFilteredSubcategoryID() return state.filteredSubcategoryID end
-  function searcher:SetSearchText(searchText) state.searchText = searchText end
+  function searcher:SetSearchText(searchText) set_parameter(state, "searchText", searchText) end
   function searcher:GetSearchText() return state.searchText end
   function searcher:SetFilterTagStatus(groupID, tagID, enabled)
-    state.tagStatus[groupID] = state.tagStatus[groupID] or {}
-    state.tagStatus[groupID][tagID] = not not enabled
+    local tags = state.tagStatus[groupID]
+    if tags and tags[tagID] ~= nil then
+      set_parameter(tags, tagID, not not enabled)
+    end
   end
   function searcher:GetFilterTagStatus(groupID, tagID)
     return state.tagStatus[groupID] and state.tagStatus[groupID][tagID] or false
   end
+  function searcher:ToggleFilterTag(groupID, tagID)
+    local tags = state.tagStatus[groupID]
+    if tags and tags[tagID] ~= nil then
+      tags[tagID] = not tags[tagID]
+      mark_dirty()
+    end
+  end
   function searcher:SetAllInFilterTagGroup(groupID, enabled)
-    state.tagStatus[groupID] = state.tagStatus[groupID] or {}
-    state.tagStatus[groupID].__all = not not enabled
+    for tagID in pairs(state.tagStatus[groupID] or {}) do
+      self:SetFilterTagStatus(groupID, tagID, enabled)
+    end
   end
   function searcher:IsSearchInProgress() return state.inProgress end
   function searcher:GetSearchCount() return #state.searchResults end
-  function searcher:GetNumSearchItems() return #state.searchResults end
+  function searcher:GetNumSearchItems() return #state.searchItems end
   function searcher:GetAllSearchItems() return state.searchItems end
   function searcher:GetCatalogSearchResults() return state.searchResults end
   function searcher:RunSearch()
-    refresh()
+    state.searchRequested = true
+    queue_update()
   end
 
   refresh()

@@ -95,10 +95,15 @@ fn assert_search_ids(method: &str) {
     env.exec(ASSERT_VARIANT_IDS).unwrap();
     // Fresh independent searchers; no filters, callbacks, release or timing policy.
     env.exec(&format!(
-        "local first = C_HousingCatalog.CreateCatalogSearcher(); \
-         local second = C_HousingCatalog.CreateCatalogSearcher(); \
-         first:RunSearch(); second:RunSearch(); \
-         assertFixtureIDs(first:{method}()); assertFixtureIDs(second:{method}())"
+        "first = C_HousingCatalog.CreateCatalogSearcher(); \
+         second = C_HousingCatalog.CreateCatalogSearcher(); \
+         table.wipe(first:{method}()); table.wipe(second:{method}()); \
+         first:RunSearch(); second:RunSearch()"
+    ))
+    .unwrap();
+    env.process_timers().unwrap();
+    env.exec(&format!(
+        "assertFixtureIDs(first:{method}()); assertFixtureIDs(second:{method}())"
     ))
     .unwrap();
 }
@@ -300,9 +305,8 @@ fn housing_variant_snapshots_do_not_alias_model_or_search_containers() {
         C_HousingCatalog.GetCatalogEntryInfo(id).name = 'changed'
         assert(C_HousingCatalog.GetCatalogEntryInfo(id).name == 'Fixture chair')
 
-        local first = C_HousingCatalog.CreateCatalogSearcher()
+        first = C_HousingCatalog.CreateCatalogSearcher()
         local second = C_HousingCatalog.CreateCatalogSearcher()
-        first:RunSearch(); second:RunSearch()
         local source, results = first:GetAllSearchItems(), first:GetCatalogSearchResults()
         assert(source ~= results, 'source and results are distinct containers')
         source[1].variantIdentifier = 99
@@ -313,9 +317,13 @@ fn housing_variant_snapshots_do_not_alias_model_or_search_containers() {
         results[1].recordID = 99
         collectgarbage('collect')
         first:RunSearch()
-        assertFixtureIDs(first:GetAllSearchItems())
-        assertFixtureIDs(first:GetCatalogSearchResults())
     "#).unwrap();
+    env.process_timers().unwrap();
+    env.exec(
+        "assertFixtureIDs(first:GetAllSearchItems()); \
+         assertFixtureIDs(first:GetCatalogSearchResults())",
+    )
+    .unwrap();
 }
 
 #[test]
