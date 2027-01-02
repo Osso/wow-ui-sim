@@ -117,6 +117,17 @@ impl WowLuaEnv {
             return;
         }
         self.report_key_error(self.change_modifier(key));
+        self.release_binding_key(key);
+    }
+
+    /// Run the binding of a mouse button, such as `BUTTON3`, with the held modifiers. The
+    /// caller has given the press to no frame; keyboard frames never get it.
+    pub fn press_mouse_binding(&self, key: &str) {
+        self.report_key_error(self.run_key_binding(key).map(|_| ()));
+    }
+
+    /// End what the press of `key` started: a binding, or the `OnKeyUp` of a frame.
+    pub fn release_binding_key(&self, key: &str) {
         let released = {
             let mut lua = self.lua.borrow_mut();
             self.with_input_scope(|| {

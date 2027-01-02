@@ -547,12 +547,24 @@ impl App {
     }
 
     pub(super) fn handle_secondary_mouse_down(&mut self, button: SecondaryButton, pos: Point) {
-        match button {
-            SecondaryButton::Right => self.handle_right_mouse_down(pos),
-            SecondaryButton::Middle if self.inspector_keys_down() => self.open_inspector(pos),
-            _ => {
-                self.press_secondary_button(button, pos);
-            }
+        let Some(binding_key) = button.binding_key() else {
+            self.handle_right_mouse_down(pos);
+            return;
+        };
+        let for_inspector = button == SecondaryButton::Middle && self.inspector_keys_down();
+        if for_inspector && self.open_inspector(pos) {
+            return;
+        }
+        let on_world = self.press_secondary_button(button, pos);
+        if on_world {
+            self.env.borrow().press_mouse_binding(binding_key);
+            self.flush_post_script_updates();
+        }
+    }
+
+    fn release_mouse_binding(&self, button: SecondaryButton) {
+        if let Some(binding_key) = button.binding_key() {
+            self.env.borrow().release_binding_key(binding_key);
         }
     }
 
@@ -563,6 +575,7 @@ impl App {
         }
         self.sync_mouse_position(pos);
         self.set_mouse_button_state(button.name(), false);
+        self.release_mouse_binding(button);
         self.release_secondary_button(button, Some(pos), true);
     }
 
@@ -575,6 +588,7 @@ impl App {
         };
         if self.secondary_presses[button as usize].is_some() || is_down {
             self.set_mouse_button_state(name, false);
+            self.release_mouse_binding(button);
             self.handle_mouse_leave();
             self.release_secondary_button(button, None, true);
         }
@@ -797,14 +811,17 @@ impl App {
         keys.control && keys.shift
     }
 
-    fn open_inspector(&mut self, pos: Point) {
+    /// Returns whether a frame is at `pos`.
+    fn open_inspector(&mut self, pos: Point) -> bool {
         self.last_button_click = None;
-        if let Some(frame_id) = self.hit_test(pos) {
-            self.populate_inspector(frame_id);
-            self.inspected_frame = Some(frame_id);
-            self.inspector_visible = true;
-            self.inspector_position = Point::new(pos.x + 10.0, pos.y + 10.0);
-        }
+        let Some(frame_id) = self.hit_test(pos) else {
+            return false;
+        };
+        self.populate_inspector(frame_id);
+        self.inspected_frame = Some(frame_id);
+        self.inspector_visible = true;
+        self.inspector_position = Point::new(pos.x + 10.0, pos.y + 10.0);
+        true
     }
 
     pub(super) fn handle_scroll(&mut self, _dx: f32, dy: f32) {
