@@ -18,8 +18,9 @@ row and its spell text. Retail, PTR and Forever pinned
    `INCREASE_STAT_COLOR` is used for a nonzero bonus, `HIGHLIGHT_FONT_COLOR`
    otherwise. The blank row that follows it is also the spacer before the spell
    text, so the spacer exists only when the rank row is shown.
-4. **Displayed maximum.** `MaxPurchasableRank`, plus the current artifact tier
-   minus the power `Tier` when `0x20` is set, and 255 when `0x8` is set. When
+4. **Displayed maximum.** `MaxPurchasableRank`, plus the tiers of the artifact above
+   the power `Tier` when `0x20` is set (Lua counts artifact tiers from 1, the
+   table from 0), and 255 when `0x8` is set. When
    `0x10` is set, a positive bonus is reduced by one before the colour test.
    The result is clamped to `0..=255`.
 5. **Rows.** Spell-name heading when the name record exists, the conditional rank
