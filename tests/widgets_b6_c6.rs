@@ -65,6 +65,7 @@ fn glyph_alphas(env: &WowLuaEnv) -> Vec<f32> {
             message_frames: &sim.message_frames,
             tooltip_data: &empty_tips,
             quest_blobs: &empty_quests,
+            unit_pins: None,
             elapsed_secs: sim.start_time.elapsed().as_secs_f64(),
         },
     );
