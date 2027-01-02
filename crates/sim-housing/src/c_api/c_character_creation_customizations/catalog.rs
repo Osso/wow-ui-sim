@@ -11,6 +11,9 @@ pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::Fo
 pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::OptionRow;
 pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::options_of;
 pub(super) use sim_base::c_api::c_character_creation_customizations::catalog::requirement;
+use sim_base::lua_api::state_types::barber_shop::{
+    FEATURE_FORMS, FEATURE_PLAYERS, FEATURE_SUMMONS,
+};
 use std::collections::BTreeMap;
 
 /// The option of the character's model and its choice.
@@ -75,21 +78,32 @@ pub(super) fn categories(rules: &Rules, forms: &[&FormRow]) -> Vec<Category> {
     }
     let rows = CATALOG.categories.iter();
     let listed = rows.filter_map(|row| Some(row.publish(by_category.remove(&row.id)?)));
-    let forms = forms.iter().filter_map(|form| form_category(form));
+    let features = rules.sim.barber_shop.feature_flags;
+    let forms = forms
+        .iter()
+        .filter_map(|form| form_category(form, features));
     listed.chain(forms).collect()
 }
 
-/// VERIFIED (answer 695): `needsNativeFormCategory` is bit 6 of the mode of the chair. INFERRED:
-/// an ordinary chair has it, because the stock UI has no other way back to the body of the race.
-fn form_category(form: &FormRow) -> Option<Category> {
+/// `None` if the chair does not offer this kind of form. VERIFIED (answers 695 and 696):
+/// `needsNativeFormCategory` is the bit Players of its features.
+fn form_category(form: &FormRow, features: i32) -> Option<Category> {
     let mut rows = CATALOG.categories.iter();
     let row = rows.find(|row| row.id == form.category)?;
+    let kind = if row.form_id == 0 {
+        FEATURE_SUMMONS
+    } else {
+        FEATURE_FORMS
+    };
+    if features & kind == 0 {
+        return None;
+    }
     let mut category = row.publish(Vec::new());
     let fields = &mut category.fields;
     let model = PublishedValue::Number(f64::from(form.model));
     set_field(fields, "chrModelID", model);
     set_field(fields, "subcategory", PublishedValue::Boolean(false));
-    let native = PublishedValue::Boolean(true);
+    let native = PublishedValue::Boolean(features & FEATURE_PLAYERS != 0);
     set_field(fields, "needsNativeFormCategory", native);
     Some(category)
 }

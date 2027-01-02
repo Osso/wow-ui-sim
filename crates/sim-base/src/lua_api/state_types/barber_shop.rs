@@ -8,6 +8,11 @@
 
 use std::collections::{HashMap, HashSet};
 
+/// Bits of `Enum.ChrModelFeatureFlags`.
+pub const FEATURE_SUMMONS: i32 = 1;
+pub const FEATURE_FORMS: i32 = 2;
+pub const FEATURE_PLAYERS: i32 = 64;
+
 /// Mirrors `PlayerInfoCharacterData` from
 /// `vendor/wow-ui-source/.../PlayerInfoSharedDocumentation.lua` —
 /// `Blizzard_BarbershopUI:UpdateSex` reads `.sex` and forwards the whole
@@ -60,9 +65,8 @@ pub struct BarberShopOption {
 #[derive(Clone, Debug, Default)]
 pub struct BarberShopState {
     /// `Enum.ChrModelFeatureFlags` bitmask. `HasCustomizationFeature`
-    /// returns `(feature_flags & arg) != 0`. Default 0 means every
-    /// feature probe (e.g. `Mounts`) reports false, sending the addon
-    /// down the non-dragonriding sound branch.
+    /// returns `(feature_flags & arg) != 0`. VERIFIED (answer 696): the server
+    /// message that opens the barber gives this mask. The UI starts with `ordinary_chair`.
     pub feature_flags: i32,
     /// Currently-edited character snapshot. `None` makes
     /// `GetCurrentCharacterData` return nil and the body-type row stays
@@ -131,6 +135,15 @@ impl Default for BarberStyleRing {
 }
 
 impl BarberShopState {
+    /// INFERRED: the mask of an ordinary chair is Summons, Forms and Players. Such a chair shows
+    /// forms, and only the button of Players clears a viewed form in the stock UI.
+    pub(crate) fn ordinary_chair() -> Self {
+        Self {
+            feature_flags: FEATURE_SUMMONS | FEATURE_FORMS | FEATURE_PLAYERS,
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn save_marked_choices(&mut self) {
         let marked = std::mem::take(&mut self.marked_choices);
         self.seen_choices.extend(marked);

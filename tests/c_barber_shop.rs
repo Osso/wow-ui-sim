@@ -647,6 +647,22 @@ mod client_catalog {
         .unwrap();
     }
 
+    #[test]
+    fn the_features_of_the_chair_select_the_forms() {
+        let env = seated(DRUID);
+        env.exec(BEAR_FORM).unwrap();
+        let features = |flags: i32| {
+            let mut sim = env.state().borrow_mut();
+            sim.known_spells.insert(BEAR_FORM_SPELL);
+            sim.barber_shop.feature_flags = flags;
+        };
+        features(2);
+        env.exec("assert(Bear().needsNativeFormCategory == false)")
+            .unwrap();
+        features(64);
+        env.exec("assert(Forms()[189] == nil)").unwrap();
+    }
+
     /// The tables put the options of the cat into the category of its form, and those of the bear
     /// into the category "Face".
     #[test]

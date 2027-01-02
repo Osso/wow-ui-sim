@@ -500,7 +500,7 @@ macro_rules! build_empty_sim_state {
             item_overlay_flags: HashSet::new(),
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
-            barber_shop: Default::default(),
+            barber_shop: Box::new(BarberShopState::ordinary_chair()),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             wow_survey_last_moment: None,
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
