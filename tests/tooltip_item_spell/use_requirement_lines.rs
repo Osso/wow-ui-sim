@@ -310,3 +310,23 @@ fn only_a_container_without_a_lock_says_that_it_opens() {
     assert_met(&item_rows(&env, SACK_OF_COINS), &row);
     assert!(!has(&item_rows(&env, BRONZE_LOCKBOX), &row));
 }
+
+#[cfg(modern_retail_api)]
+#[test]
+fn an_item_with_a_page_says_how_to_read_it() {
+    const DOCUMENTS: u32 = 745;
+    let env = tooltip_env(1, 90);
+    let owned = text(&env, "ITEM_READABLE", "");
+    let unowned = text(&env, "ITEM_CAN_BE_READ", "");
+    let rows = item_rows(&env, DOCUMENTS);
+    assert_met(&rows, &unowned);
+    assert!(!has(&rows, &owned));
+    env.exec(&format!(
+        "A_Admin.ClearBags() A_Admin.AddBagItem(0, 1, {DOCUMENTS}, 1)"
+    ))
+    .unwrap();
+    let rows = rows_of(&env, "C_TooltipInfo.GetBagItem(0, 1)");
+    assert_met(&rows, &owned);
+    assert!(!has(&rows, &unowned));
+    assert!(!has(&item_rows(&env, SACK_OF_COINS), &unowned));
+}

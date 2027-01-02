@@ -61,8 +61,8 @@ use sim_items::lua_api::globals::missing_surface::tooltip_info::item_collection_
     append_toy_lines,
 };
 use sim_items::lua_api::globals::missing_surface::tooltip_info::item_state_lines::{
-    append_applied_transmog, append_crafting_quality, append_creator, append_lock,
-    append_refund_time, append_upgrade_level,
+    append_applied_transmog, append_crafting_quality, append_lock, append_refund_time,
+    append_upgrade_level,
 };
 
 #[cfg(all(test, any(feature = "profile-retail", feature = "client-ptr")))]
@@ -211,9 +211,7 @@ pub(super) fn populate_item_tooltip_lines(
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
     let quality = append_crafting_quality(state, tooltip, item_id, source.link());
     report_line_error(state, quality);
-    append_closing_lines(state, tooltip, item_id, item);
-    let creator = append_creator(state, tooltip, source.link());
-    report_line_error(state, creator);
+    append_closing_lines(state, tooltip, item_id, item, source);
     append_collection_lines(state, tooltip, item_id, owned.is_some());
     if let Some(seconds) = owned.and_then(|owned| owned.refund_seconds) {
         let refund = append_refund_time(state, tooltip, seconds);
