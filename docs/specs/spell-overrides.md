@@ -6,12 +6,13 @@ A committed talent (Retail, PTR, Forever) or a glyph in a socket (Mists) can rep
 
 - [ ] One rule (`src/c_api/spell_overrides.rs`) gives the replacing spell to each reader. There is no second list.
 - [ ] Sources: the committed talents of the active specialization, and `A_Admin.SetSpellOverride`, which stands for the override of an aura. A staged talent, also a staged choice of the hero tree, changes nothing before the commit.
+- [ ] Retail and PTR: the rows of `SpecializationSpells` with `OverridesSpellID` are a source for the active specialization, for example Judgment 20271 → 275779 for Protection. The base and the replacing spell must be known (VERIFIED, answer 364). UNKNOWN: the rows of Forever; its table could not be read.
 - [ ] Mists: each glyph in a socket is a source. `data/glyphs/mists-overrides.tsv` has the 20 pairs of aura 332. The base must be known; the replacing spell and the spell of the glyph do not become known. The override ends with the glyph.
 - [ ] A talent replaces its base only if the player knows the base. INFERRED: the committed talent makes the replacing spell known. A supplied override needs no known spell.
 - [ ] A talent that names its own spell as the base, or that has no spell, replaces nothing.
 - [ ] The step repeats for the replacing spell. The tenth step gives the original spell.
-- [ ] CHOSEN: a supplied override comes before a talent; between two talents of one base, the lower node wins. Native uses the first added one, except for some scored spells.
-- [ ] `C_Spell.GetOverrideSpell(spell, spec, onlyKnown, ignored)`: `onlyKnown` false skips the test of the base; `ignored` is one replacing spell that does not count. CHOSEN: for another specialization than the active one, no talent counts.
+- [ ] CHOSEN: a supplied override comes before a talent, and a talent before the specialization; between two talents of one base, the lower node wins. Native uses the first added one, except for some scored spells.
+- [ ] `C_Spell.GetOverrideSpell(spell, spec, onlyKnown, ignored)`: `onlyKnown` false skips the test of the base; `ignored` is one replacing spell that does not count. CHOSEN: for another specialization than the active one, no talent and no specialization row counts.
 - [ ] `C_SpellBook.FindSpellOverrideByID` always uses "only known". It, `FindBaseSpellByID` and `FindFlyoutSlotBySpellID` exist on each client except Wrath (`SpellBookDocumentation.lua`). Mists has no `C_Spell.GetOverrideSpell`.
 
 ## Readers

@@ -13,6 +13,8 @@ use crate::lua_api::globals::{
 use crate::lua_api::methods::borrow_state;
 use rilua::{LuaResult, Val, vm::state::LuaState};
 #[cfg(modern_retail_api)]
+use sim_base::c_api::specialization_overrides::active_overrides;
+#[cfg(modern_retail_api)]
 pub(crate) use sim_base::c_api::spell_overrides::OverrideQuery;
 #[cfg(not(modern_retail_api))]
 use sim_base::c_api::spell_overrides::glyph_overrides;
@@ -44,7 +46,9 @@ pub(crate) fn is_replacement(sim: &SimState, spell_id: u32) -> bool {
 #[cfg(modern_retail_api)]
 fn override_bases(sim: &SimState) -> impl Iterator<Item = u32> {
     let supplied = sim.supplied_spell_overrides.keys().copied();
-    supplied.chain(traits::committed_overrides(sim).map(|found| found.base))
+    supplied
+        .chain(traits::committed_overrides(sim).map(|found| found.base))
+        .chain(active_overrides(sim).map(|found| found.base))
 }
 
 #[cfg(not(modern_retail_api))]
