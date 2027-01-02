@@ -9,6 +9,7 @@ BONUS_SHA = "bbb5dc694d41d2862432c18b637c327d31e43945c58b8e519dd33b9b6375d9f8"
 SPARSE_SHA = "b370bc7d3ac06e2142824da92311bcf0542740e6ffefef240103cd12bcb19a40"
 GEM_SHA = "8985ac1145749b62d4933903bee5755b9965066db5a78506630ed83f504fcb9b"
 ENCHANT_SHA = "5247872136da2c35397ea307bc7c1be8ab485524cf53a225eac67843cc9414f8"
+ADDS_SOCKETS = "8"
 SCALING_FILES = (
     "ItemScalingConfig",
     "ItemOffsetCurve",
@@ -110,7 +111,8 @@ def generate(csv_root, scaling_root, output):
     )
 
     # WM97 DQ4: relic type and item-level contribution read GemProperties and the
-    # enchantment it names. Only the three effect positions are retained.
+    # enchantment it names. Only the three effect positions are retained. An enchantment that
+    # adds sockets is kept too.
     gems = read_csv(csv_root / "GemProperties.csv", GEM_SHA)
     write_tsv(
         output / "gem-properties.tsv",
@@ -121,7 +123,7 @@ def generate(csv_root, scaling_root, output):
     enchantments = [
         row
         for row in read_csv(csv_root / "SpellItemEnchantment.csv", ENCHANT_SHA)
-        if int(row["ID"]) in enchant_ids
+        if int(row["ID"]) in enchant_ids or any(row[f"Effect_{n}"] == ADDS_SOCKETS for n in range(3))
     ]
     enchantments.sort(key=lambda row: int(row["ID"]))
     enchant_fields = ["ID"] + [f"{base}_{n}" for n in range(3) for base in ("Effect", "EffectArg", "EffectPointsMin")]
@@ -153,7 +155,7 @@ OrderIndex within a parent while the native sort is not stable for large ranges;
 the reader raises a named gap if a duplicate appears.
 
 Relic metadata keeps every GemProperties row and only the SpellItemEnchantment
-rows those rows name. It retains the three effect positions and their argument
+rows those rows name or that add sockets (effect 8). It retains the three effect positions and their argument
 and minimum-point values. It does not retain other enchantment columns.
 
 Curves are limited to those referenced by ItemSparse selectors, ItemOffsetCurve,

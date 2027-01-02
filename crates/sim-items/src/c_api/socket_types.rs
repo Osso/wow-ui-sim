@@ -71,17 +71,25 @@ pub(crate) fn picture_type(name: &str) -> &str {
     }
 }
 
-/// The sockets of the item row with the gem items of a link. A gem without a socket in the row is in an added
-/// socket, which is prismatic (answer 388). INFERRED: the link does not show an added socket that is empty.
-pub(crate) fn socket_rows(item: &ItemInfo, gems: [u32; 4]) -> Vec<ItemSocketProjectionRow> {
+/// The at most three sockets of the resolved item with the gem items of a link; the fourth gem number of a link is no gem
+/// (VERIFIED on Retail and Forever, answer 692, D1 and D2). A gem without a socket in the row is in an added socket, which
+/// is prismatic (answer 388), and so are `added` more without a gem, the sockets of the enchantment (answer 692, D4).
+/// INFERRED: the link does not show an added socket that is empty.
+pub(crate) fn socket_rows(
+    item: &ItemInfo,
+    gems: [u32; 4],
+    mut added: u32,
+) -> Vec<ItemSocketProjectionRow> {
     const PRISMATIC: u8 = 7;
     item.socket_types
         .into_iter()
-        .chain([0])
         .zip(gems)
-        .map(|(kind, gem)| match kind {
-            0 if gem != 0 => (PRISMATIC, gem),
-            kind => (kind, gem),
+        .map(|(kind, gem)| {
+            if kind != 0 || (gem == 0 && added == 0) {
+                return (kind, gem);
+            }
+            added = added.saturating_sub(1);
+            (PRISMATIC, gem)
         })
         .filter(|(kind, _)| *kind != 0)
         .map(|(kind, gem)| ItemSocketProjectionRow {

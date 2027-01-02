@@ -6,6 +6,7 @@ use super::item_detail_lines::append_description_line;
 use super::item_detail_lines::append_open_hint;
 use crate::c_api::c_paper_doll_info::temporary_enchant;
 use crate::c_api::item_descriptor::ParsedItemLink;
+use crate::c_api::item_descriptor::instance_socket_extra;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::helpers::item_class_name;
 use crate::c_api::item_spell::item_bound::{is_bound, is_bound_at};
@@ -884,7 +885,9 @@ impl OwnedPresentation {
 
     fn sockets_of(&self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         if self.supplied_sockets.is_empty() {
-            socket_rows(item, self.gems)
+            // INFERRED: the host gives the enchantment that adds a socket in the place of the permanent one.
+            let added = instance_socket_extra(0, self.enchantment as i32);
+            socket_rows(item, self.gems, added)
         } else {
             self.supplied_sockets.clone()
         }
@@ -925,9 +928,9 @@ impl<'a> ItemSource<'a> {
 
     pub fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         match self {
-            ItemSource::Catalog => socket_rows(item, [0; 4]),
+            ItemSource::Catalog => socket_rows(item, [0; 4], 0),
             ItemSource::Owned(owned) => owned.sockets_of(item),
-            ItemSource::Link(link) => socket_rows(item, link.gem_ids()),
+            ItemSource::Link(link) => socket_rows(item, link.gem_ids(), 0),
         }
     }
 }

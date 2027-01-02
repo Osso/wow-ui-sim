@@ -16,7 +16,7 @@ OrderIndex within a parent while the native sort is not stable for large ranges;
 the reader raises a named gap if a duplicate appears.
 
 Relic metadata keeps every GemProperties row and only the SpellItemEnchantment
-rows those rows name. It retains the three effect positions and their argument
+rows those rows name or that add sockets (effect 8). It retains the three effect positions and their argument
 and minimum-point values. It does not retain other enchantment columns.
 
 Curves are limited to those referenced by ItemSparse selectors, ItemOffsetCurve,

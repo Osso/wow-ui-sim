@@ -306,7 +306,7 @@ fn apply_row(
         1 => apply_level_delta(row, accumulator),
         2 => return Ok(apply_stat(row, accumulator)),
         3 => apply_quality(row, accumulator),
-        6 => apply_sockets(row, accumulator),
+        6 => return Ok(apply_sockets(row, accumulator)),
         8 => apply_required_level_add(row, accumulator),
         18 => apply_required_level_min(row, accumulator),
         11 | 13 => offer_player_curve(row, accumulator),
@@ -330,17 +330,19 @@ fn apply_level_delta(row: &BonusRow, accumulator: &mut Accumulator) {
         .wrapping_add((row.values[0] & 0xffff) as u16 as i16);
 }
 
-/// INFERRED from the values of the rows: a count and the type of the sockets.
-fn apply_sockets(row: &BonusRow, accumulator: &mut Accumulator) {
+/// VERIFIED (answer 692, D3): a count and the type of the sockets, each in the next free slot. INFERRED: a full set of
+/// slots ends the list, as in `apply_stat`.
+fn apply_sockets(row: &BonusRow, accumulator: &mut Accumulator) -> ControlFlow<()> {
     let count = usize::try_from(row.values[0]).unwrap_or(0);
     let kind = u8::try_from(row.values[1]).unwrap_or(0);
-    let free = accumulator
-        .sockets
-        .iter_mut()
-        .filter(|socket| **socket == 0);
-    for socket in free.take(count) {
-        *socket = kind;
+    for _ in 0..count {
+        let mut slots = accumulator.sockets.iter_mut();
+        let Some(free) = slots.find(|socket| **socket == 0) else {
+            return ControlFlow::Break(());
+        };
+        *free = kind;
     }
+    ControlFlow::Continue(())
 }
 
 fn apply_quality(row: &BonusRow, accumulator: &mut Accumulator) {

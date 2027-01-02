@@ -1,4 +1,5 @@
 //! Owned-item socket selection and shared socket panel publication.
+use super::item_descriptor::instance_socket_extra;
 use super::item_location::ItemSlot;
 use super::socket_types::socket_rows;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -10,6 +11,7 @@ use crate::lua_api::methods::{
 };
 #[cfg(modern_retail_api)]
 use crate::lua_api::methods::{call_function_state, table_get};
+use crate::lua_api::state::EquippedItem;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -44,10 +46,10 @@ pub(crate) fn selected_item(
     let supplied = sim.inventory().owned_socket_rows(item.owned_identity);
     // Without supplied rows a bag item reads its record and link, as a worn one.
     if supplied.is_empty() {
-        let gems = super::item_spell::equipped_from_bag_item(item).gem_ids();
+        let link = super::item_spell::equipped_from_bag_item(item);
         let rows = sim
             .item_info(item.item_id)
-            .and_then(|info| panel_socket_rows(info, gems));
+            .and_then(|info| panel_socket_rows(info, &link));
         return Ok(rows.map(|rows| (item.item_id, rows)));
     }
     // INFERRED: an item with a supplied socket without a type is not eligible.
@@ -117,19 +119,20 @@ pub(crate) fn selected_equipped_item(
     let Some(item) = sim.item_info(equipped.item_id) else {
         return Ok(None);
     };
-    let rows = panel_socket_rows(item, equipped.gem_ids());
+    let rows = panel_socket_rows(item, equipped);
     Ok(rows.map(|rows| (equipped.item_id, rows)))
 }
 
 /// VERIFIED: `Blizzard_ItemSocketingUI.lua:7-26` has no art for the relic types Iron to Holy.
 /// INFERRED: a selection that the original panel cannot display does not open it.
-fn panel_socket_rows(item: &ItemInfo, gems: [u32; 4]) -> Option<Vec<ItemSocketProjectionRow>> {
+fn panel_socket_rows(item: &ItemInfo, link: &EquippedItem) -> Option<Vec<ItemSocketProjectionRow>> {
     const RELIC_TYPES: std::ops::RangeInclusive<u8> = 8..=18;
     let has_relic = item
         .socket_types
         .iter()
         .any(|kind| RELIC_TYPES.contains(kind));
-    let rows = socket_rows(item, gems);
+    let added = instance_socket_extra(0, link.enchant_id() as i32);
+    let rows = socket_rows(item, link.gem_ids(), added);
     (!has_relic && !rows.is_empty()).then_some(rows)
 }
 

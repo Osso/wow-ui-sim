@@ -141,6 +141,39 @@ fn each_empty_socket_has_its_picture_left_of_its_row() {
         "#);
 }
 
+/// Clean room answer 692, D: a bonus list adds its sockets in the free slots of the item, the enchantment of an owned item
+/// adds prismatic ones, and an item has three at most.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_bonus_or_an_enchantment_adds_an_empty_socket() {
+    let env = WowLuaEnv::new().expect("create env");
+    env.publish_tooltip_getters_for_tests();
+    let give = "A_Admin.AddBagItem(0, 1, BELT, 1)";
+    env.exec(&format!("{PROBE} {KINDS} {give}")).unwrap();
+    // 3729 is Socket Belt.
+    let link = "|cffffffff|Hitem:21846:3729::::::::::::|h[Belt]|h|r";
+    if let Some(item) = env.state().borrow_mut().bag_items.get_mut(&(0, 1)) {
+        item.hyperlink = Some(link.into());
+    }
+    env.exec(
+        r#"
+        local owned = sockets(C_TooltipInfo.GetBagItem(0, 1))
+        check(#owned, 3)
+        check_empty(owned[3], "Prismatic")
+
+        local bonus = "item:" .. BELT .. "::::::::::::1:523"
+        local added = sockets(C_TooltipInfo.GetHyperlink(bonus))
+        check(#added, 3)
+        check_empty(added[3], "Prismatic")
+        check(C_Item.GetItemStats(bonus).EMPTY_SOCKET_PRISMATIC, 3)
+
+        local four = "item:" .. BELT .. "::" .. ("%d:%d:%d:%d"):format(GEM, GEM, GEM, GEM)
+        check(#sockets(C_TooltipInfo.GetHyperlink(four)), 3)
+        "#,
+    )
+    .unwrap();
+}
+
 /// The same answer, B: a socket with a gem has no `socketType`. Its text is the enchantment of the gem.
 #[test]
 fn a_gem_in_the_link_fills_its_socket() {

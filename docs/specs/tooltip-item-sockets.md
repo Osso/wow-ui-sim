@@ -5,6 +5,7 @@ Each socket of an item has a line of type 3 (`GemSocket`) after the stats and re
 ## What it must do
 
 - [ ] The sockets are the three types of the [item row](item-num-sockets.md) with the gems of the item link. Rows that the host supplied for an owned item win over them.
+- [ ] A bonus list of type 6 adds its sockets to the item in the free ones of its three slots; an item never has a fourth one. An enchantment with effect 8 adds empty prismatic sockets to an owned item, not to `GetItemStats` (VERIFIED on Retail, answer 692, D; no enchantment of Forever has the effect). INFERRED: the host gives such an enchantment in the place of the permanent one.
 - [ ] Empty socket: `leftText` is the global string `EMPTY_SOCKET_<TYPE>`, the color is `DISABLED_FONT_COLOR`, and `socketType` has the type. The field, not the text, changes some types: Cypher and Primordial give Meta, Tinker gives PunchcardRed, SingingThunder gives Yellow, SingingSea gives Blue, SingingWind gives Red, Fiber gives Hydraulic.
 - [ ] Without the global string, Retail, PTR and Forever keep the line with the text "". Mists and the older clients have no line.
 - [ ] Socket with a gem: `gemIcon`, `gemItemID` and `NORMAL_FONT_COLOR`, no `socketType`. It never shows as an empty socket.
@@ -21,7 +22,7 @@ Each socket of an item has a line of type 3 (`GemSocket`) after the stats and re
 
 - Retail: a second test of the filled sockets can make the bonus inactive; its rule is UNKNOWN (answer 550, 3). No text is `ERROR_COLOR` for a missing skill or level.
 - Mists, Wrath, Era and Anniversary: the number of `$i` outside a socket bonus is UNKNOWN (answer 660). `data/socket_texts/provenance.json` has these enchantments: 32 on Mists, 29 on Wrath, 15 on Era and Anniversary. No gem has one of them.
-- Sockets that an enchantment or a bonus added.
+- Mists and Wrath: sockets that an enchantment added.
 - Wrath: a gem field with an unknown enchantment ID reads as an empty socket ([item-attachments](item-attachments.md)).
 - Mists: the picture on the row before when the global string is missing. Place and size of the picture are those of `AddTexture` (`template_textures.rs`, clean room answer 337; Era and Anniversary INFERRED).
 
