@@ -64,9 +64,7 @@
 //! leave `state.casting` untouched. Flash of Light is `Helpful`
 //! (`spell_target_type` returns Helpful), so `spell_can_execute_now` returns
 //! true regardless of `state.current_target` — no target seeding required.
-//! Default seeded `state.action_bars[1]` is already Flash of Light per
-//! `default_action_bars` (`src/lua_api/game_data.rs:1113`); the test re-seeds
-//! it explicitly to defend against future changes to the seeded rotation.
+//! The test puts Flash of Light into slot 1, so it does not depend on the seeded bar.
 //!
 //! The test pins five observations across the press → release boundary:
 //!   1. **Cold-start: not casting, button NORMAL.** After the harness loads

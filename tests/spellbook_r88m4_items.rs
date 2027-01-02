@@ -11,14 +11,15 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("R88m.4 item API environment")
 }
 
-fn supported_slot() -> (i32, u32) {
-    supported_records()[0]
+fn supported_slot(env: &WowLuaEnv) -> (i32, u32) {
+    supported_records(env)[0]
 }
 
-fn supported_records() -> [(i32, u32); 2] {
+fn supported_records(env: &WowLuaEnv) -> [(i32, u32); 2] {
+    let book = spellbook_data::player_catalogue(&env.state().borrow());
     let mut records = Vec::new();
     for slot in 1.. {
-        let Some((_, entry, line)) = spellbook_data::get_spell_at_slot(slot) else {
+        let Some((_, entry, line)) = spellbook_data::slot_at(book, slot) else {
             break;
         };
         let supported = line.off_spec_id.is_none()
@@ -65,7 +66,7 @@ fn autocast_supported_record_without_candidate_flags_returns_two_false_booleans(
 }
 
 fn assert_autocast_supported(env: &WowLuaEnv) {
-    for (slot, _) in supported_records() {
+    for (slot, _) in supported_records(env) {
         assert_autocast_record(env, slot);
     }
 }
@@ -97,7 +98,7 @@ fn loss_of_control_missing_item_and_failed_query_return_zero_values() {
 }
 
 fn assert_loss_of_control_missing(env: &WowLuaEnv) {
-    let (slot, _) = supported_slot();
+    let (slot, _) = supported_slot(env);
     env.state().borrow_mut().spell_loss_of_control.clear();
     for args in [
         "0, 0".to_string(),
@@ -115,8 +116,9 @@ fn assert_loss_of_control_missing(env: &WowLuaEnv) {
 #[test]
 fn loss_of_control_existing_offspec_rejection_preserves_zero_result() {
     let env = env();
+    let book = spellbook_data::player_catalogue(&env.state().borrow());
     let slot = (1..)
-        .map_while(|slot| spellbook_data::get_spell_at_slot(slot).map(|row| (slot, row)))
+        .map_while(|slot| spellbook_data::slot_at(book, slot).map(|row| (slot, row)))
         .find_map(|(slot, (_, _, line))| line.off_spec_id.is_some().then_some(slot))
         .expect("existing off-spec row");
     // This adapter rejects off-spec rows already. R88m.4 verifies rejection
@@ -135,7 +137,7 @@ fn loss_of_control_supplied_query_dto_preserves_one_fresh_table() {
 }
 
 fn assert_loss_of_control_success(env: &WowLuaEnv) {
-    let [first, second] = supported_records();
+    let [first, second] = supported_records(env);
     let cases = [
         (first, 3.0, 5.0, 1.25, true),
         (second, 11.0, 2.0, 0.75, false),

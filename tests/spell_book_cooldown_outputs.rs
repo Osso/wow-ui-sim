@@ -15,7 +15,7 @@ mod current {
     const GCD: (f64, f64) = (330.0, 300.0);
     const EMPTY: (f64, f64) = (0.0, 0.0);
     const SPELL_QUERY: &str = "C_Spell.GetSpellCooldown(19750)";
-    const BOOK_QUERY: &str = "C_SpellBook.GetSpellBookItemCooldown(5, 0)";
+    const BOOK_QUERY: &str = "C_SpellBook.GetSpellBookItemCooldown(FlashSlot, 0)";
     const QUERIES: [&str; 2] = [SPELL_QUERY, BOOK_QUERY];
 
     fn fixture(restricted: bool, spell: bool, gcd: bool) -> WowLuaEnv {
@@ -37,9 +37,9 @@ mod current {
             state.gcd = gcd.then_some(GCD);
         }
         env.exec(
-            "local info = C_SpellBook.GetSpellBookItemInfo(5, 0)\nassert(info.spellID == 19750)",
+            "FlashSlot = C_SpellBook.FindSpellBookSlotForSpell(19750)\nlocal info = C_SpellBook.GetSpellBookItemInfo(FlashSlot, 0)\nassert(info.spellID == 19750)",
         )
-        .expect("actual book DTO verifies slot 5, player bank 0 identity");
+        .expect("the book of the player has Flash of Light");
         env
     }
 
@@ -532,10 +532,10 @@ mod current {
             }
             env.exec(
                 r#"
-                OffSpecSlot = C_SpellBook.FindSpellBookSlotForSpell(20473)
+                OffSpecSlot = C_SpellBook.FindSpellBookSlotForSpell(53563)
                 assert(type(OffSpecSlot) == 'number')
                 local info = C_SpellBook.GetSpellBookItemInfo(OffSpecSlot, 0)
-                assert(info.spellID == 20473 and info.isOffSpec == true)
+                assert(info.spellID == 53563 and info.isOffSpec == true)
             "#,
             )
             .expect("actual offspec identity, not a fabricated missing slot");
@@ -548,7 +548,7 @@ mod current {
         for restricted in [false, true] {
             let env = fixture(restricted, true, true);
             for bank in ["1", "2", "-1", "0.5", "nil", "0/0", "math.huge"] {
-                assert_book_miss(&env, "5", bank);
+                assert_book_miss(&env, "FlashSlot", bank);
             }
         }
     }
@@ -558,7 +558,7 @@ mod current {
         let env = fixture(false, true, false);
         for value in ["'5'", "false", "{}", "function() end"] {
             assert_book_miss(&env, value, "0");
-            assert_book_miss(&env, "5", value);
+            assert_book_miss(&env, "FlashSlot", value);
         }
     }
 
@@ -566,11 +566,12 @@ mod current {
     fn book_secure_actual_secret_numeric_selectors_resolve_real_identity() {
         for restricted in [false, true] {
             let env = fixture(restricted, true, false);
-            publish_secret(&env, "SecretSlot", 5.0);
+            let slot: f64 = env.eval("return FlashSlot").unwrap();
+            publish_secret(&env, "SecretSlot", slot);
             publish_secret(&env, "SecretBank", 0.0);
             for query in [
                 "C_SpellBook.GetSpellBookItemCooldown(SecretSlot, 0)",
-                "C_SpellBook.GetSpellBookItemCooldown(5, SecretBank)",
+                "C_SpellBook.GetSpellBookItemCooldown(FlashSlot, SecretBank)",
                 "C_SpellBook.GetSpellBookItemCooldown(SecretSlot, SecretBank)",
             ] {
                 check(&env, query, SPELL, restricted);
@@ -581,11 +582,12 @@ mod current {
     #[test]
     fn book_tainted_secret_selectors_deny_before_unknown_identity() {
         let env = fixture(false, true, false);
-        publish_secret(&env, "SecretSlot", 5.0);
+        let slot: f64 = env.eval("return FlashSlot").unwrap();
+        publish_secret(&env, "SecretSlot", slot);
         publish_secret(&env, "SecretBank", 0.0);
         for (position, arguments) in [
             (1, "SecretSlot, 0"),
-            (2, "5, SecretBank"),
+            (2, "FlashSlot, SecretBank"),
             (1, "SecretSlot, 1"),
             (2, "2147483647, SecretBank"),
             (2, "nil, SecretBank"),
@@ -715,7 +717,7 @@ fn earlier_profiles_keep_public_spell_and_disabled_four_field_book_payloads() {
     public_spell_cooldown_fixture()
         .exec(
             r#"
-        local book = C_SpellBook.GetSpellBookItemCooldown(5, 0)
+        local book = C_SpellBook.GetSpellBookItemCooldown(FlashSlot, 0)
         assert(not issecretvalue(book.startTime))
         assert(book.startTime == 0 and book.duration == 0)
         assert(book.modRate == 1 and book.isEnabled == false)

@@ -201,8 +201,7 @@ use rilua::Val;
 
 const ROOT: &str = "Blizzard_ActionBarController";
 
-/// Charge (warrior) — distinctive choice that is NOT in
-/// `default_action_bars()` (Prot Paladin rotation, `game_data.rs:1111-1127`).
+/// Charge (warrior) — not on the seeded bar of the Paladin.
 /// Picking a non-default spell guarantees the post-seed icon texture
 /// differs from anything seeded by `SimState::default()`.
 const SPELL_ID: u32 = 100;

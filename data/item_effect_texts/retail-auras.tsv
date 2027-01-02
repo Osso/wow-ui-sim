@@ -21,7 +21,6 @@ Each time Mend Pet heals your pet, you have a $343242s2% chance to dispel a harm
 435		Restores $/5;s1 health per second.
 453		Reduced distance at which target will attack.
 458		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
-465		Damage taken reduced by $w1%.
 498		Damage taken reduced by $w1%.$?a469439[
 
 Healing taken increased by $w2%.][]
@@ -363,6 +362,7 @@ Attack speed increased by $w2%.
 $?$w4>0[Damage of combo point generating abilities and finishers increased by $w4%.][]
 13752		Decreases armor by $s1.  Cannot stealth or turn invisible.
 13808		Incapacitated.  Any damage will break the effect.
+13819		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 13877		Attacks striking nearby enemies.
 14253		Attempts to cure $s1 poison $leffect:effects; on the target.
 14530		Increases Speed by $w1.
@@ -540,6 +540,7 @@ Increases time between attacks by 10%.
 19821		Silenced.
 19937		Disguised as a member of the Black Dragonflight.
 20211		Bringing down the Protection Sphere.
+20271		Movement speed increased by $s2%.
 20586		Nature damage inflicted every $t1 sec.
 20587		Powerful brew.
 20631		Restores $s1 health every $t1 sec.
@@ -603,6 +604,7 @@ Increases dodge by $s1.
 23132		Reflecting Shadow spells.
 23161		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 23179		You are friendly to Jaedenar.
+23214		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 23217		Increased stealth detection.
 23227		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 23271		Spell power increased by $s1
@@ -1055,6 +1057,8 @@ Some spells are enhanced.
 34603		You are magically disguised as a member of the Sunfury army.
 34630		Scrap Reaver X6000
 34747		Spell power increased by $s1.
+34767		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+34769		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 34775		Increases haste by $s1.
 34830		Detect triangulation point
 34857		Detect triangulation point
@@ -2062,6 +2066,8 @@ Increases dodge by $s1.
 69560		Restores $/5;s1 mana per second.
 69561		Restores $/5;s1 mana per second.
 69744		Stealthed.
+69820		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+69826		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 70013		Quel'Delar pulses with darkness and seems to be pulling you toward the Halls of Reflection in Icecrown Citadel.
 70192		Analyzing...
 70233		Strength and Agility increased by $s1.
@@ -2170,6 +2176,8 @@ Only usable outdoors.
 73551		Spell power increased by $s1.
 73552		Versatility increased by $s1.
 73619		You sparkle with the light of a thousand stars.
+73629		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+73630		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 73667		Shazam!
 73673		Protected from Clattering Scorpids' poison.
 73685		Increases the healing of your next Riptide, Chain Heal, or Healing Wave by $w2% and reduces its cast time by $w3%.
@@ -3056,7 +3064,6 @@ Damage taken reduced by $w2%.
 120257		Grants $s1 dodge.
 120258		Grants $s1 mastery.
 120573		Healing $s1% of the target's health every $t1 seconds.
-121183		Pondering the nature of the Light.
 121253		$?$w3!=0[Movement speed reduced by $w3%.
 ][]Drenched in brew, vulnerable to Breath of Fire.
 121471		Attacks deal $w1% additional damage as Shadow and combo point generating attacks generate double combo points.
@@ -4163,7 +4170,6 @@ Damage of Wrath increased by $s2%.
 182958		Treasures in Azsuna are revealed on the mini-map.
 182993		Mounted speed increased by $s1%.
 183416		$s1% of damage dealt to nearby allies is redirected to you, while you are above $s3% health.
-183435		Taking damage greater than $s3% of health grants all group members $404996s1% increased damage and healing for $404996d.
 183614		Reading.
 183650		Regenerating $s1% health every $t1 sec.
 All damage taken reduced by $s2%.
@@ -5715,7 +5721,6 @@ Haste increased by $s3%.
 268998		Intellect increased by $w1.
 269305		Stunned.
 269485		Nothing out of the ordinary here.
-269571		Auto attack speed increased and deals additional Holy damage.
 269717		Critical Strike increased by $w1.
 269853		Your damaging ranged abilities have a chance to send out a death bolt that deals up to $271292s1 Shadow damage.
 269883		Versatility increased by $w1.
@@ -5731,6 +5736,8 @@ Haste increased by $s3%.
 Causes Nature damage to attackers.
 270413		Magical damage taken reduced by $s1%.
 270417		Magical damage taken reduced by $s1%.
+270562		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
+270564		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 271011		Stunned.
 271012		Taking the easy way out.
 271013		Nothing out of the ordinary here.
@@ -6010,6 +6017,7 @@ Experience gained increased by $s2%.
 290370		Restores ${$m3/5} health and ${$m4/5} mana per second.
 290371		Sparkling!
 290372		Speed increased by $w1.
+290608		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 290618		Concentrating on the shell game.
 290822		Absorbing Hati's essence into the Thunderspark.
 290888		Draining power. Will shut down automatically when power is empty.
@@ -6541,7 +6549,6 @@ By equipping the X-52 Personnel Armor, you agree to release the manufacturer (Ho
 317222		THEY'RE EVERYWHERE!
 317426		Immune to the effects of Hoarfrost.
 317741		Reduced fatigue while flying.
-317920		Interrupt and Silence effects reduced by $w1%. $?a339124[Fear effects are reduced by $w4%.][]
 318038		$?c2[Each of your weapon attacks causes up to $10444s1 additional Fire damage]?c1[Fire spells deal  $382028s1% increased damage][].
 318086		Restores ${$w1/5} health and ${$w2/5} mana per second.
 318164		Completely dissolves smaller bugs.
@@ -6602,7 +6609,6 @@ Upon expiration, $@spellname324367 becomes $@spellname324355.
 327002		Call Flytrap, in case she is missing or dead.
 327003		Call Chordy, in case he is missing or dead.
 327083		In a shadowy realm.
-327193		Avenger's Shield damage increased by $s2% and cooldown reduced by $s1%. Generating an absorb shield for $s2% of all damage dealt.
 327203		Call Atticus, in case he is missing or dead.
 327204		Call Atticus, in case he is missing or dead.
 327495		Your next Hot Streak, Brain Freeze or Clearcasting will not be consumed.
@@ -7192,6 +7198,7 @@ Kill Command is generating $459962s4 additional stack of Tip of the Spear, your 
 363534		Rewinding the last $s2 sec of damage.
 363557		Absorbing $s3% of damage taken.
 363574		Your shadow is animated.
+363613		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 363685		Mana regeneration increased by $s1%.
 363793		The Architect's Aligner is activated, dealing $363789s1 Cosmic damage every $t sec.
 363830		Dealing $s1 every $t1 sec.
@@ -7451,7 +7458,6 @@ Versatility increased by $w1.
 378853		Open a tech tree.
 378935		Briefly walking within the Emerald Dream.
 378946		Marks the map with the location of a treasure within the Ohn'ahran Plains.
-378974		Your next Judgment generates $s1 additional Holy Power.
 379076		Critical Strike increased by $w1.
 381275		Haste increased by $w1.
 381301		Haste increased by $s1%.
@@ -7648,7 +7654,6 @@ Attacks dealing more than $s5% or more of your maximum health in damage will be 
 387068		Vacuuming!
 387140		Your spells and abilities have a chance to store away moments of time. Upon reaching $387141u stacks, release your stored time and gain $w1 Haste.
 387154		Incinerate damage increased by $w1%.
-387174		Dealing $s1% less damage to the Paladin.
 387178		Your next $?c3[Single target Holy Power ability automatically triggers Divine Storm][Word of Glory automatically triggers Light of Dawn] with $387170s2% increased effectiveness.
 387184		Increases your Mastery by $?c1[${$117906bc1*$w1}]?c2[${$117907bc1*$w1}][${$115636bc1*$w1}]%$?a137025[, Rising Sun Kick reduces Chi costs by $311054s1 for $311054d, and Blackout Kick reduces the cooldown of affected abilities by an additional ${$s8/1000} sec.]?a137023 [ and your Keg Smash increases the damage you deal to those enemies by $312106s1%, up to ${$312106s1*$312106u}% for $312106d.]?a137024[ and your Essence Font heals nearby allies for $311123s1 health on channel start and end.][ and your abilities are enhanced.]
 387254		Increases movement speed by $w1%.
@@ -7837,7 +7842,6 @@ Energy cost of next Crackling Jade Lightning reduced by $s2%.
 393786		Taking $w1 Nature damage every $t1 sec.
 393818		$?a387140[$@spellaura387140][Your spells and abilities have a chance to store away moments of time. Upon reaching $387141u stacks, release your stored time and gain $387142s1 Haste.]
 393866		You appear as an Obsidian Drakonid.
-393899		Absorbs $w1 damage.
 393900		Wearing a mask.
 393903		Health and armor increased by ${$w1}%.
 393931		Every strike of your next Rampage will deal an additional $s1% damage.
@@ -7997,6 +8001,9 @@ Upon reaching 2 stacks of Blazing Strike a Catastrophic Eruption will occur, inf
 403733		You have created a hologram of Ysera.
 403770		You have created a hologram of Nozdormu.
 403773		You have created a hologram of Nozdormu.
+403876		Damage taken reduced by $w1%.$?a469439[
+
+Healing taken increased by $w2%.][]
 403976		Your next Divine Storm deals $s1% increased damage.
 404183		When skyriding near the ground, your Skyriding Charges recharge faster.
 404243		Ground Skimming regenerates $s1 Vigor every $s2 sec.
@@ -8789,6 +8796,7 @@ Shadow damage taken reduced by $s2%.
 453714		While you have $s1 or more stacks of Vile Tincture, Garrote, Rupture, and Crimson Tempest deal $458476s1% additional damage.
 453715		Your Sinister Strike, Pistol Shot, and Ambush have a $w1% chance to Ethereal Rampage, dealing $w2% increased damage as Shadow.
 453734		Your aptitude with the forge has granted you $w1 Ingenuity, $w2 Multicraft, and $w3 Resourcefulness for $d.
+453785		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 453930		You dare to bring the warmth of life into my tomb?!
 453961		Wearing the Golden Lord's outfit.
 453966		Wearing the Sanguine Aristocrat's outfit.

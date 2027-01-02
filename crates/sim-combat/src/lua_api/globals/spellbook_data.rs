@@ -1,21 +1,14 @@
 use crate::client_profile::ACTIVE;
-#[cfg(all(feature = "retail-12-1-5", test))]
-use sim_base::lua_api::globals::spellbook_data::PROTECTION_BOOK;
-use sim_base::lua_api::globals::spellbook_data::SKILL_LINES;
 pub use sim_base::lua_api::globals::spellbook_data::SkillLineData;
 pub use sim_base::lua_api::globals::spellbook_data::SpellBookEntry;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::catalogue_for_lua;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::find_catalogue_slot;
-#[cfg(feature = "retail-12-1-5")]
-pub use sim_base::lua_api::globals::spellbook_data::get_skill_line;
 use sim_base::lua_api::globals::spellbook_data::has_no_book_item;
 use sim_base::lua_api::globals::spellbook_data::is_of_abandoned_profession;
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use sim_base::lua_api::globals::spellbook_data::learned_level;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::line_at;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::line_offset;
-#[cfg(feature = "retail-12-1-5")]
-pub use sim_base::lua_api::globals::spellbook_data::num_skill_lines;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::player_catalogue;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::player_knows_spell;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::player_slot;
@@ -114,14 +107,6 @@ pub fn held_book_slot(sim: &crate::lua_api::state::SimState, spell_id: u32) -> O
             entry.spell_id == spell_id && line.off_spec_id.is_none() && !entry.is_future()
         })?;
     book_has_spell(sim, spell_id).then_some(index as i32 + 1)
-}
-
-/// Convert a global spellbook slot index (1-based) to a spell entry.
-/// Slots are contiguous across all skill lines.
-pub fn get_spell_at_slot(
-    slot: i32,
-) -> Option<(i32, &'static SpellBookEntry, &'static SkillLineData)> {
-    slot_at(SKILL_LINES, slot)
 }
 
 #[cfg(test)]

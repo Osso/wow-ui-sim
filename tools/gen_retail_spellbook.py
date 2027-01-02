@@ -124,7 +124,7 @@ def main():
               'use super::{SkillLineData, spell, passive, NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE};', '']
     arms, races = [], {}
     for class_row in sorted(classes, key=lambda row: int(row['ID'])):
-        if not 1 <= int(class_row['ID']) <= 13 or class_row['ID'] == '2':
+        if not 1 <= int(class_row['ID']) <= 13:
             continue
         append_class(output, arms, races, class_row, skills, abilities, specs, spec_spells, names, attributes)
     append_lookups(output, arms, races, levels)

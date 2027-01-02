@@ -1635,8 +1635,8 @@ pub use super::game_data::RACE_DATA;
 pub use super::game_data::SpellCooldownState;
 pub use super::game_data::SubgroupOwnerRoster;
 use super::game_data::{
-    default_action_bars, default_allied_races, default_major_faction_renown_levels,
-    default_major_factions, default_party, default_player_buffs,
+    default_allied_races, default_major_faction_renown_levels, default_major_factions,
+    default_party, default_player_buffs,
 };
 pub use super::state_types::AchievementComparisonData;
 pub use super::state_types::AchievementEligibilityInputs;
@@ -2054,8 +2054,6 @@ impl SimState {
         #[cfg(feature = "retail-12-1-5")]
         self.spell_id_aliases.insert("119467".to_string(), 119467);
         self.calendar_event_indices = crate::c_api::c_calendar::seeded_event_indices();
-        self.action_bars = default_action_bars();
-        self.player.seeded_action_bars = default_action_bars();
         self.party_members = default_party(self.player.level);
         self.party_group_active = false;
         self.allied_races = default_allied_races();

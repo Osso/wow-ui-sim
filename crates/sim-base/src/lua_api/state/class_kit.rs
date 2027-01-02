@@ -237,8 +237,8 @@ mod source {
     feature = "client-wowforever"
 )))]
 mod source {
-    use super::{HashMap, SimState, player_knows_spell};
-    use crate::lua_api::game_data::default_action_bars;
+    use super::{HashMap, SimState, fill_page};
+    use crate::lua_api::globals::spellbook_data::starter_class_actions;
 
     pub(super) fn learn_class_spells(_sim: &mut SimState) {}
 
@@ -247,22 +247,14 @@ mod source {
     }
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
-        #[cfg(feature = "retail-12-1-5")]
-        if sim.player.class_index != 2 {
-            use crate::lua_api::globals::spellbook_data::starter_class_actions;
-            let mut bar = HashMap::new();
-            super::fill_page(&mut bar, 1, starter_class_actions(sim));
-            // The pages that a form shows.
-            for page in 7..=10 {
-                let spells = starter_class_actions(sim)
-                    .filter(|&spell| crate::spell_auto_place::has_page(spell, page));
-                super::fill_page(&mut bar, page, spells);
-            }
-            return bar;
+        let mut bar = HashMap::new();
+        fill_page(&mut bar, 1, starter_class_actions(sim));
+        // The pages that a form shows.
+        for page in 7..=10 {
+            let spells = starter_class_actions(sim)
+                .filter(|&spell| crate::spell_auto_place::has_page(spell, page));
+            fill_page(&mut bar, page, spells);
         }
-        let mut bar = default_action_bars();
-        // The authored bar is for Protection.
-        bar.retain(|_, spell| player_knows_spell(sim, *spell));
         bar
     }
 }

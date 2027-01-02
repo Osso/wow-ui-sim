@@ -918,25 +918,10 @@ pub fn default_major_faction_renown_levels() -> HashMap<i64, Vec<RenownLevelInfo
     map
 }
 
-/// Pre-populate main action bar (slots 1-12) with Protection Paladin spells.
+/// The main action bar (slots 1-12) of the Forever Protection Paladin: spells of
+/// `data/spellbook/wowforever.tsv`, known at the default level.
+#[cfg(feature = "client-wowforever")]
 pub fn default_action_bars() -> HashMap<u32, u32> {
-    #[cfg(not(feature = "client-wowforever"))]
-    let prot_paladin_bar: &[(u32, u32)] = &[
-        (1, 19750),  // Flash of Light (heal)
-        (2, 31935),  // Avenger's Shield (pull/interrupt)
-        (3, 275779), // Judgment (core rotational)
-        (4, 26573),  // Consecration (ground AoE)
-        (5, 53600),  // Shield of the Righteous (active mitigation)
-        (6, 85673),  // Word of Glory (self-heal)
-        (7, 62124),  // Hand of Reckoning (Taunt)
-        (8, 853),    // Hammer of Justice (stun)
-        (9, 375576), // Divine Toll (AoE ability)
-        (10, 31850), // Ardent Defender (defensive CD)
-        (11, 86659), // Guardian of Ancient Kings (defensive CD)
-        (12, 642),   // Divine Shield (oh-shit button)
-    ];
-    // Spells of `data/spellbook/wowforever.tsv`, known at the default level.
-    #[cfg(feature = "client-wowforever")]
     let prot_paladin_bar: &[(u32, u32)] = &[
         (1, 19750),  // Flash of Light (heal)
         (2, 10314),  // Exorcism (pull)

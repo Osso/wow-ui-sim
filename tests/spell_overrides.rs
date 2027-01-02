@@ -13,15 +13,16 @@ fn run(lua: &str) {
     env.exec(lua).expect("spell overrides");
 }
 
-/// Sentinel, node 81497 of the Protection tree, replaces Avenging Wrath.
+/// Righteous Judgment, node 93523 of the Holy tree, replaces Consecration, a spell of the class.
 #[cfg(not(feature = "client-wowforever"))]
-const SENTINEL: &str = r#"
-    BASE, SENTINEL, NODE = 31884, 389539, 81497
+const TALENT_SCRIPT: &str = r#"
+    BASE, TALENT, NODE = 26573, 414113, 93523
+    A_Admin.SetSpec(1)
     A_Admin.SetActionSlot(1, BASE)
     BASE_TEXTURE = GetActionTexture(1)
-    A_Admin.SetActionSlot(2, SENTINEL)
-    SENTINEL_TEXTURE = GetActionTexture(2)
-    assert(BASE_TEXTURE ~= SENTINEL_TEXTURE)
+    A_Admin.SetActionSlot(2, TALENT)
+    TALENT_TEXTURE = GetActionTexture(2)
+    assert(BASE_TEXTURE ~= TALENT_TEXTURE)
     function commit(rank)
         A_Admin.SetTalentRank(NODE, rank)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
@@ -35,9 +36,9 @@ const SENTINEL: &str = r#"
         assert(C_Spell.GetOverrideSpell(BASE) == spell, "GetOverrideSpell")
         assert(C_SpellBook.FindSpellOverrideByID(BASE) == spell, "FindSpellOverrideByID")
         assert(slotSpell() == spell, "GetActionInfo")
-        local texture = spell == BASE and BASE_TEXTURE or SENTINEL_TEXTURE
+        local texture = spell == BASE and BASE_TEXTURE or TALENT_TEXTURE
         assert(GetActionTexture(1) == texture, "GetActionTexture")
-        assert(C_Spell.GetSpellIDForSpellIdentifier("Avenging Wrath") == spell, "name")
+        assert(C_Spell.GetSpellIDForSpellIdentifier("Consecration") == spell, "name")
     end
 "#;
 
@@ -45,39 +46,40 @@ const SENTINEL: &str = r#"
 #[test]
 fn a_committed_talent_replaces_its_base_spell_until_it_is_removed() {
     run(&format!(
-        r#"{SENTINEL}
+        r#"{TALENT_SCRIPT}
         check(BASE)
         A_Admin.SetTalentRank(NODE, 1)
         check(BASE) -- staged only
         commit(1)
-        check(SENTINEL)
+        check(TALENT)
         local slot, bank = C_SpellBook.FindSpellBookSlotForSpell(BASE)
         local item = C_SpellBook.GetSpellBookItemInfo(slot, bank)
-        assert(item.actionID == BASE and item.spellID == SENTINEL and item.name == "Sentinel")
+        assert(item.actionID == BASE and item.spellID == TALENT and item.name == "Righteous Judgment")
         for _, base in ipairs({{ C_SpellBook.FindBaseSpellByID, C_Spell.GetBaseSpell }}) do
-            assert(base(SENTINEL) == BASE and base(BASE) == BASE)
+            assert(base(TALENT) == BASE and base(BASE) == BASE)
         end
         assert(C_Spell.GetSpellIDForSpellIdentifier(BASE) == BASE, "an ID stays")
         commit(0)
         check(BASE)
-        assert(C_SpellBook.FindBaseSpellByID(SENTINEL) == SENTINEL)
+        assert(C_SpellBook.FindBaseSpellByID(TALENT) == TALENT)
         "#
     ));
 }
 
-/// Node 93523 of the Holy tree replaces Consecration, which a Holy Paladin does not know here.
+/// Node 81497 of the Protection tree replaces Avenging Wrath, which is itself a talent: a player
+/// without it does not know it.
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn a_talent_replaces_a_known_base_only_and_only_for_its_specialization() {
     run(r#"
-        local get, BASE, TALENT, HOLY, RETRIBUTION = C_Spell.GetOverrideSpell, 26573, 414113, 65, 70
-        A_Admin.SetSpec(1)
-        A_Admin.SetTalentRank(93523, 1)
+        local get, BASE, TALENT = C_Spell.GetOverrideSpell, 31884, 389539
+        local PROTECTION, RETRIBUTION = 66, 70
+        A_Admin.SetTalentRank(81497, 1)
         assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
         assert(not C_SpellBook.IsSpellKnown(BASE), "the fixture needs an unknown base")
         assert(get(BASE) == BASE and get(BASE, 0, false) == TALENT)
         A_Admin.LearnSpell(BASE)
-        assert(get(BASE) == TALENT and get(BASE, HOLY) == TALENT)
+        assert(get(BASE) == TALENT and get(BASE, PROTECTION) == TALENT)
         assert(get(BASE, RETRIBUTION) == BASE and get(BASE, 0, true, TALENT) == BASE)
     "#);
 }
@@ -86,15 +88,15 @@ fn a_talent_replaces_a_known_base_only_and_only_for_its_specialization() {
 #[test]
 fn the_slot_has_the_cooldown_and_the_tooltip_of_the_replacing_spell() {
     run(&format!(
-        r#"{SENTINEL}
+        r#"{TALENT_SCRIPT}
         A_Admin.SetSpellCooldown(BASE, 7)
-        A_Admin.SetSpellCooldown(SENTINEL, 90)
+        A_Admin.SetSpellCooldown(TALENT, 90)
         assert(C_ActionBar.GetActionCooldown(1).duration == 7)
         commit(1)
         assert(C_ActionBar.GetActionCooldown(1).duration == 90)
-        assert(C_TooltipInfo.GetAction(1).lines[1].leftText == "Sentinel")
+        assert(C_TooltipInfo.GetAction(1).lines[1].leftText == "Righteous Judgment")
         commit(0)
-        assert(C_TooltipInfo.GetAction(1).lines[1].leftText == "Avenging Wrath")
+        assert(C_TooltipInfo.GetAction(1).lines[1].leftText == "Consecration")
         "#
     ));
 }
@@ -219,7 +221,7 @@ fn an_override_sends_its_events_once_when_it_starts_and_when_it_ends() {
 #[test]
 fn the_stock_button_and_the_stock_book_follow_the_talent() {
     let env = crate::common::panel_fixtures::started_panel_env();
-    env.exec(SENTINEL).unwrap();
+    env.exec(TALENT_SCRIPT).unwrap();
     env.exec(
         r#"
         -- `SetActionSlot` sends no event on this client.
@@ -237,7 +239,7 @@ fn the_stock_button_and_the_stock_book_follow_the_talent() {
         end
         BUTTON_ICON, ROW_ICON = ActionButton1.icon:GetTexture(), row().Button.Icon:GetTexture()
         assert(BUTTON_ICON ~= ActionButton2.icon:GetTexture())
-        assert(row().Name:GetText() == "Avenging Wrath")
+        assert(row().Name:GetText() == "Consecration")
         commit(1)
         "#,
     )
@@ -246,11 +248,11 @@ fn the_stock_button_and_the_stock_book_follow_the_talent() {
     env.exec(
         r#"
         assert(ActionButton1.icon:GetTexture() == ActionButton2.icon:GetTexture(), "button")
-        assert(row().Name:GetText() == "Sentinel", row().Name:GetText())
+        assert(row().Name:GetText() == "Righteous Judgment", row().Name:GetText())
         assert(row().Button.Icon:GetTexture() ~= ROW_ICON, "row icon")
         GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
         GameTooltip:SetAction(1)
-        assert(GameTooltipTextLeft1:GetText() == "Sentinel")
+        assert(GameTooltipTextLeft1:GetText() == "Righteous Judgment")
         commit(0)
         "#,
     )
@@ -259,7 +261,7 @@ fn the_stock_button_and_the_stock_book_follow_the_talent() {
     env.exec(
         r#"
         assert(ActionButton1.icon:GetTexture() == BUTTON_ICON, "old button")
-        assert(row().Name:GetText() == "Avenging Wrath")
+        assert(row().Name:GetText() == "Consecration")
         assert(row().Button.Icon:GetTexture() == ROW_ICON, "old row icon")
         "#,
     )

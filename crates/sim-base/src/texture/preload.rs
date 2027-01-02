@@ -1,4 +1,5 @@
 use super::TextureManager;
+use crate::lua_api::globals::spellbook_data::SkillLineData;
 use std::collections::HashSet;
 
 const GAME_HUD_TEXTURE_FILES: &[&str] = &[
@@ -122,8 +123,8 @@ impl TextureManager {
     }
 
     /// Pre-load spellbook / PlayerSpells icon textures from the static spell DB.
-    pub fn preload_spellbook_icons(&mut self) {
-        let file_data_ids = spellbook_icon_file_data_ids();
+    pub fn preload_spellbook_icons(&mut self, book: &[SkillLineData]) {
+        let file_data_ids = spellbook_icon_file_data_ids(book);
 
         let loaded = self.preload_file_data_textures(&file_data_ids);
         crate::logging::eprintln_elapsed(&format!(
@@ -216,29 +217,12 @@ fn talent_entry_icon_file_data_id(entry_id: u32) -> Option<u32> {
     (icon_id != 0).then_some(icon_id)
 }
 
-fn spellbook_icon_file_data_ids() -> HashSet<u32> {
-    use crate::lua_api::globals::spellbook_data;
-
-    let mut file_data_ids = HashSet::new();
-    for skill_line_index in 1..=spellbook_data::num_skill_lines() {
-        collect_spellbook_skill_line_icons(&mut file_data_ids, skill_line_index);
-    }
-    file_data_ids
-}
-
-fn collect_spellbook_skill_line_icons(file_data_ids: &mut HashSet<u32>, skill_line_index: i32) {
-    use crate::lua_api::globals::spellbook_data;
-
-    let Some(skill_line) = spellbook_data::get_skill_line(skill_line_index) else {
-        return;
-    };
-
-    file_data_ids.insert(skill_line.icon_id);
-    for entry in skill_line.spells {
-        if let Some(icon_id) = crate::spell_lookup::get_spell_icon(entry.spell_id) {
-            file_data_ids.insert(icon_id);
-        }
-    }
+fn spellbook_icon_file_data_ids(book: &[SkillLineData]) -> HashSet<u32> {
+    let spells = book.iter().flat_map(|line| line.spells);
+    let spell_icons =
+        spells.filter_map(|entry| crate::spell_lookup::get_spell_icon(entry.spell_id));
+    let line_icons = book.iter().map(|line| line.icon_id);
+    line_icons.chain(spell_icons).collect()
 }
 
 pub(super) fn normalize_talent_class_key(class_name: &str) -> Option<String> {

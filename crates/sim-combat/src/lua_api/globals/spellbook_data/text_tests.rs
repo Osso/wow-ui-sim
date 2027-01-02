@@ -34,14 +34,16 @@ fn class_spells() -> impl Iterator<Item = u32> {
 /// The spells of the books of all classes and races.
 fn all_book_spells() -> HashSet<u32> {
     #[cfg(feature = "retail-12-1-5")]
-    let (lines, others) = (&PROTECTION_BOOK[..], class_spells());
+    let spells = class_spells();
     #[cfg(not(feature = "retail-12-1-5"))]
-    let (lines, others) = (
-        &class_book::PROFESSION_LINES[..],
-        crate::class_spellbook::all_spells(),
-    );
-    let entries = lines.iter().flat_map(|line| line.spells);
-    entries.map(|entry| entry.spell_id).chain(others).collect()
+    let spells = {
+        let entries = class_book::PROFESSION_LINES
+            .iter()
+            .flat_map(|line| line.spells);
+        let professions = entries.map(|entry| entry.spell_id);
+        professions.chain(crate::class_spellbook::all_spells())
+    };
+    spells.collect()
 }
 
 /// The spells whose text the generator left out: the client has none, or an amount of it is not known.
@@ -70,7 +72,7 @@ fn each_spell_of_a_book_has_a_text_or_a_reason() {
 #[test]
 fn the_number_of_the_left_out_spells_does_not_grow() {
     let expected = match generator_client() {
-        "retail" | "ptr" => 9,
+        "retail" | "ptr" => 8,
         "mists" => 6,
         "wowforever" => 56,
         "wrath" => 75,

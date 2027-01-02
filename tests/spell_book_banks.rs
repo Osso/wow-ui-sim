@@ -114,7 +114,7 @@ fn an_override_is_in_the_book_through_its_base_spells() {
     .expect("override membership");
 }
 
-/// A Protection paladin: 20473 (Holy Shock) is in an off-spec line.
+/// A Protection paladin: 53563 (Beacon of Light) is in an off-spec line.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn an_off_spec_item_is_not_in_the_book() {
@@ -122,18 +122,18 @@ fn an_off_spec_item_is_not_in_the_book() {
     env.exec(
         r#"
         for _, name in ipairs({'IsSpellKnown', 'IsSpellInSpellBook', 'IsSpellKnownOrInSpellBook'}) do
-            assert(C_SpellBook[name](20473) == false, name)
+            assert(C_SpellBook[name](53563) == false, name)
         end
         assert(C_SpellBook.IsSpellInSpellBook(2641) == false)
         "#,
     )
     .expect("unknown off-spec spell");
-    env.state().borrow_mut().known_spells = [20473, 2641, 883].into();
+    env.state().borrow_mut().known_spells = [53563, 2641, 883].into();
     env.exec(
         r#"
-        assert(C_SpellBook.IsSpellKnown(20473) == true)
-        assert(C_SpellBook.IsSpellInSpellBook(20473) == false)
-        assert(C_SpellBook.IsSpellKnownOrInSpellBook(20473) == true)
+        assert(C_SpellBook.IsSpellKnown(53563) == true)
+        assert(C_SpellBook.IsSpellInSpellBook(53563) == false)
+        assert(C_SpellBook.IsSpellKnownOrInSpellBook(53563) == true)
         -- Dismiss Pet needs no item.
         assert(C_SpellBook.IsSpellInSpellBook(2641) == true)
         -- Learned, and no line lists it.
@@ -143,16 +143,16 @@ fn an_off_spec_item_is_not_in_the_book() {
     .expect("known off-spec spell");
 }
 
-/// The base must be in the book: the known off-spec spell 20473 is not enough.
+/// The base must be in the book: the known off-spec spell 53563 is not enough.
 #[cfg(feature = "client-retail")]
 #[test]
 fn a_known_base_spell_without_an_item_does_not_count() {
     let env = env_with_player_and_pet_spell();
-    env.state().borrow_mut().known_spells = [20473].into();
+    env.state().borrow_mut().known_spells = [53563].into();
     env.exec(
         r#"
-        A_Admin.SetSpellOverride(20473, 133)
-        assert(C_SpellBook.IsSpellKnownOrInSpellBook(20473) == true)
+        A_Admin.SetSpellOverride(53563, 133)
+        assert(C_SpellBook.IsSpellKnownOrInSpellBook(53563) == true)
         assert(C_SpellBook.IsSpellInSpellBook(133) == false)
         assert(C_SpellBook.IsSpellKnownOrInSpellBook(133) == false)
         "#,

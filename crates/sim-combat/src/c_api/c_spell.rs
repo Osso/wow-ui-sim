@@ -538,9 +538,8 @@ pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32)
         return f64::from(*level);
     }
     #[cfg(feature = "retail-12-1-5")]
-    if sim.player.class_index != 2
-        && spellbook_data::find_catalogue_slot(spellbook_data::player_catalogue(sim), spell_id)
-            .is_some()
+    if spellbook_data::find_catalogue_slot(spellbook_data::player_catalogue(sim), spell_id)
+        .is_some()
         && let Some(level) = spellbook_data::learned_level(spell_id)
     {
         return f64::from(level);

@@ -1210,11 +1210,10 @@ fn spec_display_spell_ids(state: &LuaState, spec_id: i32) -> Option<Vec<u32>> {
     crate::class_spellbook::specialization_spells(class_id, spec_id)
 }
 
-/// The paladin lines.
+/// The lines of the player's class.
 #[cfg(feature = "retail-12-1-5")]
-fn spec_display_spell_ids(_state: &LuaState, spec_id: i32) -> Option<Vec<u32>> {
-    let mut lines =
-        (1..=spellbook_data::num_skill_lines()).filter_map(spellbook_data::get_skill_line);
+fn spec_display_spell_ids(state: &LuaState, spec_id: i32) -> Option<Vec<u32>> {
+    let mut lines = spellbook_data::catalogue_for_lua(state).iter();
     let line = lines.find(|line| line.spec_id == Some(spec_id))?;
     Some(line.spells.iter().map(|entry| entry.spell_id).collect())
 }

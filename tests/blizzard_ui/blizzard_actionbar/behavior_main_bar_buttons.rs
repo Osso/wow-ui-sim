@@ -36,10 +36,8 @@
 //!   returns the texture path string (line 554).
 //!
 //! Pre-seeded state caveat: `SimState::default()` calls
-//! `seed_default_game_state()` (`src/lua_api/state.rs:3215-3216`), which in
-//! turn invokes `default_action_bars()` (`src/lua_api/game_data.rs:1111-1127`)
-//! and stamps slots 1-12 with the Protection Paladin rotation BEFORE any
-//! addon loads. To pin the empty→populated transition that the PLAN line
+//! `seed_default_game_state()`, which fills slots 1-12 with known spells of the
+//! player BEFORE any addon loads. To pin the empty→populated transition that the PLAN line
 //! names, the test clears `state.action_bars` post-startup and fires
 //! `ACTIONBAR_SLOT_CHANGED` arg=0 (the broadcast-refresh form — every
 //! registered button's OnEvent gate at lua:973 takes the `arg1 == 0` short-
@@ -114,8 +112,7 @@ fn main_bar_button_1_reflects_action_bars_slot_one_after_actionbar_slot_changed(
              `C_ActionBar.HasAction(self.action)`, which the simulator backs \
              with `state.action_bars.contains_key(&slot)` at \
              src/lua_api/globals/action_bar_api.rs:544. SimState::default() \
-             pre-seeds slots 1-12 with the Prot Paladin rotation \
-             (game_data.rs:1111-1127) — clearing the map before the seeded \
+             pre-seeds slots 1-12 with known spells of the player — clearing the map before the seeded \
              slots are read should drop slot 1. A `true` reading here means \
              either the clear didn't take, the contains_key sense flipped, or \
              :HasAction() cached `self.hasAction` on a prior read instead of \

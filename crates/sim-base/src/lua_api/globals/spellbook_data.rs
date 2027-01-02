@@ -2,8 +2,8 @@
 //!
 //! Organizes spells into skill lines matching WoW's spellbook structure:
 //! - General (racial/class-neutral spells)
-//! - Class (Paladin baseline spells)
-//! - The active spec (Protection for the default player)
+//! - Class (baseline spells of the class)
+//! - The active spec
 //! - The two other specs (off-spec)
 
 use crate::c_api::action_macros::{is_mount_spell, known_mount_spells};
@@ -51,89 +51,6 @@ const fn passive(spell_id: u32) -> SpellBookEntry {
     }
 }
 
-/// General spells available to all classes.
-static GENERAL_SPELLS: &[SpellBookEntry] = &[
-    spell(6603), // Auto Attack
-    spell(8690), // Hearthstone
-    spell(7328), // Redemption
-];
-
-/// Paladin class baseline spells (shared across all specs).
-static CLASS_SPELLS: &[SpellBookEntry] = &[
-    spell(35395),    // Crusader Strike
-    spell(19750),    // Flash of Light
-    spell(85673),    // Word of Glory
-    spell(853),      // Hammer of Justice
-    spell(275779),   // Judgment
-    spell(465),      // Devotion Aura
-    spell(1022),     // Blessing of Protection
-    spell(1044),     // Blessing of Freedom
-    spell(642),      // Divine Shield
-    spell(633),      // Lay on Hands
-    spell(190784),   // Divine Steed
-    spell(96231),    // Rebuke
-    spell(10326),    // Turn Evil
-    spell(213644),   // Cleanse Toxins
-    spell(6940),     // Blessing of Sacrifice
-    spell(31884),    // Avenging Wrath
-    spell(375576),   // Divine Toll
-    spell(115750),   // Blinding Light
-    spell(32223),    // Crusader Aura
-    spell(317920),   // Concentration Aura
-    spell(183435),   // Retribution Aura
-    spell(5502),     // Sense Undead
-    spell(121183),   // Contemplation
-    passive(137026), // Plate Specialization
-    passive(385125), // Of Dusk and Dawn
-];
-
-/// Protection specialization spells.
-static PROTECTION_SPELLS: &[SpellBookEntry] = &[
-    spell(31935),    // Avenger's Shield
-    spell(53595),    // Hammer of the Righteous
-    spell(26573),    // Consecration
-    spell(53600),    // Shield of the Righteous
-    spell(31850),    // Ardent Defender
-    spell(86659),    // Guardian of Ancient Kings
-    spell(62124),    // Hand of Reckoning
-    spell(498),      // Divine Protection
-    spell(327193),   // Moment of Glory
-    spell(378974),   // Bastion of Light
-    spell(387174),   // Eye of Tyr
-    spell(204019),   // Blessed Hammer
-    passive(85043),  // Grand Crusader
-    passive(152261), // Holy Shield
-    passive(76671),  // Mastery: Divine Bulwark
-    passive(280373), // Redoubt
-];
-
-/// Holy specialization spells.
-static HOLY_SPELLS: &[SpellBookEntry] = &[
-    spell(20473),    // Holy Shock
-    spell(82326),    // Holy Light
-    spell(85222),    // Light of Dawn
-    spell(4987),     // Cleanse
-    spell(53563),    // Beacon of Light
-    spell(105809),   // Holy Avenger
-    spell(200652),   // Tyr's Deliverance
-    passive(53576),  // Infusion of Light
-    passive(183997), // Mastery: Lightbringer
-];
-
-/// Retribution specialization spells.
-static RETRIBUTION_SPELLS: &[SpellBookEntry] = &[
-    spell(184575),   // Blade of Justice
-    spell(85256),    // Templar's Verdict
-    spell(255937),   // Wake of Ashes
-    spell(184662),   // Shield of Vengeance
-    spell(343527),   // Execution Sentence
-    spell(343721),   // Final Reckoning
-    spell(383185),   // Exorcism
-    passive(267344), // Art of War
-    passive(231832), // Blade of Wrath
-    passive(269569), // Zeal
-];
-
 // Pinned SkillLineAbility 12.1.5.70688: 2018 belongs to 164; all four mining
 // spells belong to 186. INFERRED: the two leading active abilities are the
 // profession-book actions, not the learned recipe or passive skill.
@@ -163,15 +80,12 @@ pub(crate) use class_book::PROFESSION_LINES;
 
 #[cfg(feature = "retail-12-1-5")]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
-    spells: &[spell(6603), spell(8690)],
-    ..PALADIN_GENERAL_LINE
-};
-const PALADIN_GENERAL_LINE: SkillLineData = SkillLineData {
     name: "General",
     icon_id: 136243,
     spec_id: None,
     off_spec_id: None,
-    spells: GENERAL_SPELLS,
+    // Auto Attack and Hearthstone.
+    spells: &[spell(6603), spell(8690)],
 };
 const BLACKSMITHING_LINE: SkillLineData = SkillLineData {
     name: "Blacksmithing",
@@ -188,67 +102,6 @@ const MINING_LINE: SkillLineData = SkillLineData {
     spells: MINING_SPELLS,
 };
 
-const PALADIN_CLASS_LINE: SkillLineData = SkillLineData {
-    name: "Paladin",
-    icon_id: 135920,
-    spec_id: None,
-    off_spec_id: None,
-    spells: CLASS_SPELLS,
-};
-const PROTECTION_LINE: SkillLineData = SkillLineData {
-    name: "Protection",
-    icon_id: 236264,
-    spec_id: Some(66),
-    off_spec_id: None,
-    spells: PROTECTION_SPELLS,
-};
-const HOLY_LINE: SkillLineData = SkillLineData {
-    name: "Holy",
-    icon_id: 135920,
-    spec_id: Some(65),
-    off_spec_id: None,
-    spells: HOLY_SPELLS,
-};
-const RETRIBUTION_LINE: SkillLineData = SkillLineData {
-    name: "Retribution",
-    icon_id: 135873,
-    spec_id: Some(70),
-    off_spec_id: None,
-    spells: RETRIBUTION_SPELLS,
-};
-
-/// The skill lines of a Paladin, in WoW skill line index order.
-/// Index 1 = General, 2 = Class, 3 = MainSpec, 4 and 5 = OffSpecs.
-const fn paladin_book(active: SkillLineData, off_specs: [&SkillLineData; 2]) -> [SkillLineData; 7] {
-    [
-        PALADIN_GENERAL_LINE,
-        PALADIN_CLASS_LINE,
-        active,
-        off_spec(off_specs[0]),
-        off_spec(off_specs[1]),
-        BLACKSMITHING_LINE,
-        MINING_LINE,
-    ]
-}
-
-const fn off_spec(line: &SkillLineData) -> SkillLineData {
-    SkillLineData {
-        off_spec_id: line.spec_id,
-        ..*line
-    }
-}
-
-pub static PROTECTION_BOOK: [SkillLineData; 7] =
-    paladin_book(PROTECTION_LINE, [&HOLY_LINE, &RETRIBUTION_LINE]);
-#[cfg(feature = "retail-12-1-5")]
-static HOLY_BOOK: [SkillLineData; 7] =
-    paladin_book(HOLY_LINE, [&PROTECTION_LINE, &RETRIBUTION_LINE]);
-#[cfg(feature = "retail-12-1-5")]
-static RETRIBUTION_BOOK: [SkillLineData; 7] =
-    paladin_book(RETRIBUTION_LINE, [&HOLY_LINE, &PROTECTION_LINE]);
-/// The book of the default player, a Protection Paladin.
-pub static SKILL_LINES: &[SkillLineData] = &PROTECTION_BOOK;
-
 pub type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
@@ -262,14 +115,9 @@ pub fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [Skil
 #[cfg(feature = "retail-12-1-5")]
 fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     let player = &sim.player;
-    match (player.class_index, player.active_spec_index) {
-        (2, 1) => &HOLY_BOOK,
-        (2, 3) => &RETRIBUTION_BOOK,
-        (2, _) => SKILL_LINES,
-        (class, spec) => match retail::class_catalogue(class, spec) {
-            Some(catalogue) => race_book::of_player(sim, catalogue),
-            None => &[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE],
-        },
+    match retail::class_catalogue(player.class_index, player.active_spec_index) {
+        Some(catalogue) => race_book::of_player(sim, catalogue),
+        None => &[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE],
     }
 }
 
@@ -412,12 +260,8 @@ pub fn is_of_abandoned_profession(sim: &crate::lua_api::state::SimState, spell_i
     sim.crafting.unlearned_profession_ids.contains(&skill_line)
 }
 
-/// The Retail paladin has the spells of his catalogue at each level.
 #[cfg(feature = "retail-12-1-5")]
 fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
-    if sim.player.class_index == 2 {
-        return true;
-    }
     let supplied = sim.spell_learn_levels.get(&spell_id).copied();
     let level = supplied.or_else(|| learned_level(spell_id));
     level.is_none_or(|level| i64::from(level) <= i64::from(sim.player.level))
@@ -479,16 +323,6 @@ pub fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)
 #[cfg(feature = "retail-12-1-5")]
 pub fn learned_level(spell_id: u32) -> Option<u32> {
     retail::learned_level(spell_id)
-}
-
-/// Number of skill lines.
-pub fn num_skill_lines() -> i32 {
-    SKILL_LINES.len() as i32
-}
-
-/// Get skill line data by 1-based index.
-pub fn get_skill_line(index: i32) -> Option<&'static SkillLineData> {
-    line_at(SKILL_LINES, index)
 }
 
 pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {

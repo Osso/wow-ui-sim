@@ -1096,18 +1096,18 @@ mod unknown_spells {
         .unwrap_or_else(|error| panic!("{path} after {setup}: {error}"));
     }
 
-    /// Blade of Justice is a Retribution spell and Avenger's Shield a Protection spell.
+    /// Templar's Verdict is a Retribution spell and 275779 the Judgment of Protection.
     #[cfg(feature = "retail-12-1-5")]
     #[test]
     fn a_paladin_casts_the_spells_of_the_active_specialization_only() {
-        for (spec, blade, shield) in [
+        for (spec, verdict, judgment) in [
             (3, "SENT,SUCCEEDED", ""),
             (2, "", "SENT,SUCCEEDED"),
             (1, "", ""),
         ] {
             let setup = format!("A_Admin.SetSpec({spec})");
-            assert_both_paths(&setup, 184575, blade);
-            assert_both_paths(&setup, 31935, shield);
+            assert_both_paths(&setup, 85256, verdict);
+            assert_both_paths(&setup, 275779, judgment);
         }
     }
 
@@ -1117,7 +1117,8 @@ mod unknown_spells {
     #[test]
     fn a_paladin_casts_the_spell_of_a_committed_talent() {
         const SENTINEL: u32 = 389539;
-        let staged = "A_Admin.SetTalentRank(81497, 1)";
+        // Its base, Avenging Wrath, is a talent too.
+        let staged = "A_Admin.LearnSpell(31884); A_Admin.SetTalentRank(81497, 1)";
         let committed =
             format!("{staged}; assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))");
         assert_both_paths("", SENTINEL, "");
