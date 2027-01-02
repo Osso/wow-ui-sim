@@ -80,6 +80,15 @@ pub fn unit_name_for(state: &LuaState, unit: &str) -> LuaResult<Option<String>> 
     Ok(Some(name.unwrap_or_else(|| "Unknown".to_string())))
 }
 
+/// The name of the player with the title inside. INFERRED R88h261: without a separate PvP rank.
+pub fn titled_player_name(st: &crate::lua_api::state::SimState) -> String {
+    let name = &st.player.name;
+    match st.title_display_formats.get(&st.current_title) {
+        Some(format) => format.replace("%s", name),
+        None => name.clone(),
+    }
+}
+
 pub fn existing_unit_level(st: &crate::lua_api::state::SimState, unit: &str) -> i32 {
     let level = match canonical_unit(st, unit) {
         "pet" => {
@@ -106,6 +115,17 @@ pub fn unit_class_index(st: &crate::lua_api::state::SimState, unit: &str) -> i32
         },
     };
     class_index.unwrap_or(2)
+}
+
+/// Whether the unit is open to player combat. Only Retail and PTR can supply it for a group member.
+pub fn is_pvp_unit(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
+    let is_pvp_player = canonical_unit(st, unit) == "player" && st.player.pvp_actual;
+    #[cfg(feature = "retail-12-1-5")]
+    let is_pvp_member =
+        visible_party_member(st, unit).is_some_and(|member| member.pvp == Some(true));
+    #[cfg(not(feature = "retail-12-1-5"))]
+    let is_pvp_member = false;
+    is_pvp_player || is_pvp_member
 }
 
 pub fn visible_party_member<'a>(

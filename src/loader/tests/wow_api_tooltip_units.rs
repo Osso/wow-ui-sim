@@ -1,5 +1,7 @@
 use super::*;
 
+/// The rows of the Classic clients. `tests/tooltip_unit_rows.rs` has the others.
+#[cfg(not(modern_retail_api))]
 #[test]
 fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
     let env = WowLuaEnv::new().unwrap();
@@ -40,12 +42,6 @@ fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
             player_class,
             player_color,
         )
-    };
-    // Retail, PTR and Forever return no value for a token without a unit (clean room answer 238).
-    let missing_unit = if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        "select('#', C_TooltipInfo.GetUnit('mouseover')) == 0"
-    } else {
-        "missingTooltip.type == Enum.TooltipDataType.Unit and next(missingTooltip.lines) == nil"
     };
     let has_expected_tooltips: bool = env
         .eval(&format!(
@@ -98,7 +94,8 @@ fn test_c_tooltip_info_get_unit_returns_player_and_target_tooltips() {
                 and approx(tr, 0.96)
                 and approx(tg, 0.55)
                 and approx(tb, 0.73)
-                and {missing_unit}
+                and missingTooltip.type == Enum.TooltipDataType.Unit
+                and next(missingTooltip.lines) == nil
             "#,
             player_r = player_color.0,
             player_g = player_color.1,

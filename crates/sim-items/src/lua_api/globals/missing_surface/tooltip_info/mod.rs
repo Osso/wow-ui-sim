@@ -22,6 +22,7 @@ pub mod spell_cost_range;
 pub mod spell_requirement_lines;
 pub mod trait_entry;
 pub mod unit;
+mod unit_rows;
 pub mod use_requirement_lines;
 use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::create_string;

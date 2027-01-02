@@ -9,6 +9,7 @@ use crate::lua_api::state_types::DEFAULT_REALM_NAME;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::group_queries::titled_player_name;
 pub(crate) use sim_base::lua_api::globals::unit_misc::existing_guid_for_unit;
 pub(crate) use sim_base::lua_api::globals::unit_misc::guid_for_unit;
 pub(crate) use sim_base::lua_api::globals::unit_misc::identity_output;
@@ -26,11 +27,7 @@ fn unit_pvp_name(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     if canonical_unit(&*borrow_state(state)?, &unit) == "player" {
-        let sim = borrow_state(state)?;
-        if let Some(format) = sim.title_display_formats.get(&sim.current_title) {
-            // INFERRED R88h261: ordinary display without separate PvP rank.
-            name = format.replace("%s", &name);
-        }
+        name = titled_player_name(&*borrow_state(state)?);
     }
     let secret = unit_identity_is_secret(state, &unit)?;
     let name = identity_output(state, &name, secret);

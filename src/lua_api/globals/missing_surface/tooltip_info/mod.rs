@@ -567,10 +567,12 @@ mod tests {
             sim.player.level = 99;
             sim.player.class_index = 3;
             sim.player.race_index = 1;
+            sim.world.guild_name = None;
         }
         let tooltip = {
             let mut lua = env.rilua_mut();
-            tooltip_for_unit(lua.state_mut(), "player").expect("the player has a tooltip")
+            let tooltip = tooltip_for_unit(lua.state_mut(), "player").expect("no error");
+            tooltip.expect("the player has a tooltip")
         };
         let mut lua = env.rilua_mut();
         let state = lua.state_mut();
@@ -579,7 +581,8 @@ mod tests {
         assert_eq!(line_text(state, name_line).as_deref(), Some("Tester"));
 
         let level_line = get_array_element(state, lines, 2);
-        assert_eq!(line_text(state, level_line).as_deref(), Some("Level 99"));
+        let level = line_text(state, level_line).unwrap();
+        assert!(level.starts_with("Level 99"), "{level}");
     }
 
     fn get_array_element(state: &mut LuaState, table: Val, index: i64) -> Val {

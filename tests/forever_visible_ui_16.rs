@@ -605,16 +605,16 @@ const RAID_ROSTER_TOOLTIPS: &str = r#"
     A_Admin.AdvanceTime(.3)
     ToggleRaidFrame()
     A_Admin.AdvanceTime(.3)
-    for _, case in ipairs({{2,'Audit Brakka','Level 42','Warrior'},{3,'Audit Jaina','Level 35','Mage'}}) do
+    for _, case in ipairs({{2,'Audit Brakka','^Level 42 .+ %(Player%)$','Warrior'},{3,'Audit Jaina','^Level 35 .+ %(Player%)$','Mage'}}) do
         local row = _G['RaidGroupButton'..case[1]]
         assert(row:IsVisible() and row.unit == 'raid'..case[1], 'raid row '..case[1])
         A_Admin.SetMouseOverFrame(row)
         row:GetScript('OnEnter')(row)
         A_Admin.AdvanceTime(.3)
-        assert(GameTooltip:IsVisible() and GameTooltip:NumLines() >= 4, 'tooltip lines for '..case[2])
+        assert(GameTooltip:IsVisible() and GameTooltip:NumLines() >= 3, 'tooltip lines for '..case[2])
         assert(GameTooltipTextLeft1:GetText() == case[2], 'name')
-        assert(GameTooltipTextLeft2:GetText() == case[3], 'level')
-        assert(GameTooltipTextLeft4:GetText() == case[4], 'class')
+        assert(GameTooltipTextLeft2:GetText():find(case[3]), 'level')
+        assert(GameTooltipTextLeft3:GetText() == case[4], 'class')
         local name, unit, guid = GameTooltip:GetUnit()
         assert(name == case[2] and guid == UnitGUID(row.unit) and guid == UnitGUID(unit), 'tooltip identity')
         row:GetScript('OnLeave')(row)

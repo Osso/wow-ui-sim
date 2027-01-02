@@ -53,7 +53,7 @@ pub fn active_group_member_index(sim: &SimState, unit: &str) -> Option<usize> {
 }
 
 /// Gap: a pet without a supplied name has the name of the player.
-pub(crate) fn pet_name(sim: &SimState) -> String {
+pub fn pet_name(sim: &SimState) -> String {
     sim.pet.name.as_ref().unwrap_or(&sim.player.name).clone()
 }
 

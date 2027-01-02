@@ -1,16 +1,20 @@
 use super::super::{LINE_TYPE_UNIT_NAME, TOOLTIP_TYPE_UNIT};
 use super::builders::{empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance};
+use super::unit_rows::{append_unit_rows, shown_name, unit_facts};
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::globals::unit_api::canonical_unit;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
 use crate::lua_api::state::PartyMember;
 use crate::lua_api::state::PlayerState;
 use crate::lua_api::state::RACE_DATA;
+use crate::lua_api::state::SimState;
 use crate::lua_api::state::TargetInfo;
 use rilua::vm::state::LuaState;
-use rilua::{LuaError, Val};
+use rilua::{LuaError, LuaResult, Val};
+use sim_base::lua_api::globals::group_queries::existing_unit_level;
 use sim_base::lua_api::globals::missing_surface::tooltip_info::unit::active_party_member;
 pub(crate) use sim_base::lua_api::globals::missing_surface::tooltip_info::unit::unit_guid;
+use sim_base::lua_api::globals::unit_api::pet_name;
 
 fn class_color(class_index: i32) -> (f64, f64, f64) {
     match class_index {
@@ -100,19 +104,32 @@ fn party_tooltip_info(member: &PartyMember, fallback_race_index: usize) -> UnitT
     }
 }
 
+/// The pet of the player. Its creature type is not in the state. Classic clients keep the payload without rows.
+fn pet_tooltip_info(sim: &SimState) -> Option<UnitTooltipInfo> {
+    let has_rows = crate::client_profile::ACTIVE.shares_retail_12_api() && sim.pet.icon.is_some();
+    has_rows.then(|| UnitTooltipInfo {
+        name: pet_name(sim),
+        level: existing_unit_level(sim, "pet"),
+        race: String::new(),
+        class_name: String::new(),
+        color: class_color(0),
+    })
+}
+
 pub(super) fn unit_tooltip_info(state: &LuaState, unit: &str) -> Option<UnitTooltipInfo> {
     let sim = borrow_state(state).ok()?;
     match canonical_unit(&sim, unit) {
         "target" => sim.current_target.as_ref().map(target_tooltip_info),
         "focus" => sim.current_focus.as_ref().map(target_tooltip_info),
         "player" => Some(player_tooltip_info(&sim.player)),
+        "pet" => pet_tooltip_info(&sim),
         other => active_party_member(&sim, other)
             .map(|member| party_tooltip_info(member, sim.player.race_index)),
     }
 }
 
-fn push_unit_tooltip_lines(state: &mut LuaState, lines: Val, unit: &str, info: &UnitTooltipInfo) {
-    let name_line = push_tooltip_line(
+fn push_unit_name(state: &mut LuaState, lines: Val, info: &UnitTooltipInfo) -> Val {
+    push_tooltip_line(
         state,
         lines,
         1,
@@ -120,46 +137,74 @@ fn push_unit_tooltip_lines(state: &mut LuaState, lines: Val, unit: &str, info: &
         &info.name,
         Some(info.color),
         false,
-    );
-    // The stock `TooltipDataRules.UnitName` gives the name the reaction color of this unit.
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        let token = create_string(state, unit);
-        table_set(state, name_line, "unitToken", token);
-    }
-    let level_text = format!("Level {}", info.level);
-    push_plain_line(state, lines, 2, &level_text);
+    )
+}
+
+/// The rows of the Classic clients.
+fn push_classic_rows(state: &mut LuaState, lines: Val, info: &UnitTooltipInfo) {
+    push_unit_name(state, lines, info);
+    push_plain_line(state, lines, 2, &format!("Level {}", info.level));
     push_plain_line(state, lines, 3, &info.race);
     if !info.class_name.is_empty() {
         push_plain_line(state, lines, 4, &info.class_name);
     }
 }
 
+fn push_modern_rows(
+    state: &mut LuaState,
+    tooltip: Val,
+    unit: &str,
+    mut info: UnitTooltipInfo,
+) -> LuaResult<()> {
+    let facts = {
+        let sim = borrow_state(state)?;
+        info.name = shown_name(&sim, unit, info.name);
+        unit_facts(&sim, unit)
+    };
+    let lines = table_get(state, tooltip, "lines");
+    let name_line = push_unit_name(state, lines, &info);
+    // The stock `TooltipDataRules.UnitName` gives the name the reaction color of this unit.
+    let token = create_string(state, unit);
+    table_set(state, name_line, "unitToken", token);
+    append_unit_rows(state, tooltip, &facts, &info.race, &info.class_name)
+}
+
+fn set_unit_guid(state: &mut LuaState, tooltip: Val, unit: &str) {
+    let Some(guid) = unit_guid(state, unit) else {
+        return;
+    };
+    let guid = create_string(state, &guid);
+    table_set(state, tooltip, "guid", guid);
+    // The stock `TooltipDataRules.HealthBar` watches this unit. VERIFIED (clean room
+    // answer 339): each existing unit has it, dead or alive.
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        table_set(state, tooltip, "healthGUID", guid);
+    }
+}
+
 /// The result of `GetUnit`. A token without a unit gives no value on Retail, PTR and Forever
 /// (VERIFIED for an empty GUID, clean room answer 238).
-pub fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> Option<Val> {
+pub fn tooltip_for_unit(state: &mut LuaState, unit: &str) -> LuaResult<Option<Val>> {
+    let is_modern = crate::client_profile::ACTIVE.shares_retail_12_api();
     let info = unit_tooltip_info(state, unit);
-    if info.is_none() && crate::client_profile::ACTIVE.shares_retail_12_api() {
-        return None;
+    if info.is_none() && is_modern {
+        return Ok(None);
     }
     let saved_top = state.top;
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_UNIT);
     state.push(tooltip);
-    let lines = table_get(state, tooltip, "lines");
     if let Some(info) = info {
         stamp_data_instance(state, tooltip);
-        push_unit_tooltip_lines(state, lines, unit, &info);
-        if let Some(guid) = unit_guid(state, unit) {
-            let guid = create_string(state, &guid);
-            table_set(state, tooltip, "guid", guid);
-            // The stock `TooltipDataRules.HealthBar` watches this unit. VERIFIED (clean room
-            // answer 339): each existing unit has it, dead or alive.
-            if crate::client_profile::ACTIVE.shares_retail_12_api() {
-                table_set(state, tooltip, "healthGUID", guid);
-            }
+        if is_modern {
+            push_modern_rows(state, tooltip, unit, info)?;
+        } else {
+            let lines = table_get(state, tooltip, "lines");
+            push_classic_rows(state, lines, &info);
         }
+        set_unit_guid(state, tooltip, unit);
     }
     state.top = saved_top;
-    Some(tooltip)
+    Ok(Some(tooltip))
 }
 
 /// The record under the cursor: the record explicitly flagged

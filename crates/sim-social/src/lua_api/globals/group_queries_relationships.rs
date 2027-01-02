@@ -11,6 +11,8 @@ use crate::lua_api::state::{SimState, SubgroupOwnerRoster};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::group_queries::is_pvp_unit;
+pub(crate) use sim_base::lua_api::globals::group_queries::relationships::faction_group_for_unit;
 #[cfg(feature = "retail-12-0-7")]
 pub(crate) use sim_base::lua_api::globals::group_queries::relationships::is_group_assistant;
 #[cfg(feature = "client-wrath")]
@@ -140,14 +142,7 @@ pub fn unit_is_owner_or_controller_of_unit(state: &mut LuaState) -> LuaResult<u3
 /// `UnitIsPVP(unit)` reads the PvP flag of the player and, on Retail, the supplied roster.
 pub fn unit_is_pvp(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let is_pvp = {
-        let sim = borrow_state(state)?;
-        canonical_unit(&sim, &unit) == "player" && sim.player.pvp_actual
-    };
-    #[cfg(feature = "retail-12-1-5")]
-    let is_pvp = is_pvp
-        || visible_party_member(&*borrow_state(state)?, &unit)
-            .is_some_and(|member| member.pvp.unwrap_or(false));
+    let is_pvp = is_pvp_unit(&*borrow_state(state)?, &unit);
     state.push(Val::Bool(is_pvp));
     finish_identity_restricted(state, &[&unit], 1)
 }
@@ -415,22 +410,6 @@ pub(super) fn unit_in_battleground(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn opposing_faction_name(faction: &str) -> &'static str {
-    if faction == "Horde" {
-        "Alliance"
-    } else {
-        "Horde"
-    }
-}
-
-fn target_faction<'a>(is_enemy: bool, player_faction: &'a str) -> &'a str {
-    if is_enemy {
-        opposing_faction_name(player_faction)
-    } else {
-        player_faction
-    }
-}
-
 /// `UnitFactionGroup(unit)` returns `(english, localized)` faction tokens.
 /// INFERRED (R88dl, native evidence pending): Retail party and raid units use
 /// their supplied faction when present; otherwise they inherit the player's.
@@ -452,35 +431,6 @@ pub(super) fn unit_faction_group(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     Ok(2)
-}
-
-fn faction_group_for_unit(
-    st: &crate::lua_api::state::SimState,
-    unit: &str,
-    player_faction: &str,
-) -> Option<String> {
-    match canonical_unit(st, unit) {
-        "player" | "pet" | "vehicle" => Some(player_faction.to_owned()),
-        "target" => st
-            .current_target
-            .as_ref()
-            .map(|target| target_faction(target.is_enemy, player_faction).to_owned()),
-        "focus" => st
-            .current_focus
-            .as_ref()
-            .map(|target| target_faction(target.is_enemy, player_faction).to_owned()),
-        #[cfg(feature = "retail-12-1-5")]
-        other => visible_party_member(st, other).map(|member| {
-            member
-                .faction_group
-                .clone()
-                .unwrap_or_else(|| player_faction.to_owned())
-        }),
-        #[cfg(not(feature = "retail-12-1-5"))]
-        other if visible_party_member(st, other).is_some() => Some(player_faction.to_owned()),
-        #[cfg(not(feature = "retail-12-1-5"))]
-        _ => None,
-    }
 }
 
 /// `UnitCanCooperate(unit1, unit2)` — true when both units are friendly

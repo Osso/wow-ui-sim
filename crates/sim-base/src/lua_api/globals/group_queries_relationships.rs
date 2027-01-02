@@ -71,3 +71,44 @@ pub fn unit_is_connected_in_state(st: &SimState, unit: &str) -> bool {
         other => visible_party_member(st, other).is_some(),
     }
 }
+
+fn opposing_faction_name(faction: &str) -> &'static str {
+    if faction == "Horde" {
+        "Alliance"
+    } else {
+        "Horde"
+    }
+}
+
+fn target_faction<'a>(is_enemy: bool, player_faction: &'a str) -> &'a str {
+    if is_enemy {
+        opposing_faction_name(player_faction)
+    } else {
+        player_faction
+    }
+}
+
+pub fn faction_group_for_unit(st: &SimState, unit: &str, player_faction: &str) -> Option<String> {
+    match canonical_unit(st, unit) {
+        "player" | "pet" | "vehicle" => Some(player_faction.to_owned()),
+        "target" => st
+            .current_target
+            .as_ref()
+            .map(|target| target_faction(target.is_enemy, player_faction).to_owned()),
+        "focus" => st
+            .current_focus
+            .as_ref()
+            .map(|target| target_faction(target.is_enemy, player_faction).to_owned()),
+        #[cfg(feature = "retail-12-1-5")]
+        other => visible_party_member(st, other).map(|member| {
+            member
+                .faction_group
+                .clone()
+                .unwrap_or_else(|| player_faction.to_owned())
+        }),
+        #[cfg(not(feature = "retail-12-1-5"))]
+        other if visible_party_member(st, other).is_some() => Some(player_faction.to_owned()),
+        #[cfg(not(feature = "retail-12-1-5"))]
+        _ => None,
+    }
+}

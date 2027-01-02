@@ -1070,6 +1070,9 @@ mod tooltip_health_bar;
 #[path = "../tooltip_is_unit.rs"]
 mod tooltip_is_unit;
 
+#[path = "../tooltip_unit_rows.rs"]
+mod tooltip_unit_rows;
+
 #[path = "../tooltip_item_spell.rs"]
 mod tooltip_item_spell;
 

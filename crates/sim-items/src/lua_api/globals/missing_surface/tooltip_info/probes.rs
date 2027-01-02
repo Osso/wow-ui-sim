@@ -257,7 +257,7 @@ pub fn c_tooltip_get_minimap_mouseover(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn c_tooltip_get_unit(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let Some(tooltip) = tooltip_for_unit(state, &unit) else {
+    let Some(tooltip) = tooltip_for_unit(state, &unit)? else {
         return Ok(0);
     };
     state.push(tooltip);
