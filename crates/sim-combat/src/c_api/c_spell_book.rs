@@ -678,18 +678,22 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
 /// The PTR book has no spell levels, so the scenario supplies the result.
 #[cfg(feature = "client-ptr")]
 fn is_supplied_low_rank(state: &mut LuaState) -> LuaResult<u32> {
-    read_spell_book_item_flag(state, |sim| &sim.spellbook_low_rank)
+    read_spell_book_item_flag(state, |sim, id| sim.spellbook_low_rank.contains(&id))
 }
 
 #[cfg(modern_retail_api)]
 fn is_spell_book_item_loose_flyout_member(state: &mut LuaState) -> LuaResult<u32> {
-    read_spell_book_item_flag(state, |sim| &sim.spellbook_loose_flyout_members)
+    read_spell_book_item_flag(state, |sim, id| {
+        let is_known_member =
+            spellbook_data::flyouts::is_member(id) && spellbook_data::player_knows_spell(sim, id);
+        is_known_member || sim.spellbook_loose_flyout_members.contains(&id)
+    })
 }
 
 #[cfg(modern_retail_api)]
 fn read_spell_book_item_flag(
     state: &mut LuaState,
-    select: fn(&crate::lua_api::state::SimState) -> &std::collections::HashSet<u32>,
+    has_flag: fn(&SimState, u32) -> bool,
 ) -> LuaResult<u32> {
     let slot = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let bank = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
@@ -701,7 +705,7 @@ fn read_spell_book_item_flag(
     let spell_id = resolve_player_spellbook_entry(state, slot, bank);
     let has_flag = {
         let sim = borrow_state(state)?;
-        spell_id.is_some_and(|id| select(&sim).contains(&id))
+        spell_id.is_some_and(|id| has_flag(&sim, id))
     };
     state.push(Val::Bool(has_flag));
     Ok(1)
@@ -1296,17 +1300,9 @@ fn bank_has_item(sim: &SimState, spell_id: u32, bank: i32) -> bool {
         || (spell_id == KNOWN_IS_IN_BOOK_SPELL && spellbook_data::player_knows_spell(sim, spell_id))
 }
 
-/// The spells of the player's book and of the pet, and [`KNOWN_IS_IN_BOOK_SPELL`] if known. INFERRED:
-/// also the known spells of a flyout, which the stock popup casts by ID.
+/// The spells of the player's book and of the pet, and [`KNOWN_IS_IN_BOOK_SPELL`] if known.
 pub(crate) fn is_castable_by_id(sim: &SimState, spell_id: u32) -> bool {
-    let is_in_flyout = || {
-        let lines = spellbook_data::player_catalogue(sim);
-        spellbook_data::flyouts::slot_with(lines, spell_id).is_some()
-            && spellbook_data::player_knows_spell(sim, spell_id)
-    };
-    bank_has_item(sim, spell_id, PLAYER_SPELL_BANK)
-        || bank_has_item(sim, spell_id, PET_SPELL_BANK)
-        || is_in_flyout()
+    bank_has_item(sim, spell_id, PLAYER_SPELL_BANK) || bank_has_item(sim, spell_id, PET_SPELL_BANK)
 }
 
 fn pet_bar_has_spell(sim: &SimState, spell_id: u32) -> bool {
@@ -1383,24 +1379,35 @@ pub(crate) fn place_spell_on_cursor(state: &mut LuaState, spell_id: u32) -> LuaR
 
 /// Slot and bank, or nothing (`SpellBookDocumentation.lua`). The original `GoToSpell` needs both.
 /// VERIFIED (Retail and PTR, answer 285 parts 4 and 5): the search uses the base spell.
+/// VERIFIED (Retail and Forever, answer 712): the first item in slot order that the options permit.
+/// Known gap: a hidden item of Retail has no slot here, so `includeHidden` changes nothing.
 #[cfg(modern_retail_api)]
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = super::c_spell::read_spell_number_or_name(state)?;
     let spell_id = super::spell_base::player_base_spell(&*borrow_state(state)?, spell_id);
     let lines = spellbook_data::catalogue_for_lua(state);
-    let includes_flyouts = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
-    let in_flyout = || {
-        let slot = spellbook_data::flyouts::slot_with(lines, spell_id)?;
-        includes_flyouts.then_some((slot, PLAYER_SPELL_BANK))
+    let includes = |index, default| {
+        Option::<bool>::from_stack(state, index).map(|value| value.unwrap_or(default))
     };
-    let own_item = spellbook_data::find_catalogue_slot(lines, spell_id);
-    let Some((slot, bank)) = own_item.or_else(in_flyout) else {
+    let (flyouts, future, off_spec) =
+        (includes(3, true)?, includes(4, false)?, includes(5, false)?);
+    let matches = |line: &spellbook_data::SkillLineData, entry: &spellbook_data::SpellBookEntry| {
+        let kind_fits = if entry.is_flyout() {
+            flyouts
+        } else {
+            future || !entry.is_future()
+        };
+        kind_fits
+            && (off_spec || line.off_spec_id.is_none())
+            && spellbook_data::flyouts::shows(entry, spell_id)
+    };
+    let mut items = lines
+        .iter()
+        .flat_map(|line| line.spells.iter().map(move |entry| (line, entry)));
+    let Some(index) = items.position(|(line, entry)| matches(line, entry)) else {
         return Ok(0);
     };
-    let includes_future_spells = bool::from_stack(state, 4)?;
-    if !includes_future_spells && spellbook_data::is_future_spell(lines, spell_id) {
-        return Ok(0);
-    }
+    let (slot, bank) = (index as i32 + 1, PLAYER_SPELL_BANK);
     state.push(Val::Num(f64::from(slot)));
     state.push(Val::Num(f64::from(bank)));
     Ok(2)

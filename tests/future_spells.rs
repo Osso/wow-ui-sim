@@ -17,12 +17,14 @@ const ROWS: &str = r#"
                 local isFuture = info.itemType == Enum.SpellBookItemType.FutureSpell
                 assert(not isFuture or not info.isOffSpec, info.spellID)
                 if isFuture then
-                    assert(not last or last.level <= info.level, "by level: " .. info.spellID)
+                    assert(not last or last.level <= info.level, "by level: " .. info.name)
                     last = info
                 else
-                    assert(not last, "a known spell after a future one: " .. info.spellID)
+                    assert(not last, "a known spell after a future one: " .. info.name)
                 end
-                table.insert(isFuture and future or known, info)
+                if info.itemType ~= Enum.SpellBookItemType.Flyout then
+                    table.insert(isFuture and future or known, info)
+                end
             end
         end
     end
@@ -48,8 +50,8 @@ fn a_spell_above_the_level_of_the_player_is_a_future_row() {
                 local id = info.spellID
                 assert(info.level > 20, id .. " at " .. info.level)
                 assert(not Book.IsSpellKnown(id) and not Book.IsSpellInSpellBook(id), id)
-                assert(not Book.FindSpellBookSlotForSpell(id, true, true, false, true), id)
-                assert(Book.FindSpellBookSlotForSpell(id, true, true, true, true) == info.slot, id)
+                assert(not Book.FindSpellBookSlotForSpell(id, true, false, false, true), id)
+                assert(Book.FindSpellBookSlotForSpell(id, true, false, true, true) == info.slot, id)
             end
             local level, later = 20, {}
             for _, info in ipairs(future) do
