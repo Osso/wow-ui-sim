@@ -15,16 +15,8 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
         state,
         state.global,
         "GetPlayersOnServer",
-        get_players_on_server,
+        super::classic_character_select::get_players_on_server,
     )
-}
-
-/// The simulator has no server population, so the faction counts stay hidden.
-pub(super) fn get_players_on_server(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    state.push(Val::Num(0.0));
-    state.push(Val::Num(0.0));
-    Ok(3)
 }
 
 fn can_create_character(state: &mut LuaState) -> LuaResult<u32> {
