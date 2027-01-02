@@ -105,3 +105,110 @@ fn control_shift_middle_click_opens_the_inspector_only() {
     assert!(app.inspector_visible);
     assert_eq!(take_log(&app), "");
 }
+
+/// Two frames beside each other. The left one takes a drag of `buttons`.
+fn app_with_drag_frames(buttons: &str) -> App {
+    let app = build_test_app(ScreenKind::Game);
+    let script = format!(
+        r#"
+        Log = ""
+        for index, name in ipairs({{ "DragFrom", "DragTo" }}) do
+            local frame = CreateFrame("Button", name, UIParent)
+            frame:SetSize(100, 100)
+            frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100 * index, -100)
+            frame:RegisterForClicks("AnyUp")
+            for _, script in ipairs({{ "OnDragStart", "OnDragStop", "OnReceiveDrag", "OnClick" }}) do
+                frame:SetScript(script, function(_, button)
+                    Log = Log .. name .. ":" .. script .. ":" .. tostring(button) .. ";"
+                end)
+            end
+        end
+        DragFrom:RegisterForDrag({buttons})
+        "#
+    );
+    app.env.borrow().exec(&script).unwrap();
+    rebuild_hittable_cache(&app);
+    app
+}
+
+fn drag_to(app: &mut App, button: mouse::Button, end: Point) {
+    send(app, mouse::Event::ButtonPressed(button), INSIDE);
+    app.handle_mouse_move(Point::new(170.0, 150.0));
+    app.handle_mouse_move(end);
+    send(app, mouse::Event::ButtonReleased(button), end);
+}
+
+const OTHER_FRAME: Point = Point::new(250.0, 150.0);
+
+#[test]
+fn a_registered_button_drags_from_one_frame_to_another() {
+    for (button, name) in BUTTONS
+        .into_iter()
+        .chain([(mouse::Button::Right, "RightButton")])
+    {
+        let mut app = app_with_drag_frames(&format!("\"{name}\""));
+        drag_to(&mut app, button, OTHER_FRAME);
+        assert_eq!(
+            take_log(&app),
+            format!(
+                "DragFrom:OnDragStart:{name};DragFrom:OnDragStop:{name};DragTo:OnReceiveDrag:{name};"
+            )
+        );
+        // The release on the source frame ends the drag and clicks nothing.
+        drag_to(&mut app, button, INSIDE);
+        assert!(!take_log(&app).contains("OnClick"), "{name}");
+        click(&mut app, button);
+        assert_eq!(take_log(&app), format!("DragFrom:OnClick:{name};"));
+    }
+}
+
+#[test]
+fn a_button_without_a_drag_registration_still_clicks() {
+    for (button, name) in BUTTONS
+        .into_iter()
+        .chain([(mouse::Button::Right, "RightButton")])
+    {
+        let mut app = app_with_drag_frames("\"LeftButton\"");
+        drag_to(&mut app, button, INSIDE);
+        assert_eq!(take_log(&app), format!("DragFrom:OnClick:{name};"));
+    }
+}
+
+/// A right drag keeps what it picked up for the frame under the release; a right click
+/// without a drag drops it.
+#[test]
+fn only_a_right_release_without_a_drag_clears_the_cursor() {
+    for (registered, kept) in [("\"RightButton\"", true), ("\"LeftButton\"", false)] {
+        let mut app = app_with_drag_frames(registered);
+        app.env.borrow().state().borrow_mut().cursor_item =
+            Some(wow_ui_sim::lua_api::state::CursorInfo::Spell { spell_id: 19750 });
+        drag_to(&mut app, mouse::Button::Right, OTHER_FRAME);
+        let holds = app.env.borrow().state().borrow().cursor_item.is_some();
+        assert_eq!(holds, kept, "drag registered for {registered}");
+    }
+}
+
+/// One drag at a time: the other button neither ends nor replaces it.
+#[test]
+fn another_button_does_not_end_a_drag() {
+    let mut app = app_with_drag_frames(r#""LeftButton", "RightButton""#);
+    send(
+        &mut app,
+        mouse::Event::ButtonPressed(mouse::Button::Right),
+        INSIDE,
+    );
+    app.handle_mouse_move(Point::new(170.0, 150.0));
+    click(&mut app, mouse::Button::Left);
+    assert_eq!(app.drag_button, Some("RightButton"));
+    send(
+        &mut app,
+        mouse::Event::ButtonReleased(mouse::Button::Right),
+        OTHER_FRAME,
+    );
+    let log = take_log(&app);
+    assert!(
+        log.ends_with("DragFrom:OnDragStop:RightButton;DragTo:OnReceiveDrag:RightButton;"),
+        "{log}"
+    );
+    assert_eq!(log.matches("OnDragStart").count(), 1, "{log}");
+}

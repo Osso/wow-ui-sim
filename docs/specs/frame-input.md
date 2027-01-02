@@ -46,6 +46,13 @@ Mouse buttons (VERIFIED: the middle button and the buttons 4 and 5 go to the fra
   `RightButton`, `MiddleButton`, `Button4` and `Button5`.
 - [ ] Their press raises a toplevel frame, as a left press does.
 - [ ] A release outside the window ends the press without a click.
+- [ ] A button in `RegisterForDrag` that moves 5 pixels from its press starts
+  `OnDragStart`; its release gives `OnDragStop` to that frame and `OnReceiveDrag` to
+  the frame under the pointer, and no click. VERIFIED from stock files: action
+  buttons register the left and the right button. INFERRED: the same for the middle,
+  4 and 5 buttons, the button name as argument of all three scripts, and one drag at
+  a time.
+- [ ] A right release without a drag clears the cursor; after a drag it drops.
 - [ ] Ctrl+Shift+middle click opens the inspector of the simulator. The frame gets
   no script. This is not native.
 

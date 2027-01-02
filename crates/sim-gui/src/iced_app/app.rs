@@ -134,14 +134,14 @@ pub struct App {
     pub(crate) links_stale: std::cell::Cell<bool>,
     pub(crate) pressed_frame: Option<u64>,
     pub(crate) mouse_down_frame: Option<u64>,
-    /// The frame each secondary button went down on.
-    pub(crate) secondary_down_frames: [Option<u64>; SecondaryButton::COUNT],
+    /// The frame and the place each secondary button went down on.
+    pub(crate) secondary_presses: [Option<(u64, Point)>; SecondaryButton::COUNT],
     pub(super) last_button_click: Option<(u64, iced::advanced::mouse::Click)>,
     /// Position where mouse button was pressed (for drag threshold detection).
     pub(crate) mouse_down_pos: Option<Point>,
     pub(super) slider_thumb_grab_offset: Option<f32>,
     /// True once drag threshold is exceeded for the current press.
-    pub(crate) dragging: bool,
+    pub(crate) drag_button: Option<&'static str>,
     pub(crate) scroll_offset: f32,
     /// Canvas size in game layout coordinates.
     pub(crate) screen_size: std::cell::Cell<Size>,
@@ -321,11 +321,11 @@ macro_rules! app_from_initial_state {
             links_stale: std::cell::Cell::new(false),
             pressed_frame: None,
             mouse_down_frame: None,
-            secondary_down_frames: [None; SecondaryButton::COUNT],
+            secondary_presses: [None; SecondaryButton::COUNT],
             last_button_click: None,
             mouse_down_pos: None,
             slider_thumb_grab_offset: None,
-            dragging: false,
+            drag_button: None,
             scroll_offset: 0.0,
             screen_size: std::cell::Cell::new($initial_screen_size),
             fixed_display_size: None,
@@ -524,11 +524,11 @@ impl App {
         self.pressed_links = [None; SecondaryButton::COUNT + 1];
         self.pressed_frame = None;
         self.mouse_down_frame = None;
-        self.secondary_down_frames = [None; SecondaryButton::COUNT];
+        self.secondary_presses = [None; SecondaryButton::COUNT];
         self.last_button_click = None;
         self.mouse_down_pos = None;
         self.slider_thumb_grab_offset = None;
-        self.dragging = false;
+        self.drag_button = None;
         self.mouse_position = None;
         self.inspected_frame = None;
         self.inspector_visible = false;

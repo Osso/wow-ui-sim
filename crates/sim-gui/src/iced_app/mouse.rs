@@ -104,17 +104,31 @@ impl App {
     }
 
     fn maybe_start_drag(&mut self, pos: Point) {
-        // Check drag threshold while mouse is held down.
-        if let (Some(down_pos), Some(down_frame), false) =
-            (self.mouse_down_pos, self.mouse_down_frame, self.dragging)
-        {
-            let dx = pos.x - down_pos.x;
-            let dy = pos.y - down_pos.y;
-            if (dx * dx + dy * dy).sqrt() >= DRAG_THRESHOLD {
-                self.dragging = self.fire_drag_start(down_frame, "LeftButton");
-                self.flush_post_script_updates();
+        if self.drag_button.is_some() {
+            return;
+        }
+        for (button, frame_id, down_pos) in self.held_presses() {
+            if pos.distance(down_pos) < DRAG_THRESHOLD {
+                continue;
+            }
+            let has_started = self.fire_drag_start(frame_id, button);
+            self.drag_button = has_started.then_some(button);
+            self.flush_post_script_updates();
+            if has_started {
+                return;
             }
         }
+    }
+
+    /// The held buttons that went down on a frame, the left one first.
+    fn held_presses(&self) -> Vec<(&'static str, u64, Point)> {
+        let left = self.mouse_down_frame.zip(self.mouse_down_pos);
+        let left = left.map(|(frame_id, pos)| ("LeftButton", frame_id, pos));
+        let secondary = SecondaryButton::ALL.into_iter().filter_map(|button| {
+            let (frame_id, pos) = self.secondary_presses[button as usize]?;
+            Some((button.name(), frame_id, pos))
+        });
+        left.into_iter().chain(secondary).collect()
     }
 
     fn maybe_move_active_drag_frame(&mut self, previous_pos: Option<Point>, pos: Point) {
@@ -269,7 +283,9 @@ impl App {
 
         self.mouse_down_frame = Some(frame_id);
         self.mouse_down_pos = Some(pos);
-        self.dragging = false;
+        if self.drag_button == Some("LeftButton") {
+            self.drag_button = None;
+        }
         self.pressed_frame = Some(frame_id);
         let env = self.env.borrow();
         env.state().borrow_mut().press_button(frame_id);
@@ -283,7 +299,9 @@ impl App {
     fn begin_slider_drag(&mut self, frame_id: u64, pos: Point) {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
-        state.set_active_drag_frame(None);
+        if self.drag_button.is_none() {
+            state.set_active_drag_frame(None);
+        }
         let slider = state
             .widgets
             .get(frame_id)
@@ -333,9 +351,9 @@ impl App {
 
         if was_dragging {
             self.last_button_click = None;
-            self.finish_drag(drag_source, released_on);
+            self.finish_drag(drag_source, released_on, "LeftButton");
         } else if had_cursor_item && let Some(target) = released_on {
-            self.fire_receive_drag(target);
+            self.fire_receive_drag(target, "LeftButton");
         }
         // Finish the drop before mouse-up scripts can change the held item.
         self.dispatch_left_mouse_release(released_on.filter(|_| !was_dragging && !had_cursor_item));
@@ -361,16 +379,27 @@ impl App {
     }
 
     fn take_left_drag_state(&mut self) -> (bool, Option<u64>) {
-        let was_dragging = self.dragging;
-        let drag_source = self.env.borrow().state().borrow().active_drag_frame;
-        self.dragging = false;
-        {
-            let env = self.env.borrow();
-            let mut state = env.state().borrow_mut();
+        let (was_dragging, drag_source) = self.take_drag("LeftButton");
+        let env = self.env.borrow();
+        let mut state = env.state().borrow_mut();
+        if self.drag_button.is_none() {
             state.set_active_drag_frame(None);
-            state.set_active_slider_thumb_drag_frame(None);
         }
+        state.set_active_slider_thumb_drag_frame(None);
         (was_dragging, drag_source)
+    }
+
+    /// Ends the drag of `button`. Returns whether it ran, and its frame.
+    fn take_drag(&mut self, button: &str) -> (bool, Option<u64>) {
+        if self.drag_button != Some(button) {
+            return (false, None);
+        }
+        self.drag_button = None;
+        let env = self.env.borrow();
+        let mut state = env.state().borrow_mut();
+        let source = state.active_drag_frame;
+        state.set_active_drag_frame(None);
+        (true, source)
     }
 
     fn dispatch_left_mouse_release(&mut self, click_target: Option<u64>) {
@@ -544,7 +573,7 @@ impl App {
             let state = env.state().borrow();
             state.mouse_buttons.is_down(Some(name))
         };
-        if self.secondary_down_frames[button as usize].is_some() || is_down {
+        if self.secondary_presses[button as usize].is_some() || is_down {
             self.set_mouse_button_state(name, false);
             self.handle_mouse_leave();
             self.release_secondary_button(button, None, true);
@@ -571,7 +600,7 @@ impl App {
         if !self.is_frame_enabled(frame_id) {
             return false;
         }
-        self.secondary_down_frames[button as usize] = Some(frame_id);
+        self.secondary_presses[button as usize] = Some((frame_id, pos));
         self.fire_secondary_press(frame_id, name);
         self.flush_post_script_updates();
         false
@@ -601,9 +630,10 @@ impl App {
     pub(super) fn handle_right_mouse_up(&mut self, pos: Point) {
         self.sync_mouse_position(pos);
         self.set_mouse_button_state("RightButton", false);
-        // Right-click clears the cursor (drops held spell/action) in WoW.
+        // Right-click clears the cursor (drops held spell/action) in WoW. After a drag the
+        // release drops instead.
         // Use the Lua ClearCursor() function so events fire properly.
-        let clear_cursor = self.cursor_holds_item();
+        let clear_cursor = self.drag_button != Some("RightButton") && self.cursor_holds_item();
         if clear_cursor {
             eprintln!("[cursor] Right-click ClearCursor");
             let _ = self.env.borrow().call_global("ClearCursor", &[]);
@@ -620,8 +650,14 @@ impl App {
         can_click: bool,
     ) {
         let name = button.name();
-        let pressed = self.secondary_down_frames[button as usize].take();
+        let pressed = self.secondary_presses[button as usize].take();
+        let pressed = pressed.map(|(frame_id, _)| frame_id);
+        let (was_dragging, drag_source) = self.take_drag(name);
+        let can_click = can_click && !was_dragging;
         let (link, released_on) = self.release_target(pos, name);
+        if was_dragging {
+            self.finish_drag(drag_source, released_on, name);
+        }
         let click = pressed.filter(|&frame_id| {
             released_on == Some(frame_id)
                 && can_click
@@ -633,7 +669,7 @@ impl App {
         }
         self.click_link(link.filter(|_| can_click), button.link_slot(), name);
         self.flush_post_script_updates();
-        if can_click && let Some(pos) = pos {
+        if let Some(pos) = pos {
             self.update_hovered_frame(pos, true);
         }
     }
@@ -682,7 +718,7 @@ impl App {
         env: &wow_ui_sim::lua_api::WowLuaEnv,
         button: &Val,
     ) {
-        if self.dragging && env.state().borrow().active_drag_frame == Some(frame_id) {
+        if self.drag_button.is_some() && env.state().borrow().active_drag_frame == Some(frame_id) {
             return;
         }
         env.state().borrow_mut().raise_frame(frame_id);
@@ -821,11 +857,11 @@ impl App {
     }
 
     /// Fire OnDragStop on source and OnReceiveDrag on target.
-    fn finish_drag(&mut self, source: Option<u64>, target: Option<u64>) {
+    fn finish_drag(&mut self, source: Option<u64>, target: Option<u64>, button: &'static str) {
         // Fire OnDragStop on the source frame (walk up parent chain).
         if let Some(src_id) = source {
             let env = self.env.borrow();
-            let button_val = env.lua_string_static("LeftButton");
+            let button_val = env.lua_string_static(button);
             if let Some(drag_stop_target) = find_drag_script_target(&env, src_id, "OnDragStop") {
                 eprintln!("[drag] OnDragStop fired on frame {}", drag_stop_target);
                 let _ = env.fire_script_handler(drag_stop_target, "OnDragStop", vec![button_val]);
@@ -833,15 +869,15 @@ impl App {
         }
 
         if let Some(tgt_id) = target {
-            self.fire_receive_drag(tgt_id);
+            self.fire_receive_drag(tgt_id, button);
         }
     }
 
     /// Fire OnReceiveDrag on a frame (walks up parent chain).
     /// Used both at end of drag and on click when cursor holds an item.
-    fn fire_receive_drag(&mut self, frame_id: u64) {
+    fn fire_receive_drag(&mut self, frame_id: u64, button: &'static str) {
         let env = self.env.borrow();
-        let button_val = env.lua_string_static("LeftButton");
+        let button_val = env.lua_string_static(button);
         if let Some(receive_drag_target) = find_drag_script_target(&env, frame_id, "OnReceiveDrag")
         {
             eprintln!(

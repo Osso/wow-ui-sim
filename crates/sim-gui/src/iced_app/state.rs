@@ -26,7 +26,7 @@ pub enum CanvasMessage {
     SecondaryMouseUpOutside(SecondaryButton),
 }
 
-/// A mouse button that only clicks. The left button also drags and moves the focus.
+/// A mouse button other than the left one, which also moves the focus and the sliders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SecondaryButton {
     Right,
@@ -36,7 +36,8 @@ pub enum SecondaryButton {
 }
 
 impl SecondaryButton {
-    pub(super) const COUNT: usize = 4;
+    pub(super) const COUNT: usize = Self::ALL.len();
+    pub(super) const ALL: [Self; 4] = [Self::Right, Self::Middle, Self::Button4, Self::Button5];
 
     pub(super) fn from_iced(button: mouse::Button) -> Option<Self> {
         match button {
