@@ -130,6 +130,28 @@ fn a_token_without_a_unit_gives_no_value() {
 }
 
 #[test]
+fn the_threat_of_the_player_is_the_last_row() {
+    let env = setup_env();
+    env.exec(r#"A_Admin.SetTarget("Gorehowl", 20, 1, true)"#)
+        .unwrap();
+    let without_threat = rows(&env, "target");
+    env.exec(r#"A_Admin.SetUnitThreatSituation("player", "target", 2, 85, 93, 1200, true, 110)"#)
+        .unwrap();
+    let with_threat = rows(&env, "target");
+    assert_eq!(with_threat[..without_threat.len()], without_threat);
+    assert_eq!(with_threat[without_threat.len()..], ["7:85% Threat"]);
+    let level: f64 = env
+        .eval(
+            r#"
+            local lines = C_TooltipInfo.GetUnit("target").lines
+            return lines[#lines].threatLevel
+            "#,
+        )
+        .unwrap();
+    assert_eq!(level, 2.0);
+}
+
+#[test]
 fn a_pet_names_its_owner() {
     let env = setup_env();
     {
