@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
+from duration_changes import DurationChanges
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
     OTHER_TEXT, aura_texts, book_spells, client_names, glyph_spells, linked_trainer_spells, pet_spells, raw_texts,
@@ -80,12 +81,14 @@ AURA_AMOUNT = re.compile(r"\$(\d*)w(?=\d|\b)")
 # A token of another spell, `$12s1` or `$/10;12s1`.
 OTHER_SPELL = re.compile(r"\$((?:[*/]\d+;)?)(\d+)(?=[A-Za-z])")
 # An amount that the rank of a talent changes, `$#=378285s2;`. The written text has the token `$378285s2`.
-TALENT_AMOUNT = r"\$#=(\d+[smoSMO]\d+);"
-TALENT_TOKEN = re.compile(r"\$\d+[smoSMO]\d+")
+# So is a duration that the player changes, `$#=774d;`.
+CHANGED = r"\d+(?:[smoSMO]\d+|d)"
+TALENT_AMOUNT = rf"\$#=({CHANGED});"
+TALENT_TOKEN = re.compile(rf"\${CHANGED}")
 # The tokens of a written text whose values need a row.
 KEPT_TOKEN = re.compile(rf"{TALENT_TOKEN.pattern}|{READ_ENCHANT}")
 # An amount that depends on the player or on the item: see spell_amounts.py.
-LEVEL_AMOUNT = rf"(?:\$(?:[*/]\d+;)?#\d+[smoSMO]|{TALENT_AMOUNT.replace('(', '(?:')})"
+LEVEL_AMOUNT = rf"(?:\$(?:[*/]\d+;)?#\d+[smoSMO]|\$#={CHANGED};)"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
@@ -169,6 +172,8 @@ class EffectText(SpellText):
         self.counts["v"] = (restrictions, "MaxTargetLevel", 0)
         self.variables = Variables(tables)
         self.ranges = tables.by_id("SpellRange")
+        is_modern = tables.client in MODERN_CLIENTS
+        self.duration_changes = DurationChanges(tables, self.effects, self.misc) if is_modern else None
 
     def exact_points(self, spell, index):
         """The limits before the client rounds them, in 32 bits."""
@@ -280,6 +285,10 @@ class EffectText(SpellText):
             return match[0] if value is None else str(value if numeric else int(value))
         if code in "oO" and self.has_no_end(int(other or spell)):
             return "0"
+        if code in "dD" and self.changes_of_duration(int(other or spell)):
+            if factor:
+                self.doubts.add("factor of a duration that the player changes")
+            return f"$#={other or spell}d;"
         if code not in AMOUNTS:
             return super().token(spell, match, numeric)
         source = int(other or spell)
@@ -302,6 +311,12 @@ class EffectText(SpellText):
             self.doubts.add("factor of an amount of a talent")
         self.level_amount(spell, code, place)
         return f"$#={spell}{code}{place + 1};"
+
+    def changes_of_duration(self, spell):
+        """The fields of the row; none for a spell without an end."""
+        if self.duration_changes is None or self.has_no_end(spell):
+            return {}
+        return self.duration_changes.fields(spell)
 
     def has_no_end(self, spell):
         """A duration of -1, of 0 or none."""
@@ -383,7 +398,17 @@ class EffectText(SpellText):
         milliseconds = self.durations.milliseconds(spell)
         if milliseconds == 0:
             return "endless\t"
-        return f"{'lasts' if milliseconds > 0 else 'endless'}\td={milliseconds / 1000:.9g}"
+        changes = "".join(f" {name}={value}" for name, value in self.changes_of_duration(spell).items())
+        return f"{'lasts' if milliseconds > 0 else 'endless'}\td={milliseconds / 1000:.9g}{changes}"
+
+    def keep_changes_of_durations(self):
+        """The rows for the effects that change a duration of another row."""
+        rows = self.level_amounts.effect_rows
+        for spell in [spell for (spell, index), row in rows.items() if index == 0 and row.startswith("lasts")]:
+            changes = self.duration_changes.effects(spell) if self.changes_of_duration(spell) else ()
+            for _, other, index in changes:
+                if (other, index + 1) not in rows:
+                    self.keep_raw_amount(other, index, {"s"})
 
     def keep_raw_amounts(self, texts):
         """The rows for the effects that `texts` name. An effect without a known amount has no row."""
@@ -613,7 +638,7 @@ class EffectText(SpellText):
             return "", raw_part(raw)
         if self.doubts:
             return "", min(self.doubts)
-        if re.search(rf"{TALENT_AMOUNT}\d", text):
+        if re.search(rf"{TALENT_AMOUNT}\d|\$#=\d+d;[A-Za-z]", text):
             return "", "digit behind an amount of a talent"
         return re.sub(TALENT_AMOUNT, r"$\1", text), "" if text.strip() else "empty"
 
@@ -791,6 +816,7 @@ def write_client(client, cache):
     text.keep_raw_amounts(raw)
     text.mark_direct_amounts(shown_auras)
     if client in MODERN_CLIENTS:
+        text.keep_changes_of_durations()
         text.keep_mastery_factors()
     text.level_amounts.write(OUTPUT, [row[2] for row in texts])
     talent_points = write_talent_points(tables, found)

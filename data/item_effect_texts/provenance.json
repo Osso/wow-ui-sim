@@ -163,7 +163,7 @@
       "93273": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 24901,
+    "effects of raw texts": 25328,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -203,10 +203,12 @@
       "Spell": "3d17ab1ef2795c45ed5037af40644d070177ebba798be839bb146be61ff97768",
       "SpellAuraOptions": "930122a447d5295a41f39a15e4f4ec2efea0a599b3f5775a0dd8f552e0396480",
       "SpellCategories": "8939499e6e35449eb25f9b2024b2758d4925188eb9dc42053429a16d123c8634",
+      "SpellClassOptions": "43e5cc39c65095bd44147110c2e2196489670425aaed0136ec097c5005cd784a",
       "SpellDescriptionVariables": "7ffb39b5a9c1d5dae538297ab72660aad14ce4c8734385b76fe8d22120621d9f",
       "SpellDuration": "6d67e870126d398f474ce791ac3066815f35676bbf758f902e40e3eaf486889d",
       "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
       "SpellItemEnchantment": "8df63d2f10c0be0bf699c8be15ee86c3d75a9347d70016e2198676dd6801ceda",
+      "SpellLabel": "fa2adc8c862fa527e0aadf5b24271f3a69ccbd37c15f7eb9694d265d566fb481",
       "SpellLearnSpell": "fd07e3eda00397b56f4c657eae4d90bcddcc50d56310b9b411ce193180662c65",
       "SpellLevels": "992f8c7f29ad16cbcb809e4482b574c083c5e52dee05422aec7e7b4683fc35f4",
       "SpellMisc": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59",
@@ -222,7 +224,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29427,
+    "spells": 29447,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,
@@ -252,7 +254,7 @@
       "93273": "empty"
     },
     "build": "12.1.5.70783",
-    "effects of raw texts": 24861,
+    "effects of raw texts": 25288,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -292,10 +294,12 @@
       "Spell": "a9717488479c9a4074ae82c120492c3a777225a4c19e8c6db4b70cb656b5ae88",
       "SpellAuraOptions": "c1bfeafd736a393973c868b4a1aefc847a2dfd35d00a87ff705724c2003261ce",
       "SpellCategories": "2ea9fa10cfec56161791682940b6feb029904d878c6c81903c9b9294663050ad",
+      "SpellClassOptions": "cd21f959927ba5fc17e12f45418874ac5e47df9c1292488e700487f96bc2f3e2",
       "SpellDescriptionVariables": "804c24adf91bfb0d3261dc491c4872bc9c017bf5426ffd8de97fe95715e9babe",
       "SpellDuration": "ca3c3307ed2798ab06fe7b962bdac4591154cc15fd58ace8550ca7ca20bd3608",
       "SpellEffect": "cd9c42bb86e807f6ce0b680162ec551d75c3a79d28b253e60c61a56267561d73",
       "SpellItemEnchantment": "8df63d2f10c0be0bf699c8be15ee86c3d75a9347d70016e2198676dd6801ceda",
+      "SpellLabel": "51e1854f2ebc53d71a85026cb1290fad7a51cb4f54abdc78d9bd5c6ec0fe7806",
       "SpellLearnSpell": "fd07e3eda00397b56f4c657eae4d90bcddcc50d56310b9b411ce193180662c65",
       "SpellLevels": "0f929abf5518e9b56a28e848243789d6a9a9675d49ba049684860ca1c86d7d7f",
       "SpellMisc": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
@@ -311,7 +315,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29207,
+    "spells": 29227,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,
@@ -389,7 +393,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70707",
-    "effects of raw texts": 4650,
+    "effects of raw texts": 4924,
     "game tables": {},
     "learn items": 2904,
     "sha256": {
@@ -408,10 +412,12 @@
       "Spell": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
       "SpellAuraOptions": "b1404bf35c98d1cee2debf58276297451730337895c3f0b04a02d7354127399f",
       "SpellCategories": "5eb7b1c9c57912d558dde47b54ef955ec535156219e219b24e3d582cc2bd62b3",
+      "SpellClassOptions": "b5f7974fd2ceebc371f8fe7634854ea27495a709a0d4ffe3e1fc38d5a15481d3",
       "SpellDescriptionVariables": "f3ec6053826471ef4602d069848241a1672eeebe7a314a344b30238b060c125e",
       "SpellDuration": "82cc9d60fa4ef4527019089c455a8ba3cda11af1f0fd097620d4237c0fde3abd",
       "SpellEffect": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
       "SpellItemEnchantment": "5cab2410297859ad6f7a679af477c14b34c3754716d612e28fd9fabe30f68095",
+      "SpellLabel": "e0c0987d96ab8621b194d8a177bc8cab0c0840c022acff7f4c945cc6352e29b5",
       "SpellLearnSpell": "b6d101c650376c26eb39ced0e62368cf3c9bb602934b6235b58961e1e28d40d7",
       "SpellLevels": "c1cd13d3740a81a8943d05bad6ef02736d189bcf331878d45e1e4ff71851a13a",
       "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",

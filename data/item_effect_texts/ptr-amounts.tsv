@@ -3707,7 +3707,6 @@
 3720	expected	points=25.08776855469 curve=CreatureSpellDamage.9 limits=70,70
 3721	scaled	coefficient=0.74680960178 curve=DamageReplaceStatF level=item
 3722	scaled	coefficient=1.15666234493 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-3723	level	sp=12.8772001 heal=1 always=1
 3724	scaled	coefficient=24.9805393219 curve=DamageReplaceStatF level=item
 3725	scaled	coefficient=0.03712934628 curve=SpellScaling.DamageSecondary min=70 max=70
 3726	scaled	coefficient=8.84099960327 curve=DamageSecondaryF level=item
@@ -4823,6 +4822,8 @@
 4848	scaled	coefficient=66.50694274902 curve=DamageSecondaryF level=item
 4849	scaled	coefficient=51.50974655151 curve=DamageSecondaryF level=item
 4850	scaled	coefficient=463.64733886719 curve=DamageSecondaryF level=item
+4851	level	ap=0.657000005 defense=2 always=1
+4852	level	ap=0.460000008 defense=2 always=1
 4854	scaled	coefficient=0.19149999321 curve=SpellScaling.Item max=90
 4855	level	ap=1.79999995 defense=1 always=1
 4856	level	sp=0.136000007 schools=72 always=1
@@ -4992,6 +4993,7 @@
 5020	scaled	coefficient=0.52631574869 curve=SpellScaling.Item
 5021	scaled	coefficient=0.01432478614 curve=SpellScaling.Health multiplier=StaminaMultByILvl
 1.1	level	low=3 high=4
+17.0	lasts	d=15 flat=238135.2
 17.1	level	sp=4.63800001 heal=1 always=1 wider=0.0500000007
 56.1	level	low=1 high=1
 66.0	lasts	d=3
@@ -5002,19 +5004,19 @@
 99.2	level	low=-50 high=-50
 100.0	endless	
 100.2	level	low=200 high=200
-118.0	lasts	d=60
+118.0	lasts	d=60 flat=239000.3
 118.1	level	
 118.2	level	
 118.3	level	
 120.1	level	sp=0.431250006 schools=16 always=1 wider=0.0500000007
-122.0	lasts	d=6
+122.0	lasts	d=6 flat=343183.1
 122.1	level	
 122.2	level	sp=0.0514900014 schools=16 always=1 wider=0.0500000007 A=12.0 direct=1
 126.2	level	per=5 base=17
 130.1	level	
 136.0	lasts	d=10
 136.1	level	low=10 high=10 t=2
-139.0	lasts	d=15
+139.0	lasts	d=15 flat=207555.1,391368.2,440671.1 percent=440671.2
 139.1	level	sp=0.60927999 heal=1 always=1 t=3 ticks=6
 139.2	level	
 172.3	level	sp=0.403494 schools=32 always=1 wider=0.0500000007
@@ -5040,7 +5042,7 @@
 465.2	level	low=-3 high=-3
 475.0	endless	
 475.1	level	low=100 high=100
-498.0	lasts	d=8
+498.0	lasts	d=8 flat=60150.1,200407.1 percent=106226.2
 498.1	level	low=-20 high=-20
 498.2	level	
 528.1	level	low=1 high=1
@@ -5050,22 +5052,22 @@
 586.2	level	low=-10 high=-10
 586.3	level	
 586.4	level	low=-10 high=-10
-589.0	lasts	d=16
+589.0	lasts	d=16 flat=38413.1,123115.1,238558.2,269555.1,320880.1,390689.3
 589.1	level	sp=0.167999998 schools=32 always=1 wider=0.0500000007 direct=1
 589.2	level	sp=0.124600001 schools=32 always=1 t=2 ticks=8
 589.3	level	low=300 high=300 direct=1
 589.4	level	
 596.2	level	sp=5.7874198 heal=1 always=1 wider=0.0500000007 A=40.0
 596.3	level	low=5 high=5
-603.0	lasts	d=20
+603.0	lasts	d=20 flat=196270.1 percent=324326.2
 603.1	level	low=8 high=8
 603.2	level	sp=1.04405999 schools=32 always=1 direct=1
 603.3	level	low=3 high=3
-605.0	lasts	d=30
+605.0	lasts	d=30 flat=320892.2
 605.1	level	low=35 high=35 per=1 base=34
 605.2	level	
 633.2	level	low=100 high=100
-642.0	lasts	d=8
+642.0	lasts	d=8 flat=60150.1
 642.1	level	
 642.2	level	
 642.3	level	low=-100 high=-100
@@ -5073,6 +5075,7 @@
 700.1	level	
 702.1	level	low=-20 high=-20
 702.2	level	
+703.0	lasts	d=18 flat=1249802.1
 703.1	level	ap=0.451499999 defense=2 always=1 t=2
 703.2	level	
 703.4	level	
@@ -5080,6 +5083,7 @@
 710.1	level	
 710.2	level	
 710.3	level	low=-100 high=-100
+740.0	lasts	d=6 haste=1 percent=106224.2
 740.1	level	t=1
 740.2	level	low=1 high=1
 740.3	level	low=5 high=5
@@ -5101,7 +5105,7 @@
 768.11	level	low=1261868 high=1261868
 772.1	level	ap=1.24581003 defense=2 always=1 wider=0.0500000007 direct=1
 772.2	level	t=5.2
-774.0	lasts	d=12
+774.0	lasts	d=12 flat=21871.1,155675.1,186396.1,231040.1,269498.1,287247.1 percent=338657.4,391969.4,400320.4,469012.4
 774.1	level	sp=0.924000025 heal=1 always=1 t=3 ticks=5
 783.1	level	
 806.1	scaled	coefficient=1.29999995232 curve=SpellScaling.DamageReplaceStat max=7
@@ -5110,28 +5114,28 @@
 835.1	level	low=1 high=1
 845.1	level	ap=2.32814002 defense=2 always=1 wider=0.0500000007
 845.2	level	low=5 high=5
-853.0	lasts	d=6
+853.0	lasts	d=6 flat=24188.1
 853.1	level	
 853.2	level	
-871.0	lasts	d=8
+871.0	lasts	d=8 flat=60175.1,316605.2 percent=90297.1,106080.2,324717.2
 871.1	level	low=-40 high=-40
 974.0	lasts	d=3600 proccooldown=3 u=9
 974.1	level	low=20 high=20
 974.2	level	
 974.3	level	
-980.0	lasts	d=18 u=8
+980.0	lasts	d=18 flat=339481.1 percent=184922.2,205797.1 u=8
 980.1	level	sp=0.0931297019 schools=32 always=1 t=2
 980.2	level	
-1022.0	lasts	d=10
+1022.0	lasts	d=10 percent=106226.2,207558.2
 1022.1	level	
 1022.2	level	
 1022.3	level	
 1022.4	level	
-1044.0	lasts	d=8
+1044.0	lasts	d=8 flat=186938.1,186939.1,186940.1 percent=106226.2,207558.2
 1044.1	level	
 1044.2	level	
 1044.3	level	
-1079.0	lasts	d=24
+1079.0	lasts	d=24 flat=60141.1,123085.1,242235.2 percent=202032.2,338657.3,391969.3,391978.1,400320.3
 1079.1	level	ap=0.311300009 defense=2 always=1 t=2 ticks=12
 1079.2	level	low=2 high=2
 1079.4	level	
@@ -5151,19 +5155,20 @@
 1137.2	scaled	coefficient=0.15000000596 curve=SpellScaling.Consumable max=17
 1139.1	level	low=-5 high=-5
 1159.1	scaled	coefficient=0.09499999881 curve=SpellScaling.Consumable max=1 t=1
-1160.0	lasts	d=8
+1160.0	lasts	d=8 percent=106080.2,188651.1,322093.1,329488.1,1243660.1
 1160.1	level	low=-20 high=-20
 1160.2	level	low=-25 high=-25 A=10.0
 1160.3	level	
 1160.4	level	
 1160.5	level	direct=1
-1161.0	lasts	d=6
+1161.0	lasts	d=6 percent=322093.1,329485.1,1243660.1
 1161.1	level	A=10.0 direct=1
 1161.2	level	low=800 high=800
 1178.2	level	low=25 high=25
 1234.1	expected	points=1 curve=PlayerHealth.11 limits=1,90
 1234.2	level	low=100 high=100 t=1
 1234.3	level	low=100 high=100
+1330.0	lasts	d=5 flat=196861.1
 1449.1	level	low=1 high=1
 1449.2	level	sp=0.617600024 schools=64 always=1 wider=0.0500000007 A=10.0
 1459.1	level	low=3 high=3
@@ -5179,7 +5184,7 @@
 1714.1	level	low=-30 high=-30 A=10.0
 1714.2	level	
 1715.1	level	low=-50 high=-50
-1719.0	lasts	d=12
+1719.0	lasts	d=12 flat=138126.1,212149.1,316828.1,383922.1,397525.2 percent=322027.1,337162.1,1269310.1
 1719.1	level	low=50 high=50
 1719.3	level	direct=1
 1719.4	level	low=20 high=20
@@ -5213,6 +5218,7 @@
 1953.1	level	A=20.0 direct=1
 1953.2	level	
 1953.3	level	
+1966.0	lasts	d=6 flat=333509.1,364088.1
 1966.1	level	low=-40 high=-40
 1966.2	level	
 1966.4	level	
@@ -5220,7 +5226,7 @@
 2008.1	level	low=35 high=35
 2050.1	level	sp=21.4493008 heal=1 always=1 wider=0.0500000007
 2050.2	level	low=6 high=6
-2094.0	lasts	d=60
+2094.0	lasts	d=60 percent=200733.2,238986.2
 2094.1	level	low=-60 high=-60
 2094.2	level	
 2096.1	level	
@@ -5228,6 +5234,7 @@
 2096.3	level	
 2120.1	level	sp=3.45000005 schools=4 always=1 wider=0.0500000007
 2120.2	level	low=8 high=8
+2139.0	lasts	d=7 flat=1270865.1
 2336.1	level	
 2336.2	level	
 2336.3	level	
@@ -5235,7 +5242,7 @@
 2374.1	scaled	coefficient=2.5 curve=SuperiorF_0 level=item max=2
 2378.1	scaled	coefficient=0.25999999046 curve=SuperiorF_0 level=item max=2
 2379.1	level	low=50 high=50
-2484.0	lasts	d=20
+2484.0	lasts	d=20 flat=382201.1
 2580.1	level	
 2580.2	level	
 2580.3	level	
@@ -5270,6 +5277,7 @@
 2836.2	level	low=300 high=300
 2948.1	level	sp=1 schools=4 always=1 wider=0.0500000007
 2948.2	level	low=30 high=30
+2983.0	lasts	d=8 flat=23049.1,423683.2 percent=197000.2
 2983.1	level	low=70 high=70
 2983.2	level	low=1 high=1
 3112.0	counts	ec=1,0,0,0,0,0,0,1,3600,10,120
@@ -5332,10 +5340,10 @@
 5024.1	scaled	coefficient=3.44668674469 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 5024.2	level	
 5024.3	level	
-5116.0	lasts	d=6
+5116.0	lasts	d=6 flat=166005.2,322879.2
 5116.1	level	low=-50 high=-50
 5134.1	level	
-5143.0	lasts	d=2.5
+5143.0	lasts	d=2.5 haste=1 flat=21228.1 percent=414379.1
 5143.1	level	t=0.625
 5164.1	level	
 5211.0	lasts	d=4
@@ -5344,14 +5352,14 @@
 5215.2	level	low=-30 high=-30
 5215.3	level	
 5215.4	level	
-5217.0	lasts	d=10
+5217.0	lasts	d=10 flat=202021.1,274425.2,391078.1 percent=184877.1
 5217.1	level	low=15 high=15
 5217.2	level	low=50 high=50 direct=1
 5217.3	level	low=15 high=15
 5217.4	level	low=15 high=15
 5221.3	level	low=60 high=60
 5225.1	level	
-5246.0	lasts	d=8
+5246.0	lasts	d=8 percent=266143.2,322093.1,329484.1,1243660.1
 5246.1	level	
 5246.2	level	
 5246.3	level	low=-70 high=-70
@@ -5359,12 +5367,12 @@
 5246.5	level	a=8.0
 5246.6	level	low=-70 high=-70
 5246.7	level	low=7 high=7
-5277.0	lasts	d=10
+5277.0	lasts	d=10 flat=333509.1
 5277.1	level	low=200 high=200
 5277.2	level	
 5277.3	level	
 5384.1	level	
-5394.0	lasts	d=15
+5394.0	lasts	d=15 flat=329963.2,382201.2,457496.1 percent=210604.1
 5405.1	level	low=25 high=25 t=5.2 direct=1
 5420.1	level	low=10 high=10
 5420.3	level	low=120 high=120
@@ -5391,7 +5399,7 @@
 5672.1	level	t=2
 5697.1	level	
 5697.2	level	low=20 high=20
-5740.0	lasts	d=8
+5740.0	lasts	d=8 haste=1
 5740.1	level	low=50 high=50
 5740.2	level	t=5.2 direct=1
 5740.3	level	
@@ -5425,6 +5433,7 @@
 6615.1	level	
 6615.2	level	low=1 high=1
 6615.3	level	
+6673.0	lasts	d=3600 percent=322093.1,329482.1,1243660.1
 6673.1	level	low=5 high=5
 6673.2	level	low=5 high=5
 6673.3	level	
@@ -5438,7 +5447,7 @@
 6789.4	level	low=7 high=7
 6795.2	level	low=800 high=800
 6807.2	level	ap=2.125 defense=2 always=1 wider=0.0500000007
-6940.0	lasts	d=12
+6940.0	lasts	d=12 percent=106226.2,207558.2
 6940.1	level	low=30 high=30 e=1.0
 6940.2	level	
 6940.3	level	low=20 high=20 direct=1
@@ -5552,11 +5561,11 @@
 8118.1	scaled	coefficient=1 curve=SuperiorF_0 level=item max=1
 8119.1	scaled	coefficient=0.5 curve=SuperiorF_0 level=item max=7
 8120.1	scaled	coefficient=0.40000000596 curve=SuperiorF_0 level=item max=13
-8122.0	lasts	d=8
+8122.0	lasts	d=8 flat=23044.1,329689.1
 8122.1	level	A=8.0
 8122.2	level	low=4 high=4
 8122.3	level	
-8143.0	lasts	d=10
+8143.0	lasts	d=10 flat=382201.2
 8146.1	level	low=1 high=1 a=30.0
 8191.1	scaled	coefficient=0.27799999714 curve=SuperiorF_0 level=item
 8191.2	scaled	coefficient=0.41699999571 curve=SuperiorF_0 level=item
@@ -5582,6 +5591,7 @@
 8899.1	level	low=10000 high=10000
 8900.1	level	low=10000 high=10000
 8921.3	level	
+8936.0	lasts	d=6 flat=37313.1,447131.2 percent=338657.4,391969.4,400320.4,469012.4
 8936.2	level	sp=0.224968001 heal=1 always=1 t=2
 8936.3	level	
 9159.1	level	
@@ -5634,7 +5644,7 @@
 9806.3	level	
 9900.0	counts	ec=2,0,0,0,0,0,0,11,3600,10,120
 9903.0	counts	ec=2,0,0,0,0,0,0,11,3600,10,120
-10060.0	lasts	d=15
+10060.0	lasts	d=15 flat=364663.1
 10060.1	level	low=20 high=20
 10060.2	level	
 10256.1	scaled	coefficient=0.25 curve=SuperiorF_0 level=item max=13
@@ -5660,6 +5670,7 @@
 10838.1	scaled	coefficient=0.5 curve=SpellScaling.Consumable max=1 t=1
 10839.1	scaled	coefficient=0.05999999866 curve=SpellScaling.Consumable max=15 t=1
 11319.1	level	
+11327.0	lasts	d=3 flat=333509.1
 11328.1	scaled	coefficient=0.47999998927 curve=SuperiorF_0 level=item max=21
 11334.1	scaled	coefficient=1.04999995232 curve=SuperiorF_0 level=item max=16
 11348.1	scaled	coefficient=0.44499999285 curve=SuperiorF_0 level=item max=19
@@ -5684,6 +5695,7 @@
 11406.1	scaled	coefficient=2.02500009537 curve=DamageReplaceStatF level=item max=17
 11406.2	scaled	coefficient=2.02500009537 curve=DamageReplaceStatF level=item max=17
 11407.1	level	
+11426.0	lasts	d=60 flat=1220739.2
 11426.1	level	
 11426.2	level	low=35 high=35
 11426.3	level	
@@ -5695,7 +5707,7 @@
 11791.1	scaled	coefficient=-4.34800004959 curve=SuperiorF_0 level=item
 11879.1	level	
 12022.1	scaled	coefficient=0.37000000477 curve=SuperiorF_0 level=item
-12051.0	lasts	d=3
+12051.0	lasts	d=3 haste=1 flat=38396.1 percent=384187.1
 12051.1	level	low=1500 high=1500
 12051.2	level	t=0.5
 12051.3	level	
@@ -5706,14 +5718,14 @@
 12178.1	scaled	coefficient=0.37999999523 curve=SuperiorF_0 level=item max=17
 12179.1	scaled	coefficient=0.37999999523 curve=SuperiorF_0 level=item max=17
 12294.1	level	ap=5.20121002 defense=2 always=1 wider=0.0500000007
-12323.0	lasts	d=8
+12323.0	lasts	d=8 percent=322093.1,329486.1,1243660.1
 12323.1	level	low=-70 high=-70 A=12.0
 12418.1	level	low=3 high=3
 12421.2	level	low=2 high=2
 12438.1	level	low=1 high=1
 12459.0	counts	ec=2,0,0,0,0,0,0,25,0,10,120
 12460.0	counts	ec=3,0,0,0,0,0,0,25,0,10,120
-12472.0	lasts	d=25
+12472.0	lasts	d=25 flat=155149.2,321702.1
 12472.1	level	low=20 high=20
 12472.2	level	low=15 high=15
 12472.3	level	low=15 high=15
@@ -5733,7 +5745,7 @@
 12766.1	scaled	coefficient=1.61300003529 curve=DamageReplaceStatF level=item t=5
 12846.0	counts	mas=0.48300001
 12883.1	level	
-12975.0	lasts	d=8
+12975.0	lasts	d=8 percent=106080.2
 12975.1	level	low=30 high=30
 12975.3	level	low=15 high=15
 13141.1	scaled	coefficient=3.0303030014 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -5810,7 +5822,7 @@
 13744.1	scaled	coefficient=-1.04200005531 curve=DamageReplaceStatF level=item
 13744.2	scaled	coefficient=2.08299994469 curve=DamageReplaceStatF level=item
 13746.0	counts	ec=2,0,0,0,0,0,0,35,0,10,120
-13750.0	lasts	d=15
+13750.0	lasts	d=15 flat=105865.2,1259465.1
 13750.1	level	low=75 high=75
 13750.2	level	low=20 high=20
 13750.3	level	
@@ -5836,7 +5848,7 @@
 13836.0	counts	ec=3,0,0,7,0,0,0,35,0,10,120
 13846.0	counts	ec=4,0,0,40,0,0,0,35,0,10,120
 13858.0	counts	ec=22,0,0,1,0,0,0,35,0,10,120
-13877.0	lasts	d=10
+13877.0	lasts	d=10 flat=272026.2
 13877.1	level	
 13877.2	level	low=28 high=28
 13877.3	level	low=4 high=4 direct=1
@@ -5863,7 +5875,7 @@
 14624.0	missing	
 14793.0	missing	
 14794.0	missing	
-14914.0	lasts	d=7 u=1
+14914.0	lasts	d=7 flat=320875.1 u=1
 14914.1	level	sp=3.07999992 schools=2 always=1 wider=0.0500000007 direct=1
 14914.2	level	sp=0.141299993 schools=2 always=1 t=1 ticks=7
 14914.3	level	
@@ -5878,6 +5890,7 @@
 15279.1	scaled	coefficient=0.34999999404 curve=SpellScaling.DamageReplaceStat max=23
 15280.1	scaled	coefficient=-9.09099960327 curve=SuperiorF_0 level=item
 15283.1	level	
+15286.0	lasts	d=12 percent=199388.2,329693.1
 15286.1	level	low=40 high=40
 15340.0	counts	ec=39,0,0,0,0,0,0,25,0,10,320
 15389.0	counts	ec=39,0,0,1,0,0,0,25,0,10,320
@@ -5887,6 +5900,7 @@
 15402.0	counts	ec=3,0,0,3,0,0,0,25,0,10,320
 15404.0	counts	ec=3,0,0,5,0,0,0,25,0,10,320
 15406.0	counts	ec=3,0,0,40,0,0,0,25,0,10,320
+15407.0	lasts	d=4.5 haste=1 flat=70801.1 percent=307411.3,307419.3
 15407.1	level	sp=1.38137996 schools=32 always=1 t=0.75
 15407.2	level	low=-50 high=-50
 15407.3	level	low=300 high=300
@@ -6155,7 +6169,7 @@
 18364.1	level	low=1 high=1 t=5
 18374.1	scaled	coefficient=0.80599999428 curve=DamageSecondaryF level=item
 18381.1	scaled	coefficient=-1.13650000095 curve=SuperiorF_0 level=item
-18499.0	lasts	d=6
+18499.0	lasts	d=6 percent=106080.2,322049.1
 18499.1	level	low=100 high=100
 18499.2	level	
 18499.3	level	
@@ -6190,7 +6204,7 @@
 19434.1	level	ap=9.72000027 defense=3 always=1 wider=0.0500000007
 19483.1	level	t=2
 19548.2	level	
-19574.0	lasts	d=15
+19574.0	lasts	d=15 flat=123091.1 percent=184900.1,331186.1
 19574.1	level	low=20 high=20
 19574.2	level	direct=1
 19574.3	level	low=12 high=12
@@ -6257,7 +6271,7 @@
 20153.1	level	sp=0.550000012 schools=4 always=1 wider=0.0500000007
 20211.1	level	
 20243.1	level	ap=1.28100002 defense=2 always=1 wider=0.0500000007
-20271.0	lasts	d=5
+20271.0	lasts	d=5 flat=204898.1 percent=26130.1
 20271.2	level	low=10 high=10
 20473.2	level	low=1 high=1
 20484.1	level	low=20 high=20
@@ -6280,6 +6294,7 @@
 21171.2	level	
 21186.1	scaled	coefficient=3.40899991989 curve=SuperiorF_0 level=item direct=1
 21186.2	level	low=200 high=200 direct=1
+21228.1	level	low=1000 high=1000
 21330.1	level	low=-25 high=-25
 21330.2	level	
 21346.1	scaled	coefficient=0.05900000036 curve=DamageReplaceStatF level=item
@@ -6342,6 +6357,7 @@
 21848.1	level	
 21848.2	level	
 21855.1	level	
+21871.1	level	low=3000 high=3000
 21920.1	scaled	coefficient=0.85000002384 curve=SuperiorF_0 level=item max=12
 21925.1	expected	points=30 curve=PlayerPrimaryStat.-2
 21925.2	expected	points=40 curve=ArmorConstant.-2
@@ -6367,7 +6383,7 @@
 22639.1	scaled	coefficient=0.39500001073 curve=DamageSecondaryF level=item t=3
 22639.2	level	low=-60 high=-60
 22640.1	scaled	coefficient=7.89499998093 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-22703.0	lasts	d=2
+22703.0	lasts	d=2 flat=212291.2
 22703.1	level	sp=0.600000024 schools=4 always=1 wider=0.0500000007 direct=1
 22703.2	level	
 22725.0	counts	ec=2,0,0,13,0,0,0,25,0,10,120
@@ -6385,6 +6401,7 @@
 22790.1	expected	points=25 curve=PlayerSecondaryStat.-2
 22790.2	expected	points=-5 curve=PlayerPrimaryStat.-2
 22807.1	level	
+22812.0	lasts	d=8 flat=60142.1,200399.1,327993.1,393611.1 percent=106224.2,329800.1,1250923.1
 22812.1	level	low=-20 high=-20
 22812.2	level	low=100 high=100
 22812.3	level	t=1
@@ -6392,7 +6409,7 @@
 22812.5	level	
 22812.6	level	
 22840.0	counts	ec=4,0,0,36,0,0,0,25,0,10,320
-22842.0	lasts	d=3
+22842.0	lasts	d=3 flat=200450.1,372945.1 percent=106224.2
 22842.1	level	low=8 high=8 t=1 ticks=4
 22842.2	level	
 22842.3	level	
@@ -6401,6 +6418,8 @@
 22850.1	scaled	coefficient=0.48800000548 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 22850.2	scaled	coefficient=0.73199999332 curve=SuperiorF_0 level=item
 22863.1	scaled	coefficient=1.47788226604 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+23044.1	level	low=1000 high=1000
+23049.1	level	low=3000 high=3000
 23097.1	level	low=100 high=100
 23101.1	level	low=1000 high=1000
 23126.1	level	low=-50 high=-50
@@ -6456,7 +6475,7 @@
 23881.1	level	ap=4.24203014 defense=2 always=1 wider=0.0500000007
 23881.2	level	low=80 high=80
 23881.3	level	low=30 high=30
-23920.0	lasts	d=5
+23920.0	lasts	d=5 percent=106080.2,329268.1,335253.1
 23920.1	level	low=100 high=100
 23991.1	scaled	coefficient=15.27799987793 variance=0.20000000298 curve=DamageReplaceStatF level=item wider=0.200000003
 24005.1	scaled	coefficient=0.23999999464 curve=SpellScaling.Consumable
@@ -6469,6 +6488,7 @@
 24165.0	counts	ec=4,7,0,45,7,0,0,25,0,10,320
 24167.0	counts	ec=4,4,4,5,7,40,0,25,0,10,320
 24168.0	counts	ec=4,5,22,45,7,5,0,25,0,10,320
+24188.1	level	low=500 high=500
 24255.1	scaled	coefficient=4.16666650772 curve=SpellScaling.Item max=27
 24255.2	scaled	coefficient=4.16666650772 curve=SpellScaling.Item max=27
 24255.3	level	
@@ -6513,6 +6533,8 @@
 24450.1	level	low=100 high=100 per=5 base=14
 24450.2	level	low=-50 high=-50
 24450.3	level	low=20 high=20
+24460.1	level	low=10 high=10
+24461.1	level	low=1000 high=1000
 24498.1	scaled	coefficient=3.78399991989 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 24499.1	scaled	coefficient=8.24300003052 curve=SuperiorF_0 level=item
 24531.1	scaled	coefficient=0.86500000954 curve=SuperiorF_0 level=item
@@ -6606,7 +6628,7 @@
 25747.1	scaled	coefficient=14.33300018311 variance=0.20000000298 curve=DamageReplaceStatF level=item wider=0.200000003
 25750.1	scaled	coefficient=8.38899993896 curve=DamageSecondaryF level=item
 25768.1	scaled	coefficient=-1.1629999876 curve=SuperiorF_0 level=item
-25771.0	lasts	d=30
+25771.0	lasts	d=30 flat=67187.2,185086.1,469445.1
 25851.3	level	
 25886.1	scaled	coefficient=0.10379999876 curve=SpellScaling.Consumable max=10
 25887.1	scaled	coefficient=0.16150000691 curve=SpellScaling.Consumable max=10
@@ -6628,6 +6650,7 @@
 26064.1	level	low=-50 high=-50
 26108.2	level	
 26121.1	expected	points=50 curve=CreatureSpellDamage.-2
+26130.1	level	low=20 high=20
 26166.1	scaled	coefficient=1.1629999876 curve=SuperiorF_0 level=item
 26166.2	scaled	coefficient=-2.3259999752 curve=SuperiorF_0 level=item
 26166.3	scaled	coefficient=1.1629999876 curve=SuperiorF_0 level=item
@@ -6653,7 +6676,7 @@
 26562.1	scaled	coefficient=0.625 curve=SuperiorF_0 level=item
 26571.1	level	low=30 high=30
 26571.3	level	
-26573.0	lasts	d=12
+26573.0	lasts	d=12 flat=209218.1,379022.1
 26573.1	level	t=1
 26573.2	level	low=1 high=1 direct=1
 26576.1	scaled	coefficient=1.875 curve=SuperiorF_0 level=item
@@ -6676,7 +6699,7 @@
 27094.1	scaled	coefficient=0.22754839063 curve=SuperiorF_0 level=item max=26
 27205.1	level	low=3 high=3
 27208.1	level	low=10 high=10
-27243.0	lasts	d=12
+27243.0	lasts	d=12 haste=1
 27243.1	level	low=50 high=50 direct=1
 27243.2	level	
 27243.3	level	
@@ -6702,6 +6725,7 @@
 27775.1	scaled	coefficient=2 curve=SpellScaling.Item max=25
 27779.1	scaled	coefficient=7.95454549789 curve=SpellScaling.Item
 27786.1	level	low=20 high=20 direct=1
+27827.0	lasts	d=15 flat=453729.1 percent=196707.1
 27837.0	counts	ec=11,0,0,3,0,0,0,35,0,10,120
 27868.1	level	
 27899.0	counts	ec=4,0,0,4,0,0,0,35,0,10,120
@@ -6885,7 +6909,7 @@
 30250.0	counts	ec=4,0,0,0,0,0,0,25,0,10,120
 30252.0	counts	ec=5,0,0,0,0,0,0,25,0,10,120
 30260.0	counts	ec=11,0,0,20,0,0,0,25,0,10,120
-30283.0	lasts	d=3
+30283.0	lasts	d=3 percent=320953.1
 30283.1	level	a=8.0
 30297.1	level	low=-5 high=-5
 30298.1	level	
@@ -6941,7 +6965,7 @@
 31045.1	scaled	coefficient=1.19000005722 curve=SuperiorF_0 level=item
 31047.1	scaled	coefficient=2.53949999809 curve=SuperiorF_0 level=item
 31047.3	scaled	coefficient=2.53949999809 curve=SuperiorF_0 level=item
-31224.0	lasts	d=5
+31224.0	lasts	d=5 flat=333509.1,457022.1
 31224.1	level	low=-200 high=-200
 31224.3	level	
 31230.2	level	low=7 high=7
@@ -6962,19 +6986,19 @@
 31771.1	scaled	coefficient=135 curve=DamageReplaceStatF level=item
 31794.1	scaled	coefficient=-17.46973609924 curve=SuperiorF_0 level=item
 31803.0	missing	
-31821.0	lasts	d=8
+31821.0	lasts	d=8 flat=170860.1,200311.1
 31821.1	level	low=-9 high=-9
 31821.2	level	low=40 high=40
 31821.3	level	low=15 high=15
 31821.5	level	low=20 high=20
 31821.6	level	low=20 high=20
-31850.0	lasts	d=12
+31850.0	lasts	d=12 flat=385422.1 percent=106226.2
 31850.1	level	low=-30 high=-30
 31850.2	level	low=20 high=20
 31850.3	level	
 31850.4	level	
 31850.5	level	
-31884.0	lasts	d=20
+31884.0	lasts	d=20 flat=67190.1,213646.1,286231.2,406872.1,1241511.2 percent=53376.1,171648.1,204074.2
 31884.1	level	low=20 high=20
 31884.2	level	low=20 high=20
 31884.3	level	low=20 high=20
@@ -7028,7 +7052,7 @@
 32379.4	level	low=150 high=150
 32379.5	level	
 32379.6	level	low=5 high=5
-32390.0	lasts	d=16 u=4
+32390.0	lasts	d=16 flat=236114.1 u=4
 32390.1	level	low=2 high=2
 32390.2	level	low=2 high=2
 32390.3	level	low=2 high=2
@@ -7072,7 +7096,7 @@
 33082.1	scaled	coefficient=0.30599999428 curve=SuperiorF_0 level=item max=25
 33089.1	level	
 33090.1	scaled	coefficient=20.27566719055 curve=DamageReplaceStatF level=item
-33206.0	lasts	d=8
+33206.0	lasts	d=8 percent=329693.1
 33206.1	level	low=-40 high=-40
 33253.1	scaled	coefficient=0.16359999776 curve=SuperiorF_0 level=item max=21
 33253.2	level	
@@ -7129,7 +7153,7 @@
 33725.1	scaled	coefficient=0.14200000465 curve=SpellScaling.Consumable max=25
 33726.1	scaled	coefficient=0.30599999428 curve=SuperiorF_0 level=item max=25
 33758.1	scaled	coefficient=3.63599991798 curve=DamageReplaceStatF level=item direct=1
-33763.0	lasts	d=15
+33763.0	lasts	d=15 flat=1244286.1 percent=338657.4,391969.4,400320.4,469012.4
 33763.1	level	sp=0.268400013 heal=1 always=1 t=1 ticks=15
 33772.1	level	direct=1
 33772.2	level	direct=1
@@ -7207,6 +7231,7 @@
 34861.1	level	sp=6.01320982 heal=1 always=1 wider=0.0500000007 a=10.0
 34861.2	level	low=5 high=5
 34861.3	level	low=6 high=6
+34914.0	lasts	d=21 flat=67193.1,123115.1
 34914.1	level	low=2 high=2
 34914.2	level	sp=0.666700006 schools=32 always=1 t=3
 34914.4	level	sp=3.04343009 schools=32 always=1 direct=1
@@ -7321,10 +7346,12 @@
 37214.1	level	low=-270 high=-270
 37234.1	level	low=-380 high=-380
 37240.1	level	low=-1500 high=-1500
+37313.1	level	low=6000 high=6000
 37362.1	scaled	coefficient=2.27250003815 curve=SpellScaling.DamageReplaceStat max=22
 37377.1	level	low=45 high=45
 37378.0	lasts	d=15
 37378.1	expected	points=135 curve=CreatureSpellDamage.-2
+37380.1	level	low=3000 high=3000
 37436.1	expected	points=100 curve=CreatureSpellDamage.-2
 37436.2	expected	points=100 curve=PlayerHealth.-2
 37444.1	expected	points=70 curve=CreatureSpellDamage.-2
@@ -7345,6 +7372,7 @@
 37563.1	expected	points=50 curve=PlayerHealth.-2 t=3
 37565.1	level	low=-100 high=-100
 37565.2	level	
+37570.2	level	low=3000 high=3000
 37601.1	level	low=-150 high=-150
 37604.1	expected	points=100 curve=CreatureSpellDamage.-2
 37604.2	expected	points=100 curve=PlayerHealth.-2
@@ -7378,6 +7406,8 @@
 38351.1	scaled	coefficient=-2.20000004768 curve=SuperiorF_0 level=item
 38351.2	scaled	coefficient=2.20000004768 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 38351.3	scaled	coefficient=-2.20000004768 curve=SuperiorF_0 level=item
+38396.1	level	low=2000 high=2000
+38413.1	level	low=3000 high=3000
 38448.1	level	low=4 high=4
 38510.1	level	
 38544.2	level	low=300 high=300
@@ -7484,7 +7514,7 @@
 41263.2	scaled	coefficient=1.35599994659 curve=SuperiorF_0 level=item
 41291.1	level	low=2 high=2
 41301.1	level	
-41425.0	lasts	d=30
+41425.0	lasts	d=30 flat=1250315.1
 41435.1	scaled	coefficient=5 curve=SpellScaling.Item max=27
 41604.1	scaled	coefficient=1.42900002003 curve=SpellScaling.Item max=25
 41605.1	scaled	coefficient=1.26530003548 curve=SpellScaling.Item max=25
@@ -7519,6 +7549,7 @@
 42365.1	level	
 42620.0	counts	ec=7,0,0,3,0,0,0,35,0,10,120
 42644.1	level	
+42650.0	lasts	d=30 percent=1241707.5
 42650.1	level	low=8 high=8
 42687.0	counts	ec=0,6,0,43588,14,0,0,25,0,10,80
 42760.1	level	
@@ -7538,7 +7569,7 @@
 43197.1	scaled	coefficient=0.40000000596 curve=SuperiorF_0 level=item max=27
 43198.1	scaled	coefficient=0.22220000625 curve=SuperiorF_0 level=item max=27
 43199.1	scaled	coefficient=0.22220000625 curve=SuperiorF_0 level=item max=27
-43265.0	lasts	d=10
+43265.0	lasts	d=10 percent=1234559.2,1269355.1
 43315.2	level	
 43315.3	level	low=-15 high=-15
 43354.1	level	
@@ -7820,6 +7851,7 @@
 47524.1	level	
 47528.0	lasts	d=5
 47568.2	level	ap=2.5999999 defense=1 always=1
+47585.0	lasts	d=6 flat=453729.2
 47585.1	level	low=-75 high=-75
 47585.2	level	low=100 high=100
 47585.3	level	
@@ -7833,8 +7865,9 @@
 47702.1	level	low=1 high=1
 47722.1	level	low=1 high=1
 47753.0	lasts	d=15
+47758.0	lasts	d=2 haste=1 flat=165614.1 percent=197763.2,290793.3,307411.3,307419.3
 47766.0	counts	ec=3,0,0,13,0,0,0,35,0,10,120
-47788.0	lasts	d=10
+47788.0	lasts	d=10 flat=337811.2,440738.2 percent=234689.1,329693.1
 47788.1	level	low=60 high=60
 47788.2	level	low=40 high=40 direct=1
 47788.3	level	
@@ -7860,7 +7893,7 @@
 48102.1	scaled	coefficient=0.33333000541 curve=SuperiorF_0 level=item max=27
 48103.1	scaled	coefficient=0.46666666865 curve=SuperiorF_0 level=item max=27
 48104.1	scaled	coefficient=0.53333336115 curve=SuperiorF_0 level=item max=27
-48181.0	lasts	d=18
+48181.0	lasts	d=18 flat=138483.1
 48181.1	level	sp=7.20612001 schools=32 always=1 wider=0.0500000007 direct=1
 48181.2	level	low=16 high=16
 48181.3	level	low=16 high=16
@@ -7868,6 +7901,7 @@
 48181.5	level	t=1
 48263.1	level	low=20 high=20
 48263.3	level	
+48265.0	lasts	d=10 flat=343257.2
 48265.1	level	low=35 high=35
 48265.2	level	low=100 high=100
 48265.3	level	
@@ -7878,7 +7912,7 @@
 48332.2	level	
 48333.1	level	
 48359.1	level	
-48438.0	lasts	d=7
+48438.0	lasts	d=7 percent=338657.4,391969.4,400320.4,439874.1,469012.4
 48438.1	level	sp=0.481000006 heal=1 always=1 A=30.0 t=1 ticks=7
 48438.2	level	low=5 high=5 direct=1
 48484.2	level	low=30 high=30
@@ -7887,6 +7921,7 @@
 48517.3	level	low=40 high=40
 48518.1	level	low=15 high=15
 48518.3	level	low=40 high=40
+48707.0	lasts	d=5 flat=207321.2,280132.1,332861.1 percent=106227.2,194834.1,205727.2,210852.1,334728.1
 48707.1	level	
 48707.2	level	low=30 high=30
 48707.3	level	
@@ -7896,7 +7931,7 @@
 48714.1	level	
 48719.1	level	
 48722.1	level	
-48743.0	lasts	d=15
+48743.0	lasts	d=15 percent=106227.2
 48743.1	level	low=50 high=50 direct=1
 48743.2	level	
 48743.3	level	low=30 high=30 direct=1
@@ -7904,7 +7939,7 @@
 48776.1	level	low=10 high=10
 48776.2	level	low=10 high=10
 48777.1	level	low=3 high=3
-48792.0	lasts	d=8
+48792.0	lasts	d=8 flat=60133.1 percent=90456.1,106227.2
 48792.1	level	
 48792.2	level	
 48792.3	level	low=-30 high=-30
@@ -7930,6 +7965,7 @@
 48891.1	level	
 48892.1	level	
 49007.1	level	
+49039.0	lasts	d=10 flat=389682.1 percent=106227.2
 49039.1	level	low=6 high=6
 49039.2	level	low=1 high=1
 49039.3	level	
@@ -7978,7 +8014,7 @@
 50263.1	scaled	coefficient=1.68700003624 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 50285.1	level	low=-50 high=-50
 50286.1	level	A=40.0
-50322.0	lasts	d=6
+50322.0	lasts	d=6 flat=64754.1,210557.1 percent=90165.1,106224.2
 50322.1	level	low=-50 high=-50
 50331.1	level	
 50331.2	level	
@@ -8016,7 +8052,7 @@
 50986.2	expected	points=4 curve=CreatureSpellDamage.-2 t=3
 51010.2	level	
 51047.1	level	
-51052.0	lasts	d=6
+51052.0	lasts	d=6 flat=332861.1,337764.1,374383.2
 51056.1	level	
 51058.1	level	
 51060.1	level	
@@ -8057,7 +8093,7 @@
 51358.2	level	
 51360.1	expected	points=125 curve=PlayerHealth.-2 direct=1
 51372.1	level	low=-50 high=-50
-51485.0	lasts	d=20
+51485.0	lasts	d=20 flat=382201.1
 51490.0	lasts	d=5
 51490.1	level	sp=0.151502997 schools=8 always=1 wider=0.0500000007 A=10.0 direct=1
 51490.3	level	low=-40 high=-40
@@ -8193,6 +8229,7 @@
 54149.7	level	low=-30 high=-30
 54149.8	level	low=-100 high=-100
 54212.1	scaled	coefficient=1 curve=SuperiorF_0 level=item max=27
+54216.0	lasts	d=4 flat=1268705.1
 54288.1	scaled	coefficient=2.03999996185 curve=SpellScaling.Item max=25
 54289.1	scaled	coefficient=1.73450005054 curve=DamageSecondaryF level=item min=28 max=28
 54452.1	scaled	coefficient=0.47999998927 curve=SuperiorF_0 level=item max=25
@@ -8219,6 +8256,7 @@
 55037.2	level	low=-25 high=-25
 55039.1	scaled	coefficient=11.48600006104 variance=0.20000000298 curve=SuperiorF_0 level=item wider=0.200000003 direct=1
 55076.0	counts	ec=12,0,0,29,0,0,0,27,0,10,120
+55078.0	lasts	d=24 percent=441894.2
 55078.1	level	ap=0.334800005 defense=2 always=1 t=3
 55078.2	level	
 55078.3	level	
@@ -8227,8 +8265,9 @@
 55078.6	level	
 55090.1	level	ap=1.35000002 defense=2 always=1 wider=0.0500000007
 55090.2	level	low=35 high=35
+55095.0	lasts	d=24 percent=441894.4
 55135.0	counts	ec=12,0,0,32,0,0,0,27,0,10,120
-55233.0	lasts	d=10
+55233.0	lasts	d=10 flat=317133.3,334547.2 percent=106227.2
 55233.1	level	low=30 high=30
 55233.2	level	
 55233.3	level	low=30 high=30
@@ -8435,7 +8474,7 @@
 59619.0	counts	ec=4,0,0,32,0,0,0,35,0,10,120
 59621.0	counts	ec=0,0,0,59620,0,0,0,35,0,10,120
 59625.0	counts	ec=0,0,0,59630,0,0,0,35,0,10,120
-59628.0	lasts	d=6
+59628.0	lasts	d=6 flat=441403.2
 59657.1	scaled	coefficient=2.42199993134 curve=SuperiorF_0 level=item
 59657.2	scaled	coefficient=2.42199993134 curve=SuperiorF_0 level=item
 59658.1	scaled	coefficient=1.86199998856 curve=SuperiorF_0 level=item
@@ -8470,6 +8509,11 @@
 60103.3	level	
 60106.1	level	
 60122.1	level	low=-50 high=-50
+60133.1	level	low=3000 high=3000
+60141.1	level	low=4000 high=4000
+60142.1	level	low=3000 high=3000
+60150.1	level	low=3000 high=3000
+60175.1	level	low=3000 high=3000
 60180.1	scaled	coefficient=20.43899917603 curve=SuperiorF_0 level=item
 60188.1	level	low=50 high=50
 60196.1	scaled	coefficient=0.23600000143 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -8538,7 +8582,7 @@
 61131.1	level	low=4 high=4
 61289.1	level	
 61289.2	level	low=170 high=170
-61295.0	lasts	d=18
+61295.0	lasts	d=18 flat=231725.1,381946.1
 61295.1	level	sp=6 heal=1 always=1 wider=0.0500000007 direct=1
 61295.2	level	sp=0.796999991 heal=1 always=1 t=3 ticks=6
 61329.1	level	low=16 high=16
@@ -8565,7 +8609,7 @@
 61684.1	level	low=80 high=80
 61716.1	level	
 61716.2	level	
-61777.0	lasts	d=25
+61777.0	lasts	d=25 flat=123078.2
 61778.1	scaled	coefficient=1.29149997234 curve=SuperiorF_0 level=item
 61778.2	scaled	coefficient=1.29149997234 curve=SuperiorF_0 level=item
 61781.1	level	
@@ -8579,7 +8623,7 @@
 61870.1	level	
 61874.1	scaled	coefficient=0.25 curve=SpellScaling.Consumable
 61874.2	level	
-61882.0	lasts	d=6
+61882.0	lasts	d=6 flat=298561.1
 61882.1	level	low=1 high=1 a=8.0
 61882.4	level	low=6 high=6
 61980.1	level	
@@ -8602,7 +8646,7 @@
 62574.1	level	
 62599.2	level	low=-50 high=-50
 62599.3	level	low=1 high=1
-62618.0	lasts	d=10
+62618.0	lasts	d=10 flat=373038.1
 62817.1	level	low=100 high=100
 62817.2	level	low=100 high=100
 62948.0	counts	ec=12,0,0,45,0,0,0,35,0,10,120
@@ -8658,6 +8702,7 @@
 64712.1	scaled	coefficient=1.90030002594 curve=SuperiorF_0 level=item
 64713.1	scaled	coefficient=2.35348653793 curve=SuperiorF_0 level=item
 64741.1	scaled	coefficient=1.56161499023 curve=SuperiorF_0 level=item
+64754.1	level	low=8000 high=8000
 64761.1	level	
 64761.2	level	low=150 high=150
 64761.3	level	low=60 high=60
@@ -8671,7 +8716,7 @@
 64800.2	scaled	coefficient=1.90030002594 curve=SuperiorF_0 level=item
 64800.3	scaled	coefficient=1.90030002594 curve=SuperiorF_0 level=item
 64823.1	level	low=-100 high=-100
-64843.0	lasts	d=5
+64843.0	lasts	d=5 haste=1 percent=307411.3,307419.3
 64843.1	level	
 64843.2	level	low=100 high=100
 64843.3	level	
@@ -8750,6 +8795,11 @@
 66304.1	level	
 66908.1	level	
 67117.1	expected	points=42 curve=PlayerPrimaryStat.-2
+67121.2	level	low=3000 high=3000
+67187.2	level	low=-30000 high=-30000
+67190.1	level	low=5000 high=5000
+67193.1	level	low=6000 high=6000
+67227.1	level	low=9000 high=9000
 67324.1	level	low=1200 high=1200
 67435.1	level	low=4 high=4
 67435.2	level	
@@ -8870,6 +8920,7 @@
 70777.1	scaled	coefficient=0.13243083656 curve=SpellScaling.Item
 70779.1	scaled	coefficient=0.0882865414 curve=SpellScaling.Item
 70794.1	level	
+70801.1	level	low=-510 high=-510
 70806.1	level	low=20 high=20
 70829.1	level	low=12 high=12
 70840.1	level	low=10 high=10
@@ -9161,7 +9212,7 @@
 79134.1	level	low=3 high=3
 79167.1	level	
 79167.2	level	
-79206.0	lasts	d=15
+79206.0	lasts	d=15 flat=105876.1,238071.1
 79206.1	level	
 79206.2	level	
 79206.3	level	
@@ -9210,9 +9261,10 @@
 80199.1	level	
 80210.1	level	
 80210.2	level	
-80240.0	lasts	d=15
+80240.0	lasts	d=15 flat=335174.1,387509.1,1244460.1
 80240.1	level	low=50 high=50
 80263.1	level	
+80353.0	lasts	d=40 percent=320920.1
 80353.1	level	low=30 high=30
 80353.2	level	low=30 high=30
 80353.3	level	
@@ -9222,12 +9274,12 @@
 80534.1	level	
 80760.1	level	
 80868.1	level	
-81256.0	lasts	d=8
+81256.0	lasts	d=8 flat=192514.1,338435.2,377668.2 percent=106227.2,233412.2
 81256.1	level	low=30 high=30
 81262.0	lasts	d=30
 81262.1	level	t=2
 81269.1	level	sp=0.585600019 heal=1 always=1 wider=0.0500000007 A=10.0
-81281.0	lasts	d=10
+81281.0	lasts	d=10 percent=338657.3,391969.3,400320.3
 81281.1	level	sp=0.360000014 schools=8 always=1 ticks=5
 81281.2	level	low=-50 high=-50
 81297.1	level	ap=0.0500000007 defense=1 always=1 wider=0.0500000007
@@ -9291,7 +9343,7 @@
 86382.1	level	
 86425.2	level	
 86657.2	level	low=-50 high=-50
-86659.0	lasts	d=8
+86659.0	lasts	d=8 percent=90306.1,106226.2
 86659.1	level	low=1 high=1
 86659.2	level	
 86659.3	level	low=-50 high=-50
@@ -9434,6 +9486,7 @@
 89568.2	level	
 89595.1	scaled	coefficient=0.04374999925 curve=SpellScaling.Consumable max=30 t=1
 89637.2	level	low=5 high=5
+89751.0	lasts	d=5 haste=1 flat=1279575.2
 89751.1	level	t=1
 89751.2	level	
 89751.3	level	
@@ -9454,7 +9507,11 @@
 90139.2	level	low=20 high=20
 90139.3	level	low=420 high=420
 90159.1	expected	points=35 curve=PlayerPrimaryStat.-2
+90165.1	level	low=50 high=50
 90294.1	level	low=1 high=1
+90297.1	level	low=50 high=50
+90299.1	level	low=5000 high=5000
+90306.1	level	low=50 high=50
 90311.0	lasts	d=6
 90311.1	expected	points=540 curve=PlayerPrimaryStat.-2
 90328.1	level	low=50 high=50 per=5 base=14
@@ -9463,6 +9520,7 @@
 90347.1	level	
 90361.0	lasts	d=10
 90361.2	level	t=2
+90456.1	level	low=50 high=50
 90472.1	level	low=100 high=100
 90498.1	expected	points=540 curve=PlayerPrimaryStat.-2
 90842.1	scaled	coefficient=2.5 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -9625,6 +9683,7 @@
 92351.1	scaled	coefficient=2.97099995613 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 92355.1	scaled	coefficient=1.48599994183 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 92357.1	scaled	coefficient=2.47600007057 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+92380.0	lasts	d=8 haste=1
 92380.1	level	low=1 high=1
 92433.0	counts	ec=0,0,0,92432,0,0,27,50,0,10,80
 92437.0	counts	ec=0,0,0,92436,0,0,27,50,0,10,80
@@ -9758,12 +9817,12 @@
 97341.1	level	low=100 high=100
 97462.1	level	low=10 high=10 a=40.0
 97462.2	level	low=50 high=50
-97463.0	lasts	d=10
+97463.0	lasts	d=10 flat=280209.2,382310.1,424742.5 percent=106080.2,266143.2,322093.1,329483.1,335034.1,1243660.1
 97515.2	expected	points=83 curve=CreatureAutoAttackDps.-2 sp=0.100000001 schools=12 t=5
 97602.1	level	low=115 high=115 direct=1
 97821.1	level	
 98007.1	level	low=-10 high=-10 a=10.0
-98008.0	lasts	d=6
+98008.0	lasts	d=6 percent=210604.1
 98017.1	level	t=1
 98414.1	level	
 98440.1	level	low=4 high=4
@@ -9849,6 +9908,7 @@
 101498.1	level	
 101515.1	scaled	coefficient=2.47799992561 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 101545.0	lasts	d=1.5
+101546.0	lasts	d=1.5 haste=1
 101546.1	level	low=5 high=5 t=0.5
 101546.2	level	
 101546.3	level	low=15 high=15
@@ -9864,12 +9924,12 @@
 101643.2	level	
 102058.1	level	
 102058.2	level	
-102342.0	lasts	d=12
+102342.0	lasts	d=12 flat=392116.2
 102342.1	level	low=-20 high=-20
 102342.2	level	
 102351.0	lasts	d=30
 102351.1	level	low=100 high=100
-102352.0	lasts	d=8
+102352.0	lasts	d=8 percent=338657.4,391969.4,400320.4,469012.4
 102352.1	level	sp=1.32720006 heal=1 always=1 t=2 ticks=5
 102359.0	lasts	d=10
 102359.1	level	A=12.0
@@ -9889,13 +9949,13 @@
 102439.1	scaled	coefficient=1.6779999733 curve=SuperiorF_0 level=item
 102441.1	scaled	coefficient=2.79500007629 curve=SuperiorF_0 level=item
 102522.1	level	
-102543.0	lasts	d=20
+102543.0	lasts	d=20 flat=1296606.1 percent=184877.1,450184.1,468743.1
 102543.1	level	t=1.5
 102543.3	level	low=-25 high=-25
 102543.4	level	low=15 high=15
 102543.5	level	low=15 high=15
 102543.6	level	low=15 high=15
-102558.0	lasts	d=30
+102558.0	lasts	d=30 flat=1296606.1 percent=184877.1,450184.1,468743.1
 102558.1	level	low=-50 high=-50
 102558.2	level	low=-100 high=-100
 102558.3	level	
@@ -9914,7 +9974,7 @@
 102558.16	level	low=10 high=10
 102558.17	level	low=10 high=10
 102558.18	level	low=-50 high=-50
-102560.0	lasts	d=20
+102560.0	lasts	d=20 flat=1296606.1 percent=184877.1,450184.1,468743.1
 102560.1	level	low=10 high=10
 102560.2	level	low=10 high=10
 102560.3	level	
@@ -9928,7 +9988,7 @@
 102662.1	scaled	coefficient=1.48300004005 curve=DamageSecondaryF level=item
 102664.1	scaled	coefficient=1.48300004005 curve=DamageSecondaryF level=item
 102667.1	scaled	coefficient=1.48300004005 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-102693.0	lasts	d=8
+102693.0	lasts	d=8 percent=429227.2
 102694.1	level	
 102695.1	scaled	coefficient=0.03999999911 curve=SuperiorF_0 level=item max=32
 102740.1	scaled	coefficient=2.56299996376 curve=SuperiorF_0 level=item
@@ -10017,6 +10077,7 @@
 104445.0	counts	ec=6,0,0,5,0,0,0,35,0,10,120
 104596.1	level	low=1 high=1
 104596.2	level	low=-50 high=-50
+104773.0	lasts	d=8 percent=320954.1
 104773.1	level	
 104773.2	level	low=100 high=100
 104773.3	level	low=-25 high=-25
@@ -10070,16 +10131,23 @@
 105707.5	level	
 105742.1	level	low=-25 high=-25
 105763.1	level	low=-25 high=-25
-105771.0	lasts	d=1
+105771.0	lasts	d=1 flat=356353.1
 105779.1	expected	points=60 curve=PlayerSecondaryStat.-2
 105785.1	scaled	coefficient=0.02999999933 curve=SpellScaling.Item max=35
 105809.0	lasts	d=20
 105809.1	level	low=200 high=200
 105826.1	level	low=-25 high=-25
+105865.2	level	low=3000 high=3000
+105865.3	level	low=9000 high=9000
+105876.1	level	low=5000 high=5000
 105919.1	level	low=30 high=30
-106898.0	lasts	d=8
+106080.2	level	low=100 high=100
+106224.2	level	low=100 high=100
+106226.2	level	low=100 high=100
+106227.2	level	low=100 high=100
+106898.0	lasts	d=8 percent=341450.1,441844.1
 106898.1	level	low=60 high=60 A=15.0
-106951.0	lasts	d=15
+106951.0	lasts	d=15 flat=1296606.1 percent=184877.1
 106951.1	level	t=1.5
 106951.2	level	low=1 high=1
 106951.3	level	low=15 high=15
@@ -10088,7 +10156,7 @@
 107082.1	level	
 107270.1	level	ap=0.100000001 defense=2 always=1 wider=0.0500000007 A=8.0 direct=1
 107570.1	level	ap=0.284999996 defense=2 always=1 wider=0.0500000007
-107574.0	lasts	d=20
+107574.0	lasts	d=20 flat=397525.5 percent=322027.1
 107574.1	level	low=20 high=20
 107574.3	level	low=20 high=20
 107574.4	level	low=20 high=20
@@ -10132,9 +10200,9 @@
 108208.4	level	low=2000 high=2000
 108211.1	level	low=3 high=3
 108238.1	level	low=30 high=30
-108271.0	lasts	d=12
+108271.0	lasts	d=12 flat=329538.1
 108271.1	level	low=-40 high=-40
-108280.0	lasts	d=10
+108280.0	lasts	d=10 flat=343205.1,462443.1 percent=210604.1
 108280.1	level	low=5 high=5
 108280.2	level	low=1 high=1 t=2
 108281.0	lasts	d=10
@@ -10143,7 +10211,7 @@
 108281.3	level	low=20 high=20
 108281.4	level	low=3 high=3
 108299.1	level	low=6 high=6
-108366.0	lasts	d=15
+108366.0	lasts	d=15 flat=213398.1,219272.3
 108396.1	level	low=20 high=20 direct=1
 108415.2	level	low=5 high=5
 108415.3	level	low=3 high=3
@@ -10251,7 +10319,7 @@
 111673.0	lasts	d=300
 111673.1	level	low=38 high=38 per=1 base=37
 111673.2	level	
-111685.0	lasts	d=30
+111685.0	lasts	d=30 percent=320936.1
 111840.1	level	
 111840.2	scaled	coefficient=0.55000001192 curve=SpellScaling.Item max=30
 111841.1	scaled	coefficient=0.23999999464 curve=SpellScaling.Consumable max=32
@@ -10273,15 +10341,17 @@
 113344.1	level	ap=0.93629998 defense=2 always=1 ticks=2
 113468.1	level	
 113636.1	level	low=30 high=30
-113656.0	lasts	d=4
+113656.0	lasts	d=4 haste=1 percent=443421.5,443616.5,1238904.5
 113656.1	level	low=5 high=5
 113656.6	level	low=60 high=60
 113724.0	lasts	d=10
 113746.1	level	low=5 high=5
 113780.1	level	ap=0.0813999996 defense=2 always=1 wider=0.0500000007
 113957.1	level	
+114018.0	lasts	d=15 flat=457063.1
 114018.1	level	
 114018.2	level	
+114051.0	lasts	d=15 flat=462443.1
 114051.1	level	
 114051.2	level	
 114051.3	level	
@@ -10297,7 +10367,7 @@
 114051.14	level	
 114051.15	level	
 114051.17	level	low=1 high=1
-114052.0	lasts	d=15
+114052.0	lasts	d=15 flat=462443.1
 114052.1	level	
 114052.2	level	
 114052.3	level	
@@ -10353,13 +10423,13 @@
 115151.2	level	low=4 high=4
 115173.1	level	low=-5000 high=-5000
 115173.2	level	low=1 high=1
-115175.0	lasts	d=8
+115175.0	lasts	d=8 haste=1 flat=440008.3
 115175.1	level	sp=2.0999999 heal=1 always=1 t=1 ticks=8
 115175.2	level	
 115175.3	level	low=1 high=1
 115175.4	level	
 115175.5	level	
-115176.0	lasts	d=8
+115176.0	lasts	d=8 percent=129873.2
 115176.1	level	
 115176.2	level	low=-60 high=-60
 115176.3	level	low=10 high=10
@@ -10410,14 +10480,14 @@
 116722.1	expected	points=111.27355194092 curve=PlayerSecondaryStat.-2
 116723.1	expected	points=111.27355194092 curve=PlayerSecondaryStat.-2
 116724.1	expected	points=111.27355194092 curve=PlayerSecondaryStat.-2
-116768.0	lasts	d=15
+116768.0	lasts	d=15 percent=129873.2
 116768.1	level	low=-100 high=-100
 116768.2	level	low=1 high=1
 116768.3	level	
 116841.0	lasts	d=6
 116841.1	level	low=70 high=70
 116844.0	lasts	d=5
-116847.0	lasts	d=6
+116847.0	lasts	d=6 haste=1 flat=1258122.14
 116847.1	level	low=5 high=5 t=0.75
 116849.1	level	
 116849.2	level	low=50 high=50
@@ -10437,7 +10507,7 @@
 117216.2	level	low=10 high=10
 117313.1	level	low=3 high=3
 117418.1	level	ap=2.60820007 defense=2 always=1
-117526.0	lasts	d=3
+117526.0	lasts	d=3 flat=459460.1
 117642.1	scaled	coefficient=1.48699998856 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 117643.1	scaled	coefficient=1.48699998856 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 117644.1	scaled	coefficient=1.48699998856 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -10449,20 +10519,22 @@
 117650.1	scaled	coefficient=1.48699998856 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 117651.1	scaled	coefficient=1.48699998856 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 117679.0	lasts	d=30
-117828.0	lasts	d=10
+117828.0	lasts	d=10 flat=200350.4
 117828.1	level	low=-30 high=-30
 117906.0	counts	mas=0.924000025
 117906.1	level	mastery=0.924000025 bc=0.9240000247955322
 117907.0	counts	mas=31.1849995
 117907.1	level	mastery=31.1849995 bc=31.184999465942383
+117952.0	lasts	d=4 haste=1 flat=1258138.26 percent=459809.2,1262334.4
 117952.1	level	ap=0.0560000017 defense=1 always=1 t=1
 117952.2	level	low=200 high=200
 117952.3	level	low=200 high=200
-118038.0	lasts	d=8
+118038.0	lasts	d=8 percent=324717.2
 118038.1	level	low=100 high=100
 118038.2	level	low=-30 high=-30
 118038.3	level	
 118276.1	level	
+118291.3	level	low=100 high=100
 118297.2	level	sp=0.495000005 schools=4 always=1 t=3
 118345.1	level	
 118358.1	scaled	coefficient=0.66666597128 curve=SuperiorF_0 level=item max=32
@@ -10480,6 +10552,7 @@
 118613.1	scaled	coefficient=1.48399996758 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 118614.1	scaled	coefficient=1.48399996758 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 118615.1	scaled	coefficient=1.48399996758 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+118699.0	lasts	d=20 flat=320949.1
 118750.1	scaled	coefficient=1.56799995899 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 118751.1	scaled	coefficient=1.56799995899 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 118752.1	scaled	coefficient=1.56799995899 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -10496,7 +10569,7 @@
 118873.1	scaled	coefficient=1.48399996758 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 118874.1	scaled	coefficient=1.48399996758 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 118875.1	scaled	coefficient=1.48399996758 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-118905.0	lasts	d=3
+118905.0	lasts	d=3 percent=330383.1
 118905.1	level	A=8.0
 118922.0	lasts	d=4
 119085.0	lasts	d=10
@@ -10507,7 +10580,7 @@
 119582.1	level	low=50 high=50
 119582.2	level	low=8 high=8
 119607.2	level	low=1 high=1 A=20.0
-119611.0	lasts	d=20
+119611.0	lasts	d=20 flat=116680.3,199372.1,388520.1,458431.2
 119611.1	level	sp=0.196649998 heal=1 always=1 ticks=10
 119892.1	level	low=4 high=4
 120084.1	level	
@@ -10527,9 +10600,11 @@
 120256.1	scaled	coefficient=1.48500001431 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 120257.1	scaled	coefficient=1.48500001431 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 120258.1	scaled	coefficient=1.48500001431 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+120360.0	lasts	d=3 haste=1
 120573.1	level	low=10 high=10 t=1
 120679.1	level	low=4 high=4
 120679.2	level	low=8 high=8
+120954.0	lasts	d=15 percent=129873.2
 121192.0	counts	ec=3,1,0,4,32,0,0,35,0,10,120
 121193.0	counts	ec=3,1,0,3,32,0,0,35,0,10,120
 121194.0	counts	ec=3,1,0,7,13,0,0,35,0,10,120
@@ -10542,7 +10617,7 @@
 121253.6	level	low=5 high=5 direct=1
 121253.7	level	low=5 high=5 direct=1
 121253.8	level	low=50 high=50 direct=1
-121471.0	lasts	d=16
+121471.0	lasts	d=16 flat=197386.1,1264861.1
 121471.1	level	low=20 high=20
 121471.2	level	low=100 high=100
 121471.3	level	low=100 high=100
@@ -10557,7 +10632,7 @@
 122268.1	scaled	coefficient=1.48500001431 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 122269.1	scaled	coefficient=1.48500001431 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 122270.1	scaled	coefficient=1.48500001431 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-122278.0	lasts	d=10
+122278.0	lasts	d=10 percent=129873.2
 122278.1	level	
 122278.2	level	low=20 high=20
 122278.3	level	low=50 high=50
@@ -10601,7 +10676,7 @@
 122729.1	level	
 122729.2	level	
 122729.3	level	low=8 high=8
-122783.0	lasts	d=6
+122783.0	lasts	d=6 percent=129873.2
 122783.1	level	low=-60 high=-60
 122829.1	level	low=10 high=10 t=1
 122896.1	expected	points=143.24163818359 curve=PlayerSecondaryStat.-2
@@ -10616,18 +10691,22 @@
 122921.1	expected	points=143.24163818359 curve=PlayerSecondaryStat.-2
 123040.0	lasts	d=12
 123051.1	level	low=20 high=20
+123078.2	level	low=5000 high=5000
+123085.1	level	low=4000 high=4000
+123091.1	level	low=6000 high=6000
+123115.1	level	low=3000 high=3000
 123193.1	level	
 123301.1	level	
-123586.0	lasts	d=4
+123586.0	lasts	d=4 percent=129873.2
 123586.1	level	A=8.0
 123586.2	level	low=-70 high=-70
 123709.1	level	low=80 high=80
-123725.0	lasts	d=12
+123725.0	lasts	d=12 percent=213183.2
 123725.1	level	ap=0.109999999 defense=1 always=1 ticks=6
 123725.2	level	low=-5 high=-5
 123803.1	level	
 123881.1	expected	points=14.76377296448 variance=0.15000000596 curve=CreatureSpellDamage.-2 wider=0.150000006
-123904.0	lasts	d=20
+123904.0	lasts	d=20 flat=388212.2 percent=331442.1
 123904.4	level	low=5 high=5
 123917.0	lasts	d=300
 123981.0	lasts	d=240
@@ -10655,6 +10734,7 @@
 124294.1	level	low=35 high=35
 124295.1	level	low=35 high=35
 124347.1	level	low=1 high=1
+124682.0	lasts	d=6 flat=197900.2,322118.5,325197.5
 124682.1	level	sp=1.43519998 heal=1 always=1 t=1
 124682.2	level	low=10 high=10
 125071.1	scaled	coefficient=1.75 curve=SpellScaling.Gem2 max=35
@@ -10822,6 +10902,7 @@
 129836.2	level	low=30 high=30
 129861.1	level	
 129864.2	level	low=9999 high=9999
+129873.2	level	low=100 high=100
 129960.1	level	low=60 high=60
 130121.1	level	
 130157.1	level	
@@ -10902,13 +10983,15 @@
 132158.5	level	low=-100 high=-100
 132158.6	level	low=-100 high=-100
 132158.7	level	low=-100 high=-100
-132168.0	lasts	d=2
+132168.0	lasts	d=2 flat=429639.1
 132169.0	lasts	d=4
 132218.0	lasts	d=8
 132218.1	level	low=3 high=3
 132256.1	expected	points=258.95379638672 variance=0.10000000149 curve=CreatureSpellDamage.-2 wider=0.100000001
 132293.0	lasts	d=50
 132293.1	expected	points=10.90331554413 variance=0.05000000075 curve=CreatureSpellDamage.4 limits=35,35 wider=0.0500000007 t=2
+132403.0	lasts	d=4.5 flat=269245.1 percent=312922.1
+132404.0	lasts	d=6 flat=386027.1 percent=312922.1
 132404.1	level	low=100 high=100
 132404.2	level	low=30 high=30
 132404.3	level	
@@ -10919,7 +11002,7 @@
 132463.1	level	ap=0.600000024 heal=1 defense=1 always=1 wider=0.0500000007
 132466.2	level	a=25.0
 132467.1	level	ap=0.200000003 defense=1 always=1 wider=0.0500000007
-132578.0	lasts	d=25
+132578.0	lasts	d=25 flat=388212.2 percent=331442.1
 132578.2	level	low=40 high=40
 132578.3	level	
 132578.4	level	
@@ -10975,6 +11058,7 @@
 134989.1	scaled	coefficient=2.89284992218 curve=SpellScaling.Item max=32
 135002.1	level	low=-99 high=-99
 135011.1	level	low=50 high=50
+135029.0	lasts	d=4 haste=1 flat=185971.1,198146.1
 135029.1	level	sp=1.13199997 schools=16 always=1 t=1
 135029.2	level	
 135082.1	expected	points=0.42655178905 curve=PlayerPrimaryStat.-2
@@ -11030,10 +11114,12 @@
 136583.5	level	low=10 high=10
 136583.6	level	
 136970.1	level	low=5 high=5
+137008.17	level	low=5000 high=5000
 137040.3	level	low=-10 high=-10
 137040.21	level	low=62 high=62
 137041.17	level	low=7 high=7
 137046.3	level	low=5 high=5
+137050.8	level	low=-2000 high=-2000
 137211.1	level	
 137211.2	scaled	coefficient=254.12748718262 curve=DamageSecondaryF level=item
 137211.3	level	low=15 high=15
@@ -11056,9 +11142,11 @@
 137658.1	level	
 138072.1	level	low=5 high=5
 138072.2	level	low=5 high=5
+138126.1	level	low=5000 high=5000
 138217.1	level	low=10 high=10
 138237.1	level	low=-100 high=-100
 138279.1	level	low=100 high=100
+138483.1	level	low=4000 high=4000
 138686.1	level	low=-15 high=-15
 138686.2	level	
 138699.1	scaled	coefficient=2.97000002861 curve=SuperiorF_0 level=item
@@ -11203,7 +11291,7 @@
 146555.1	level	low=15 high=15
 146555.2	level	low=15 high=15
 146589.1	level	
-146739.0	lasts	d=14
+146739.0	lasts	d=14 flat=37380.1 percent=184922.2
 146739.1	level	sp=0.380104989 schools=32 always=1 t=2 ticks=7
 146804.1	scaled	coefficient=2.5 curve=SpellScaling.Gem3 max=35
 146805.1	scaled	coefficient=2.5 curve=SpellScaling.Gem3 max=35
@@ -11223,8 +11311,9 @@
 147643.2	level	
 147643.3	level	low=200 high=200
 147728.1	level	
-147833.0	lasts	d=6
+147833.0	lasts	d=6 percent=106080.2
 147833.1	level	A=10.0
+148039.0	lasts	d=24 percent=106226.2
 148039.2	level	low=20 high=20
 148039.3	level	
 148135.1	level	ap=2.79999995 defense=1 always=1 wider=0.0500000007
@@ -11320,7 +11409,7 @@
 152278.2	level	low=20 high=20
 152278.3	level	low=20 high=20
 152279.1	level	t=1
-152280.0	lasts	d=10
+152280.0	lasts	d=10 percent=1234559.2,1269355.1
 152280.3	level	low=3 high=3 t=1
 152324.1	level	
 152324.2	level	
@@ -11363,7 +11452,8 @@
 155486.1	level	low=1 high=1
 155577.0	missing	
 155625.3	level	low=1 high=1
-155722.0	lasts	d=15
+155675.1	level	
+155722.0	lasts	d=15 flat=67121.2 percent=202032.2,338657.3,391969.3,391978.1,400320.3,439874.1
 155722.1	level	ap=0.294 defense=2 always=1 t=3 ticks=5
 155722.2	level	
 155783.0	counts	mas=0.699999988
@@ -11392,7 +11482,7 @@
 156132.1	level	low=100 high=100
 156136.1	level	per=5 max=49
 156136.3	level	low=-50 high=-50
-156322.0	lasts	d=16
+156322.0	lasts	d=16 flat=431452.2
 156322.1	level	sp=0.136800006 heal=1 always=1 t=2 ticks=8
 156322.2	level	sp=3.77999997 heal=1 always=1 direct=1
 156322.3	level	low=25 high=25 direct=1
@@ -11414,7 +11504,7 @@
 157122.1	level	ap=0.111681998 defense=1 always=1 wider=0.0500000007
 157128.1	level	sp=0.224999994 heal=1 always=1
 157154.1	level	low=40 high=40
-157299.0	lasts	d=10
+157299.0	lasts	d=10 flat=1264762.1 percent=338303.1,350252.1,462867.1
 157348.2	level	low=30 high=30
 157375.1	level	low=1 high=1 t=1
 157375.2	level	low=5 high=5 direct=1
@@ -11422,6 +11512,7 @@
 157411.2	level	low=10 high=10
 157644.1	level	low=20 high=20
 157644.2	level	
+157736.0	lasts	d=18 flat=387093.1,388832.3
 157737.1	level	low=-65 high=-65
 157980.1	level	low=100 high=100
 157980.2	level	sp=0.344999999 schools=64 always=1 wider=0.0500000007 A=8.0
@@ -11564,6 +11655,7 @@
 162116.1	level	low=-50 high=-50
 162243.2	level	ap=1.05050004 defense=2 always=1 wider=0.0500000007
 162243.3	level	low=20 high=30
+162264.0	lasts	d=20 flat=363736.3
 162264.1	level	
 162264.2	level	
 162264.3	level	
@@ -11593,6 +11685,7 @@
 162915.1	scaled	coefficient=4 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 162917.1	scaled	coefficient=4 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 162919.1	scaled	coefficient=4 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+163073.0	lasts	d=15 flat=355996.1 percent=331447.1
 163178.1	level	low=1 high=1 A=20.0
 163201.2	level	low=10 high=10
 163441.1	level	
@@ -11602,11 +11695,11 @@
 164332.1	level	
 164332.2	level	low=4 high=4
 164332.3	level	low=50 high=50
-164812.0	lasts	d=18
+164812.0	lasts	d=18 flat=269379.2,326646.1,328023.1 percent=338657.3,391969.3,400320.3,469012.3
 164812.1	level	sp=0.211999997 schools=64 always=1 wider=0.0500000007
 164812.2	level	sp=0.184 schools=64 always=1 ticks=9
 164812.8	level	low=-20 high=-20
-164815.0	lasts	d=18
+164815.0	lasts	d=18 flat=328023.1 percent=338657.3,391969.3,400320.3,469012.3
 164815.1	level	sp=0.211999997 schools=8 always=1 wider=0.0500000007
 164815.2	level	sp=0.184 schools=8 always=1 A=8.0 ticks=9
 164987.2	level	low=9999 high=9999
@@ -11622,6 +11715,7 @@
 165540.1	scaled	coefficient=3.33333301544 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 165542.1	scaled	coefficient=3.33333301544 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 165543.1	scaled	coefficient=3.33333301544 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+165614.1	level	low=900 high=900
 165638.1	level	low=50 high=50
 165640.1	level	low=50 high=50
 165642.1	level	low=50 high=50
@@ -11654,6 +11748,8 @@
 165889.15	level	low=-25 high=-25
 165889.16	level	low=-25 high=-25
 165909.1	level	low=10 high=10
+166005.1	level	low=2000 high=2000
+166005.2	level	low=2000 high=2000
 166021.1	level	low=25 high=25
 166021.2	level	low=-20 high=-20
 166062.1	level	low=20 high=20
@@ -11775,6 +11871,7 @@
 170839.1	level	
 170839.2	level	low=4 high=4
 170856.1	level	
+170860.1	level	low=2000 high=2000
 170869.1	level	
 170869.2	level	
 170879.1	scaled	coefficient=3.48699998856 curve=SpellScaling.Item max=40
@@ -11843,6 +11940,7 @@
 171574.1	level	
 171575.1	level	
 171607.1	level	
+171648.1	level	low=25 high=25
 171725.1	level	low=100 high=100
 171725.2	level	low=8 high=8 direct=1
 171727.1	scaled	coefficient=28.54710388184 variance=0.26086956263 curve=SpellScaling.DamageReplaceStat max=60 wider=0.260869563
@@ -12219,14 +12317,14 @@
 184293.1	level	low=-75 high=-75
 184293.2	level	
 184293.3	scaled	coefficient=3.28571438789 curve=SuperiorF_0 level=item
-184362.0	lasts	d=4
+184362.0	lasts	d=4 flat=198877.2,212158.1
 184362.1	level	low=15 high=15
 184362.2	level	low=10 high=10
 184362.3	level	
 184362.4	level	
 184362.5	level	low=15 high=15
 184362.6	level	low=3 high=3
-184364.0	lasts	d=8
+184364.0	lasts	d=8 flat=383468.1 percent=324717.2
 184364.1	level	low=-30 high=-30
 184364.2	level	low=20 high=20
 184575.1	level	ap=1.92876995 defense=2 always=1 wider=0.0500000007
@@ -12239,6 +12337,10 @@
 184778.1	level	low=-10000 high=-10000
 184783.1	level	low=30 high=30
 184843.1	level	low=4 high=4
+184877.1	scaled	coefficient=0.20661357045 curve=SuperiorF_0 level=item
+184900.1	scaled	coefficient=0.09420000017 curve=SuperiorF_0 level=item
+184919.3	scaled	coefficient=0.16778285801 curve=SuperiorF_0 level=item
+184922.2	scaled	coefficient=-0.02393142879 curve=SuperiorF_0 level=item
 185086.1	level	low=-10000 high=-10000
 185099.1	level	ap=1.43799996 defense=2 always=1 wider=0.0500000007
 185100.1	scaled	coefficient=0.09818285704 curve=SuperiorF_0 level=item
@@ -12251,7 +12353,7 @@
 185230.1	scaled	coefficient=0.00245458004 curve=SuperiorF_0 level=item
 185245.2	level	low=800 high=800
 185311.1	level	low=5 high=5 t=1
-185313.0	lasts	d=6
+185313.0	lasts	d=6 flat=196945.1,470678.1 percent=1271702.1
 185313.8	level	low=25 high=25
 185313.9	level	low=10 high=10
 185314.1	level	
@@ -12306,11 +12408,15 @@
 185785.3	scaled	coefficient=0.40000000596 curve=SpellScaling.Consumable
 185789.1	level	low=20 high=20
 185791.1	level	
+185971.1	level	low=10000 high=10000
 186052.1	level	
-186254.0	lasts	d=15
+186254.0	lasts	d=15 flat=123091.1 percent=184900.1,331186.1
+186257.0	lasts	d=3 flat=343241.1,1258404.1
 186257.1	level	low=90 high=90
 186257.2	level	low=80 high=80
 186257.3	level	
+186258.0	lasts	d=9 flat=339558.2,1219162.1
+186265.0	lasts	d=8 percent=331300.1
 186265.1	level	low=-200 high=-200
 186265.2	level	low=-200 high=-200
 186265.3	level	
@@ -12320,6 +12426,8 @@
 186265.7	level	low=100 high=100
 186265.8	level	low=-200 high=-200
 186270.1	level	ap=3.93249989 defense=2 always=1 wider=0.0500000007
+186286.0	lasts	d=4 flat=105865.2,1259465.1
+186289.0	lasts	d=15 flat=263818.1
 186289.1	level	low=265189 high=265189
 186289.2	level	low=265888 high=265888
 186320.1	level	low=1 high=1
@@ -12340,6 +12448,9 @@
 186842.1	level	
 186927.1	level	low=8 high=8
 186934.1	level	low=15 high=15
+186938.1	level	low=1000 high=1000
+186939.1	level	low=2000 high=2000
+186940.1	level	low=3000 high=3000
 186941.1	level	low=8 high=8
 186944.1	level	low=-10 high=-10
 186945.1	level	low=2000 high=2000
@@ -12373,6 +12484,7 @@
 187698.2	level	low=1 high=1
 187699.1	level	low=8 high=8
 187707.0	lasts	d=5
+187827.0	lasts	d=15 flat=238046.1,1265818.1
 187827.1	level	
 187827.2	level	low=40 high=40
 187827.3	level	
@@ -12417,6 +12529,7 @@
 188370.1	level	
 188370.2	level	
 188370.3	level	
+188389.0	lasts	d=18 flat=67227.1,468574.1 percent=118291.3,184919.3,188592.3,247526.3,298907.1,462991.3,462992.3
 188389.2	level	sp=0.133399993 schools=12 always=1 t=2
 188389.5	level	
 188400.1	level	low=15 high=15
@@ -12436,10 +12549,10 @@
 188501.5	level	
 188534.1	level	
 188536.3	scaled	coefficient=1.86559998989 curve=SpellScaling.Item max=35
-188592.0	lasts	d=20
+188592.0	lasts	d=20 percent=298803.1,338303.1,350252.1,462867.1
 188592.2	level	low=-25 high=-25
 188592.3	level	low=100 high=100
-188616.0	lasts	d=30
+188616.0	lasts	d=30 percent=462867.1
 188632.1	level	low=1 high=1
 188639.1	level	low=5 high=5
 188644.1	level	low=10 high=10
@@ -12496,7 +12609,7 @@
 190025.1	scaled	coefficient=1.34993004799 curve=SuperiorF_0 level=item
 190026.1	scaled	coefficient=1.3499263525 curve=SuperiorF_0 level=item
 190027.1	scaled	coefficient=1.34993004799 curve=SuperiorF_0 level=item
-190319.0	lasts	d=10
+190319.0	lasts	d=10 flat=238055.1,251857.1,321710.1,364476.1,448604.3 percent=383659.3
 190319.1	level	low=100 high=100
 190319.2	level	
 190319.3	level	
@@ -12561,7 +12674,7 @@
 190956.0	counts	ec=0,0,0,190951,0,0,0,40,0,10,120
 190957.0	counts	ec=0,0,0,190952,0,0,0,40,0,10,120
 190968.1	level	
-191034.0	lasts	d=8
+191034.0	lasts	d=8 percent=200726.1,469012.3,1240262.2
 191034.1	level	
 191034.2	level	
 191034.3	level	
@@ -12602,6 +12715,7 @@
 191580.1	expected	points=0.00011195118 variance=0.05000000075 curve=PlayerHealth.-2 sp=1.03125 heal=1 wider=0.0500000007
 191582.1	level	low=1 high=1
 191584.1	level	low=-5 high=-5
+191587.0	lasts	d=24 flat=338566.2 percent=207269.2
 191587.1	level	ap=0.253567994 defense=1 always=1 t=3
 191587.3	level	
 191587.4	level	
@@ -12643,15 +12757,16 @@
 192002.2	scaled	coefficient=0.25 curve=SuperiorF_0 level=item max=45
 192002.3	scaled	coefficient=0.5 curve=SuperiorF_0 level=item max=45
 192058.2	level	low=2 high=2
-192077.0	lasts	d=15
+192077.0	lasts	d=15 flat=382201.2
 192077.1	level	low=2 high=2 a=10.0
-192081.0	lasts	d=7
+192081.0	lasts	d=7 flat=200399.1,213680.1,329803.1,393611.1 percent=312922.1
 192081.1	level	low=124 high=124
 192081.2	level	
-192082.0	lasts	d=5
+192082.0	lasts	d=5 flat=462791.2
 192082.1	level	low=40 high=40
 192088.1	level	low=-30000 high=-30000
 192088.2	level	low=20 high=20
+192090.0	lasts	d=15 percent=338657.3,391969.3,400320.3
 192106.1	level	low=2 high=2
 192106.2	level	low=30 high=30
 192106.3	level	low=50 high=50
@@ -12702,6 +12817,7 @@
 192657.1	level	low=25 high=25
 192660.1	expected	points=1 curve=CreatureSpellDamage.-2 ap=0.252000004 defense=1
 192661.0	lasts	d=3
+192759.0	lasts	d=14 flat=1236402.5
 192759.4	expected	points=5 curve=CreatureSpellDamage.-2 ap=0.0755999982 defense=2 t=2
 192759.5	level	low=5 high=5
 192761.1	level	
@@ -12734,7 +12850,7 @@
 193226.1	level	
 193265.1	level	ap=1 defense=3 always=1 wider=0.0500000007
 193287.1	level	
-193332.0	lasts	d=12
+193332.0	lasts	d=12 flat=212007.1,1264872.2
 193333.1	level	
 193345.1	level	
 193345.2	level	
@@ -12750,6 +12866,7 @@
 193468.4	level	mastery=1.39999998
 193468.5	level	mastery=1.39999998
 193470.0	lasts	d=15
+193473.0	lasts	d=10 percent=1228516.3
 193531.1	level	low=1 high=1
 193531.3	level	low=5 high=5
 193531.4	level	low=5 high=5
@@ -12785,7 +12902,7 @@
 194153.3	level	low=70 high=70
 194153.5	level	low=8 high=8
 194182.3	level	low=5 high=5
-194223.0	lasts	d=15
+194223.0	lasts	d=15 flat=340706.1 percent=450184.1,468743.1
 194223.1	level	low=10 high=10
 194224.1	level	low=-3 high=-3
 194234.1	level	low=8 high=8
@@ -12830,13 +12947,14 @@
 194807.3	level	low=250 high=250
 194812.1	level	
 194812.2	level	
+194834.1	level	low=60 high=60
 194878.1	level	low=6 high=6
 194879.0	lasts	d=10 u=3
 194879.1	level	
 194879.2	level	low=6 high=6
 194912.1	level	low=5 high=5
 195007.1	scaled	coefficient=1.83852136135 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-195181.0	lasts	d=30
+195181.0	lasts	d=30 percent=106227.2
 195181.1	level	low=180 high=180
 195181.2	level	low=1 high=1
 195181.3	level	
@@ -12888,7 +13006,7 @@
 195627.1	level	low=-50 high=-50
 195627.2	level	low=100 high=100
 195630.1	level	
-195645.0	lasts	d=15
+195645.0	lasts	d=15 flat=166005.1,322879.1
 195645.1	level	low=-50 high=-50
 195679.2	level	low=50 high=50
 195679.3	level	low=15 high=15
@@ -12922,6 +13040,7 @@
 196234.1	level	low=10 high=10
 196236.1	level	low=5 high=5
 196258.1	level	low=5 high=5
+196270.1	level	low=-3000 high=-3000
 196277.1	level	low=6 high=6
 196278.1	level	sp=1.36381996 schools=36 always=1 wider=0.0500000007 A=8.0
 196301.1	level	low=25 high=25
@@ -12955,7 +13074,7 @@
 196430.1	level	low=3 high=3
 196432.1	level	low=8 high=8
 196434.1	level	low=4 high=4
-196447.0	lasts	d=3
+196447.0	lasts	d=3 haste=1 percent=456946.3
 196447.1	level	low=15 high=15
 196448.1	level	sp=0.393550009 schools=4 always=1 wider=0.0500000007
 196448.2	level	sp=0.195657 schools=4 always=1 wider=0.0500000007
@@ -12976,9 +13095,9 @@
 196704.1	level	low=-10000 high=-10000
 196707.1	level	low=50 high=50
 196707.2	level	low=50 high=50
-196718.0	lasts	d=8
+196718.0	lasts	d=8 flat=357419.2,389781.1
 196718.3	level	low=100 high=100
-196725.0	lasts	d=6
+196725.0	lasts	d=6 flat=1258122.14
 196725.1	level	
 196725.2	level	low=5 high=5 direct=1
 196725.3	level	low=21 high=21 direct=1
@@ -12997,18 +13116,19 @@
 196760.2	level	
 196768.1	level	
 196768.3	level	
-196770.0	lasts	d=8
+196770.0	lasts	d=8 flat=444099.5
 196770.2	level	
 196770.3	level	
 196770.4	level	
 196771.1	level	ap=0.126461998 defense=1 always=1 wider=0.0500000007 A=8.0
 196781.1	level	sp=0.375 heal=1 always=1
 196783.1	level	
-196840.0	lasts	d=6
+196840.0	lasts	d=6 flat=24461.1,298692.1 percent=247526.2
 196840.1	level	sp=0.7245 schools=16 always=1 wider=0.0500000007 direct=1
 196840.2	level	low=-50 high=-50
 196847.1	level	low=30 high=30
 196847.2	level	low=30 high=30
+196861.1	level	
 196861.2	level	low=5 high=5
 196904.1	level	low=1000 high=1000
 196904.2	level	
@@ -13018,10 +13138,12 @@
 196926.1	level	low=-1500 high=-1500
 196926.2	level	low=-1500 high=-1500
 196938.1	level	low=20 high=20
+196945.1	level	low=3000 high=3000
 196980.0	lasts	d=3
 196980.1	level	low=5 high=5 t=0.5
 196980.2	level	
 196985.1	level	low=10 high=10
+197000.2	level	low=-50 high=-50
 197038.1	level	low=1000 high=1000
 197047.1	level	low=10 high=10
 197061.1	level	low=20 high=20
@@ -13035,7 +13157,7 @@
 197163.2	level	low=50 high=50
 197199.1	level	low=15 high=15
 197206.0	missing	
-197209.0	lasts	d=8
+197209.0	lasts	d=8 flat=468625.1
 197214.1	level	ap=2.53920007 defense=2 always=1 wider=0.0500000007 direct=1
 197231.1	level	low=5 high=5
 197233.1	level	low=5 high=5
@@ -13077,6 +13199,7 @@
 197727.1	level	low=1000 high=1000
 197729.1	level	low=5 high=5
 197762.1	level	low=-5 high=-5
+197763.2	level	low=-5 high=-5
 197766.1	level	low=30 high=30
 197767.0	lasts	d=2
 197779.1	level	low=15 high=15
@@ -13091,15 +13214,17 @@
 197915.2	level	low=20 high=20
 197915.3	level	low=20 high=20
 197997.1	level	sp=2.92499995 heal=1 always=1 wider=0.0500000007
-198013.0	lasts	d=2
+198013.0	lasts	d=2 haste=1 percent=203550.1
 198013.5	level	low=5 high=5
 198030.1	level	ap=0.40259999 defense=1 always=1 wider=0.0500000007
-198034.0	lasts	d=8
+198034.0	lasts	d=8 flat=406940.2
 198034.1	level	low=15 high=15 t=2
 198034.2	level	
 198069.1	level	low=30 high=30
 198076.1	level	low=1 high=1
 198137.1	level	ap=1.44000006 defense=2 always=1 wider=0.0500000007 direct=1
+198146.1	level	low=8000 high=8000
+198155.1	level	low=-5000 high=-5000
 198228.1	level	low=8 high=8
 198236.1	level	low=3 high=3
 198238.1	level	low=5 high=5
@@ -13119,21 +13244,23 @@
 198367.2	level	low=40 high=40
 198487.1	level	sp=1.60000002 heal=1 always=1 wider=0.0500000007
 198494.0	lasts	d=15
-198533.0	lasts	d=8
+198533.0	lasts	d=8 haste=1 flat=440008.3
 198533.1	level	sp=0.699999988 heal=1 always=1 ticks=8
-198590.0	lasts	d=5
+198590.0	lasts	d=5 haste=1 percent=264571.4,1260279.4
 198590.1	level	sp=1.11374998 schools=32 always=1 t=1 ticks=5
 198590.2	level	low=100 high=100 direct=1
 198590.3	level	low=20 high=20 direct=1
 198813.0	lasts	d=3
 198813.1	level	low=-70 high=-70
 198813.2	level	ap=0.159999996 defense=2 always=1 wider=0.0500000007 direct=1
-198838.0	lasts	d=15
+198838.0	lasts	d=15 flat=382201.2
 198838.1	level	low=100 high=100
 198838.2	level	low=60 high=60
 198838.3	level	low=35 high=35
 198839.1	level	low=10 high=10
+198877.2	level	low=1000 high=1000
 198909.0	lasts	d=20
+198943.1	level	low=5000 high=5000
 199042.0	lasts	d=4
 199053.1	expected	points=1 curve=CreatureSpellDamage.-2 ap=0.167999998 defense=1
 199059.1	level	
@@ -13161,6 +13288,7 @@
 199372.1	level	low=1000 high=1000
 199377.1	level	low=3 high=3
 199384.1	level	low=20 high=20
+199388.2	level	low=-50 high=-50
 199401.1	level	low=30 high=30
 199407.0	lasts	d=3
 199416.1	level	
@@ -13177,6 +13305,7 @@
 199485.1	level	low=5 high=5
 199486.1	level	A=40.0
 199528.1	level	low=20 high=20
+199542.1	level	low=2000 high=2000
 199573.1	level	low=10 high=10
 199581.1	level	sp=0.479999989 schools=36 always=1
 199640.1	level	low=6 high=6
@@ -13205,8 +13334,8 @@
 200072.2	level	low=10 high=10
 200076.1	level	low=15 high=15
 200128.1	level	low=25 high=25
-200174.0	lasts	d=10
-200183.0	lasts	d=20
+200174.0	lasts	d=10 percent=1228516.2
+200183.0	lasts	d=20 flat=1215245.1
 200183.1	level	low=200 high=200
 200183.2	level	
 200183.3	level	
@@ -13222,6 +13351,7 @@
 200285.2	scaled	coefficient=6.96103906631 curve=DamageReplaceStatF level=item max=45
 200287.1	scaled	coefficient=0.01999999955 curve=SuperiorF_0 level=item max=45
 200294.1	level	low=3 high=3
+200295.1	level	low=6000 high=6000
 200296.1	level	low=3 high=3
 200298.1	level	low=-5 high=-5
 200302.1	level	low=-3 high=-3
@@ -13229,6 +13359,7 @@
 200315.1	level	low=16 high=16
 200316.1	level	low=5 high=5
 200326.1	level	low=-10 high=-10
+200350.4	level	low=3000 high=3000
 200376.0	lasts	d=10
 200376.1	level	low=50 high=50
 200383.1	level	low=1 high=1
@@ -13246,6 +13377,7 @@
 200423.1	level	low=100 high=100
 200430.1	level	low=10 high=10
 200440.1	level	low=7 high=7
+200450.1	level	low=1000 high=1000
 200474.1	level	low=50 high=50
 200652.1	level	t=1
 200652.2	level	low=5 high=5
@@ -13255,6 +13387,7 @@
 200654.2	level	low=10 high=10
 200656.0	lasts	d=10
 200656.1	level	low=20 high=20
+200726.1	level	low=100 high=100
 200733.1	level	low=-50 high=-50
 200733.2	level	low=-70 high=-70
 200758.1	level	ap=1.23000002 defense=2 always=1 wider=0.0500000007
@@ -13375,6 +13508,7 @@
 202028.3	level	low=5 high=5
 202031.1	level	low=15 high=15
 202031.2	level	low=6 high=6
+202032.2	level	low=-20 high=-20
 202039.1	expected	points=5 curve=CreatureSpellDamage.6 limits=10,45 direct=1
 202039.2	expected	points=15 curve=CreatureSpellDamage.6 limits=10,45
 202090.0	counts	u=4
@@ -13382,7 +13516,8 @@
 202095.2	level	low=150 high=150
 202095.3	level	low=10 high=10
 202131.1	level	
-202137.0	lasts	d=2
+202137.0	lasts	d=2 flat=209281.1
+202138.0	lasts	d=2 flat=209281.1
 202147.1	level	low=6 high=6 t=1
 202163.1	level	low=-15000 high=-15000
 202164.0	lasts	d=3
@@ -13393,7 +13528,7 @@
 202316.1	level	low=3 high=3
 202316.2	level	low=50 high=50
 202345.1	level	low=2 high=2
-202347.0	lasts	d=24
+202347.0	lasts	d=24 percent=338657.3,391969.3,400320.3,469012.3
 202347.1	level	sp=0.360000014 schools=64 always=1 wider=0.0500000007 direct=1
 202347.2	level	sp=0.174999997 schools=64 always=1 t=2 ticks=12
 202347.3	level	low=120 high=120 direct=1
@@ -13431,6 +13566,7 @@
 202602.0	counts	u=4
 202602.1	level	low=2 high=2
 202603.1	level	low=10 high=10
+202612.1	level	low=100 high=100
 202628.1	level	low=1 high=1
 202665.0	lasts	d=12
 202669.1	level	low=8 high=8
@@ -13494,7 +13630,7 @@
 203275.2	level	low=-40 high=-40
 203278.0	lasts	d=8
 203413.1	level	ap=2.375 defense=2 always=1
-203415.0	lasts	d=3
+203415.0	lasts	d=3 haste=1
 203415.3	level	low=50 high=50
 203415.4	level	low=20 high=20
 203415.5	level	low=8 high=8
@@ -13537,6 +13673,7 @@
 203782.1	level	ap=0.633000016 defense=2 always=1 wider=0.0500000007
 203782.2	level	low=10 high=10
 203807.1	level	
+203819.0	lasts	d=12 flat=389721.1 percent=312922.1
 203819.1	level	low=8 high=8
 203819.2	level	low=75 high=75
 203819.3	level	
@@ -13549,7 +13686,7 @@
 203964.2	level	low=1 high=1
 203964.3	level	low=20 high=20
 203965.1	level	low=-12 high=-12
-204018.0	lasts	d=10
+204018.0	lasts	d=10 percent=24460.1,106226.2,207558.2
 204018.1	level	
 204018.2	level	
 204021.1	level	low=40 high=40
@@ -13577,15 +13714,19 @@
 204090.0	lasts	d=6 u=30
 204090.1	level	low=1 high=1
 204268.1	level	low=-15000 high=-15000
-204490.0	lasts	d=2
+204490.0	lasts	d=2 flat=207666.5,389697.1,389715.2,389799.5,389828.5
+204596.0	lasts	d=2 flat=209281.1
+204598.0	lasts	d=8 flat=207666.5,388109.2,389697.1,389715.2,389799.5,389828.5
+204843.0	lasts	d=6 flat=207666.5,389697.1,389715.2,389799.5,389828.5
 204875.1	level	low=3 high=3
+204898.1	level	low=16000 high=16000
 204909.1	level	low=6 high=6
 204909.2	level	low=6 high=6
 204945.0	lasts	d=6
 204945.2	level	low=200 high=200
 204959.1	expected	points=0.00011195118 curve=CreatureSpellDamage.-2 ap=0.400000006 defense=1
 205020.1	level	low=8 high=8
-205021.0	lasts	d=4
+205021.0	lasts	d=4 haste=1
 205021.1	level	sp=4.5 schools=16 always=1 t=0.5
 205023.1	level	low=15 high=15
 205024.1	level	low=3 high=3
@@ -13606,10 +13747,10 @@
 205145.3	level	low=20 high=20
 205146.1	level	low=-100 high=-100
 205146.2	level	low=-100 high=-100
-205179.0	lasts	d=16
+205179.0	lasts	d=16 haste=1
 205179.1	level	sp=0.272249997 schools=32 always=1 t=2
 205179.2	level	
-205180.0	lasts	d=20
+205180.0	lasts	d=20 flat=1279521.1 percent=320936.1
 205180.3	level	low=10 high=10
 205180.4	level	low=20 high=20
 205209.1	level	low=8 high=8
@@ -13620,7 +13761,7 @@
 205273.4	level	
 205320.2	level	low=-50 high=-50
 205345.1	level	sp=0.0628762022 schools=4 always=1 wider=0.0500000007
-205364.0	lasts	d=30
+205364.0	lasts	d=30 flat=320892.2
 205364.1	level	low=2 high=2 per=1 base=1
 205364.2	level	
 205406.1	level	sp=0.5 heal=1 always=1
@@ -13651,6 +13792,7 @@
 205766.1	level	low=1 high=1
 205766.2	level	low=1 high=1
 205766.3	level	low=1 high=1
+205797.1	level	low=-9 high=-9
 205798.1	level	low=50 high=50
 205929.1	level	
 206315.2	level	low=35 high=35
@@ -13665,7 +13807,7 @@
 206930.2	level	ap=1.96700001 defense=2 always=1 wider=0.0500000007 direct=1
 206930.3	level	low=5 high=5 direct=1
 206930.5	level	low=-20 high=-20
-206931.0	lasts	d=3
+206931.0	lasts	d=3 haste=1
 206931.1	level	ap=0.638999999 defense=1 always=1 t=1 ticks=4
 206931.2	level	low=-15 high=-15
 206931.3	level	low=50 high=50
@@ -13696,7 +13838,9 @@
 207267.0	counts	i=8
 207267.1	level	ap=0.192049995 defense=2 always=1 wider=0.0500000007
 207269.1	level	low=-25 high=-25
+207269.2	level	low=-25 high=-25
 207269.3	level	low=15 high=15
+207269.5	level	low=-25 high=-25
 207283.1	level	
 207285.1	level	low=-5 high=-5
 207289.0	lasts	d=20
@@ -13709,6 +13853,7 @@
 207289.7	level	low=20 high=20
 207311.1	level	ap=1.35354996 defense=2 always=1 wider=0.0500000007
 207318.1	level	low=-15 high=-15
+207321.2	level	low=5000 high=5000
 207343.1	level	low=1 high=1
 207347.1	level	low=6 high=6
 207347.2	level	low=1 high=1
@@ -13721,10 +13866,10 @@
 207362.1	level	low=10 high=10
 207375.1	level	low=5 high=5
 207383.1	level	low=5 high=5
-207386.0	lasts	d=6
+207386.0	lasts	d=6 percent=338657.4,391969.4,400320.4,469012.4
 207386.1	level	sp=0.0540000014 heal=1 always=1 ticks=3
 207387.1	level	low=-3 high=-3
-207399.0	lasts	d=30
+207399.0	lasts	d=30 flat=382201.2
 207400.0	lasts	d=10
 207400.1	level	
 207401.2	level	low=5 high=5
@@ -13742,14 +13887,17 @@
 207548.1	level	low=10 high=10
 207548.2	level	low=50 high=50
 207553.1	level	low=20 high=20
+207555.1	level	low=6000 high=6000
+207558.2	level	low=50 high=50
 207589.1	level	low=15 high=15
 207604.1	level	low=1 high=1
 207640.1	level	low=-60 high=-60
 207640.2	level	low=60 high=60
 207654.0	lasts	d=6
 207654.1	level	low=-80 high=-80
-207684.0	lasts	d=2
-207685.0	lasts	d=15
+207666.5	level	
+207684.0	lasts	d=2 flat=209281.1,1235091.2
+207685.0	lasts	d=15 flat=207666.5,389697.1,389715.2,389799.5,389828.5
 207693.1	level	ap=2.25 heal=1 defense=1 always=1
 207695.1	level	
 207696.1	level	
@@ -13759,7 +13907,7 @@
 207721.2	level	low=3 high=3
 207721.3	level	low=10 high=10
 207724.1	level	
-207771.0	lasts	d=12
+207771.0	lasts	d=12 flat=212894.1,272985.2,343010.1
 207771.3	level	t=1
 207771.5	level	ap=0.321999997 defense=1 always=1
 207776.1	level	low=1 high=1
@@ -13779,7 +13927,7 @@
 208065.1	level	low=25 high=25
 208065.2	expected	points=1 curve=PlayerHealth.-2 sp=1 heal=1
 208081.1	level	low=-1000 high=-1000
-208086.0	lasts	d=10
+208086.0	lasts	d=10 flat=364553.1,1223131.2 percent=202612.1,383442.1,400314.1
 208086.1	level	low=30 high=30
 208097.0	lasts	d=30
 208147.1	level	low=1 high=1 t=10
@@ -13906,6 +14054,7 @@
 210583.1	level	low=5 high=5 t=1
 210590.1	level	low=15 high=15
 210593.1	level	low=6 high=6
+210604.1	level	low=20 high=20
 210607.1	level	low=10 high=10
 210631.1	level	low=5 high=5
 210637.1	level	low=7 high=7
@@ -13941,6 +14090,7 @@
 210824.1	level	
 210824.2	level	
 210824.3	level	low=20 high=20
+210852.1	level	low=100 high=100
 210853.1	level	low=20 high=20
 210853.2	level	low=1 high=1
 210853.3	level	low=100 high=100
@@ -13991,6 +14141,7 @@
 211916.2	level	low=60 high=60
 211918.1	level	low=1 high=1
 211947.1	level	low=1 high=1
+212007.1	level	low=2500 high=2500
 212019.1	level	low=-10 high=-10
 212036.1	level	low=35 high=35
 212040.1	level	low=35 high=35
@@ -14001,7 +14152,10 @@
 212084.1	level	t=0.2
 212105.1	level	ap=0.411000013 defense=1 always=1 wider=0.0500000007
 212106.1	level	ap=5.625 heal=1 always=1 wider=0.0500000007
+212149.1	level	low=1000 high=1000
+212158.1	level	low=1000 high=1000
 212198.1	level	low=5 high=5 t=1
+212291.2	level	low=-10000 high=-10000
 212332.1	level	
 212337.1	level	
 212383.1	level	low=-60 high=-60
@@ -14012,13 +14166,13 @@
 212421.3	level	
 212421.4	level	
 212421.5	level	
-212431.0	lasts	d=3
+212431.0	lasts	d=3 flat=471369.1,1296633.1
 212431.1	level	ap=3.06999993 defense=3 always=1 wider=0.0500000007 t=1
 212431.2	level	low=5 high=5 direct=1
 212431.3	level	low=50 high=50
 212436.2	level	low=3000 high=3000
 212436.3	level	low=5 high=5
-212552.0	lasts	d=4
+212552.0	lasts	d=4 percent=219779.1
 212552.1	level	low=70 high=70
 212552.2	level	low=170 high=170
 212552.3	level	
@@ -14067,6 +14221,7 @@
 213180.1	level	low=5 high=5
 213183.1	level	low=2 high=2
 213183.2	level	low=100 high=100
+213220.1	level	low=14000 high=14000
 213226.1	level	low=5 high=5
 213226.2	level	
 213258.1	expected	points=25.18901443481 curve=CreatureSpellDamage.-2 t=1
@@ -14076,6 +14231,7 @@
 213341.0	lasts	d=21
 213341.1	level	low=25 high=25
 213363.0	missing	
+213398.1	level	low=10000 high=10000
 213405.0	lasts	d=6
 213405.1	level	low=-50 high=-50
 213410.1	level	low=5000 high=5000
@@ -14091,6 +14247,7 @@
 213573.2	level	low=-5 high=-5
 213574.1	level	low=18 high=18
 213574.2	level	low=-6 high=-6
+213646.1	level	low=-2500 high=-2500
 213664.4	level	low=-60 high=-60
 213664.5	level	low=-60 high=-60
 213664.6	level	low=-60 high=-60
@@ -14241,6 +14398,7 @@
 215414.1	level	low=15 high=15
 215463.1	level	low=333 high=333
 215463.2	level	low=3 high=3
+215479.0	lasts	d=5 flat=213047.1 percent=312922.1
 215479.1	level	low=243 high=243
 215479.2	level	low=5 high=5
 215479.3	level	low=100 high=100
@@ -14295,7 +14453,7 @@
 216272.1	level	low=6 high=6
 216273.1	level	low=7 high=7
 216274.1	level	low=5 high=5
-216331.0	lasts	d=15
+216331.0	lasts	d=15 flat=1241511.4 percent=53376.1
 216331.1	level	
 216331.2	level	
 216331.3	level	low=1000 high=1000
@@ -14323,7 +14481,7 @@
 216805.1	level	low=100 high=100
 216805.2	level	
 216867.1	level	
-217200.0	lasts	d=12
+217200.0	lasts	d=12 flat=424557.2
 217200.1	level	ap=0.856999993 defense=3 always=1 t=2
 217200.2	level	low=5 high=5 direct=1
 217461.2	level	
@@ -14335,7 +14493,7 @@
 217597.1	level	
 217611.1	level	
 217668.1	level	
-217694.0	lasts	d=2
+217694.0	lasts	d=2 haste=1
 217694.1	level	ticks=2
 217694.2	level	
 217708.1	level	
@@ -14390,10 +14548,12 @@
 219195.0	counts	h=50
 219272.1	level	low=2 high=2 t=1
 219272.2	level	low=5 high=5
+219272.3	level	low=-15001 high=-15001
 219272.4	level	low=45 high=45
 219415.0	counts	h=5
 219432.1	level	ap=0.472499996 defense=1 always=1
 219708.1	level	
+219779.1	level	low=100 high=100
 219786.1	level	low=5 high=5
 219786.2	level	low=100 high=100
 219788.1	level	low=-50 high=-50
@@ -14516,7 +14676,7 @@
 221862.1	level	low=2 high=2
 221878.1	scaled	coefficient=59.68410491943 curve=DamageReplaceStatF level=item
 221882.1	level	low=5 high=5
-221883.0	lasts	d=3
+221883.0	lasts	d=3 flat=199542.1,335424.1,376996.1,432990.1,1258011.9 percent=339268.1,469409.2
 221883.4	level	low=100 high=100
 222026.1	level	ap=1.39308 defense=2 always=1 wider=0.0500000007
 222042.1	level	low=60 high=60
@@ -14534,6 +14694,7 @@
 222479.1	level	
 222479.2	level	low=50 high=50 direct=1
 222630.1	level	low=15 high=15
+222634.0	lasts	d=6 haste=1
 222634.1	level	t=1
 222634.2	level	
 222634.3	level	
@@ -14710,6 +14871,7 @@
 227692.1	level	low=12 high=12
 227723.1	level	
 227747.1	scaled	coefficient=17.39325904846 curve=DamageReplaceStatF level=item
+227847.0	lasts	d=6 haste=1 flat=137050.8 percent=322027.1
 227847.1	level	low=8 high=8 t=1
 227847.2	level	
 227847.3	level	
@@ -14737,7 +14899,7 @@
 228485.1	level	
 228486.1	level	
 228487.1	level	
-228562.0	lasts	d=15
+228562.0	lasts	d=15 percent=350252.2
 228563.1	level	low=100 high=100
 228563.2	level	
 228563.3	level	low=2 high=2
@@ -14752,6 +14914,7 @@
 228859.1	level	
 228916.0	counts	h=30
 228916.1	level	
+228920.0	lasts	d=12 flat=384979.1
 228920.2	level	
 229174.1	level	
 229175.1	level	
@@ -14834,10 +14997,11 @@
 231663.1	level	low=20 high=20
 231691.1	level	low=-60000 high=-60000
 231719.1	level	low=-5 high=-5
+231725.1	level	low=3000 high=3000
 231784.1	level	
 231791.1	level	low=1 high=1
 231832.1	level	low=50 high=50
-231895.0	lasts	d=27 u=10
+231895.0	lasts	d=27 flat=90299.1,186945.1,213646.1,286231.2,317866.3,406872.1 u=10
 231895.1	level	low=20 high=20
 231895.2	level	low=20 high=20
 231895.3	level	low=30 high=30
@@ -14865,6 +15029,8 @@
 232698.2	level	
 232698.3	level	low=10 high=10
 233029.1	level	
+233412.2	level	low=-25 high=-25
+233490.0	lasts	d=8 flat=200295.1,213398.1,334315.1 percent=184922.2
 233594.1	level	
 233598.1	level	
 233599.1	level	
@@ -14881,6 +15047,7 @@
 234111.1	level	
 234115.1	level	low=-10 high=-10
 234143.1	level	low=5 high=5
+234153.0	lasts	d=5 haste=1 percent=320951.1,337038.1,1270701.1
 234153.1	level	sp=0.75 schools=32 always=1 t=1
 234182.1	level	
 234184.1	level	
@@ -14891,6 +15058,7 @@
 234449.2	level	
 234449.3	level	low=1000 high=1000
 234460.3	level	low=330 high=330
+234689.1	level	low=50 high=50
 234786.1	scaled	coefficient=3.06401729584 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 234793.1	scaled	coefficient=250 curve=DamageReplaceStatF level=item
 234876.1	level	low=40 high=40
@@ -14907,11 +15075,13 @@
 235169.3	level	low=30 high=30
 235224.1	level	low=-10 high=-10
 235258.1	level	low=2 high=2
+235313.0	lasts	d=60 flat=1220739.2
 235313.1	level	
 235313.2	level	low=30 high=30
 235313.3	level	
 235313.4	level	
 235314.1	level	sp=0.143749997 schools=4 always=1 wider=0.0500000007
+235450.0	lasts	d=60 flat=1220739.2
 235450.1	level	
 235450.2	level	low=30 high=30
 235450.3	level	low=-15 high=-15
@@ -14940,6 +15110,7 @@
 236068.1	level	low=1 high=1
 236068.2	level	low=30 high=30
 236068.4	level	low=15 high=15
+236114.1	level	low=1500 high=1500
 236152.1	level	
 236154.1	level	low=1 high=1
 236155.1	expected	points=0.20000000298 variance=0.10000000149 curve=CreatureSpellDamage.-2 wider=0.100000001
@@ -15018,6 +15189,7 @@
 238062.1	level	low=8 high=8
 238063.1	level	low=-2 high=-2
 238064.1	level	low=5 high=5
+238065.1	level	low=4500 high=4500
 238066.1	level	low=4 high=4
 238067.1	level	low=10 high=10
 238068.1	level	low=8 high=8
@@ -15090,6 +15262,8 @@
 238687.2	level	low=40 high=40
 238698.0	lasts	d=15
 238698.1	level	low=20 high=20
+238986.2	level	low=-41 high=-41
+239000.3	level	low=-15000 high=-15000
 239106.1	level	low=23 high=23
 239106.2	level	low=350 high=350
 239107.1	level	low=26 high=26
@@ -15256,6 +15430,7 @@
 242188.1	level	low=75 high=75
 242209.1	scaled	coefficient=1.40906524658 curve=SuperiorF_0 level=item
 242209.2	level	
+242235.2	level	low=4000 high=4000
 242251.1	level	low=10 high=10
 242253.1	level	low=4 high=4
 242265.1	level	low=-5 high=-5
@@ -15271,6 +15446,7 @@
 242458.2	scaled	coefficient=0.2437877208 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 242473.1	level	
 242497.2	scaled	coefficient=8.88879776001 curve=DamageSecondaryF level=item t=2
+242536.0	lasts	d=8 haste=1
 242536.1	scaled	coefficient=16.37202072144 curve=DamageReplaceStatF level=item t=1
 242536.2	level	low=-70 high=-70
 242547.0	lasts	d=12
@@ -15293,6 +15469,7 @@
 242612.2	scaled	coefficient=1.31465864182 curve=SuperiorF_0 level=item
 242612.3	scaled	coefficient=1.31465864182 curve=SuperiorF_0 level=item
 242617.1	scaled	coefficient=11.7498550415 curve=DamageReplaceStatF level=item t=1
+242619.0	lasts	d=3 haste=1
 242619.1	scaled	coefficient=71.7534866333 curve=DamageReplaceStatF level=item t=0.5
 242622.1	scaled	coefficient=21.21839904785 curve=DamageReplaceStatF level=item t=3
 242622.2	level	low=35 high=35
@@ -15369,7 +15546,7 @@
 245998.1	scaled	coefficient=2.00846028328 curve=SuperiorF_0 level=item
 246098.1	level	
 246116.1	level	low=15 high=15
-246152.0	lasts	d=8
+246152.0	lasts	d=8 flat=215911.1
 246152.1	level	low=5 high=5 t=2
 246153.1	level	low=-8 high=-8
 246153.2	level	low=-8 high=-8
@@ -15442,6 +15619,8 @@
 247455.1	level	ap=2 defense=1 always=1 wider=0.0500000007
 247456.0	lasts	d=8
 247456.1	level	low=10 high=10
+247526.2	level	low=100 high=100
+247526.3	level	low=100 high=100
 247625.1	level	
 247642.1	level	
 247642.2	level	low=3 high=3
@@ -15467,7 +15646,7 @@
 248210.2	level	low=4 high=4
 248210.3	level	low=4 high=4
 248278.1	level	
-248280.0	lasts	d=10
+248280.0	lasts	d=10 flat=429215.2
 248289.1	level	low=6 high=6
 248466.1	level	low=10 high=10 direct=1
 248527.1	level	
@@ -15516,6 +15695,7 @@
 251837.1	scaled	coefficient=0.76516199112 curve=SuperiorF_0 level=item max=50
 251838.1	scaled	coefficient=1.14775002003 curve=SuperiorF_0 level=item max=50
 251839.1	scaled	coefficient=0.76516199112 curve=SuperiorF_0 level=item max=50
+251857.1	level	low=2000 high=2000
 251909.1	level	
 251940.2	level	low=70 high=70
 251941.1	scaled	coefficient=1.53141522408 curve=DamageSecondaryF level=item
@@ -15698,6 +15878,7 @@
 256818.1	scaled	coefficient=0.64110559225 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 256826.1	level	
 256828.1	scaled	coefficient=1.91707766056 curve=SuperiorF_0 level=item
+257044.0	lasts	d=2 haste=1
 257044.2	level	low=40 high=40
 257233.1	level	
 257244.1	scaled	coefficient=6.17410707474 curve=DamageSecondaryF level=item
@@ -15739,7 +15920,7 @@
 257944.2	level	low=3 high=3
 257945.1	level	low=100 high=100
 257945.2	level	low=5 high=5
-257946.0	lasts	d=12
+257946.0	lasts	d=12 flat=424557.2
 257946.1	level	low=2 high=2
 258053.1	level	
 258236.1	level	
@@ -15761,7 +15942,7 @@
 258897.1	scaled	coefficient=3.3846154213 curve=DamageSecondaryF level=item t=2
 258904.1	level	
 258911.1	scaled	coefficient=83.16588592529 curve=DamageSecondaryF level=item
-258920.0	lasts	d=6
+258920.0	lasts	d=6 flat=320377.1,388109.1 percent=207548.2
 258920.1	level	t=1
 258920.4	level	
 258920.5	level	
@@ -15786,7 +15967,7 @@
 259357.1	level	low=100 high=100
 259357.3	level	low=100 high=100
 259387.1	level	ap=2.7572999 defense=2 always=1 wider=0.0500000007
-259388.0	lasts	d=8 u=20
+259388.0	lasts	d=8 flat=1252742.1 u=20
 259388.1	level	low=10 high=10
 259388.2	level	
 259388.3	level	
@@ -15815,7 +15996,7 @@
 260241.3	level	low=2 high=2
 260242.1	level	low=50 high=50
 260242.3	level	low=-60 high=-60
-260243.0	lasts	d=6
+260243.0	lasts	d=6 percent=408518.3,408579.3
 260243.2	level	
 260247.1	level	ap=1.85000002 defense=3 always=1 wider=0.0500000007
 260248.2	level	low=12 high=12
@@ -15837,7 +16018,7 @@
 260705.0	lasts	d=3
 260705.2	level	
 260705.3	level	low=2 high=2
-260708.0	lasts	d=30
+260708.0	lasts	d=30 flat=316433.1
 260708.1	level	low=1 high=1
 260708.2	level	low=75 high=75
 260708.3	level	
@@ -15862,6 +16043,7 @@
 261981.1	level	
 262080.0	lasts	d=6
 262080.1	level	low=5 high=5 t=1
+262115.0	lasts	d=6 percent=383154.1
 262115.1	level	ap=0.242466003 defense=2 always=1 t=1
 262161.1	level	ap=3.06262994 defense=2 always=1 wider=0.0500000007 A=10.0
 262231.2	level	low=10 high=10
@@ -15886,7 +16068,7 @@
 263088.2	expected	points=-0.12264832854 curve=CreatureSpellDamage.7 limits=20,60
 263088.3	level	low=-90 high=-90
 263135.0	counts	mas=0.850000024
-263165.0	lasts	d=3
+263165.0	lasts	d=3 flat=373232.1 percent=307411.3,307419.3
 263165.1	level	sp=2.37684989 schools=32 always=1 wider=0.0500000007 t=1 ticks=4
 263165.2	level	low=-100 high=-100
 263165.4	level	low=-100 high=-100
@@ -15947,7 +16129,7 @@
 264108.2	scaled	coefficient=0.11142799258 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 264113.1	scaled	coefficient=4 curve=SuperiorF_0 level=item
 264113.2	level	low=5 high=5
-264119.0	lasts	d=15
+264119.0	lasts	d=15 flat=1276661.1
 264121.1	scaled	coefficient=0.10000000149 curve=SuperiorF_0 level=item
 264121.2	scaled	coefficient=3 curve=SuperiorF_0 level=item
 264130.1	level	low=2 high=2
@@ -15965,7 +16147,8 @@
 264402.2	level	
 264571.2	level	low=25 high=25
 264571.3	level	low=-50 high=-50
-264735.0	lasts	d=6
+264571.4	level	low=-50 high=-50
+264735.0	lasts	d=6 flat=388039.1
 264735.1	level	low=-30 high=-30
 264735.2	level	low=-30 high=-30
 264760.1	level	low=3 high=3
@@ -15989,7 +16172,7 @@
 265145.2	scaled	coefficient=7 curve=SuperiorF_0 level=item
 265147.2	scaled	coefficient=3 curve=SuperiorF_0 level=item
 265157.1	level	ap=1.89999998 defense=3 always=1 wider=0.0500000007
-265187.0	lasts	d=15
+265187.0	lasts	d=15 flat=1276748.1 percent=320936.1
 265187.2	level	
 265202.1	level	sp=1.28534997 heal=1 always=1 wider=0.0500000007 A=40.0
 265202.2	level	low=2 high=2
@@ -16021,6 +16204,7 @@
 266047.3	level	low=4 high=4
 266086.1	level	low=15 high=15
 266134.1	level	low=5 high=5
+266143.2	level	low=50 high=50
 266180.1	scaled	coefficient=0.06964249164 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 266229.1	level	
 266229.2	level	
@@ -16041,6 +16225,7 @@
 267217.0	lasts	d=15
 267316.0	counts	mas=1.35000002
 267344.1	level	low=20 high=20
+267402.0	lasts	d=3 haste=1
 267410.1	scaled	coefficient=17.71981811523 curve=DamageSecondaryF level=item t=1
 267558.1	level	low=20 high=20
 267560.1	level	
@@ -16179,7 +16364,7 @@
 269717.1	scaled	coefficient=1.99391567707 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 269737.1	level	low=1 high=1
 269737.2	level	low=15 high=15
-269747.0	lasts	d=6
+269747.0	lasts	d=6 flat=1262435.1
 269747.1	level	ap=0.252000004 defense=1 always=1 ticks=6
 269853.1	level	
 269883.1	scaled	coefficient=2.54545474052 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -16254,6 +16439,7 @@
 272871.1	scaled	coefficient=16.35582733154 curve=DamageReplaceStatF level=item
 272906.1	level	low=10 high=10
 272945.0	lasts	d=8
+272985.2	level	low=2000 high=2000
 273130.1	scaled	coefficient=0.80000001192 curve=SuperiorF_0 level=item
 273131.1	scaled	coefficient=0.33000001311 curve=SuperiorF_0 level=item
 273134.1	scaled	coefficient=4 curve=SuperiorF_0 level=item
@@ -16318,6 +16504,7 @@
 274412.1	scaled	coefficient=53.10037612915 curve=DamageReplaceStatF level=item
 274418.1	scaled	coefficient=1.13999998569 curve=SuperiorF_0 level=item
 274420.0	lasts	d=20
+274425.2	level	low=2000 high=2000
 274459.1	scaled	coefficient=95.6696395874 curve=DamageSecondaryF level=item
 274472.1	scaled	coefficient=2.38374137878 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 274586.2	level	low=500 high=500
@@ -16329,7 +16516,7 @@
 274814.0	lasts	d=15
 274837.1	level	low=5 high=5
 274837.2	level	low=5 high=5
-274838.0	lasts	d=6
+274838.0	lasts	d=6 percent=338657.3,391969.3,400320.3
 274838.1	level	ap=0.163000003 defense=2 always=1 wider=0.0500000007
 274838.3	level	ap=0.326700002 defense=2 always=1 t=2
 274847.1	level	low=15 high=15
@@ -16356,7 +16543,7 @@
 275339.1	level	low=3 high=3
 275339.2	level	low=15 high=15
 275339.3	level	low=6 high=6
-275430.0	lasts	d=8
+275430.0	lasts	d=8 percent=1241707.4
 275755.1	level	low=1000000 high=1000000
 275755.2	level	low=1000000 high=1000000
 275755.3	level	
@@ -16521,6 +16708,7 @@
 279764.2	level	
 279792.1	level	
 279792.2	level	
+279793.0	lasts	d=9 percent=338657.4,391969.4,400320.4,469012.4
 279843.1	level	
 279876.1	level	low=30 high=30
 279882.1	level	low=50 high=50
@@ -16564,6 +16752,7 @@
 280080.1	level	low=100 high=100
 280121.1	level	
 280128.1	scaled	coefficient=103.89203643799 curve=DamageReplaceStatF level=item
+280132.1	level	low=1000 high=1000
 280133.1	level	
 280134.1	level	low=200 high=200
 280134.2	level	low=200 high=200
@@ -16594,6 +16783,7 @@
 280198.1	level	A=40.0
 280200.1	level	t=1
 280205.1	level	t=1
+280209.2	level	low=2000 high=2000
 280212.0	lasts	d=10
 280271.1	level	
 280308.1	level	
@@ -16693,11 +16883,13 @@
 286124.2	level	
 286171.1	level	
 286179.1	level	low=200 high=200
+286231.2	level	low=5000 high=5000
 286277.1	level	
 286349.2	scaled	coefficient=332.8303527832 curve=DamageReplaceStatF level=item
 286351.1	level	low=-30 high=-30
 287079.2	level	
 287080.1	level	
+287247.1	level	low=1000 high=1000
 287338.0	lasts	d=15
 287443.1	level	low=10 high=10
 287568.1	level	
@@ -16721,7 +16913,7 @@
 288305.2	scaled	coefficient=0.39814391732 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 288515.1	level	
 288555.2	level	low=30 high=30
-288613.0	lasts	d=15
+288613.0	lasts	d=15 flat=336849.2,389449.2,424571.1,1253830.3 percent=331186.1,339920.1
 288613.1	level	low=60 high=60
 288613.2	level	low=40 high=40
 288613.3	level	low=10 high=10
@@ -16785,6 +16977,7 @@
 290372.1	scaled	coefficient=0.38585209846 curve=SpellScaling.Item max=50
 290608.1	level	
 290618.1	level	
+290793.3	level	low=-10 high=-10
 290822.1	level	
 290888.1	level	
 291111.1	level	
@@ -16836,7 +17029,7 @@
 293404.1	level	low=30 high=30
 293404.2	level	low=30 high=30
 293404.3	level	
-293491.0	lasts	d=2.5
+293491.0	lasts	d=2.5 haste=1
 293491.1	scaled	coefficient=116.13008880615 curve=DamageReplaceStatF level=item t=0.5
 293512.1	scaled	coefficient=29.72357940674 curve=DamageReplaceStatF level=item
 293671.1	level	
@@ -16886,10 +17079,11 @@
 294688.1	level	low=100 high=100
 294703.1	level	low=1 high=1
 294906.1	level	low=-25 high=-25
-294909.0	lasts	d=5
+294909.0	lasts	d=5 flat=294919.2
 294909.1	level	low=-30 high=-30
 294910.2	scaled	coefficient=0.55750000477 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 294919.1	level	low=2000 high=2000
+294919.2	level	low=2000 high=2000
 294920.1	scaled	coefficient=0.55750000477 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 294926.2	level	low=10 high=10
 294935.1	level	low=150 high=150
@@ -16917,7 +17111,7 @@
 295078.2	level	low=8 high=8
 295078.5	scaled	coefficient=0.17737296224 curve=SuperiorF_0 level=item
 295098.1	level	low=20 high=20
-295114.0	lasts	d=12
+295114.0	lasts	d=12 percent=295208.1
 295134.1	level	
 295137.0	counts	u=4
 295141.1	scaled	coefficient=0.19311478734 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -16934,7 +17128,7 @@
 295248.0	lasts	d=4 u=10
 295251.1	level	low=50 high=50
 295252.1	level	low=2 high=2
-295258.0	lasts	d=3
+295258.0	lasts	d=3 haste=1
 295258.1	scaled	coefficient=33.23846054077 curve=DamageReplaceStatF level=item
 295262.1	level	low=-33 high=-33
 295271.1	scaled	coefficient=537.39831542969 curve=DamageSecondaryF level=item
@@ -16949,7 +17143,9 @@
 295310.1	scaled	coefficient=4.12621355057 curve=DamageReplaceStatF level=item min=38 max=38 t=2
 295337.0	lasts	d=6
 295337.2	level	low=7 high=7
+295339.0	lasts	d=90 flat=295349.2
 295349.1	level	low=60 high=60
+295349.2	level	low=-30000 high=-30000
 295351.1	level	low=25 high=25
 295354.0	lasts	d=8
 295354.1	level	low=10 high=10
@@ -17011,7 +17207,7 @@
 296034.1	level	sp=0.600000024 schools=6 always=1 t=0.5
 296035.0	lasts	d=4
 296035.1	level	sp=3.5 schools=6 always=1
-296036.0	lasts	d=4
+296036.0	lasts	d=4 haste=1
 296036.1	level	t=0.33
 296038.1	level	low=2 high=2
 296040.0	lasts	d=6
@@ -17030,11 +17226,11 @@
 296079.1	level	low=200 high=200
 296081.2	scaled	coefficient=0.63183706999 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 296082.1	level	low=3 high=3
-296086.0	lasts	d=6
+296086.0	lasts	d=6 flat=296091.1
 296089.1	scaled	coefficient=0.63183706999 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 296091.1	level	low=2000 high=2000
 296092.1	level	low=3 high=3
-296094.0	lasts	d=4
+296094.0	lasts	d=4 flat=296102.1
 296094.1	scaled	coefficient=1533.7423095703 curve=DamageReplaceStatF level=item
 296094.2	scaled	coefficient=1533.7423095703 curve=DamageReplaceStatF level=item
 296101.0	lasts	d=10
@@ -17066,6 +17262,7 @@
 296203.0	lasts	d=8
 296203.1	level	low=50 high=50
 296206.1	level	low=1 high=1 per=5
+296211.0	lasts	d=12 flat=296213.1
 296211.1	level	
 296211.2	level	t=1
 296213.1	level	low=3000 high=3000
@@ -17143,7 +17340,7 @@
 297168.0	lasts	d=8
 297178.1	level	low=25 high=25
 297178.2	level	low=30 high=30
-297375.0	lasts	d=3
+297375.0	lasts	d=3 haste=1
 297375.1	level	t=0.6
 297411.3	scaled	coefficient=63.73077011108 curve=DamageReplaceStatF level=item
 297411.4	scaled	coefficient=6.37307691574 curve=DamageReplaceStatF level=item
@@ -17197,14 +17394,15 @@
 298225.2	scaled	coefficient=1.15755629539 curve=SuperiorF_0 level=item max=50
 298225.3	scaled	coefficient=1.15755629539 curve=SuperiorF_0 level=item max=50
 298268.6	scaled	coefficient=2.8846154213 curve=DamageReplaceStatF level=item
-298309.0	lasts	d=3
+298309.0	lasts	d=3 haste=1
 298309.1	scaled	coefficient=698.32403564453 curve=DamageReplaceStatF level=item t=0.6
-298312.0	lasts	d=3
+298312.0	lasts	d=3 haste=1
 298312.1	scaled	coefficient=698.32403564453 curve=DamageReplaceStatF level=item t=0.6
 298317.1	level	
 298337.1	level	low=50 high=50
 298351.1	level	low=35 high=35
 298352.1	level	low=4000 high=4000
+298357.0	lasts	d=12 flat=298376.1
 298357.1	level	low=100 high=100
 298357.2	level	
 298357.3	level	low=100 high=100
@@ -17250,10 +17448,12 @@
 298627.4	level	low=18 high=18
 298628.1	level	low=3 high=3
 298690.1	level	low=100 high=100
+298692.1	level	low=6000 high=6000
 298717.1	scaled	coefficient=0.4376296699 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 298719.1	scaled	coefficient=0.4376296401 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 298721.1	level	low=-75 high=-75
 298722.1	scaled	coefficient=0.4376296103 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+298803.1	level	low=1000000 high=1000000
 298836.1	scaled	coefficient=1.15755629539 curve=SuperiorF_0 level=item max=50
 298837.1	scaled	coefficient=1.15755629539 curve=SuperiorF_0 level=item max=50
 298839.1	scaled	coefficient=1.73633444309 curve=SuperiorF_0 level=item max=50
@@ -17265,6 +17465,7 @@
 298891.1	level	low=50 high=50
 298905.0	counts	u=99
 298905.1	level	low=3 high=3
+298907.1	level	low=10000000 high=10000000
 298948.1	level	
 298952.1	level	low=10000 high=10000
 298955.1	level	
@@ -17289,10 +17490,10 @@
 299333.2	level	low=12 high=12
 299333.4	level	low=1 high=1
 299334.1	level	low=3 high=3
-299336.0	lasts	d=3
+299336.0	lasts	d=3 haste=1
 299336.1	scaled	coefficient=39.10614395142 curve=DamageReplaceStatF level=item
 299337.1	level	low=3 high=3
-299338.0	lasts	d=3
+299338.0	lasts	d=3 haste=1
 299338.1	scaled	coefficient=39.10614395142 curve=DamageReplaceStatF level=item
 299343.1	scaled	coefficient=24.69230651855 curve=DamageReplaceStatF level=item
 299343.2	level	low=50 high=50
@@ -17307,6 +17508,7 @@
 299353.3	level	low=100 high=100
 299354.1	scaled	coefficient=28.96922874451 curve=DamageReplaceStatF level=item
 299357.1	scaled	coefficient=28.96922874451 curve=DamageReplaceStatF level=item
+299372.0	lasts	d=15 flat=298376.1
 299372.1	level	low=100 high=100
 299372.2	level	
 299372.3	level	low=100 high=100
@@ -17324,6 +17526,7 @@
 299372.15	level	low=100 high=100
 299372.16	level	low=100 high=100
 299372.17	level	low=100 high=100
+299374.0	lasts	d=15 flat=298376.1
 299374.1	level	low=100 high=100
 299374.2	level	
 299374.3	level	low=100 high=100
@@ -17489,7 +17692,7 @@
 302565.2	level	low=30 high=30
 302677.2	level	
 302730.1	level	
-302731.0	lasts	d=4
+302731.0	lasts	d=4 flat=302778.1
 302731.2	scaled	coefficient=63.69231033325 curve=DamageReplaceStatF level=item
 302769.1	level	
 302775.1	level	low=400 high=400
@@ -17501,14 +17704,14 @@
 302916.2	scaled	coefficient=0.62320232391 curve=SuperiorF_0 level=item
 302916.4	level	low=4 high=4
 302917.0	counts	u=20
-302932.0	lasts	d=4
+302932.0	lasts	d=4 flat=298449.1
 302932.1	level	low=50 high=50
 302935.1	level	
 302935.2	scaled	coefficient=0.56735509634 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 302935.3	scaled	coefficient=0.05673551932 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 302935.4	scaled	coefficient=0.56735509634 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 302945.1	scaled	coefficient=21.8649520874 variance=0.01499999966 curve=SpellScaling.DamageReplaceStat min=1 max=50 wider=0.0149999997 t=2
-302952.0	lasts	d=15
+302952.0	lasts	d=15 flat=302957.1
 302953.0	lasts	d=30
 302957.1	level	low=5000 high=5000
 302961.1	level	low=5 high=5
@@ -17575,7 +17778,7 @@
 303995.1	level	
 304037.1	level	low=1 high=1
 304055.1	level	low=6000 high=6000
-304056.0	lasts	d=8 u=5
+304056.0	lasts	d=8 flat=304055.1 u=5
 304081.1	scaled	coefficient=0.0929172188 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 304108.1	level	low=5 high=5
 304109.1	level	
@@ -17687,6 +17890,8 @@
 307195.4	level	
 307196.1	level	low=10 high=10
 307198.1	level	low=20 high=20
+307411.3	level	low=-50 high=-50
+307419.3	level	low=20 high=20
 307494.1	level	
 307495.1	level	
 307496.1	level	
@@ -17776,10 +17981,10 @@
 310303.1	level	
 310339.1	level	low=1 high=1
 310422.1	scaled	coefficient=9.92356681824 curve=DamageReplaceStatF level=item t=10
-310425.0	lasts	d=4
+310425.0	lasts	d=4 haste=1
 310425.1	level	t=0.33
 310426.1	scaled	coefficient=9.92356681824 curve=DamageReplaceStatF level=item t=10
-310442.0	lasts	d=4
+310442.0	lasts	d=4 haste=1
 310442.1	level	t=0.33
 310549.1	scaled	coefficient=0.00959882233 curve=SpellScaling.Consumable min=45 max=50
 310592.0	lasts	d=6
@@ -17819,7 +18024,7 @@
 311194.3	level	low=30 high=30
 311195.2	level	low=20 high=20
 311195.3	level	low=30 high=30
-311203.0	lasts	d=10
+311203.0	lasts	d=10 flat=311206.1
 311203.1	level	low=45 high=45 A=15.0
 311206.1	level	low=10000 high=10000
 311207.1	scaled	coefficient=0.55750328302 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -17831,8 +18036,8 @@
 311212.1	level	low=1 high=1
 311213.0	counts	u=0
 311213.1	scaled	coefficient=0.01153846178 curve=DamageReplaceStatF level=item
-311302.0	lasts	d=20
-311303.0	lasts	d=20
+311302.0	lasts	d=20 flat=311206.1
+311303.0	lasts	d=20 flat=311206.1
 311304.1	level	low=1 high=1
 311306.1	level	low=2 high=2
 311444.1	level	
@@ -17879,6 +18084,7 @@
 312813.1	level	low=10 high=10
 312813.2	level	low=5 high=5
 312915.0	lasts	d=20
+312922.1	level	
 312927.1	level	low=3 high=3
 312928.1	level	low=3 high=3
 313060.1	scaled	coefficient=387.42370605469 curve=DamageSecondaryF level=item
@@ -17919,6 +18125,7 @@
 313948.4	level	low=5 high=5
 313948.5	scaled	coefficient=2.06935501099 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 314163.1	level	
+314250.1	level	low=4000 high=4000
 314359.1	level	
 314585.1	level	low=80 high=80
 314585.2	scaled	coefficient=328.16946411133 curve=DamageSecondaryF level=item
@@ -17927,7 +18134,7 @@
 314648.1	scaled	coefficient=0.5 curve=SuperiorF_0 level=item max=55
 314648.2	level	
 314669.1	level	
-314791.0	lasts	d=4
+314791.0	lasts	d=4 haste=1
 314791.1	level	t=1
 314988.1	level	
 315150.1	level	
@@ -17957,10 +18164,13 @@
 316335.1	level	low=2 high=2
 316342.1	level	low=-20 high=-20
 316402.3	level	low=200 high=200
+316433.1	level	low=3000 high=3000
 316440.1	level	low=5 high=5
-316595.0	lasts	d=15
+316595.0	lasts	d=15 percent=266143.2,322093.1,329484.1,1243660.1
+316605.2	level	low=4000 high=4000
 316646.1	level	low=5 high=5
 316803.1	level	low=10 high=10
+316828.1	level	low=2000 high=2000
 316838.1	level	low=75 high=75
 316863.1	level	
 316870.1	level	
@@ -17985,6 +18195,7 @@
 317614.1	level	ap=0.375 heal=1 always=1 wider=0.0500000007
 317614.2	level	low=100 high=100
 317741.1	level	
+317866.3	level	low=-5000 high=-5000
 317898.0	lasts	d=6
 317898.1	level	low=-50 high=-50
 317907.1	level	mastery=2
@@ -18009,6 +18220,7 @@
 319236.1	level	ap=0.149625003 defense=1 always=1
 319439.1	level	low=4 high=4
 319439.2	level	low=3 high=3
+319504.0	lasts	d=8 flat=1236401.1
 319773.0	counts	h=15
 319778.0	lasts	d=3600
 319836.1	level	sp=0.828000009 schools=4 always=1 wider=0.0500000007
@@ -18019,9 +18231,10 @@
 319951.2	level	low=15 high=15
 320331.1	level	low=20 high=20
 320331.3	level	low=1 high=1
-320338.0	lasts	d=4
+320338.0	lasts	d=4 flat=1296612.2
 320361.1	level	low=5 high=5
 320361.2	level	low=5 high=5
+320377.1	level	low=4000 high=4000
 320386.1	level	low=1 high=1
 320387.1	level	low=-6000 high=-6000
 320387.2	level	low=-1000 high=-1000
@@ -18032,6 +18245,15 @@
 320813.0	lasts	d=30
 320813.1	level	
 320813.2	level	low=2 high=2 direct=1
+320875.1	level	low=4000 high=4000
+320880.1	level	low=3000 high=3000
+320892.2	level	low=30000 high=30000
+320920.1	level	low=300 high=300
+320936.1	level	low=100 high=100
+320949.1	level	low=3000 high=3000
+320951.1	level	low=-25 high=-25
+320953.1	level	low=100 high=100
+320954.1	level	low=1000 high=1000
 320976.1	level	ap=4 defense=3 always=1 wider=0.0500000007
 320976.2	level	low=20 high=20
 321014.1	level	low=75 high=75
@@ -18059,13 +18281,15 @@
 321519.1	level	t=1
 321526.1	level	low=200 high=200
 321530.3	level	low=10 high=10
-321538.0	lasts	d=12
+321538.0	lasts	d=12 flat=123091.1 percent=184900.1,331186.1
 321538.1	level	ap=1.20000005 defense=2 always=1 ticks=12
 321547.1	level	
 321547.2	level	
 321578.1	level	
 321689.1	level	
+321702.1	level	low=3000 high=3000
 321708.1	level	low=15 high=15
+321710.1	level	low=2000 high=2000
 321712.0	lasts	d=6
 321712.1	level	sp=0.061999999 schools=4 always=1 ticks=3
 321739.1	level	low=3000 high=3000
@@ -18076,13 +18300,16 @@
 322006.1	level	
 322006.2	level	
 322013.1	level	low=30 high=30
+322027.1	level	low=60 high=60
+322049.1	level	low=300 high=300
+322093.1	level	low=100 high=100
 322098.0	lasts	d=7
 322098.1	level	
 322101.1	level	sp=1.20000005 heal=1 always=1 wider=0.0500000007
 322101.2	level	low=10 high=10
 322113.1	level	low=15 high=15
 322113.2	level	low=35 high=35
-322118.0	lasts	d=25
+322118.0	lasts	d=25 flat=388212.2 percent=331442.1
 322118.2	level	low=2 high=2
 322118.4	level	low=50 high=50
 322118.5	level	low=4000 high=4000
@@ -18095,6 +18322,7 @@
 322510.1	level	low=200 high=200
 322721.1	level	
 322721.2	level	
+322729.0	lasts	d=1.5 haste=1
 322729.1	level	
 322729.2	level	
 322729.3	level	low=15 high=15
@@ -18102,6 +18330,8 @@
 322761.0	counts	ec=4,0,0,38,0,0,0,60,3600,10,120
 322762.0	counts	ec=5,0,0,38,0,0,0,60,3600,10,120
 322763.0	counts	ec=5,0,0,38,0,0,0,60,3600,10,120
+322879.1	level	low=604800000 high=604800000
+322879.2	level	low=604800000 high=604800000
 322960.1	level	low=15 high=15
 323436.6	level	
 323436.7	level	
@@ -18111,7 +18341,7 @@
 323760.0	counts	ec=3,0,0,72,323879,348272,0,35,0,10,120
 323761.0	counts	ec=3,0,0,5,323923,348272,0,35,0,10,120
 323762.0	counts	ec=3,0,0,71,348272,0,0,35,0,10,120
-323764.0	lasts	d=4
+323764.0	lasts	d=4 percent=354118.3,391538.2,393374.2,393414.2,393991.2,429536.1
 323764.1	level	low=4 high=4 t=0.25
 323764.2	level	low=16 high=16
 323764.3	level	
@@ -18135,24 +18365,28 @@
 324040.2	level	low=5 high=5
 324064.0	counts	ec=4,0,0,7,0,0,0,60,7200,10,120
 324068.0	counts	ec=8,0,0,7,0,0,0,60,7200,10,120
-324164.0	lasts	d=12 u=4
+324164.0	lasts	d=12 percent=1234559.2,1269355.1 u=4
 324164.1	level	low=-2 high=-2
+324326.2	level	low=-50 high=-50
 324355.1	level	low=-10 high=-10
 324367.1	level	low=10 high=10
 324376.1	level	
 324454.1	level	
 324540.1	level	sp=0.459196001 schools=36 always=1 wider=0.0500000007
+324717.2	level	
+324717.4	level	
 324773.0	counts	ec=5,0,0,71,348272,0,0,35,0,10,120
 325093.1	level	low=-20 high=-20
-325153.0	lasts	d=3
+325153.0	lasts	d=3 percent=129873.2
 325153.1	level	ap=3.79999995 defense=2 always=1 direct=1
 325153.2	level	low=-100 high=-100
 325153.3	level	low=-99 high=-99
 325153.4	level	
 325190.0	lasts	d=6
-325197.0	lasts	d=25
+325197.0	lasts	d=25 flat=388212.2 percent=331442.1
 325197.2	level	low=3 high=3
 325197.3	level	low=-20 high=-20
+325197.5	level	low=4000 high=4000
 325197.6	level	low=50 high=50
 325202.1	level	low=-2 high=-2
 325202.2	level	
@@ -18160,7 +18394,7 @@
 325349.1	level	
 325464.1	level	ap=1.98089004 defense=2 always=1 wider=0.0500000007
 325727.1	level	low=3 high=3
-325733.0	lasts	d=12
+325733.0	lasts	d=12 percent=338657.3,391969.3,400320.3
 325733.1	level	sp=0.25 schools=32 always=1 ticks=6
 325748.1	level	sp=0.262499988 heal=1 always=1 ticks=6
 325748.2	level	low=25 high=25
@@ -18171,6 +18405,7 @@
 326396.3	level	low=16 high=16
 326396.4	level	low=16 high=16
 326486.1	level	low=100 high=100
+326646.1	level	low=4000 high=4000
 326731.1	level	ap=0.135000005 defense=1 always=1 wider=0.0500000007
 326732.1	level	low=15 high=15
 326732.2	level	low=5 high=5
@@ -18239,6 +18474,7 @@
 328906.1	level	low=1 high=1
 329023.1	level	
 329028.1	scaled	coefficient=0.19277080894 curve=SpellScaling.Consumable max=25
+329268.1	level	low=200 high=200
 329289.1	expected	points=4 curve=ArmorConstant.8 limits=60,60
 329289.2	expected	points=2.95114302635 curve=PlayerHealth.8 limits=60,60
 329289.3	level	low=15 high=15
@@ -18248,22 +18484,39 @@
 329337.1	level	
 329446.1	level	
 329449.1	scaled	coefficient=-1.77310669422 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+329482.1	level	low=500 high=500
+329483.1	level	low=500 high=500
+329484.1	level	low=500 high=500
+329485.1	level	low=500 high=500
+329486.1	level	low=500 high=500
+329488.1	level	low=500 high=500
 329491.1	level	
+329538.1	level	low=10000 high=10000
 329589.2	level	low=200 high=200
 329589.3	level	low=-50 high=-50
 329593.1	scaled	coefficient=1 curve=SpellScaling.Consumable max=25
 329593.2	scaled	coefficient=3.20000004768 curve=SpellScaling.Consumable max=25
 329593.3	scaled	coefficient=3.20000004768 curve=SpellScaling.Consumable max=25
+329689.1	level	low=4000 high=4000
+329693.1	level	low=80 high=80
 329737.1	scaled	coefficient=22.6034488678 curve=DamageSecondaryF level=item t=2
+329800.1	level	low=100 high=100
+329803.1	level	low=3000 high=3000
 329831.1	scaled	coefficient=0.5 curve=SuperiorF_0 level=item
 329831.2	scaled	coefficient=2.36414241791 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
+329963.2	level	low=1200000 high=1200000
+330383.1	level	low=100 high=100
 330596.1	level	
 330634.1	level	
 330914.1	level	low=-75 high=-75
 330914.2	level	
 331011.1	level	
 331016.1	scaled	coefficient=1.4137929678 curve=DamageSecondaryF level=item t=2
+331186.1	level	low=20 high=20
+331300.1	level	low=200 high=200
 331311.1	level	low=15 high=15
+331442.1	level	low=50 high=50
+331447.1	level	low=20 high=20
 331462.1	level	
 331497.0	lasts	d=120
 331630.2	level	
@@ -18310,18 +18563,21 @@
 332308.2	level	
 332461.1	level	
 332461.2	level	
+332627.1	level	low=15000 high=15000
 332777.1	level	low=8 high=8
+332861.1	level	low=3000 high=3000
 333100.1	level	low=-100 high=-100
 333100.2	level	low=100 high=100
 333226.1	level	low=10 high=10
 333373.1	level	low=65 high=65
+333509.1	level	low=3000 high=3000
 333625.1	level	low=3 high=3
 333625.2	level	low=-10 high=-10
 333721.1	level	
 333885.1	level	
 333889.1	level	low=-90 high=-90
 333889.2	level	low=-100 high=-100
-333957.0	lasts	d=15
+333957.0	lasts	d=15 percent=350252.2
 333957.1	level	low=1 high=1 t=3
 333976.1	level	low=100 high=100
 333977.0	counts	i=6
@@ -18359,6 +18615,7 @@
 334308.2	level	low=2 high=2
 334311.1	scaled	coefficient=3.22706389427 curve=SpellScaling.DamageReplaceStat max=60 t=5
 334311.2	level	
+334315.1	level	low=5000 high=5000
 334319.1	level	low=7 high=7
 334320.0	counts	u=50
 334339.1	scaled	coefficient=1.65490460396 curve=SpellScaling.DamageReplaceStat max=60 a=8.0
@@ -18388,11 +18645,13 @@
 334456.0	counts	ec=6,0,0,7,0,0,50,60,7200,10,320
 334458.1	scaled	coefficient=19.73473548889 curve=SpellScaling.DamageReplaceStat max=60 t=4
 334511.1	level	
+334547.2	level	low=3000 high=3000
 334581.1	level	low=30 high=30
 334585.1	level	low=30 high=30
 334647.3	level	low=1000 high=1000
 334667.1	level	low=-6 high=-6
 334677.1	scaled	coefficient=20.6863079071 curve=SpellScaling.DamageReplaceStat max=60
+334728.1	level	low=140 high=140
 334776.1	scaled	coefficient=0.36842104793 curve=SpellScaling.Item max=60
 334776.3	level	low=50 high=50 direct=1
 334776.4	level	
@@ -18419,6 +18678,7 @@
 335082.1	level	
 335099.1	level	
 335105.1	scaled	coefficient=57.92166137695 curve=SpellScaling.DamageReplaceStat max=60 t=3
+335174.1	level	low=2000 high=2000
 335196.1	level	low=10 high=10
 335234.1	level	
 335236.0	lasts	d=8
@@ -18433,14 +18693,16 @@
 335266.3	level	low=4000 high=4000
 335266.4	level	low=4000 high=4000
 335276.1	level	
+335424.1	level	low=3000 high=3000
 335452.1	level	low=16 high=16
-335467.0	lasts	d=6
+335467.0	lasts	d=6 flat=409044.2,453681.1
 335467.1	level	sp=2.61625004 schools=32 always=1 e=0.30000001192092896 direct=1
 335467.2	level	
 335467.3	level	sp=2.61625004 schools=32 always=1 t=2 ticks=3
 335484.1	level	
 335484.2	level	
 335558.1	level	low=1 high=1
+335601.1	level	low=4000 high=4000
 335624.1	level	low=1 high=1
 335700.1	level	low=1 high=1
 335845.3	level	
@@ -18508,6 +18770,7 @@
 336832.0	lasts	d=5 u=2
 336841.0	lasts	d=12
 336841.1	level	
+336849.2	level	low=3000 high=3000
 336850.1	level	a=8.0
 336851.1	level	low=-25 high=-25
 336851.2	level	low=5 high=5
@@ -18531,6 +18794,7 @@
 336972.2	level	low=50 high=50
 336992.1	level	low=-1000 high=-1000
 336999.1	level	low=3000 high=3000
+337038.1	level	low=-50 high=-50
 337058.1	level	low=2 high=2
 337078.1	level	low=10 high=10
 337079.0	lasts	d=5
@@ -18639,7 +18903,7 @@
 337849.0	counts	u=5
 337849.1	level	low=50 high=50
 337851.1	level	
-337852.0	lasts	d=45
+337852.0	lasts	d=45 percent=90306.1,106226.2
 337884.1	level	low=15 high=15
 337891.1	level	low=15 high=15
 337892.1	expected	points=0.26333278418 curve=CreatureSpellDamage.11 limits=48,60 t=1
@@ -18733,6 +18997,8 @@
 338628.1	level	low=12 high=12
 338628.2	level	low=3 high=3
 338651.1	level	low=30 high=30
+338657.3	level	low=-25 high=-25
+338657.4	level	low=-15 high=-15
 338664.1	level	low=20 high=20
 338664.2	level	low=3000 high=3000
 338671.1	level	low=-10000 high=-10000
@@ -18783,7 +19049,7 @@
 339282.1	level	low=44 high=44
 339292.1	level	low=-50 high=-50
 339292.2	level	low=10 high=10
-339298.0	lasts	d=10
+339298.0	lasts	d=10 haste=1
 339301.1	scaled	coefficient=0.40259739757 curve=DamageSecondaryF level=item t=3
 339316.1	level	low=-15 high=-15
 339324.0	lasts	d=8
@@ -19050,22 +19316,26 @@
 342890.3	level	
 342928.1	level	low=30 high=30
 342937.1	level	
+343010.1	level	low=2000 high=2000
 343014.1	level	low=60 high=60
 343014.2	level	low=10 high=10
 343017.1	level	low=20 high=20
 343183.1	level	low=2000 high=2000
 343191.1	scaled	coefficient=0.10000000149 curve=SpellScaling.Item max=60
 343194.1	level	low=15 high=15
+343205.1	level	low=2000 high=2000
 343206.1	level	low=10 high=10
 343207.1	level	low=60 high=60
 343216.1	level	low=1 high=1
 343222.1	level	low=15 high=15
 343230.1	level	low=3 high=3
 343232.1	level	low=1 high=1
+343241.1	level	low=2000 high=2000
 343242.1	level	low=5 high=5
 343242.2	level	low=25 high=25
 343247.1	level	low=-5000 high=-5000
 343249.0	lasts	d=10
+343257.2	level	low=2000 high=2000
 343294.1	level	ap=4.5 defense=2 always=1 wider=0.0500000007
 343294.2	level	low=35 high=35
 343294.3	level	low=3 high=3
@@ -19085,7 +19355,7 @@
 343648.1	level	
 343690.0	counts	mas=0.5
 343719.1	level	
-343721.0	lasts	d=12
+343721.0	lasts	d=12 flat=384162.2,406940.1
 343721.2	level	ap=5.05312014 defense=1 always=1 direct=1
 343721.3	level	low=30 high=30
 343721.4	level	low=15 high=15
@@ -19097,7 +19367,7 @@
 343725.13	level	low=8 high=8
 343725.14	level	low=6 high=6
 343727.1	level	low=5 high=5
-343737.0	lasts	d=4.5
+343737.0	lasts	d=4.5 haste=1 flat=440008.3
 343737.1	level	sp=0.699999988 heal=1 always=1 ticks=3
 343817.1	level	low=1 high=1 per=1
 343817.2	level	
@@ -19198,6 +19468,7 @@
 347480.0	lasts	d=8
 347600.1	level	
 347601.1	level	
+347765.0	lasts	d=15 flat=332627.1,340063.1,355996.1 percent=331447.1
 347901.1	scaled	coefficient=0.19149999321 curve=SpellScaling.Item max=60
 347901.2	scaled	coefficient=0.19149999321 curve=SpellScaling.Item max=60
 347901.3	scaled	coefficient=0.19149999321 curve=SpellScaling.Item max=60
@@ -19213,6 +19484,8 @@
 350237.2	level	low=-30 high=-30
 350237.3	level	low=-30 high=-30
 350237.4	level	low=-30 high=-30
+350252.1	level	low=50 high=50
+350252.2	level	low=50 high=50
 350511.0	missing	
 350525.0	missing	
 350530.0	missing	
@@ -19276,6 +19549,7 @@
 354017.1	level	low=3 high=3
 354018.1	level	low=3 high=3
 354058.2	level	low=20 high=20
+354118.3	level	low=-25 high=-25
 354123.1	level	low=60 high=60
 354174.2	level	low=50 high=50
 354282.1	level	
@@ -19305,6 +19579,7 @@
 355044.1	scaled	coefficient=0.89899653196 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 355046.1	level	
 355087.1	scaled	coefficient=3.265625 curve=DamageSecondaryF level=item t=1
+355315.0	lasts	d=3 flat=335601.1
 355321.1	scaled	coefficient=49.5 curve=DamageSecondaryF level=item
 355324.1	scaled	coefficient=8.546875 curve=DamageSecondaryF level=item
 355327.1	scaled	coefficient=12.02815246582 curve=DamageSecondaryF level=item t=2
@@ -19323,6 +19598,7 @@
 355794.5	level	
 355794.6	level	
 355851.0	lasts	d=2
+355894.0	lasts	d=20 flat=207666.5,389697.1,389715.2,389799.5,389828.5
 355916.2	level	low=3 high=3
 355951.2	level	
 355951.3	level	
@@ -19330,6 +19606,7 @@
 355951.5	level	
 355951.6	level	
 355953.1	level	
+355996.1	level	low=8000 high=8000
 356181.0	lasts	d=15
 356181.1	level	t=5
 356196.1	level	
@@ -19349,6 +19626,7 @@
 356284.3	level	
 356287.1	level	
 356346.0	lasts	d=8
+356353.1	level	low=1000 high=1000
 356354.1	level	
 356357.2	level	
 356367.1	level	low=1 high=1
@@ -19366,10 +19644,10 @@
 356813.1	level	
 356881.1	level	low=1 high=1
 356881.2	level	low=1 high=1
-356995.0	lasts	d=3
+356995.0	lasts	d=3 haste=1 percent=369913.1
 356995.1	level	sp=1.58510005 schools=80 always=1 t=1 ticks=4
 356995.2	level	
-357170.0	lasts	d=8
+357170.0	lasts	d=8 percent=376240.1
 357170.1	level	low=50 high=50
 357170.2	level	
 357209.2	level	sp=0.394834012 schools=4 always=1 t=2
@@ -19390,6 +19668,7 @@
 357363.1	level	
 357363.2	level	
 357381.1	level	
+357419.2	level	low=4000 high=4000
 357437.1	level	
 357459.1	level	
 357489.1	level	
@@ -19491,6 +19770,7 @@
 360827.0	counts	n=15
 360827.1	level	
 360827.2	level	low=20 high=20
+360952.0	lasts	d=20 flat=341350.1 percent=331186.1
 360952.2	level	low=20 high=20
 360952.3	level	
 360952.4	level	low=20 high=20
@@ -19499,6 +19779,7 @@
 361021.2	level	
 361064.1	level	
 361064.3	level	low=7 high=7
+361095.0	lasts	d=3 percent=371917.2
 361095.1	level	
 361095.2	level	
 361095.3	level	
@@ -19537,6 +19818,7 @@
 363510.0	counts	mas=1.79999995
 363522.1	scaled	coefficient=147.05195617676 curve=DamageSecondaryF level=item
 363522.2	level	low=50 high=50 direct=1
+363534.0	lasts	d=4 haste=1
 363534.1	level	sp=0.400000006 heal=1 always=1
 363534.2	level	low=5 high=5 direct=1
 363557.1	level	
@@ -19545,28 +19827,34 @@
 363574.1	level	
 363613.1	level	
 363685.1	level	low=25 high=25
+363736.3	level	low=6000 high=6000
 363789.1	level	ap=0.172900006 defense=1 always=1
 363793.1	level	t=1
 363830.1	level	ap=0.400249988 defense=2 always=1 t=1
-363916.0	lasts	d=12
+363916.0	lasts	d=12 percent=324717.4,406380.2
 363916.1	level	low=-30 high=-30
 363916.2	level	low=1 high=1
 363916.3	level	low=100 high=100
 363916.4	level	e=0.0
 363916.5	level	
+364088.1	level	low=20000 high=20000
 364277.1	level	low=450 high=450 direct=1
 364343.1	level	sp=2.4000001 heal=1 always=1 direct=1
 364343.2	level	low=70 high=70
+364476.1	level	low=4000 high=4000
+364553.1	level	low=3000 high=3000
 364604.1	expected	points=12.00619888306 variance=0.0524344556 curve=CreatureSpellDamage.8 limits=60,60 mods=0.860973656 wider=0.0524344556 t=1
+364663.1	level	low=10000 high=10000
 364675.1	level	low=30 high=30
 364675.2	level	low=100 high=100
+364686.0	lasts	d=8 percent=338657.4,391969.4,400320.4,469012.4
 364686.1	level	sp=0.0260000005 heal=1 always=1 t=1
 365127.1	level	
 365199.1	level	low=1 high=1 t=1
 365350.1	level	sp=3.72000003 schools=64 always=1
 365350.2	level	low=2 high=2
 365350.3	level	low=8 high=8
-365362.0	lasts	d=15
+365362.0	lasts	d=15 flat=187264.1,198155.1,321739.1,405532.3,448604.3
 365362.1	level	low=35 high=35
 365362.3	level	low=425 high=425
 365522.1	level	low=5 high=5
@@ -19604,6 +19892,7 @@
 365941.1	level	
 365956.1	level	
 366085.0	lasts	d=30
+366155.0	lasts	d=12 percent=376240.1
 366155.1	level	sp=0.42750001 heal=1 always=1 t=2
 366155.2	level	
 366155.3	level	
@@ -19731,7 +20020,7 @@
 369299.3	level	low=35 high=35
 369372.0	lasts	d=10
 369374.1	level	sp=2.39400005 schools=4 always=1 wider=0.0500000007
-369459.0	lasts	d=3600
+369459.0	lasts	d=3600 percent=406380.2
 369459.1	level	
 369459.2	level	
 369459.3	level	
@@ -19775,10 +20064,11 @@
 370840.1	level	low=100 high=100
 370845.1	level	low=30 high=30
 370886.1	level	low=2 high=2
-370889.0	lasts	d=3
+370889.0	lasts	d=3 percent=406380.2
 370889.2	level	low=100 high=100
-370898.0	lasts	d=3
+370898.0	lasts	d=3 flat=387270.1
 370898.1	level	low=-50 high=-50
+370960.0	lasts	d=5 haste=1
 370960.1	level	low=2 high=2
 370960.2	level	
 370960.3	level	
@@ -19789,7 +20079,7 @@
 370960.8	level	
 370966.1	level	ap=7.44239998 defense=2 always=1 wider=0.0500000007
 370967.1	level	low=5 high=5
-370969.0	lasts	d=6
+370969.0	lasts	d=6 flat=422859.2
 370969.1	level	ap=1.602 defense=1 always=1 ticks=3
 370970.0	lasts	d=1.5
 371016.1	level	low=-20000 high=-20000
@@ -19863,6 +20153,7 @@
 371905.3	level	low=5 high=5
 371911.0	lasts	d=6
 371911.1	level	t=3
+371917.2	level	low=-10 high=-10
 371982.1	level	ap=7.5 heal=1 defense=1 always=1 A=20.0
 371999.1	level	low=15 high=15
 372009.1	scaled	coefficient=0.05000000075 curve=SpellScaling.Consumable max=1
@@ -19943,6 +20234,7 @@
 373003.2	level	low=1 high=1
 373029.1	level	
 373035.2	level	low=-3000 high=-3000
+373038.1	level	low=2000 high=2000
 373042.1	level	low=2 high=2
 373049.1	level	low=4 high=4
 373054.1	level	low=10 high=10
@@ -19954,6 +20246,7 @@
 373212.1	level	low=20 high=20
 373218.1	level	low=2 high=2
 373223.1	level	low=50 high=50
+373232.1	level	low=2000 high=2000
 373257.2	level	
 373257.3	scaled	coefficient=29.52405548096 curve=DamageReplaceStatF level=item
 373257.4	level	low=15 high=15
@@ -19961,6 +20254,7 @@
 373270.1	level	low=60 high=60
 373273.1	level	low=20 high=20
 373276.1	level	
+373277.0	lasts	d=20 percent=1228516.2
 373280.1	level	low=50 high=50
 373280.2	level	low=100 high=100
 373316.1	level	low=10 high=10
@@ -19991,7 +20285,7 @@
 374030.1	level	low=3 high=3
 374037.0	lasts	d=15
 374049.1	level	low=-3 high=-3
-374227.0	lasts	d=8
+374227.0	lasts	d=8 percent=406380.2
 374227.1	level	low=-20 high=-20 A=20.0
 374227.2	level	low=30 high=30
 374227.3	level	low=4 high=4
@@ -20004,7 +20298,7 @@
 374277.5	level	low=-50 high=-50
 374346.3	level	low=-30000 high=-30000
 374348.1	level	low=100 high=100
-374349.0	lasts	d=8
+374349.0	lasts	d=8 flat=375574.1
 374383.1	level	low=-60000 high=-60000
 374383.2	level	low=2000 high=2000
 374469.2	level	
@@ -20013,8 +20307,9 @@
 374574.1	level	low=3 high=3
 374585.0	lasts	d=8
 374598.1	level	low=30 high=30
+374598.2	level	
 374606.1	level	ap=1.20000005 defense=1 always=1
-374609.0	lasts	d=120
+374609.0	lasts	d=120 flat=374598.2
 374715.1	level	low=10 high=10
 374715.2	level	low=2 high=2
 374717.1	level	low=15 high=15
@@ -20027,7 +20322,7 @@
 375087.1	level	
 375087.2	level	low=100 high=100 direct=1
 375088.1	level	low=3 high=3 A=25.0
-375234.0	lasts	d=10
+375234.0	lasts	d=10 percent=406380.2
 375289.1	scaled	coefficient=0.52645486593 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 375298.1	level	
 375298.3	level	
@@ -20047,6 +20342,7 @@
 375544.1	level	low=-2 high=-2
 375554.1	level	low=3 high=3
 375561.1	level	low=5 high=5
+375574.1	level	low=-4000 high=-4000
 375576.1	level	low=5 high=5
 375576.2	level	A=30.0
 375576.5	level	low=1 high=1
@@ -20091,11 +20387,12 @@
 376080.1	level	ap=2.39249992 defense=2 always=1 wider=0.0500000007 direct=1
 376080.2	level	low=1 high=1
 376080.4	level	ap=0.543749988 defense=2 always=1 t=1
+376081.0	lasts	d=6 flat=386284.2
 376088.1	level	
 376088.2	level	
 376088.3	level	
 376088.4	level	
-376103.0	lasts	d=12
+376103.0	lasts	d=12 flat=314250.1
 376103.1	level	sp=1.04879999 schools=64 always=1 direct=1
 376103.2	level	sp=0.113899998 schools=64 always=1 t=2 ticks=6
 376103.3	level	
@@ -20149,6 +20446,7 @@
 376938.2	level	low=50 high=50
 376974.0	counts	u=10
 376974.1	level	
+376996.1	level	low=2000 high=2000
 377043.1	level	low=10 high=10
 377047.1	level	low=-50 high=-50
 377048.0	lasts	d=3
@@ -20555,7 +20853,7 @@
 382020.3	level	low=-3 high=-3
 382022.0	lasts	d=3600
 382022.2	level	low=20 high=20
-382024.0	lasts	d=6
+382024.0	lasts	d=6 flat=445028.3
 382024.1	level	sp=0.463050008 heal=1 always=1 ticks=3
 382028.0	lasts	d=3600
 382028.1	level	low=5 high=5
@@ -20729,7 +21027,7 @@
 383009.1	level	low=-100 high=-100
 383009.2	level	low=150 high=150
 383011.1	level	low=-60000 high=-60000
-383013.0	lasts	d=6
+383013.0	lasts	d=6 flat=382201.2
 383014.1	level	t=1.5
 383061.1	level	sp=0.990989983 schools=4 always=1 wider=0.0500000007 A=8.0
 383061.2	level	low=3 high=3
@@ -20812,7 +21110,7 @@
 383341.1	level	low=5 high=5
 383341.2	level	low=5 high=5
 383342.1	level	low=1 high=1
-383346.0	lasts	d=9
+383346.0	lasts	d=9 flat=424513.2
 383346.1	level	ap=0.229499996 defense=1 always=1 t=3 ticks=3
 383346.2	level	low=5 high=5
 383352.1	level	low=20 high=20
@@ -20951,7 +21249,7 @@
 384087.2	level	low=140 high=140
 384090.1	level	ap=0.349999994 defense=2 always=1 wider=0.0500000007
 384090.2	level	low=5 high=5
-384100.0	lasts	d=6
+384100.0	lasts	d=6 percent=106080.2,322049.1
 384100.1	level	low=100 high=100
 384100.2	level	
 384100.3	level	
@@ -20965,6 +21263,7 @@
 384143.4	level	low=10 high=10
 384143.5	level	low=10 high=10
 384149.1	level	low=10 high=10
+384162.2	level	low=3000 high=3000
 384165.1	scaled	coefficient=1.56004703045 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 384165.2	level	low=5 high=5
 384174.1	level	low=15 high=15
@@ -21057,6 +21356,7 @@
 384914.4	level	low=100 high=100
 384969.1	level	low=2000 high=2000
 384975.2	level	
+384979.1	level	low=3000 high=3000
 384986.1	scaled	coefficient=129.08389282227 curve=DamageSecondaryF level=item
 385008.1	level	low=1 high=1
 385008.3	level	low=10 high=10
@@ -21091,6 +21391,7 @@
 385417.0	lasts	d=6
 385417.1	level	
 385420.1	level	
+385422.1	level	low=2000 high=2000
 385424.1	level	ap=1.74240005 defense=2 always=1 wider=0.0500000007
 385425.1	level	low=2 high=2
 385425.2	level	low=-500 high=-500
@@ -21110,7 +21411,7 @@
 385575.0	counts	ec=14,0,0,36,0,0,0,70,7200,10,120
 385576.0	counts	ec=18,0,0,36,0,0,0,70,7200,10,120
 385577.0	counts	ec=20,0,0,36,0,0,0,70,7200,10,120
-385627.0	lasts	d=14
+385627.0	lasts	d=14 flat=1236402.5
 385627.2	level	ap=1.46899998 defense=2 always=1 direct=1
 385627.4	level	ap=0.289999992 defense=2 always=1 t=2 ticks=7
 385627.5	level	low=5 high=5
@@ -21165,7 +21466,7 @@
 386029.1	level	low=10 high=10
 386029.2	level	low=5 high=5
 386045.1	level	low=15 high=15
-386071.0	lasts	d=6
+386071.0	lasts	d=6 percent=322093.1,329485.1,1243660.1
 386071.1	level	A=14.0 direct=1
 386071.2	level	low=800 high=800
 386110.1	level	low=-10 high=-10
@@ -21209,6 +21510,7 @@
 386276.3	level	low=1 high=1 direct=1
 386283.1	level	low=100 high=100
 386284.1	level	low=2000 high=2000
+386284.2	level	low=2000 high=2000
 386309.1	level	
 386328.2	level	low=20 high=20
 386353.0	lasts	d=10 u=2
@@ -21232,7 +21534,7 @@
 386601.1	level	low=50 high=50
 386609.1	level	sp=0.375 schools=36 always=1
 386613.1	level	low=15 high=15
-386614.0	lasts	d=10
+386614.0	lasts	d=10 haste=1
 386617.1	level	low=5 high=5
 386619.1	level	low=15 high=15
 386619.2	level	low=50 high=50
@@ -21285,7 +21587,7 @@
 386976.2	level	low=3 high=3
 386986.1	level	low=15 high=15
 386986.2	level	low=500 high=500
-386997.0	lasts	d=8
+386997.0	lasts	d=8 flat=422917.2
 386997.2	level	sp=0.629199982 schools=32 always=1 t=2 e=0.5 ticks=5
 386997.3	level	low=4 high=4 direct=1
 386997.4	level	low=10 high=10 direct=1
@@ -21331,7 +21633,7 @@
 387176.1	level	low=-5000 high=-5000
 387176.2	level	low=35 high=35
 387178.1	level	low=25 high=25
-387184.0	lasts	d=30
+387184.0	lasts	d=30 flat=391370.1
 387184.1	level	low=10 high=10
 387184.2	level	low=10 high=10
 387184.3	level	low=10 high=10
@@ -21463,7 +21765,7 @@
 387991.1	level	low=20 high=20
 387991.2	level	low=8 high=8
 387991.3	level	low=20 high=20
-388007.0	lasts	d=30
+388007.0	lasts	d=30 percent=340185.1 foreign=1
 388007.1	level	low=12 high=12
 388007.3	level	
 388007.4	level	low=12 high=12
@@ -21492,13 +21794,15 @@
 388061.1	scaled	coefficient=0.3556920886 curve=DamageSecondaryF level=item
 388064.0	lasts	d=8
 388064.1	scaled	coefficient=-0.19323655963 curve=DamageSecondaryF level=item
-388067.0	lasts	d=15
+388067.0	lasts	d=15 haste=1
 388067.1	level	t=1
 388068.1	level	
 388070.1	level	sp=0.593156993 schools=36 always=1 wider=0.0500000007
 388106.1	level	low=80 high=80
 388107.1	level	low=35 high=35
 388107.2	level	low=3 high=3
+388109.1	level	low=2000 high=2000
+388109.2	level	low=2000 high=2000
 388113.1	level	low=2000 high=2000
 388113.2	level	low=30 high=30
 388116.1	level	low=100 high=100
@@ -21528,6 +21832,7 @@
 388511.1	level	low=2 high=2
 388514.1	level	sp=3 heal=1 always=1
 388517.1	level	low=2 high=2
+388520.1	level	low=10000 high=10000
 388539.0	lasts	d=15
 388539.1	level	ap=0.38093099 defense=2 always=1 t=3 ticks=5
 388539.2	level	
@@ -21656,6 +21961,7 @@
 389525.0	counts	ec=23,0,0,79,0,0,1,1,0,50,80 ec200006=30,0,0,79,0,0,1,1,0,50,80 ec200048=38,0,0,79,0,0,1,1,0,50,80
 389530.0	counts	ec=23,0,0,76,0,0,1,1,0,50,80 ec200007=30,0,0,76,0,0,1,1,0,50,80 ec200049=38,0,0,76,0,0,1,1,0,50,80
 389537.0	counts	ec=0,0,0,390164,0,0,0,60,0,10,120 ec200009=0,0,0,390167,0,0,0,60,0,10,120 ec200051=0,0,0,390168,0,0,0,60,0,10,120
+389539.0	lasts	d=20 percent=53376.1,204074.2
 389539.1	level	low=10 high=10
 389539.2	level	low=10 high=10
 389539.3	level	low=10 high=10
@@ -21716,19 +22022,22 @@
 389708.3	level	low=15 high=15
 389708.4	level	low=30 high=30
 389711.1	level	low=10 high=10
-389714.0	lasts	d=8
+389714.0	lasts	d=8 flat=187301.1,213220.1
 389715.1	level	low=2 high=2
 389715.2	level	low=2000 high=2000
 389718.2	level	low=-15 high=-15
 389720.1	level	low=-5 high=-5
+389721.1	level	low=2000 high=2000
 389732.1	level	low=-12000 high=-12000
 389732.2	level	low=1 high=1
 389763.2	level	low=1 high=1
 389781.1	level	low=3000 high=3000
 389783.1	level	low=-120000 high=-120000
+389799.5	level	
 389811.1	level	low=30 high=30
 389819.1	level	low=12 high=12
 389824.1	level	low=10 high=10
+389828.5	level	
 389847.0	lasts	d=8
 389847.1	level	low=10 high=10
 389849.1	level	low=-5000 high=-5000
@@ -21780,7 +22089,7 @@
 390155.0	lasts	d=12
 390155.1	level	
 390158.1	level	low=10 high=10
-390163.0	lasts	d=2
+390163.0	lasts	d=2 flat=209281.1
 390163.1	level	low=5 high=5
 390163.3	level	low=3 high=3
 390164.1	scaled	coefficient=1.74260437489 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
@@ -21807,7 +22116,7 @@
 390232.0	lasts	d=3
 390232.1	level	ap=0.400000006 defense=3 always=1 wider=0.0500000007 direct=1
 390232.2	level	low=-20 high=-20
-390239.0	lasts	d=4
+390239.0	lasts	d=4 flat=1258138.19
 390239.1	level	low=-10 high=-10
 390243.1	scaled	coefficient=1.74260437489 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390244.1	scaled	coefficient=1.8960723877 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
@@ -21916,7 +22225,7 @@
 391045.1	level	low=20 high=20
 391054.1	level	low=20 high=20
 391054.2	level	low=60 high=60
-391057.0	lasts	d=2
+391057.0	lasts	d=2 haste=1
 391058.1	level	ap=0.116999999 defense=1 always=1
 391078.1	level	low=5000 high=5000
 391088.1	level	low=5 high=5
@@ -21966,7 +22275,8 @@
 391339.2	level	low=120 high=120
 391339.3	level	low=12000 high=12000
 391347.1	level	low=20 high=20
-391356.0	lasts	d=8
+391356.0	lasts	d=8 percent=391969.3,400320.3
+391368.2	level	low=-3000 high=-3000
 391369.0	lasts	d=5
 391369.1	level	low=20 high=20
 391370.1	level	low=5000 high=5000
@@ -21983,6 +22293,7 @@
 391399.1	level	low=15 high=15
 391399.2	level	low=30 high=30
 391400.1	level	ap=0.150000006 defense=1 always=1 a=8.0
+391403.0	lasts	d=1.5 haste=1 flat=70801.1 percent=307411.3,307419.3
 391409.1	level	low=3 high=3
 391430.1	level	
 391450.1	level	low=1500 high=1500
@@ -21993,12 +22304,13 @@
 391481.1	level	low=10 high=10
 391517.1	level	low=6 high=6
 391519.1	level	
-391528.0	lasts	d=4
+391528.0	lasts	d=4 percent=354118.3,391538.2,393374.2,393414.2,393991.2,429536.1
 391528.1	level	low=4 high=4 t=0.25
 391528.2	level	low=16 high=16
 391528.3	level	
 391528.4	level	
 391528.5	level	
+391538.2	level	low=-25 high=-25
 391546.1	level	low=25 high=25
 391547.1	level	
 391559.1	level	low=35 high=35
@@ -22073,6 +22385,9 @@
 391882.3	level	low=-4 high=-4
 391890.1	level	
 391919.1	level	
+391969.3	level	low=-25 high=-25
+391969.4	level	low=-15 high=-15
+391969.8	level	low=33 high=33
 391978.1	level	low=25 high=25
 392037.2	expected	points=4.5 variance=0.05000000075 curve=CreatureSpellDamage.-2 wider=0.0500000007 t=1.5
 392053.1	level	low=15 high=15
@@ -22093,6 +22408,7 @@
 392220.1	level	low=40 high=40
 392221.1	level	low=8 high=8
 392221.2	level	low=4000 high=4000
+392255.0	lasts	d=8 flat=60150.1
 392256.1	level	low=2 high=2
 392270.1	level	
 392296.1	level	low=-100 high=-100
@@ -22110,7 +22426,7 @@
 392384.1	level	low=20 high=20
 392388.0	lasts	d=60
 392388.1	level	low=-4 high=-4
-392401.0	lasts	d=6
+392401.0	lasts	d=6 flat=108208.2
 392416.2	expected	points=4.5 curve=CreatureSpellDamage.-2 t=1.5
 392427.2	level	low=1 high=1
 392427.3	level	low=1 high=1
@@ -22199,7 +22515,7 @@
 392985.1	level	low=4 high=4
 392986.1	level	low=30 high=30
 392986.2	level	low=-30000 high=-30000
-392990.0	lasts	d=9
+392990.0	lasts	d=9 flat=1264853.1
 392991.1	level	low=5 high=5
 392992.1	level	
 392993.1	level	low=20 high=20
@@ -22228,9 +22544,11 @@
 393114.1	level	low=20 high=20
 393357.1	level	low=5 high=5
 393374.1	level	low=-25 high=-25
+393374.2	level	low=-25 high=-25
 393374.4	level	low=-60000 high=-60000
 393381.1	level	low=-5000 high=-5000
 393414.1	level	low=-25 high=-25
+393414.2	level	low=-25 high=-25
 393414.4	level	low=-60000 high=-60000
 393414.5	level	low=25 high=25
 393418.1	level	t=10
@@ -22269,7 +22587,7 @@
 393818.1	scaled	coefficient=1.47888863087 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 393822.1	level	low=2 high=2
 393827.1	level	low=30 high=30
-393831.0	lasts	d=2
+393831.0	lasts	d=2 percent=203550.1
 393831.1	level	t=0.2
 393834.1	level	ap=0.261999995 defense=1 always=1 wider=0.0500000007
 393870.1	level	low=15 high=15
@@ -22304,6 +22622,7 @@
 393987.3	level	
 393989.1	level	
 393991.1	level	low=-25 high=-25
+393991.2	level	low=-25 high=-25
 393991.4	level	low=-60000 high=-60000
 393991.5	level	low=-100 high=-100
 393991.6	level	low=-120 high=-120
@@ -22393,6 +22712,7 @@
 394414.1	level	low=-300 high=-300
 394414.2	level	low=60 high=60
 394454.0	lasts	d=8
+394504.0	lasts	d=6 haste=1
 394544.1	level	low=50 high=50
 394550.1	level	low=4 high=4
 394552.0	counts	u=2
@@ -22421,11 +22741,13 @@
 394931.1	level	low=1 high=1
 394961.1	level	low=12 high=12
 394963.1	level	low=4 high=4
+394976.0	lasts	d=10 percent=1228516.3
 394995.1	scaled	coefficient=3.00503849983 curve=DamageSecondaryF level=item
 395003.1	level	low=12 high=12
 395003.2	level	low=8 high=8
 395003.3	level	low=12 high=12
 395006.1	level	low=10 high=10
+395152.0	lasts	d=10 percent=406380.2
 395152.1	level	low=8 high=8
 395152.2	level	
 395152.3	level	low=2 high=2 direct=1
@@ -22434,6 +22756,7 @@
 395160.1	level	sp=3.22000003 schools=12 always=1
 395175.2	scaled	coefficient=577.01971435547 curve=DamageSecondaryF level=item
 395175.3	level	low=50 high=50 direct=1
+395180.0	lasts	d=12 percent=106226.2
 395180.1	level	sp=4.5 heal=1 always=1 wider=0.0500000007
 395192.1	level	a=40.0
 395413.0	lasts	d=10
@@ -22497,7 +22820,7 @@
 397103.1	level	low=-60000 high=-60000
 397103.2	level	low=1 high=1
 397251.1	level	low=12000 high=12000
-397364.0	lasts	d=8
+397364.0	lasts	d=8 flat=384969.1
 397364.1	level	ap=0.626399994 defense=2 always=1 t=2 ticks=4
 397364.2	level	
 397364.3	level	low=20 high=20
@@ -22507,6 +22830,8 @@
 397400.2	level	
 397488.1	level	
 397488.2	level	
+397525.2	level	low=-6000 high=-6000
+397525.5	level	low=-10000 high=-10000
 397647.1	level	sp=0.5 schools=2 always=1 wider=0.0500000007
 397719.1	level	
 397768.1	level	low=30 high=30
@@ -22572,6 +22897,9 @@
 400314.2	level	low=-40 high=-40
 400320.1	level	low=-20 high=-20
 400320.2	level	low=-15 high=-15
+400320.3	level	low=-20 high=-20
+400320.4	level	low=-15 high=-15
+400320.7	level	low=25 high=25
 400370.1	level	A=12.0
 400370.2	level	low=5 high=5
 400456.1	level	low=2 high=2
@@ -22678,6 +23006,7 @@
 403745.1	level	low=1 high=1
 403770.1	level	
 403773.2	level	
+403876.0	lasts	d=8 flat=60150.1,200407.1 percent=106226.2
 403876.1	level	low=-20 high=-20
 403876.2	level	
 403922.1	level	a=30.0
@@ -22696,7 +23025,7 @@
 404357.1	level	low=25 high=25
 404357.2	level	low=60 high=60
 404358.1	level	ap=0.585195005 defense=2 always=1 wider=0.0500000007
-404369.0	lasts	d=360
+404369.0	lasts	d=360 flat=1268881.4
 404381.0	lasts	d=9 i=5
 404381.1	level	sp=2.5 heal=1 always=1 wider=0.0500000007 ticks=4
 404381.2	level	low=200 high=200
@@ -22717,7 +23046,7 @@
 404578.2	level	
 404840.1	level	
 404859.0	counts	ec=0,0,0,405727,0,0,0,60,0,10,120 ec204614=0,0,0,405728,0,0,0,60,0,10,120 ec204615=0,0,0,405729,0,0,0,60,0,10,120
-404977.0	lasts	d=2
+404977.0	lasts	d=2 flat=412723.1
 404977.1	level	low=1000 high=1000
 404977.2	level	low=1000 high=1000
 404977.3	level	low=1000 high=1000
@@ -22743,7 +23072,7 @@
 405345.1	level	ap=2.27173996 defense=1 always=1
 405351.2	level	low=8 high=8 t=3
 405355.1	level	low=2 high=2
-405397.0	lasts	d=4
+405397.0	lasts	d=4 flat=24188.1
 405397.1	level	
 405397.2	level	
 405397.3	level	ap=0.5 defense=2 always=1 direct=1
@@ -22759,6 +23088,7 @@
 405454.1	level	low=300 high=300
 405454.2	level	low=15 high=15
 405461.1	level	low=1 high=1
+405532.3	level	low=3000 high=3000
 405542.1	level	low=1 high=1
 405543.1	level	low=5 high=5
 405547.1	level	
@@ -22802,6 +23132,7 @@
 405940.3	level	low=15 high=15
 405955.1	level	low=8 high=8
 405955.2	level	low=5 high=5
+406043.0	lasts	d=20 percent=406380.2
 406043.2	level	low=-3 high=-3
 406054.1	level	low=20 high=20
 406064.1	level	low=15 high=15
@@ -22823,6 +23154,7 @@
 406298.0	counts	ec=8,3,0,71,40,0,0,70,0,10,120
 406299.0	counts	ec=10,3,0,71,40,0,0,70,0,10,120
 406380.0	counts	mas=0.272000015
+406380.2	level	mastery=0.5
 406425.1	level	low=1 high=1
 406448.1	scaled	coefficient=289.29754638672 curve=DamageSecondaryF level=item
 406468.3	level	low=2 high=2
@@ -22832,7 +23164,7 @@
 406648.1	level	low=406647 high=406647
 406659.1	level	low=30 high=30
 406659.2	level	low=5 high=5
-406732.0	lasts	d=10
+406732.0	lasts	d=10 percent=406380.2
 406732.1	level	
 406732.2	level	
 406732.3	level	
@@ -22868,6 +23200,8 @@
 407089.2	level	low=50 high=75
 407243.1	level	low=2 high=2
 407243.2	level	low=15 high=15
+407244.0	lasts	d=4 percent=406380.2
+407254.0	lasts	d=12 percent=406380.2
 407405.0	lasts	d=8
 407405.1	level	low=6 high=6
 407410.1	level	
@@ -22901,7 +23235,7 @@
 407913.2	level	
 408002.1	level	low=50 high=50
 408004.1	level	low=5 high=5
-408005.0	lasts	d=6 u=2
+408005.0	lasts	d=6 percent=406380.2 u=2
 408067.1	level	
 408083.3	level	low=-20 high=-20
 408340.1	level	low=1 high=1
@@ -22920,7 +23254,9 @@
 408461.1	level	
 408503.1	level	low=5 high=5
 408503.2	level	low=5 high=5
+408518.3	level	
 408522.1	level	low=3 high=3
+408579.3	level	low=50 high=50
 408612.1	scaled	coefficient=2.40086579323 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 408625.1	scaled	coefficient=224.39552307129 curve=DamageSecondaryF level=item
 408652.1	scaled	coefficient=1.80018365383 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -22928,6 +23264,7 @@
 408775.1	level	low=-40 high=-40
 408775.3	level	low=20 high=20
 409044.1	level	low=12 high=12
+409044.2	level	low=6000 high=6000
 409044.3	level	low=20 high=20
 409044.5	level	low=500 high=500
 409067.1	scaled	coefficient=2.00041103363 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -22942,7 +23279,7 @@
 409434.4	level	low=4 high=4
 409442.0	counts	u=10
 409447.0	lasts	d=8
-409560.0	lasts	d=10
+409560.0	lasts	d=10 percent=406380.2
 409560.1	level	low=15 high=15
 409587.0	lasts	d=30
 409587.1	level	low=40 high=40
@@ -22966,17 +23303,17 @@
 409987.1	level	low=40 high=40
 410082.0	lasts	d=6
 410082.1	level	low=40 high=40
-410089.0	lasts	d=18
+410089.0	lasts	d=18 percent=406380.2
 410138.1	level	low=10 high=10
 410139.1	level	ap=0.829999983 defense=1 always=1 A=8.0
 410147.1	level	low=40 high=40
 410172.1	level	
 410231.1	level	t=5
-410256.0	lasts	d=12 u=10
+410256.0	lasts	d=12 percent=406380.2 u=10
 410256.1	level	low=15 high=15
 410260.1	level	low=3 high=3
 410260.2	level	low=100 high=100
-410263.0	lasts	d=8
+410263.0	lasts	d=8 percent=406380.2
 410276.0	lasts	d=3600
 410276.1	scaled	coefficient=-0.03233380616 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 410288.1	level	
@@ -22986,11 +23323,12 @@
 410531.1	scaled	coefficient=0.4090000093 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 410610.1	level	
 410610.2	level	
+410651.0	lasts	d=30 percent=406380.2
 410668.1	scaled	coefficient=0.46875 curve=SpellScaling.Consumable max=65
 410668.2	scaled	coefficient=1.5625 curve=SpellScaling.Consumable max=65
 410681.0	counts	u=20
 410685.1	level	low=3 high=3
-410686.0	lasts	d=10
+410686.0	lasts	d=10 percent=406380.2
 410692.1	level	low=10 high=10
 410784.1	level	low=10 high=10
 410784.2	level	low=15 high=15
@@ -23021,7 +23359,7 @@
 412234.2	level	
 412530.1	level	low=1 high=1
 412629.1	level	low=15 high=15
-412710.0	lasts	d=3600
+412710.0	lasts	d=3600 percent=406380.2
 412710.1	level	low=-30 high=-30
 412713.1	level	low=-10 high=-10
 412723.1	level	low=1000 high=1000
@@ -23038,6 +23376,7 @@
 413959.5	level	low=95 high=95
 413959.6	level	low=100 high=100
 413959.8	level	low=-50 high=-50
+413984.0	lasts	d=10 percent=406380.2
 413984.1	level	mastery=0.272000015
 413984.2	level	
 414073.1	level	low=1 high=1
@@ -23132,6 +23471,7 @@
 416771.1	level	ap=0.25 heal=1 defense=2 always=1 direct=1
 416869.1	level	low=1 high=1
 416869.2	level	low=20 high=20
+417132.0	lasts	d=3 haste=1
 417234.1	level	low=25 high=25
 417234.2	level	low=35 high=35
 417234.3	level	low=8 high=8
@@ -23199,7 +23539,7 @@
 421085.2	level	
 421225.1	level	
 421432.1	level	low=60 high=60
-421434.0	lasts	d=6
+421434.0	lasts	d=6 haste=1
 421453.1	level	low=100 high=100 direct=1
 421453.3	level	
 421453.4	level	
@@ -23232,6 +23572,7 @@
 422840.1	level	low=3 high=3
 422842.1	level	low=3 high=3
 422843.1	level	low=3 high=3
+422859.2	level	low=6000 high=6000
 422891.1	level	low=250 high=250
 422892.1	level	low=3 high=3
 422892.2	level	low=4 high=4
@@ -23243,6 +23584,7 @@
 422906.3	level	low=30 high=30
 422907.1	level	low=10 high=10
 422908.1	level	low=40000 high=40000
+422917.2	level	low=4000 high=4000
 422918.1	level	low=2000 high=2000
 422953.1	scaled	coefficient=259.89294433594 curve=DamageSecondaryF level=item
 422956.0	lasts	d=3
@@ -23302,10 +23644,13 @@
 424113.3	level	low=3000 high=3000
 424113.5	level	low=14 high=14
 424113.6	level	low=30 high=30
+424113.8	level	low=3000 high=3000
 424141.1	level	
 424141.2	level	
 424285.1	level	low=4 high=4
 424454.1	level	low=250 high=250
+424513.2	level	low=3000 high=3000
+424556.0	lasts	d=0.5 haste=1 percent=13750.9
 424557.1	level	low=10 high=10
 424557.2	level	low=2000 high=2000
 424558.1	level	low=500 high=500
@@ -23552,7 +23897,7 @@
 431284.2	scaled	coefficient=0.19149999321 curve=SpellScaling.Item max=70
 431284.3	scaled	coefficient=0.19149999321 curve=SpellScaling.Item max=70
 431377.1	level	low=2 high=2
-431380.0	lasts	d=8
+431380.0	lasts	d=8 flat=431452.1 percent=24460.1,431425.1
 431380.1	level	sp=0.637499988 schools=6 always=1 ticks=5
 431380.3	level	low=-50 high=-50
 431381.1	level	sp=1.34549999 heal=1 always=1 ticks=5
@@ -23572,6 +23917,7 @@
 431424.2	level	low=1000 high=1000
 431424.3	level	low=300 high=300
 431424.4	level	
+431425.1	level	
 431425.6	level	low=5 high=5
 431425.8	level	low=30 high=30
 431425.9	level	low=8 high=8
@@ -23579,6 +23925,8 @@
 431432.2	level	low=12 high=12
 431432.3	level	low=20 high=20
 431432.4	level	low=15 high=15
+431452.1	level	low=2000 high=2000
+431452.2	level	low=3000 high=3000
 431462.1	level	low=5 high=5
 431463.1	level	low=2 high=2
 431474.1	level	low=15 high=15
@@ -23588,6 +23936,7 @@
 431484.1	level	low=6 high=6
 431522.1	level	low=2 high=2
 431522.2	level	low=8000 high=8000
+431536.0	lasts	d=8 flat=1258011.14
 431539.0	counts	u=10
 431539.1	level	low=5 high=5
 431551.2	level	low=50 high=50
@@ -23601,7 +23950,7 @@
 431657.1	level	low=3 high=3
 431657.2	level	low=9 high=9
 431687.1	level	low=1 high=1
-431698.0	lasts	d=30 u=30
+431698.0	lasts	d=30 percent=406380.2 u=30
 431698.1	level	low=1 high=1
 431709.1	level	
 431715.1	level	low=-15 high=-15
@@ -23617,7 +23966,7 @@
 431752.0	lasts	d=5
 431752.1	level	low=40 high=40
 431840.1	level	low=1 high=1
-431872.0	lasts	d=3
+431872.0	lasts	d=3 percent=406380.2
 431873.1	level	low=-20 high=-20
 431875.1	level	low=3 high=3
 431883.1	level	low=230 high=230
@@ -23653,7 +24002,7 @@
 431974.1	scaled	coefficient=1.12485134602 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 431984.1	level	low=45 high=45
 431984.2	level	low=1 high=1
-431991.0	lasts	d=15
+431991.0	lasts	d=15 percent=406380.2
 431991.1	level	low=5 high=5
 431994.1	level	
 431995.1	level	
@@ -23722,7 +24071,7 @@
 432574.0	lasts	d=120
 432615.1	level	low=10 high=10
 432616.1	level	ap=1.03999996 defense=1 always=1
-432629.0	lasts	d=6
+432629.0	lasts	d=6 flat=1258011.17
 432629.1	level	low=12 high=12
 432775.1	level	
 432804.1	level	low=-20 high=-20
@@ -23753,7 +24102,7 @@
 433649.1	level	
 433650.1	level	
 433651.1	level	
-433671.0	lasts	d=10
+433671.0	lasts	d=10 flat=1258011.19
 433671.1	level	low=5 high=5
 433674.0	counts	u=60
 433674.1	level	low=1 high=1
@@ -23770,7 +24119,7 @@
 433850.2	level	low=5 high=5
 433901.1	level	low=25 high=25
 433905.1	level	low=30 high=30
-433925.0	lasts	d=20 u=5
+433925.0	lasts	d=20 flat=137008.17 u=5
 433925.1	level	low=10 high=10
 433934.2	level	low=20 high=20
 433991.1	level	low=30 high=30
@@ -23942,15 +24291,15 @@
 439329.1	level	low=100 high=100 t=1
 439413.1	level	low=10 high=10
 439470.1	level	low=20 high=20
-439530.0	lasts	d=6
+439530.0	lasts	d=6 flat=439880.2 percent=338657.4,391969.4,400320.4,469012.4
 439530.1	level	sp=0.731999993 heal=1 always=1 ticks=3
-439531.0	lasts	d=6
+439531.0	lasts	d=6 flat=439880.1 percent=338657.3,391969.3,400320.3
 439531.1	level	ap=0.324999988 defense=2 always=1 ticks=3
 439539.1	level	ap=1.40025997 defense=1 always=1
 439572.1	level	
 439573.1	level	low=200 high=200
 439601.1	level	low=-100 high=-100
-439606.0	lasts	d=10
+439606.0	lasts	d=10 percent=406380.2
 439606.1	level	low=-70 high=-70
 439606.2	level	low=-50 high=-50
 439837.1	level	low=40 high=40
@@ -23959,7 +24308,9 @@
 439868.1	level	low=3 high=3
 439868.4	level	low=10 high=10
 439871.1	level	
+439874.1	level	low=20 high=20
 439880.1	level	low=2000 high=2000
+439880.2	level	low=2000 high=2000
 439890.1	level	low=4 high=4
 439891.0	lasts	d=6
 439891.1	level	low=8 high=8
@@ -24148,6 +24499,7 @@
 441387.1	level	low=6 high=6 t=1
 441398.1	level	low=12 high=12
 441403.1	level	low=1 high=1
+441403.2	level	low=3594000 high=3594000
 441415.1	level	low=-10 high=-10
 441415.2	level	low=10 high=10
 441423.2	level	low=5 high=5
@@ -24184,7 +24536,7 @@
 441733.2	level	low=15 high=15
 441786.1	level	low=4 high=4
 441807.1	level	
-441812.0	lasts	d=6
+441812.0	lasts	d=6 percent=338657.3,391969.3,391969.8,400320.3,400320.7
 441812.1	level	ap=0.504000008 defense=2 always=1
 441812.2	level	low=-4 high=-4
 441817.0	lasts	d=6
@@ -24206,6 +24558,8 @@
 441845.5	level	low=10 high=10
 441846.1	level	low=-15000 high=-15000
 441846.2	level	low=25 high=25
+441894.2	level	low=-50 high=-50
+441894.4	level	low=-43 high=-43
 441894.5	level	low=100 high=100
 441894.6	level	low=75 high=75
 441894.7	level	low=100 high=100
@@ -24271,7 +24625,7 @@
 442333.2	level	low=5 high=5
 442396.1	level	low=-40 high=-40
 442413.1	level	
-442419.0	lasts	d=8
+442419.0	lasts	d=8 flat=215911.1,385810.1
 442492.1	level	low=10 high=10
 442497.1	level	low=20 high=20
 442502.2	level	low=5 high=5
@@ -24311,7 +24665,7 @@
 443019.1	level	low=1 high=1
 443023.1	level	low=1 high=1
 443024.1	level	low=1 high=1
-443028.0	lasts	d=4
+443028.0	lasts	d=4 haste=1
 443028.1	level	low=6 high=6
 443028.2	level	
 443028.3	level	low=5 high=5
@@ -24350,7 +24704,7 @@
 443407.1	scaled	coefficient=2.28036236763 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 443418.2	level	low=10 high=10
 443418.3	level	low=20 high=20
-443421.0	lasts	d=8
+443421.0	lasts	d=8 flat=1258122.15
 443421.2	level	low=75 high=75
 443421.5	level	low=-50 high=-50
 443421.8	level	low=10 high=10
@@ -24405,6 +24759,7 @@
 443571.1	level	low=2 high=2 t=8
 443572.1	level	low=2 high=2
 443589.1	level	low=200 high=200
+443616.5	level	low=-50 high=-50
 443625.1	level	low=15 high=15
 443689.1	level	
 443721.1	level	
@@ -24457,7 +24812,7 @@
 444301.2	level	
 444322.1	level	low=1 high=1
 444322.2	level	low=50 high=50
-444347.0	lasts	d=10
+444347.0	lasts	d=10 flat=343257.2
 444347.5	level	low=100 high=100
 444347.10	level	low=100 high=100
 444409.1	level	t=3
@@ -24591,21 +24946,21 @@
 445403.0	counts	ec=0,0,0,449213,0,0,0,70,0,70,170 ec223777=0,0,0,449212,0,0,0,70,0,70,170 ec223778=0,0,0,449211,0,0,0,70,0,70,170
 445468.1	level	sp=0.247969002 schools=36 always=1 wider=0.0500000007
 445468.2	level	low=50 high=50
-445474.0	lasts	d=18
+445474.0	lasts	d=18 flat=37380.1,387093.1,388832.3 percent=184922.2,440048.2
 445474.1	level	sp=0.411866009 schools=36 always=1 wider=0.0500000007 t=2 ticks=9
 445474.2	level	
 445549.1	level	
 445560.1	level	
 445579.1	level	ap=8.4041996 defense=2 always=1 wider=0.0500000007
-445584.0	lasts	d=12
+445584.0	lasts	d=12 flat=1270718.1
 445584.1	level	low=3 high=3
 445584.2	level	low=3 high=3
 445598.0	lasts	d=4
 445606.0	counts	u=3
 445619.1	level	
-445624.0	lasts	d=8
+445624.0	lasts	d=8 flat=443444.1
 445625.1	level	low=1 high=1
-445698.0	lasts	d=45
+445698.0	lasts	d=45 flat=443442.1
 445731.1	level	t=1
 445736.1	level	sp=1.44467998 schools=36 always=1
 445836.0	lasts	d=20 u=5
@@ -24691,6 +25046,7 @@
 448403.4	level	low=10 high=10
 448405.1	level	sp=4.4000001 schools=32 always=1 a=15.0
 448508.0	lasts	d=8
+448604.3	level	
 448710.1	scaled	coefficient=66.64029693604 curve=SpellScaling.DamageReplaceStat max=80
 448710.2	scaled	coefficient=0.4074203372 curve=SpellScaling.Item max=80
 448714.1	scaled	coefficient=80.92040252686 curve=SpellScaling.DamageReplaceStat max=80
@@ -24779,7 +25135,7 @@
 449596.1	level	low=6 high=6
 449596.2	level	low=12 high=12
 449596.3	level	low=1 high=1
-449609.0	lasts	d=5
+449609.0	lasts	d=5 flat=474441.1
 449620.1	level	low=50 high=50
 449620.2	level	low=20 high=20
 449620.3	level	low=20 high=20
@@ -24788,6 +25144,7 @@
 449631.2	level	low=40 high=40
 449634.1	level	low=25 high=25
 449634.2	level	low=-20 high=-20
+449634.3	level	low=-20 high=-20
 449637.1	level	low=-25 high=-25
 449637.2	level	low=35 high=35
 449637.3	level	low=5 high=5
@@ -24826,12 +25183,13 @@
 450004.0	lasts	d=12
 450138.1	level	low=1 high=1
 450138.4	level	low=5 high=5
+450184.1	level	low=40 high=40
 450193.0	lasts	d=8
 450212.1	level	low=20000 high=20000
 450214.0	lasts	d=5
 450214.1	level	low=16 high=16
 450325.1	level	low=8 high=8
-450342.0	lasts	d=5
+450342.0	lasts	d=5 flat=450514.3
 450342.1	level	low=-40 high=-40
 450346.0	counts	u=2
 450346.1	level	low=-30 high=-30
@@ -24842,6 +25200,7 @@
 450379.2	level	low=25 high=25
 450379.4	level	low=20 high=20
 450391.1	level	t=15
+450391.2	level	low=-50 high=-50
 450419.0	lasts	d=6
 450419.1	level	low=30 high=30
 450426.1	level	low=5 high=5
@@ -24862,7 +25221,7 @@
 450514.3	level	low=3000 high=3000
 450529.2	level	low=100 high=100
 450529.3	level	low=50 high=50
-450538.0	lasts	d=10
+450538.0	lasts	d=10 percent=449634.3
 450538.1	level	sp=0.114712 schools=32 always=1 ticks=10
 450551.0	lasts	d=10
 450552.1	level	low=15 high=15
@@ -24955,7 +25314,7 @@
 451037.0	lasts	d=10
 451039.1	level	ap=1 defense=2 always=1 a=8.0
 451041.1	level	low=5000 high=5000
-451084.0	lasts	d=10
+451084.0	lasts	d=10 percent=450391.2
 451084.1	level	low=25 high=25
 451084.2	level	low=25 high=25
 451084.3	level	low=25 high=25
@@ -24973,6 +25332,7 @@
 451214.3	level	low=-15 high=-15
 451230.0	lasts	d=6
 451230.1	level	low=-10 high=-10
+451235.0	lasts	d=5 percent=1228516.2
 451250.1	level	ap=0.519999981 defense=1 always=1 wider=0.0500000007 a=6.0
 451294.1	level	low=100 high=100
 451297.1	level	low=10 high=10
@@ -25112,7 +25472,7 @@
 452894.2	level	low=10 high=10
 452902.1	level	low=-50 high=-50
 452917.1	level	low=10 high=10
-452923.0	lasts	d=15
+452923.0	lasts	d=15 flat=105865.3
 452923.1	level	low=2 high=2
 452923.4	level	low=8 high=8
 452924.1	level	low=15 high=15
@@ -25138,7 +25498,7 @@
 453096.1	level	low=15 high=15
 453105.1	level	low=3 high=3
 453109.1	level	low=100 high=100
-453112.0	lasts	d=10
+453112.0	lasts	d=10 flat=1272308.1
 453112.1	level	t=5
 453163.1	level	
 453166.1	level	
@@ -25186,6 +25546,7 @@
 453619.1	level	low=20 high=20
 453621.1	level	
 453621.2	level	
+453681.1	level	low=1000 high=1000
 453699.1	level	low=10 high=10
 453699.2	level	low=15 high=15
 453713.1	level	
@@ -25248,11 +25609,11 @@
 454320.1	level	low=1 high=1
 454349.1	level	
 454349.2	level	
-454351.0	lasts	d=8
+454351.0	lasts	d=8 flat=67190.1,213646.1,286231.2,406872.1,1241511.2 percent=53376.1,171648.1,204074.2
 454356.1	expected	points=3 variance=0.26666668057 curve=CreatureSpellDamage.10 limits=80,80 wider=0.266666681
 454371.0	counts	u=15
 454371.1	level	low=1 high=1
-454373.0	lasts	d=8
+454373.0	lasts	d=8 flat=90299.1,186945.1,213646.1,286231.2,317866.3,406872.1
 454376.0	counts	u=5
 454376.1	level	low=16 high=16
 454378.1	level	low=5 high=5
@@ -25422,6 +25783,7 @@
 455622.1	level	ap=1.22381997 defense=2 always=1 wider=0.0500000007
 455622.2	level	low=5 high=5
 455630.3	level	low=10 high=10
+455630.8	level	low=8000 high=8000
 455632.1	level	
 455674.1	level	low=5 high=5
 455674.2	level	low=5 high=5
@@ -25462,6 +25824,7 @@
 456574.2	scaled	coefficient=0.35714286566 curve=SpellScaling.Consumable max=80
 456575.1	level	
 456575.2	scaled	coefficient=0.35714286566 curve=SpellScaling.Consumable max=80
+456576.0	lasts	d=900 percent=1225301.3
 456576.1	level	direct=1
 456576.4	level	low=1 high=1
 456585.1	level	
@@ -25478,6 +25841,7 @@
 456779.1	level	
 456798.1	level	low=1 high=1
 456939.3	level	low=100 high=100
+456946.3	level	low=-35 high=-35
 456951.1	level	low=10 high=10
 456951.2	level	low=-500 high=-500
 456961.1	level	low=7 high=7
@@ -25520,6 +25884,7 @@
 457387.0	lasts	d=30
 457390.0	lasts	d=30
 457399.2	level	low=15 high=15
+457496.1	level	low=3000 high=3000
 457509.1	level	
 457512.1	level	low=1 high=1
 457512.3	level	low=5 high=5
@@ -25690,7 +26055,7 @@
 459460.1	level	low=1000 high=1000
 459461.1	level	sp=3.36155009 schools=32 always=1
 459466.1	level	low=20 high=20
-459485.0	lasts	d=20
+459485.0	lasts	d=20 flat=1276630.1
 459502.1	level	low=2 high=2
 459506.1	level	low=50 high=50
 459507.1	level	low=-20000 high=-20000
@@ -25850,14 +26215,14 @@
 462454.2	level	low=-1000 high=-1000
 462477.1	level	sp=2.73329997 heal=1 always=1
 462479.1	scaled	coefficient=0.00190476188 curve=SpellScaling.Consumable
-462488.0	lasts	d=16
+462488.0	lasts	d=16 flat=455630.8
 462532.3	level	low=10 high=10
 462568.0	lasts	d=3
 462568.1	level	low=-6 high=-6
 462576.1	level	low=550 high=550
 462587.1	level	low=15 high=15
 462587.2	level	low=200 high=200
-462620.0	lasts	d=6
+462620.0	lasts	d=6 flat=298561.1
 462620.1	level	low=1 high=1 a=8.0
 462620.4	level	low=6 high=6
 462682.2	level	
@@ -25888,7 +26253,9 @@
 462934.1	level	
 462958.1	level	
 462959.1	level	
-462990.0	lasts	d=10
+462990.0	lasts	d=10 flat=1264762.1 percent=338303.1,350252.1,462867.1
+462991.3	level	low=100 high=100
+462992.3	level	low=100 high=100
 463154.0	lasts	d=12
 463154.1	level	low=-20 high=-20
 463329.1	level	
@@ -25937,7 +26304,7 @@
 466524.9	level	low=-100 high=-100
 466524.10	level	
 466681.1	level	
-466772.0	lasts	d=8
+466772.0	lasts	d=8 flat=384444.5
 466772.1	level	low=50 high=50
 466772.2	level	low=20 high=20
 466772.3	level	low=8 high=8
@@ -25992,6 +26359,7 @@
 468058.1	level	
 468058.2	level	
 468058.3	level	
+468152.0	lasts	d=6 percent=338657.4,391969.4,400320.4,469012.4
 468179.1	level	ap=1.79750001 defense=1 always=1 a=25.0
 468210.0	lasts	d=10
 468210.1	level	low=4 high=4
@@ -26004,6 +26372,7 @@
 468571.1	level	low=-15000 high=-15000
 468572.0	lasts	d=8
 468572.1	level	ap=0.5 defense=1 always=1 ticks=8
+468574.1	level	low=6000 high=6000
 468625.1	level	low=4000 high=4000
 468625.2	level	low=25 high=25
 468626.1	level	low=8 high=8
@@ -26013,11 +26382,14 @@
 468655.2	level	sp=0.0270000007 schools=20 always=1 t=1 ticks=8
 468695.1	level	low=15 high=15
 468701.1	level	low=20 high=20
+468743.1	level	
 468743.3	level	low=-60000 high=-60000
 468938.0	lasts	d=1
 469004.1	level	low=3000 high=3000
 469012.1	level	low=-15 high=-15
 469012.2	level	low=-15 high=-15
+469012.3	level	low=-15 high=-15
+469012.4	level	low=-15 high=-15
 469072.1	level	low=5 high=5
 469169.0	lasts	d=8
 469169.1	level	low=15 high=15
@@ -26030,7 +26402,7 @@
 469314.2	level	low=1 high=1
 469316.1	level	low=-20 high=-20
 469317.1	level	low=5 high=5
-469322.0	lasts	d=8
+469322.0	lasts	d=8 percent=350252.2
 469325.1	level	low=-15000 high=-15000
 469337.1	level	low=2 high=2
 469344.1	level	low=-10000 high=-10000
@@ -26174,7 +26546,7 @@
 471876.2	level	low=1 high=1
 471876.3	level	low=10 high=10
 471877.0	lasts	d=30
-471881.0	lasts	d=12
+471881.0	lasts	d=12 flat=1264792.2
 471881.1	level	low=1 high=1
 471936.1	level	ap=12 defense=2 always=1
 471938.1	level	ap=14.3999996 defense=2 always=1
@@ -26288,7 +26660,7 @@
 473633.2	level	low=3 high=3
 473679.1	level	t=60
 473716.0	lasts	d=10
-473728.0	lasts	d=3
+473728.0	lasts	d=3 haste=1
 473728.1	level	t=0.15
 473728.4	level	
 473811.1	level	
@@ -26304,6 +26676,7 @@
 474296.1	level	low=8 high=8
 474420.1	level	
 474420.2	level	low=-9 high=-9
+474441.1	level	low=7000 high=7000
 474526.2	level	low=10 high=10
 474530.1	level	low=5 high=5
 474530.3	level	low=25 high=25
@@ -26337,6 +26710,7 @@
 1213554.1	level	low=2 high=2
 1213555.1	level	
 1213597.1	level	low=-30 high=-30
+1213636.13	level	low=-2000 high=-2000
 1213649.1	level	sp=0.202500001 schools=106 always=1 wider=0.0500000007
 1213758.1	level	
 1213974.1	level	
@@ -26357,7 +26731,7 @@
 1214442.1	level	low=4 high=4
 1214442.2	level	low=25 high=25
 1214442.3	level	low=100 high=100
-1214467.0	lasts	d=8
+1214467.0	lasts	d=8 haste=1
 1214467.1	level	low=50 high=50
 1214467.3	level	
 1214502.1	level	low=4 high=4
@@ -26453,6 +26827,7 @@
 1215503.1	level	sp=1.5 heal=1 always=1 t=3
 1215503.2	level	low=40 high=40
 1215505.0	missing	
+1215515.0	lasts	d=15 percent=338657.4,391969.4,400320.4,469012.4
 1215515.1	level	sp=1.60000002 heal=1 always=1 t=3
 1215515.2	level	low=40 high=40
 1215518.1	level	sp=4.80000019 heal=1 always=1
@@ -26518,6 +26893,7 @@
 1215958.1	level	low=3 high=3
 1215959.1	level	low=4 high=4
 1215960.1	level	low=2 high=2
+1215993.1	level	low=2000 high=2000
 1216075.0	lasts	d=120
 1216099.1	level	
 1216099.2	level	
@@ -26597,6 +26973,7 @@
 1217607.16	level	low=100 high=100
 1217607.17	level	low=100 high=100
 1217622.1	level	low=15 high=15
+1217731.0	lasts	d=1.2 haste=1 percent=456946.3
 1217897.1	level	low=4 high=4
 1217941.1	level	low=25 high=25
 1217963.1	level	
@@ -26660,6 +27037,7 @@
 1218553.2	level	low=15 high=15
 1218553.3	level	low=15 high=15
 1218553.4	level	low=15 high=15
+1218601.0	lasts	d=10 flat=1215993.1
 1218601.1	level	low=15 high=15
 1218601.2	level	low=15 high=15
 1218601.3	level	low=15 high=15
@@ -26676,12 +27054,14 @@
 1219034.1	level	low=12 high=12
 1219034.2	level	
 1219034.3	level	
+1219045.0	lasts	d=12 flat=200295.1,213398.1,334315.1 percent=184922.2
 1219068.0	lasts	d=5
 1219074.1	level	low=4 high=4
 1219078.1	level	sp=1 schools=106 always=1 wider=0.0500000007
 1219102.1	level	
 1219102.3	level	
 1219158.1	level	
+1219162.1	level	low=4000 high=4000
 1219179.1	level	low=1 high=1
 1219179.2	scaled	coefficient=0.38144502044 curve=SpellScaling.Item min=90 max=90
 1219179.3	scaled	coefficient=0.19072251022 curve=SpellScaling.Item min=90 max=90
@@ -26707,6 +27087,7 @@
 1219307.1	level	low=200 high=200
 1219410.1	scaled	coefficient=86.60192871094 curve=DamageSecondaryF level=item t=5.2
 1219410.2	scaled	coefficient=12.35329723358 curve=DamageSecondaryF level=item
+1219480.0	lasts	d=15 flat=462443.1
 1219517.1	level	
 1219616.1	level	low=30 high=30
 1219656.1	level	low=-5 high=-5
@@ -26723,6 +27104,7 @@
 1220625.1	level	low=5 high=5
 1220638.1	level	
 1220736.1	level	low=3 high=3 t=5
+1220739.2	level	low=-56000 high=-56000
 1220760.1	level	
 1220767.1	level	
 1220788.1	scaled	coefficient=0.02112266608 curve=SpellScaling.Consumable
@@ -26803,6 +27185,8 @@
 1223554.1	level	
 1223562.1	level	
 1223571.1	level	
+1223600.2	level	low=-10 high=-10
+1223603.0	lasts	d=8 percent=1223600.2
 1223603.1	level	
 1223798.1	level	low=25 high=25
 1223800.1	level	low=2 high=2
@@ -26822,6 +27206,7 @@
 1225045.1	scaled	coefficient=566.47204589844 curve=SpellScaling.DamageReplaceStat max=80
 1225074.0	counts	ec=0,0,0,1225042,0,0,0,70,0,350,0
 1225149.1	level	t=1
+1225301.3	level	low=-50 high=-50
 1225312.1	level	
 1225827.1	level	sp=6.0156002 schools=106 always=1
 1225830.1	level	
@@ -26879,6 +27264,7 @@
 1228497.1	level	
 1228516.1	level	low=15 high=15
 1228516.2	level	low=20 high=20
+1228516.3	level	low=20 high=20
 1229050.1	level	low=30 high=30
 1229052.0	counts	u=4
 1229052.1	level	low=5 high=5
@@ -26939,7 +27325,7 @@
 1232260.1	level	
 1232262.0	lasts	d=3
 1232285.4	level	low=5 high=5
-1232310.0	lasts	d=6
+1232310.0	lasts	d=6 flat=1244295.1
 1232310.1	level	low=1 high=1
 1232416.1	level	low=1 high=1
 1232418.1	level	low=1 high=1
@@ -26982,7 +27368,7 @@
 1232802.2	level	
 1232955.1	level	low=10 high=10
 1233142.1	level	low=1 high=1
-1233152.0	lasts	d=12
+1233152.0	lasts	d=12 flat=444099.5
 1233179.1	level	low=1233181 high=1233181
 1233181.0	lasts	d=12
 1233181.1	level	t=1.5
@@ -26995,7 +27381,7 @@
 1233392.0	counts	ec=0,0,0,1227295,0,0,0,70,0,350,0
 1233394.0	counts	ec=0,0,0,1227312,0,0,0,70,0,350,0
 1233429.6	level	low=5 high=5
-1233448.0	lasts	d=15
+1233448.0	lasts	d=15 flat=198943.1,208598.1,337381.2
 1233448.1	level	low=200 high=200
 1233448.2	level	low=1 high=1
 1233448.3	level	
@@ -27102,6 +27488,7 @@
 1234521.2	level	low=20 high=20
 1234522.1	level	low=-10 high=-10
 1234559.1	level	low=-50 high=-50
+1234559.2	level	low=-50 high=-50
 1234572.1	level	
 1234683.1	level	low=3 high=3
 1234684.1	level	
@@ -27120,6 +27507,7 @@
 1235057.1	scaled	coefficient=0.68197357655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 1235088.1	level	low=2 high=2
 1235088.2	level	low=70 high=70
+1235091.2	level	low=88000 high=88000
 1235108.1	scaled	coefficient=0.68197357655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 1235110.1	scaled	coefficient=0.68197357655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 1235111.1	scaled	coefficient=0.68197357655 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
@@ -27191,6 +27579,8 @@
 1236095.0	counts	ec=0,0,0,1236741,0,0,0,80,0,120,0 ec244029=0,0,0,1236742,0,0,0,80,0,120,0
 1236097.0	counts	ec=0,0,0,1236712,0,0,0,80,0,120,0 ec244031=0,0,0,1236721,0,0,0,80,0,120,0
 1236360.1	level	low=6 high=6
+1236401.1	level	low=3000 high=3000
+1236402.5	level	low=4000 high=4000
 1236551.1	level	low=300 high=300
 1236551.2	level	low=1000 high=1000
 1236551.3	level	low=300 high=300
@@ -27277,6 +27667,7 @@
 1237974.1	level	
 1237978.1	level	low=15 high=15
 1238260.1	level	
+1238269.0	lasts	d=15 flat=443444.1
 1238279.1	level	low=25 high=25
 1238279.2	level	low=-25 high=-25
 1238279.3	level	low=-25 high=-25
@@ -27295,6 +27686,7 @@
 1238739.1	level	low=8 high=8
 1238855.0	counts	mas=1
 1238902.1	level	low=15 high=15
+1238904.5	level	low=-50 high=-50
 1239149.1	scaled	coefficient=2 curve=SpellScaling.Gem1 max=1
 1239153.1	level	low=80 high=80
 1239153.2	level	low=80 high=80
@@ -27324,6 +27716,7 @@
 1240204.1	level	low=3 high=3
 1240206.1	level	low=15 high=15
 1240262.1	level	low=-50 high=-50
+1240262.2	level	low=-50 high=-50
 1240283.1	level	low=400 high=400
 1240285.0	lasts	d=15
 1240285.1	level	low=-20 high=-20
@@ -27337,6 +27730,7 @@
 1240881.2	level	low=-15 high=-15
 1240907.1	level	low=2 high=2
 1240913.1	level	sp=0.219500005 schools=72 always=1 wider=0.0500000007
+1240996.0	lasts	d=24 percent=207269.2
 1240996.1	level	ap=0.548887014 defense=1 always=1 t=3
 1240996.2	level	
 1240996.3	level	
@@ -27378,8 +27772,9 @@
 1241691.1	level	low=15 high=15
 1241707.3	level	low=15 high=15
 1241707.4	level	low=-35 high=-35
+1241707.5	level	low=-35 high=-35
 1241714.2	level	low=-15 high=-15
-1241786.0	lasts	d=12
+1241786.0	lasts	d=12 percent=207269.5
 1241786.1	level	ap=0.0259875003 defense=1 always=1 wider=0.0500000007 ticks=6
 1241805.1	level	low=2 high=2
 1241805.2	level	low=6 high=6
@@ -27387,7 +27782,7 @@
 1241928.1	level	
 1241928.2	level	low=-10 high=-10
 1241928.3	level	
-1241937.0	lasts	d=5
+1241937.0	lasts	d=5 flat=320377.1,388109.1 percent=207548.2
 1241937.1	level	low=3 high=3
 1241937.2	level	low=4 high=4
 1241937.3	level	low=6 high=6
@@ -27552,12 +27947,12 @@
 1244069.1	level	low=-10 high=-10
 1244070.1	level	low=100 high=100
 1244076.1	level	
-1244079.0	lasts	d=6
+1244079.0	lasts	d=6 percent=338657.3,391969.3,400320.3
 1244079.1	level	ap=0.155000001 defense=2 always=1 wider=0.0500000007
 1244079.3	level	ap=0.310799986 defense=2 always=1 t=2
 1244088.1	level	a=3.0
 1244090.1	level	low=25 high=25
-1244091.0	lasts	d=8
+1244091.0	lasts	d=8 percent=106080.2
 1244091.1	level	low=30 high=30 e=1.0
 1244091.2	level	
 1244091.3	level	low=20 high=20
@@ -27572,7 +27967,7 @@
 1244113.2	level	low=300 high=300
 1244113.3	level	
 1244113.4	level	
-1244157.0	lasts	d=4
+1244157.0	lasts	d=4 percent=322093.1,329486.1,1243660.1
 1244157.1	level	low=30 high=30 A=6.0
 1244178.1	level	
 1244220.1	level	low=-2500 high=-2500
@@ -27582,6 +27977,7 @@
 1244237.1	level	low=5 high=5
 1244258.1	level	ap=11.6999998 defense=2 always=1 wider=0.0500000007
 1244284.1	level	low=2 high=2
+1244286.1	level	low=3585000 high=3585000
 1244292.1	level	low=29 high=29
 1244292.3	level	low=100 high=100
 1244295.1	level	low=1000 high=1000
@@ -27621,7 +28017,7 @@
 1244860.1	level	low=-100 high=-100
 1244878.1	level	low=30 high=30
 1244878.2	level	low=10 high=10
-1244885.0	lasts	d=10
+1244885.0	lasts	d=10 haste=1
 1244885.2	level	t=1
 1244890.1	level	sp=0.600000024 schools=4 always=1
 1244918.1	level	low=20 high=20
@@ -27669,7 +28065,7 @@
 1246100.1	level	low=2500 high=2500
 1246160.1	level	sp=6.25 schools=106 always=1 wider=0.0500000007
 1246160.2	level	low=10 high=10
-1246168.0	lasts	d=6
+1246168.0	lasts	d=6 flat=422859.2
 1246168.1	level	sp=1.27499998 schools=106 always=1 ticks=3
 1246169.1	level	sp=6.5999999 schools=106 always=1 wider=0.0500000007
 1246299.1	level	low=1 high=1 direct=1
@@ -27713,6 +28109,7 @@
 1246688.1	level	low=20 high=20
 1246752.0	counts	mas=1.60000002
 1246762.1	level	
+1246768.0	lasts	d=15 flat=238135.2
 1246769.1	level	low=1 high=1
 1246769.2	level	low=1 high=1
 1246769.4	level	low=4 high=4
@@ -27910,7 +28307,7 @@
 1249543.2	level	low=30 high=30
 1249601.1	scaled	coefficient=0.33000001311 curve=SpellScaling.Health multiplier=StaminaMultByILvl min=90 max=90
 1249602.0	lasts	d=180
-1249625.0	lasts	d=15
+1249625.0	lasts	d=15 flat=391370.1
 1249625.1	level	
 1249625.2	level	
 1249625.3	level	low=1000 high=1000
@@ -27977,7 +28374,7 @@
 1250581.2	level	low=4 high=4
 1250587.1	level	
 1250587.2	level	low=30 high=30
-1250646.0	lasts	d=8
+1250646.0	lasts	d=8 flat=1253830.4
 1250646.1	level	low=20 high=20
 1250646.2	level	low=20 high=20
 1250646.3	level	low=20 high=20
@@ -28026,13 +28423,13 @@
 1251647.1	level	
 1251670.1	level	a=6.0
 1251683.0	lasts	d=12
-1251704.0	lasts	d=40
+1251704.0	lasts	d=40 flat=212007.1,1264872.2
 1251709.1	level	low=-70 high=-70
 1251717.2	level	low=30 high=30
 1251718.1	level	low=2 high=2
 1251718.2	level	low=10 high=10
 1251779.1	level	ap=1.79999995 defense=2 always=1
-1251781.0	lasts	d=15
+1251781.0	lasts	d=15 flat=1276661.1
 1251790.1	level	low=-15000 high=-15000
 1251809.1	level	low=1 high=1
 1251809.2	level	low=5 high=5
@@ -28073,7 +28470,7 @@
 1252742.2	level	low=25 high=25
 1252744.1	level	
 1252841.1	level	low=-15 high=-15
-1252871.0	lasts	d=8
+1252871.0	lasts	d=8 flat=269379.2,326646.1,328023.1 percent=469012.3
 1252871.1	level	sp=0.800000012 schools=64 always=1 t=1 ticks=8
 1252871.2	level	low=1000 high=1000 direct=1
 1252874.1	level	low=10 high=10
@@ -28139,6 +28536,7 @@
 1253549.1	level	
 1253549.2	level	
 1253582.1	level	low=80 high=80
+1253593.0	lasts	d=15 flat=238135.2
 1253593.2	level	low=3 high=3
 1253598.1	level	low=2 high=2
 1253598.2	level	low=20 high=20
@@ -28160,7 +28558,7 @@
 1253750.1	level	low=2 high=2
 1253769.1	level	low=25 high=25
 1253769.2	level	low=25 high=25
-1253799.0	lasts	d=12
+1253799.0	lasts	d=12 percent=338657.3
 1253799.1	level	low=5 high=5
 1253799.2	level	ap=2.79999995 defense=2 always=1 wider=0.0500000007 direct=1
 1253807.1	level	low=25 high=25
@@ -28176,6 +28574,7 @@
 1253830.2	level	low=4 high=4
 1253830.3	level	low=2000 high=2000
 1253830.4	level	low=2000 high=2000
+1253830.6	level	low=2000 high=2000
 1253831.1	level	low=25 high=25
 1253831.2	level	low=15 high=15
 1253836.0	lasts	d=6
@@ -28248,7 +28647,7 @@
 1256305.1	level	sp=1.75999999 schools=106 always=1 wider=0.0500000007
 1256306.1	level	ap=5.4000001 defense=1 always=1 wider=0.0500000007 A=8.0
 1256307.1	level	low=12 high=12
-1256322.0	lasts	d=8
+1256322.0	lasts	d=8 flat=1213636.13
 1256353.1	level	low=50 high=50
 1256353.2	level	low=50 high=50
 1256353.3	level	low=10 high=10
@@ -28274,7 +28673,7 @@
 1256938.2	level	low=4 high=4
 1256938.3	level	low=100 high=100
 1257011.1	level	low=20 high=20
-1257052.0	lasts	d=3
+1257052.0	lasts	d=3 haste=1 percent=1311969.3
 1257052.1	level	t=1
 1257065.1	level	sp=8.39552021 schools=36 always=1 e=0.5
 1257319.1	level	low=6 high=6
@@ -28303,7 +28702,15 @@
 1257947.3	level	low=10 high=10
 1257950.1	level	low=75 high=75
 1257950.2	level	low=50 high=50
+1258011.9	level	low=1000 high=1000
+1258011.14	level	low=2000 high=2000
+1258011.17	level	low=4000 high=4000
+1258011.19	level	low=2000 high=2000
+1258122.14	level	low=7000 high=7000
+1258122.15	level	low=-2000 high=-2000
 1258134.0	lasts	d=6
+1258138.19	level	low=2000 high=2000
+1258138.26	level	low=-1000 high=-1000
 1258223.1	level	
 1258283.1	level	
 1258398.0	counts	mas=1.10000002
@@ -28376,7 +28783,7 @@
 1259614.0	lasts	d=5
 1259614.1	level	low=200 high=200
 1259633.1	level	
-1259790.0	lasts	d=8
+1259790.0	lasts	d=8 flat=200295.1,213398.1,334315.1 percent=184922.2
 1259790.1	level	low=6204 high=6204 direct=1
 1259790.2	level	sp=0.869284987 schools=32 always=1 t=2 ticks=4
 1259790.3	level	low=15 high=15
@@ -28405,6 +28812,7 @@
 1260264.2	level	low=20 high=20
 1260272.1	level	low=1 high=1
 1260272.2	level	low=1 high=1
+1260279.4	level	low=-50 high=-50
 1260429.1	level	low=2 high=2
 1260429.2	level	low=100 high=100
 1260459.1	level	
@@ -28468,9 +28876,10 @@
 1261125.0	lasts	d=15
 1261125.1	level	low=5 high=5
 1261147.1	level	low=25 high=25
+1261153.0	lasts	d=4 haste=1 percent=264571.4,1260279.4
 1261189.0	lasts	d=20 u=2
 1261189.1	level	low=-100 high=-100
-1261193.0	lasts	d=3
+1261193.0	lasts	d=3 haste=1
 1261193.1	level	t=1
 1261193.2	level	low=8 high=8
 1261193.3	level	low=20 high=20
@@ -28521,6 +28930,7 @@
 1262334.1	level	low=-75 high=-75
 1262334.2	level	low=5 high=5
 1262334.3	level	low=-75 high=-75
+1262334.4	level	low=-75 high=-75
 1262334.5	level	low=60000 high=60000
 1262383.1	level	
 1262384.1	level	low=8 high=8
@@ -28724,13 +29134,17 @@
 1264797.1	level	low=25 high=25
 1264797.2	level	low=2 high=2
 1264797.3	level	low=3 high=3
+1264853.1	level	low=3000 high=3000
+1264861.1	level	low=4000 high=4000
 1264863.2	level	low=25 high=25
+1264872.2	level	low=3000 high=3000
 1264899.1	level	low=18 high=18
 1264899.2	level	low=8 high=8
 1264904.1	level	low=8 high=8
-1264905.0	lasts	d=6
+1264905.0	lasts	d=6 percent=338657.4,391969.4,400320.4,469012.4
 1264905.1	level	sp=7.32000017 heal=1 always=1 ticks=6
 1264934.1	level	low=20 high=20
+1264946.0	lasts	d=15 flat=1253830.6
 1264946.1	level	low=1264949 high=1264949
 1264946.2	level	low=1264949 high=1264949
 1264949.3	level	low=25 high=25
@@ -28947,6 +29361,7 @@
 1268871.1	level	low=3 high=3
 1268881.1	level	low=100 high=100
 1268881.2	level	low=1 high=1
+1268881.4	level	low=-60000 high=-60000
 1268889.1	level	low=2 high=2
 1268903.1	level	low=5000 high=5000
 1268903.2	level	low=10 high=10
@@ -28956,6 +29371,7 @@
 1268936.1	level	low=50 high=50
 1268936.2	level	low=5 high=5
 1268939.1	level	low=5 high=5
+1269042.0	lasts	d=9 flat=1268903.1
 1269159.1	level	sp=5 heal=1 always=1 wider=0.0500000007
 1269179.1	level	low=100 high=100
 1269215.1	level	low=-3000 high=-3000
@@ -28975,6 +29391,7 @@
 1269322.2	level	
 1269349.0	lasts	d=8
 1269349.1	level	low=3 high=3
+1269355.1	level	low=-100 high=-100
 1269360.1	level	low=3 high=3
 1269364.1	level	low=3 high=3
 1269391.1	level	low=1269383 high=1269383
@@ -29011,7 +29428,7 @@
 1270255.2	level	low=2 high=2
 1270255.3	level	low=-5000 high=-5000
 1270255.4	level	low=5 high=5
-1270292.0	lasts	d=8
+1270292.0	lasts	d=8 flat=424113.8 percent=338657.3
 1270292.1	level	ap=0.400000006 defense=1 always=1 wider=0.0500000007 ticks=8
 1270343.1	level	
 1270343.2	level	
@@ -29130,6 +29547,7 @@
 1271803.1	level	a=10.0
 1271839.2	level	low=8 high=8
 1271839.3	level	low=15 high=15
+1271863.0	lasts	d=6 percent=338657.3,391969.3,400320.3
 1271918.1	level	
 1271925.1	level	low=-50 high=-50
 1271926.1	level	low=3 high=3
@@ -29307,19 +29725,21 @@
 1276099.1	level	
 1276107.1	level	
 1276163.1	level	low=2 high=2
-1276166.0	lasts	d=15
-1276182.0	lasts	d=10
+1276166.0	lasts	d=15 flat=1276190.1
+1276182.0	lasts	d=10 flat=1276222.2
 1276190.1	level	low=5000 high=5000
 1276190.2	level	low=10 high=10
 1276222.2	level	low=4000 high=4000
 1276318.1	level	low=10 high=10
 1276433.1	level	low=20 high=20
-1276452.0	lasts	d=20
-1276467.0	lasts	d=20
+1276452.0	lasts	d=20 flat=1276661.2
+1276467.0	lasts	d=20 flat=1276661.3
 1276626.1	level	low=3 high=3
 1276630.1	level	low=-5000 high=-5000
 1276630.2	level	low=25 high=25
 1276661.1	level	low=3000 high=3000
+1276661.2	level	low=3000 high=3000
+1276661.3	level	low=3000 high=3000
 1276677.1	scaled	coefficient=1.02916014194 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 1276679.1	level	low=20 high=20
 1276679.2	level	low=10 high=10
@@ -29420,10 +29840,10 @@
 1280169.3	level	
 1280169.4	level	
 1280170.2	level	
-1280172.0	lasts	d=5
+1280172.0	lasts	d=5 flat=37570.2,238065.1 percent=1228516.2
 1280212.1	level	sp=2.65849996 schools=8 always=1
 1280212.2	level	low=20 high=20
-1280213.0	lasts	d=10
+1280213.0	lasts	d=10 percent=338657.3,391969.3,400320.3
 1280213.1	level	sp=0.300000012 schools=8 always=1 ticks=5
 1280213.2	level	low=-50 high=-50
 1280297.1	level	low=500 high=500
@@ -29739,11 +30159,17 @@
 1295946.2	level	low=1 high=1
 1295977.1	level	low=1 high=1
 1296034.1	level	
+1296606.1	level	low=10000 high=10000
+1296610.1	level	low=8000 high=8000
+1296612.2	level	low=2000 high=2000
+1296633.1	level	low=1000 high=1000
 1296636.1	level	low=10 high=10
+1296653.3	level	low=5000 high=5000
 1297033.1	level	low=10 high=10
 1297033.2	level	low=20 high=20
 1297073.1	level	low=-4 high=-4
 1297145.2	level	
+1297365.0	lasts	d=5 flat=1296653.3
 1297365.1	level	low=1 high=1
 1297365.2	level	low=2 high=2
 1297523.1	level	
@@ -29752,6 +30178,7 @@
 1297523.5	level	
 1297651.1	scaled	coefficient=0.60794430971 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1297652.1	scaled	coefficient=0.70843094587 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+1297728.0	lasts	d=8 percent=406380.2
 1297761.1	level	
 1297761.2	level	
 1297908.1	level	t=0.5
@@ -29795,6 +30222,7 @@
 1302040.1	level	t=1
 1302139.0	lasts	d=8
 1302139.1	level	low=-10 high=-10
+1302255.0	lasts	d=8 flat=1296610.1
 1302255.1	level	low=15 high=15
 1302820.1	level	
 1302873.0	lasts	d=60

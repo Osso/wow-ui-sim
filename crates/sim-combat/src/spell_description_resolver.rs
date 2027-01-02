@@ -21,6 +21,8 @@ pub mod amount_text;
 pub mod client_buffer;
 pub mod conditions;
 pub(crate) use conditions::has_aura;
+#[cfg(test)]
+mod duration_tests;
 mod duration_text;
 pub mod level_amounts;
 #[cfg(test)]
@@ -499,7 +501,7 @@ fn argument_amount(spell_id: u32, tail: &str, prefix: usize) -> EffectToken {
 
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
-        'd' | 'D' => crate::spell_amounts::duration(spell_id)?,
+        'd' | 'D' => sim.duration(spell_id)?,
         'a' | 'A' | 't' | 'f' | 'F' | 'x' | 'e' => {
             crate::spell_amounts::effect_field(spell_id, index, kind)?
         }
@@ -1208,7 +1210,7 @@ mod tests {
         );
         // A longer name that the resolver does not know.
         assert_eq!(seconds("$dname/2"), None);
-        assert_eq!(crate::spell_amounts::duration(1), None);
+        assert_eq!(seconds("$1d"), None);
         let shown = |text| resolve_text(&sim, spell, text);
         assert_eq!(
             shown("$d, $D, $d1"),
