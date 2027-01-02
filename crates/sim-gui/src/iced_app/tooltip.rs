@@ -17,9 +17,9 @@ use wow_ui_sim::render::font::{LineRule, TextFace, WowFontSystem, line_height};
 use wow_ui_sim::widget::{TextJustify, TextOutline};
 
 use wow_ui_sim::tooltip_measure::{
-    TOOLTIP_LINE_SPACING, lay_out_tooltip, legacy_line_height, row_shadow_offset,
-    scaled_tooltip_text_insets, shadowed_tooltip_face, tooltip_column_gap, tooltip_face,
-    tooltip_line_font_size, tooltip_line_rule, tooltip_nine_slice,
+    TOOLTIP_LINE_SPACING, legacy_line_height, row_shadow_offset, scaled_tooltip_text_insets,
+    shadowed_tooltip_face, tooltip_column_gap, tooltip_face, tooltip_line_font_size,
+    tooltip_line_rule, tooltip_nine_slice,
 };
 
 /// Pre-collected tooltip render data for a single tooltip frame.
@@ -70,34 +70,12 @@ pub struct TooltipTextSegmentRender {
     pub color: [f32; 4],
 }
 
-/// Resolve layout geometry. Retail and PTR size a tooltip only at its native triggers; the other
-/// clients also do it here, because `AddLine` only estimates the size.
-pub fn prepare_tooltip_layout(state: &mut SimState, font_system: &mut WowFontSystem) -> Vec<u64> {
-    // No frame lays out a tooltip on Retail, PTR and Forever (clean room answer 340).
-    if !wow_ui_sim::client_profile::ACTIVE.shares_retail_12_api() {
-        lay_out_shown_tooltips(state, font_system);
-    }
+/// Resolve layout geometry. No frame sizes a tooltip: `Show` and the other native triggers do
+/// (clean room answer 340 for Retail, PTR and Forever; INFERRED on the other clients).
+pub fn prepare_tooltip_layout(state: &mut SimState) -> Vec<u64> {
     let roots = state.widgets.pending_layout_roots();
     state.ensure_layout_rects();
     roots
-}
-
-fn lay_out_shown_tooltips(state: &mut SimState, font_system: &mut WowFontSystem) {
-    let tooltip_ids: Vec<u64> = state.tooltips.keys().copied().collect();
-    for id in tooltip_ids {
-        let (has_render_content, visible) = {
-            let td = match state.tooltips.get(&id) {
-                Some(td) => td,
-                None => continue,
-            };
-            let visible = state.widgets.get(id).map(|f| f.visible).unwrap_or(false);
-            (tooltip_has_render_content(td), visible)
-        };
-        if !has_render_content || !visible {
-            continue;
-        }
-        lay_out_tooltip(state, id, font_system);
-    }
 }
 
 /// Collect render data for all visible tooltips with lines.

@@ -18,9 +18,8 @@ fn native_tooltip_anchors() -> bool {
 fn prepare_tooltip_layout(env: &WowLuaEnv) {
     use wow_ui_sim::render::font::WowFontSystem;
 
-    let mut font_sys = WowFontSystem::new();
     let mut state = env.state().borrow_mut();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
 }
 
 fn update_tooltip_layout(env: &WowLuaEnv) {
@@ -290,4 +289,36 @@ fn test_tooltip_layout_is_clamped_to_top_left_viewport_edge() {
 
     assert!(rect.x >= 0.0, "Tooltip should clamp inside the left edge");
     assert!(rect.y >= 0.0, "Tooltip should clamp inside the top edge");
+}
+
+/// No frame sizes a shown tooltip: the text of a row and a new row wait for `Show`.
+#[test]
+fn a_shown_tooltip_keeps_its_size_until_show() {
+    let env = WowLuaEnv::new().unwrap();
+    let size = || -> (f64, f64) {
+        prepare_tooltip_layout(&env);
+        env.eval("return GameTooltip:GetWidth(), GameTooltip:GetHeight()")
+            .unwrap()
+    };
+    env.exec(
+        r#"
+        GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+        GameTooltip:SetPoint("CENTER")
+        GameTooltip:AddLine("Short")
+        GameTooltip:Show()
+        "#,
+    )
+    .unwrap();
+    let shown = size();
+    env.exec(r#"GameTooltipTextLeft1:SetText("A much longer text in the first row")"#)
+        .unwrap();
+    assert_eq!(size(), shown, "the text of a row");
+    env.exec(r#"GameTooltip:AddLine("Second")"#).unwrap();
+    assert_eq!(size(), shown, "a new row");
+    env.exec("GameTooltip:Show()").unwrap();
+    let sized = size();
+    assert!(
+        sized.0 > shown.0 && sized.1 > shown.1,
+        "{shown:?} {sized:?}"
+    );
 }

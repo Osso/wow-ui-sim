@@ -52,9 +52,8 @@ fn test_world_cursor_nameplate_anchor_positions_tooltip_relative_to_owner() {
     )
     .expect("Failed to show the world cursor tooltip with a nameplate anchor");
 
-    let mut font_sys = WowFontSystem::new();
     let mut state = env.state().borrow_mut();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
     state.ensure_layout_rects();
     drop(state);
 

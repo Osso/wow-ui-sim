@@ -16,8 +16,7 @@ fn test_tooltip_width_with_colors() {
     )
     .unwrap();
 
-    let mut font_system = WowFontSystem::new();
-    let width_with_markup = measure_tooltip_width(&env, &mut font_system);
+    let width_with_markup = measure_tooltip_width(&env);
     env.exec(
         r#"
         GameTooltip:ClearLines()
@@ -26,7 +25,7 @@ fn test_tooltip_width_with_colors() {
         "#,
     )
     .unwrap();
-    let width_without_markup = measure_tooltip_width(&env, &mut font_system);
+    let width_without_markup = measure_tooltip_width(&env);
 
     assert!(
         width_without_markup > 30.0,
@@ -38,9 +37,9 @@ fn test_tooltip_width_with_colors() {
     );
 }
 
-fn measure_tooltip_width(env: &WowLuaEnv, font_system: &mut WowFontSystem) -> f32 {
+fn measure_tooltip_width(env: &WowLuaEnv) -> f32 {
     let mut state = env.state().borrow_mut();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, font_system);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     state.widgets.get(id).unwrap().width
 }

@@ -21,21 +21,21 @@ fn b6_u3_original_lfr_and_nonempty_right_disables_wrap() {
 #[test]
 fn b6_u3_height_depends_on_left_not_right() {
     let env = tooltip_env();
-    let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
+    let fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
         fonts.font_system.db().faces().next().is_some(),
         "SETUP: fonts required"
     );
-    let measure = |right: &str, fonts: &mut wow_ui_sim::render::WowFontSystem| {
+    let measure = |right: &str| {
         env.exec(&format!(
             "B6Tip:ClearLines(); B6Tip:AddDoubleLine('left',{right},1,1,1,1,1,1,true); B6Tip:Show()"
         ))
         .unwrap();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), fonts);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
         env.eval::<f64>("return B6Tip:GetHeight()").unwrap()
     };
-    let short = measure("'R'", &mut fonts);
-    let tall = measure("'R\\nR\\nR\\nR'", &mut fonts);
+    let short = measure("'R'");
+    let tall = measure("'R\\nR\\nR\\nR'");
     assert!(
         (short - tall).abs() < 0.01,
         "right string must not add row height"
@@ -46,19 +46,19 @@ fn b6_u3_height_depends_on_left_not_right() {
 #[test]
 fn b6_u3_right_text_wrap_flag_does_not_change_measured_size() {
     let env = tooltip_env();
-    let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
+    let fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
         fonts.font_system.db().faces().next().is_some(),
         "SETUP: fonts required"
     );
-    let measure = |wrap: bool, fonts: &mut wow_ui_sim::render::WowFontSystem| {
+    let measure = |wrap: bool| {
         env.exec(&format!("B6Tip:ClearLines(); B6Tip:AddLine('header'); B6Tip:AddDoubleLine(string.rep('word ',80),'R',1,1,1,1,1,1,{wrap}); B6Tip:Show()")).unwrap();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), fonts);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
         env.eval::<(f64, f64)>("return B6Tip:GetWidth(),B6Tip:GetHeight()")
             .unwrap()
     };
-    let off = measure(false, &mut fonts);
-    let on = measure(true, &mut fonts);
+    let off = measure(false);
+    let on = measure(true);
     assert!((off.0 - on.0).abs() < 0.01 && (off.1 - on.1).abs() < 0.01);
 }
 
@@ -66,17 +66,17 @@ fn b6_u3_right_text_wrap_flag_does_not_change_measured_size() {
 #[test]
 fn b6_u3_wrath_refinement_is_monotone_without_back_propagation() {
     let env = tooltip_env();
-    let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
+    let fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
         fonts.font_system.db().faces().next().is_some(),
         "SETUP: fonts required"
     );
     env.exec("B6Tip:AddLine('base');B6Tip:Show()").unwrap();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut fonts);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
     let base: f64 = env.eval("return B6Tip:GetWidth()").unwrap();
     env.exec("B6Tip:AddLine(string.rep('wide words ',30),1,1,1,true);B6Tip:Show()")
         .unwrap();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut fonts);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
     let first: (f64, f64) = env
         .eval("return B6Tip:GetWidth(),B6Tip:GetLeftLine(2):GetWidth()")
         .unwrap();
@@ -85,7 +85,7 @@ fn b6_u3_wrath_refinement_is_monotone_without_back_propagation() {
         "wrapped candidate grows narrow shared width"
     );
     env.exec("B6Tip:AddLine(string.rep('WIDER differently segmented words ',40),1,1,1,true);B6Tip:Show()").unwrap();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut fonts);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
     let later: (f64, f64) = env
         .eval("return B6Tip:GetWidth(),B6Tip:GetLeftLine(2):GetWidth()")
         .unwrap();
@@ -102,26 +102,28 @@ fn b6_u3_wrath_refinement_is_monotone_without_back_propagation() {
 #[test]
 fn b6_u3_local_double_column_gap_only_when_both_strings_shown() {
     let env = lfr_env();
-    let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
+    let fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
         fonts.font_system.db().faces().next().is_some(),
         "SETUP: fonts required"
     );
-    let measure = |left: &str, right: &str, fonts: &mut wow_ui_sim::render::WowFontSystem| {
+    let fonts = std::rc::Rc::new(std::cell::RefCell::new(fonts));
+    env.set_font_system(std::rc::Rc::clone(&fonts));
+    let measure = |left: &str, right: &str| {
         env.exec(&format!("B6Tip:ClearLines(); B6Tip:AddLine('h'); B6Tip:AddDoubleLine({left},{right}); B6Tip:Show()")).unwrap();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), fonts);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
         env.eval::<f64>("return B6Tip:GetWidth()").unwrap()
     };
     let right_text = "RRRRRRRRRRRR";
     let rule = wow_ui_sim::render::font::LineRule::Pixel { px_per_unit: 1.0 };
     let window = wow_ui_sim::render::inline_markup::WindowShape::STANDARD;
     let face = wow_ui_sim::tooltip_measure::tooltip_face(12.0, rule, window);
-    let right_width = fonts.measure_text_width(right_text, &face) as f64;
-    let left_only = measure("'LLLLLLLLLLLL'", "nil", &mut fonts);
-    let both = measure("'LLLLLLLLLLLL'", "'RRRRRRRRRRRR'", &mut fonts);
+    let right_width = fonts.borrow_mut().measure_text_width(right_text, &face) as f64;
+    let left_only = measure("'LLLLLLLLLLLL'", "nil");
+    let both = measure("'LLLLLLLLLLLL'", "'RRRRRRRRRRRR'");
     assert!((both - left_only - right_width - 38.400002).abs() < 0.01);
-    let right_only = measure("''", "'RRRRRRRRRRRR'", &mut fonts);
-    let same_as_left = measure("'RRRRRRRRRRRR'", "nil", &mut fonts);
+    let right_only = measure("''", "'RRRRRRRRRRRR'");
+    let same_as_left = measure("'RRRRRRRRRRRR'", "nil");
     assert!(
         (right_only - same_as_left).abs() < 0.01,
         "hidden left string must not add column gap"
@@ -132,7 +134,7 @@ fn b6_u3_local_double_column_gap_only_when_both_strings_shown() {
 #[test]
 fn b6_u3_already_wide_shared_width_bypasses_refinement() {
     let env = tooltip_env();
-    let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
+    let fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
         fonts.font_system.db().faces().next().is_some(),
         "SETUP: fonts required"
@@ -147,7 +149,7 @@ fn b6_u3_already_wide_shared_width_bypasses_refinement() {
     "#,
     )
     .unwrap();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), &mut fonts);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
     env.exec("assert(B6Tip:GetLeftLine(2):GetWidth()==B6PreservedLeftWidth,'already wide shared width must bypass assignment')").unwrap();
     // 70 is a supplied fixture width, not a native numeric sizing oracle.
     // No assertion of absolute final tooltip width or final rendered line count.

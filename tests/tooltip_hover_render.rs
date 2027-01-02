@@ -80,7 +80,7 @@ fn test_tooltip_produces_quads_after_hover() {
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
     }
 
     // Check tooltip got sized
@@ -185,7 +185,7 @@ fn test_character_slot_hover_tooltip_produces_quads() {
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
     }
 
     let gt_id = env
@@ -299,11 +299,10 @@ fn test_character_slot_hover_tooltip_is_positioned_to_right_of_slot() {
     env.state().borrow_mut().hovered_frame = Some(slot_id);
     env.fire_script_handler(slot_id, "OnEnter", vec![]).unwrap();
 
-    let mut font_sys = WowFontSystem::new();
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
     }
 
     let state = env.state().borrow();
@@ -358,10 +357,9 @@ fn test_character_slot_remains_hit_target_after_tooltip_resizes() {
     env.state().borrow_mut().hovered_frame = Some(slot_id);
     env.fire_script_handler(slot_id, "OnEnter", vec![]).unwrap();
 
-    let mut font_sys = WowFontSystem::new();
     {
         let mut state = env.state().borrow_mut();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
         state.ensure_layout_rects();
     }
 
@@ -446,7 +444,7 @@ fn test_buff_icon_hover_tooltip_produces_quads() {
     {
         let mut state = env.state().borrow_mut();
         let _ = state.widgets.take_render_dirty();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
     }
 
     let gt_id = env

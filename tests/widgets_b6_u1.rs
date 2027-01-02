@@ -138,9 +138,9 @@ fn b6_u1_numeric_legacy_input_attaches_not_new_row() {
     .unwrap();
 }
 #[cfg(feature = "gui")]
-fn b6_measure_tip(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::WowFontSystem) -> (f64, f64) {
+fn b6_measure_tip(env: &WowLuaEnv) -> (f64, f64) {
     env.exec("B6Tip:Show()").unwrap();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut(), fonts);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
     env.eval("return B6Tip:GetWidth(),B6Tip:GetHeight()")
         .unwrap()
 }
@@ -148,7 +148,7 @@ fn b6_measure_tip(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::WowFontSystem
 #[test]
 fn b6_u1_slot_size_blank_spacing_and_ten_slot_cap() {
     let env = tooltip_env();
-    let mut fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
+    let fonts = wow_ui_sim::render::WowFontSystem::new_without_casc();
     assert!(
         fonts.font_system.db().faces().next().is_some(),
         "SETUP: fonts required"
@@ -159,9 +159,9 @@ fn b6_u1_slot_size_blank_spacing_and_ten_slot_cap() {
         .unwrap();
     let stored_size = read_stored_texture_size(&env, "B6TipTexture1");
     assert_eq!(stored_size, (18.0, 7.0));
-    let before = b6_measure_tip(&env, &mut fonts);
+    let before = b6_measure_tip(&env);
     env.exec("B6Tip:AddTexture('')").unwrap();
-    let after = b6_measure_tip(&env, &mut fonts);
+    let after = b6_measure_tip(&env);
     assert!(
         after.0 > before.0,
         "fresh empty attachment must reserve width"
@@ -185,9 +185,9 @@ fn b6_u1_slot_size_blank_spacing_and_ten_slot_cap() {
         .unwrap();
     }
     env.exec("B6Tip:AddLine(string.rep('W',60))").unwrap();
-    let cap_before = b6_measure_tip(&env, &mut fonts);
+    let cap_before = b6_measure_tip(&env);
     env.exec("B6Tip:AddTexture('')").unwrap();
-    let cap_after = b6_measure_tip(&env, &mut fonts);
+    let cap_after = b6_measure_tip(&env);
     assert_eq!(cap_before, cap_after, "11th attachment is a no-op at cap");
     env.exec("assert(B6Tip:NumLines()==12 and B6TipTexture11==nil)")
         .unwrap();

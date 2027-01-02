@@ -177,7 +177,7 @@ pub fn append_rows(
         sim.tooltips.entry(id).or_default().lines.push(line);
         drop(sim);
         write_row_frames(state, id, line_index, double)?;
-        invalidate_tooltip_line_layout(&mut *borrow_state_mut(state)?, id);
+        borrow_state_mut(state)?.widgets.mark_rect_dirty(id);
     }
     Ok(())
 }
@@ -273,7 +273,7 @@ fn add_row(state: &mut LuaState, id: u64, args: RowArgs) -> LuaResult<u32> {
     if is_double {
         set_line_secret_origin(state, id, true, line_index, right_secret)?;
     }
-    invalidate_tooltip_line_layout(&mut *borrow_state_mut(state)?, id);
+    borrow_state_mut(state)?.widgets.mark_rect_dirty(id);
     Ok(0)
 }
 
@@ -407,14 +407,6 @@ fn native_sizing_timing() -> bool {
 
 /// Only `Show`, `SetPadding` and `AppendText` size a tooltip (clean room answer 340: VERIFIED on
 /// Retail and Forever).
-fn invalidate_tooltip_line_layout(sim: &mut crate::lua_api::state::SimState, id: u64) {
-    if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        sim.widgets.mark_rect_dirty(id);
-    } else {
-        refresh_tooltip_geometry(sim, id);
-    }
-}
-
 pub fn num_lines(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let is_tooltip = {
@@ -526,7 +518,7 @@ pub fn set_custom_line_spacing(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = sim.tooltips.entry(id).or_default();
     tooltip.line_spacing = Some(spacing);
     tooltip.anchored_left_lines = 0;
-    invalidate_tooltip_line_layout(&mut sim, id);
+    sim.widgets.mark_rect_dirty(id);
     Ok(0)
 }
 
@@ -639,7 +631,7 @@ pub fn set_minimum_width(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = sim.tooltips.entry(id).or_default();
     tooltip.min_width = width;
     tooltip.force_min_width = force;
-    invalidate_tooltip_line_layout(&mut sim, id);
+    sim.widgets.mark_rect_dirty(id);
     Ok(0)
 }
 
@@ -688,7 +680,7 @@ pub fn set_custom_word_wrap_min_width(state: &mut LuaState) -> LuaResult<u32> {
         .or_default()
         .custom_word_wrap_min_width = Some(width);
     sim.tooltips.entry(id).or_default().anchored_left_lines = 0;
-    invalidate_tooltip_line_layout(&mut sim, id);
+    sim.widgets.mark_rect_dirty(id);
     Ok(0)
 }
 
@@ -697,9 +689,6 @@ pub fn set_shrink_to_fit_wrapped(state: &mut LuaState) -> LuaResult<u32> {
     let value = val_to_bool(stack_val(state, 2));
     let mut sim = borrow_state_mut(state)?;
     sim.tooltips.entry(id).or_default().shrink_to_fit_wrapped = value;
-    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
-        refresh_tooltip_geometry(&mut sim, id);
-    }
     Ok(0)
 }
 

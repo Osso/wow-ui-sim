@@ -254,7 +254,7 @@ impl App {
 
         let env = self.env.borrow();
         let mut font_sys = self.font_system.borrow_mut();
-        let (strata_buckets, layout_roots) = self.resolve_layout_and_buckets(&env, &mut font_sys);
+        let (strata_buckets, layout_roots) = self.resolve_layout_and_buckets(&env);
         let state = env.state().borrow();
 
         self.emit_dirty_strata_batches(
@@ -546,11 +546,10 @@ impl App {
     fn resolve_layout_and_buckets(
         &self,
         env: &wow_ui_sim::lua_api::WowLuaEnv,
-        font_sys: &mut WowFontSystem,
     ) -> (Vec<Vec<u64>>, Vec<u64>) {
         let mut state = env.state().borrow_mut();
         let t0 = std::time::Instant::now();
-        let layout_roots = super::tooltip::prepare_tooltip_layout(&mut state, font_sys);
+        let layout_roots = super::tooltip::prepare_tooltip_layout(&mut state);
         let layout_dur = t0.elapsed();
         let t1 = std::time::Instant::now();
         let _ = state.get_strata_buckets();

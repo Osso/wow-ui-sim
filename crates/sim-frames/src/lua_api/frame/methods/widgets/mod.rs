@@ -32,7 +32,6 @@ pub(crate) use tooltip::find_health_bar;
 pub(crate) use tooltip::hide_health_bar;
 pub(crate) use tooltip::release_tooltip_attachments;
 pub(crate) use tooltip::size_tooltip_on_native_trigger;
-pub(crate) use tooltip::size_wrath_tooltip_on_show;
 
 use crate::lua_api::methods::{borrow_state, frame_id_from_stack};
 use crate::widget::WidgetType;

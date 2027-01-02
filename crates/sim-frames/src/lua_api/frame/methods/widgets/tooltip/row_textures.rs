@@ -7,7 +7,7 @@ use super::super::texture::resolve_texture_value;
 use super::attachments::AttachmentSource;
 use super::content::row_from_table;
 use super::line_frames::{table_array_get, tooltip_line_frame};
-use super::sizing::size_wrath_tooltip_on_show;
+use super::sizing::size_tooltip_on_native_trigger;
 use super::template_textures;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
@@ -67,7 +67,7 @@ pub(super) fn attach_socket_pictures(
     }
     if ACTIVE == ClientProfile::Wrath {
         let mut sim = borrow_state_mut(state)?;
-        size_wrath_tooltip_on_show(&mut sim, tooltip_id);
+        size_tooltip_on_native_trigger(state, &mut sim, tooltip_id);
     }
     Ok(())
 }

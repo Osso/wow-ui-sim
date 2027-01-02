@@ -328,7 +328,7 @@ fn render_registry(
     let mut glyphs = GlyphAtlas::new();
     let buckets = {
         let mut state = env.state().borrow_mut();
-        prepare_tooltip_layout(&mut state, &mut fonts.borrow_mut());
+        prepare_tooltip_layout(&mut state);
         let _ = state.get_strata_buckets();
         state.strata_buckets.as_ref().unwrap().clone()
     };

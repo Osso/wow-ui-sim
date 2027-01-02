@@ -424,10 +424,7 @@ fn a_shown_tooltip_keeps_its_size_until_the_next_show() {
         "#,
     )
     .unwrap();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(
-        &mut env.state().borrow_mut(),
-        &mut wow_ui_sim::render::WowFontSystem::new(),
-    );
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut env.state().borrow_mut());
     env.exec(
         r#"
         TTNear(SizedTip:GetWidth(), OldWidth, "a drawn frame")

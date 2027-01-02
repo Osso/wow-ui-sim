@@ -4,7 +4,10 @@ For an owned tooltip with content, adding a line or double line and changing
 custom word-wrap width, custom line spacing, shrink-to-fit, or minimum width
 must not synchronously resize it. A subsequent `Show` sizes its current content.
 `SetPadding` synchronously lays out the current content. Repeated `Show` also
-performs layout. On all clients but Wrath, `Show` instead performs tooltip hiding when
+performs layout. No drawn frame sizes a tooltip, so the text of a row that
+changes through its FontString waits for the next `Show`: **VERIFIED** on Retail, PTR
+and Forever (clean room answer 340), **INFERRED** on Mists, Era, Anniversary and Wrath.
+On all clients but Wrath, `Show` instead performs tooltip hiding when
 there is no owner, or when there are no rows and allow-empty is disabled.
 This clears content and ownership without resizing. An owned, allowed-empty
 `Show` can size empty content. The original `ProcessInfo` consumer follows

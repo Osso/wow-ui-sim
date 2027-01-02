@@ -39,7 +39,9 @@ pub(crate) fn refresh_tooltip_geometry(sim: &mut crate::lua_api::state::SimState
     sim.widgets.mark_rect_dirty(tooltip_id);
 }
 
-/// The calls that size a tooltip at once, such as `Show`.
+/// The calls that size a tooltip at once, such as `Show`. 12340 `ShowThis` also calls
+/// `CalculateSize` before it shows a tooltip
+/// (handoff/laptop-labels-answers-20261018/tooltip-addtexture-12340.md).
 pub(crate) fn size_tooltip_on_native_trigger(
     lua: &rilua::vm::state::LuaState,
     sim: &mut crate::lua_api::state::SimState,
@@ -49,7 +51,6 @@ pub(crate) fn size_tooltip_on_native_trigger(
     let td = sim.tooltips.get(&tooltip_id);
     let has_size = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => td.is_some_and(|td| td.owner_id.is_some()),
-        ClientProfile::Wrath => false,
         _ => td.is_some_and(|td| !td.lines.is_empty()),
     };
     if has_size {
@@ -59,17 +60,6 @@ pub(crate) fn size_tooltip_on_native_trigger(
             None => lay_out_tooltip(sim, tooltip_id, &mut WowFontSystem::new()),
         }
     }
-    sim.widgets.mark_rect_dirty(tooltip_id);
-}
-
-/// 12340 `ShowThis` calls `CalculateSize` synchronously before showing a
-/// tooltip that has an owner and at least one row
-/// (handoff/laptop-labels-answers-20261018/tooltip-addtexture-12340.md).
-pub(crate) fn size_wrath_tooltip_on_show(
-    sim: &mut crate::lua_api::state::SimState,
-    tooltip_id: u64,
-) {
-    lay_out_tooltip(sim, tooltip_id, &mut WowFontSystem::new());
     sim.widgets.mark_rect_dirty(tooltip_id);
 }
 

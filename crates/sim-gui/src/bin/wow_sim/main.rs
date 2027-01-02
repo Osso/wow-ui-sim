@@ -835,9 +835,8 @@ fn print_dump_tree(env: &WowLuaEnv, command: &DumpTreeCommand<'_>) {
 
 #[cfg(feature = "gui")]
 fn update_dump_layout_rects(env: &WowLuaEnv) {
-    let mut font_system = wow_ui_sim::render::font::WowFontSystem::new();
     let mut state = env.state().borrow_mut();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
 }
 
 #[cfg(not(feature = "gui"))]
