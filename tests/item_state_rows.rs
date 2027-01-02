@@ -211,6 +211,7 @@ fn an_item_that_can_go_back_says_for_how_long() {
         sim.bag_items.get_mut(&(0, 1)).unwrap().owned_identity = Some(IDENTITY);
         let record = PurchaseRecord {
             money: 5,
+            purchased_at: -70,
             ..Default::default()
         };
         sim.purchase_inputs.records.insert(IDENTITY, record);
@@ -224,7 +225,7 @@ fn an_item_that_can_go_back_says_for_how_long() {
             end
         end
         local line = shows(C_TooltipInfo.GetBagItem(0, 1))
-        assert(line and line.wrapText and line.leftText:find("1 hour 59 min", 1, true), line and line.leftText)
+        assert(line and line.wrapText and line.leftText:find("1 |4hour:hrs; 58 min", 1, true), line and line.leftText)
         assert(not shows(item(6948)))
     "#,
     )
