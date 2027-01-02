@@ -4,8 +4,9 @@
 The Forever file holds only the members that differ from Retail (clean room answer 706): flag 0
 is a member that Forever does not have (INFERRED).
 
-unit-globals.csv holds the native unit functions that are in an unreadable part of both registration
-lists (clean room answer 709). Each readable one has flag 3 in the game, so these do too (INFERRED).
+unrecovered-globals.csv holds the native globals of the client captures without a row in the Retail
+table: a part of both registration lists is unreadable. INFERRED: flag 3, by the rule of clean room
+answer 709. Its source column says which names the answer has.
 """
 
 import argparse
@@ -19,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
 FOREVER_SOURCE = ROOT / "data/secure-publication/forever-1-60-1-70707-difference.csv"
-UNIT_SOURCE = ROOT / "data/secure-publication/unit-globals.csv"
+UNRECOVERED_SOURCE = ROOT / "data/secure-publication/unrecovered-globals.csv"
 OUTPUT = ROOT / "crates/sim-loading/src/c_api/secure_publication_data.rs"
 PROVENANCE = ROOT / "data/secure-publication/provenance.json"
 SOURCE_SHA256 = "3a8922d84756171f666fe79b61068d3344ce2db866250dede1de384fa9878f82"
@@ -97,13 +98,13 @@ def read_forever_difference(retail_rows):
     return rows
 
 
-def read_unit_globals(retail_rows):
-    with UNIT_SOURCE.open(encoding="utf-8") as source:
+def read_unrecovered_globals(retail_rows):
+    with UNRECOVERED_SOURCE.open(encoding="utf-8") as source:
         rows = list(csv.DictReader(source))
     known = {(row["namespace"], row["member"]) for row in retail_rows}
     for row in rows:
         if (row["namespace"], row["member"]) in known or row["evidence"] != "INFERRED":
-            raise ValueError(f"{UNIT_SOURCE}: bad row {row}")
+            raise ValueError(f"{UNRECOVERED_SOURCE}: bad row {row}")
     return rows
 
 
@@ -147,9 +148,9 @@ def render_rust(rows):
     lines += [
         "];",
         "",
-        f"/// Generated from {UNIT_SOURCE.relative_to(ROOT)}: INFERRED on Retail and Forever.",
-        "pub(crate) const UNIT_MEMBERS: &[(&str, &str, u8, u8)] = &[",
-        *member_lines(read_unit_globals(rows)),
+        f"/// Generated from {UNRECOVERED_SOURCE.relative_to(ROOT)}: INFERRED on Retail and Forever.",
+        "pub(crate) const UNRECOVERED_MEMBERS: &[(&str, &str, u8, u8)] = &[",
+        *member_lines(read_unrecovered_globals(rows)),
         "];",
         "",
         "/// The INFERRED rows of Retail. Forever has them with the same flag (answer 706).",

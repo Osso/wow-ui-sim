@@ -29,7 +29,7 @@ fn a_member_of_both_environments_is_two_functions() {
             r#"
             -- Of Retail, only of Forever, and a global of Forever.
             for _, path in ipairs({"C_Ping.GetDefaultPingOptions", "C_ActionBar.ShouldShowKeyring",
-                    "C_SkillInfo.GetNumSkillLines", "UnitRace", "UnitClass"}) do
+                    "C_SkillInfo.GetNumSkillLines", "UnitRace", "UnitClass", "SetPortraitTexture"}) do
                 local ordinary, secure = Member(_G, path), Member(__secureenv, path)
                 assert(type(ordinary) == "function" and type(secure) == "function", path)
                 assert(not rawequal(ordinary, secure), path .. " is one function")

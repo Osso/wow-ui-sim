@@ -1,0 +1,252 @@
+namespace,member,flag,context,evidence,source
+_G,CanEjectPassengerFromSeat,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,CanPortGraveyard,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,CanSwitchVehicleSeat,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,ClosestGameObjectPosition,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,ClosestUnitPosition,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,CreateUnitHealPredictionCalculator,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,EjectPassengerFromSeat,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetArmorPenetration,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetComboPoints,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetCreditsDisplayInfo,3,both,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetCritChanceFromStat,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetCursorCenterPosition,3,both,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetEvictionTimeRemaining,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetGameFamily,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,GetGameType,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,GetGlancingBlowChance,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetGlancingBlowPenalty,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetHealthRegen,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetHealthRegenFromSpirit,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetManaRegenFromSpirit,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetMeleeHitChanceTakenModifier,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,GetNegativeCorruptionEffectInfo,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetNextAvailableRaidTargetMarkerIndex,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetOffhandHitModifier,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetPetCritChance,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetPetDodgeChance,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetPetHitChanceModifier,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetPetSpellHitChanceModifier,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetRangedAttackPowerForStat,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetRangedHitModifier,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetSpellCritChanceFromStat,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitChargedPowerPoints,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitEmpowerHoldAtMaxTime,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitEmpowerMinHoldTime,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitEmpowerStageDuration,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitHealthModifier,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitMaxHealthModifier,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitPowerBarInfo,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitPowerBarInfoByID,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitPowerBarStrings,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitPowerBarStringsByID,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitPowerBarTextureInfo,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitPowerBarTextureInfoByID,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitPowerModifier,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitSpeed,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,GetUnitTotalModifiedMaxHealthPercent,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,GetVehicleUIIndicator,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,GetVehicleUIIndicatorSeat,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,IsCursorVisible,3,both,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,IsFalling,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,IsFlying,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,IsPlayerInGuildFromGUID,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,IsSubmerged,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,IsSwimming,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,IsUnitModelReadyForUI,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,PlatformIsHandheld,3,both,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,PlayerIsPVPInactive,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,PlayerIsSpellTarget,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,PlayerVehicleHasComboPoints,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,ReagentsFromBankAllowed,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,RegionalUniqueNamesEnabled,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,ReportPlayerIsPVPAFK,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,ResistancePercent,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,SetPortraitTexture,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,SetPortraitTextureFromCreatureDisplayID,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,SetPreferredGamepadInteractTarget,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,SetUnitCursorTexture,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,ShouldDisplayRaidRolesInSocialFrame,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,ShouldDisplayStoryModeTooltipInSocialFrame,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,ToggleSit,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,TurnOrActionToggle,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,UIReload,3,both,INFERRED,Forever row of answer 706; answer 709 does not name it
+_G,UnitAffectingCombat,3,Game,INFERRED,answer 709
+_G,UnitAlliedRaceInfo,3,Game,INFERRED,answer 709
+_G,UnitArmor,3,Game,INFERRED,answer 709
+_G,UnitAttackPower,3,Game,INFERRED,answer 709
+_G,UnitAttackSpeed,3,Game,INFERRED,answer 709
+_G,UnitBattlePetLevel,3,Game,INFERRED,answer 709
+_G,UnitBattlePetSpeciesID,3,Game,INFERRED,answer 709
+_G,UnitBattlePetType,3,Game,INFERRED,answer 709
+_G,UnitCanAssist,3,Game,INFERRED,answer 709
+_G,UnitCanAttack,3,Game,INFERRED,answer 709
+_G,UnitCanCooperate,3,Game,INFERRED,answer 709
+_G,UnitCanPetBattle,3,Game,INFERRED,answer 709
+_G,UnitCastingDuration,3,Game,INFERRED,answer 709
+_G,UnitCastingInfo,3,Game,INFERRED,answer 709
+_G,UnitChannelDuration,3,Game,INFERRED,answer 709
+_G,UnitChannelInfo,3,Game,INFERRED,answer 709
+_G,UnitChromieTimeID,3,Game,INFERRED,answer 709
+_G,UnitClass,3,Game,INFERRED,answer 709
+_G,UnitClassBase,3,Game,INFERRED,answer 709
+_G,UnitClassFromGUID,3,Game,INFERRED,answer 709
+_G,UnitClassification,3,Game,INFERRED,answer 709
+_G,UnitControllingVehicle,3,Game,INFERRED,answer 709
+_G,UnitCreatureFamily,3,Game,INFERRED,answer 709
+_G,UnitCreatureID,3,Game,INFERRED,answer 709
+_G,UnitCreatureType,3,Game,INFERRED,answer 709
+_G,UnitDamage,3,Game,INFERRED,answer 709
+_G,UnitDefenseSkill,3,Game,INFERRED,answer 709
+_G,UnitDetailedThreatSituation,3,Game,INFERRED,answer 709
+_G,UnitDistanceSquared,3,Game,INFERRED,answer 709
+_G,UnitEffectiveLevel,3,Game,INFERRED,answer 709
+_G,UnitEmpoweredChannelDuration,3,Game,INFERRED,answer 709
+_G,UnitEmpoweredStageDurations,3,Game,INFERRED,answer 709
+_G,UnitEmpoweredStagePercentages,3,Game,INFERRED,answer 709
+_G,UnitExists,3,Game,INFERRED,answer 709
+_G,UnitFactionGroup,3,Game,INFERRED,answer 709
+_G,UnitFullName,3,Game,INFERRED,answer 709
+_G,UnitGUID,3,Game,INFERRED,answer 709
+_G,UnitGetDetailedHealPrediction,3,Game,INFERRED,answer 709
+_G,UnitGetIncomingHeals,3,Game,INFERRED,answer 709
+_G,UnitGetTotalAbsorbs,3,Game,INFERRED,answer 709
+_G,UnitGetTotalHealAbsorbs,3,Game,INFERRED,answer 709
+_G,UnitGroupRolesAssigned,3,Game,INFERRED,answer 709
+_G,UnitGroupRolesAssignedEnum,3,Game,INFERRED,answer 709
+_G,UnitHPPerStamina,3,Game,INFERRED,answer 709
+_G,UnitHasEffectivelyTankAura,3,Game,INFERRED,answer 709
+_G,UnitHasLootInteraction,3,Game,INFERRED,answer 709
+_G,UnitHasMouseoverHighlight,3,Game,INFERRED,answer 709
+_G,UnitHasPowerType,3,Game,INFERRED,answer 709
+_G,UnitHasRelicSlot,3,Game,INFERRED,answer 709
+_G,UnitHasVehiclePlayerFrameUI,3,Game,INFERRED,answer 709
+_G,UnitHasVehicleUI,3,Game,INFERRED,answer 709
+_G,UnitHealth,3,Game,INFERRED,answer 709
+_G,UnitHealthMax,3,Game,INFERRED,answer 709
+_G,UnitHealthMissing,3,Game,INFERRED,answer 709
+_G,UnitHealthPercent,3,Game,INFERRED,answer 709
+_G,UnitHonor,3,Game,INFERRED,answer 709
+_G,UnitHonorLevel,3,Game,INFERRED,answer 709
+_G,UnitHonorMax,3,Game,INFERRED,answer 709
+_G,UnitInAnyGroup,3,Game,INFERRED,answer 709
+_G,UnitInBattleground,3,Game,INFERRED,answer 709
+_G,UnitInOtherParty,3,Game,INFERRED,answer 709
+_G,UnitInParty,3,Game,INFERRED,answer 709
+_G,UnitInPartyIsAI,3,Game,INFERRED,answer 709
+_G,UnitInPartyShard,3,Game,INFERRED,answer 709
+_G,UnitInRaid,3,Game,INFERRED,answer 709
+_G,UnitInRange,3,Game,INFERRED,answer 709
+_G,UnitInSubgroup,3,Game,INFERRED,answer 709
+_G,UnitInVehicle,3,Game,INFERRED,answer 709
+_G,UnitInVehicleControlSeat,3,Game,INFERRED,answer 709
+_G,UnitInVehicleHidesPetFrame,3,Game,INFERRED,answer 709
+_G,UnitIsAFK,3,Game,INFERRED,answer 709
+_G,UnitIsBattlePet,3,Game,INFERRED,answer 709
+_G,UnitIsBattlePetCompanion,3,Game,INFERRED,answer 709
+_G,UnitIsBossMob,3,Game,INFERRED,answer 709
+_G,UnitIsCharmed,3,Game,INFERRED,answer 709
+_G,UnitIsConnected,3,Game,INFERRED,answer 709
+_G,UnitIsControlling,3,Game,INFERRED,answer 709
+_G,UnitIsCorpse,3,Game,INFERRED,answer 709
+_G,UnitIsDND,3,Game,INFERRED,answer 709
+_G,UnitIsDead,3,Game,INFERRED,answer 709
+_G,UnitIsDeadOrGhost,3,Game,INFERRED,answer 709
+_G,UnitIsEnemy,3,Game,INFERRED,answer 709
+_G,UnitIsFeignDeath,3,Game,INFERRED,answer 709
+_G,UnitIsFriend,3,Game,INFERRED,answer 709
+_G,UnitIsGameObject,3,Game,INFERRED,answer 709
+_G,UnitIsGhost,3,Game,INFERRED,answer 709
+_G,UnitIsGroupAssistant,3,Game,INFERRED,answer 709
+_G,UnitIsGroupLeader,3,Game,INFERRED,answer 709
+_G,UnitIsHumanPlayer,3,Game,INFERRED,answer 709
+_G,UnitIsInInteractRange,3,Game,INFERRED,answer 709
+_G,UnitIsInMyGuild,3,Game,INFERRED,answer 709
+_G,UnitIsInteractable,3,Game,INFERRED,answer 709
+_G,UnitIsLieutenant,3,Game,INFERRED,answer 709
+_G,UnitIsMercenary,3,Game,INFERRED,answer 709
+_G,UnitIsMinion,3,Game,INFERRED,answer 709
+_G,UnitIsNPCAsPlayer,3,Game,INFERRED,answer 709
+_G,UnitIsOtherPlayersBattlePet,3,Game,INFERRED,answer 709
+_G,UnitIsOtherPlayersPet,3,Game,INFERRED,answer 709
+_G,UnitIsOwnerOrControllerOfUnit,3,Game,INFERRED,answer 709
+_G,UnitIsPVP,3,Game,INFERRED,answer 709
+_G,UnitIsPVPFreeForAll,3,Game,INFERRED,answer 709
+_G,UnitIsPVPSanctuary,3,Game,INFERRED,answer 709
+_G,UnitIsPlayer,3,Game,INFERRED,answer 709
+_G,UnitIsPlayerControlledOrGroupMember,3,Game,INFERRED,answer 709
+_G,UnitIsPossessed,3,Game,INFERRED,answer 709
+_G,UnitIsQuestBoss,3,Game,INFERRED,answer 709
+_G,UnitIsRaidOfficer,3,Game,INFERRED,answer 709
+_G,UnitIsSameServer,3,Game,INFERRED,answer 709
+_G,UnitIsTapDenied,3,Game,INFERRED,answer 709
+_G,UnitIsTrivial,3,Game,INFERRED,answer 709
+_G,UnitIsUnconscious,3,Game,INFERRED,answer 709
+_G,UnitIsUnit,3,Game,INFERRED,answer 709
+_G,UnitIsVisible,3,Game,INFERRED,answer 709
+_G,UnitIsWildBattlePet,3,Game,INFERRED,answer 709
+_G,UnitLeadsAnyGroup,3,Game,INFERRED,answer 709
+_G,UnitLevel,3,Game,INFERRED,answer 709
+_G,UnitName,3,Game,INFERRED,answer 709
+_G,UnitNameFromGUID,3,Game,INFERRED,answer 709
+_G,UnitNameUnmodified,3,Game,INFERRED,answer 709
+_G,UnitNameplateShowsWidgetsOnly,3,Game,INFERRED,answer 709
+_G,UnitNumPowerBarTimers,3,Game,INFERRED,answer 709
+_G,UnitOnTaxi,3,Game,INFERRED,answer 709
+_G,UnitOwnerGUID,3,Game,INFERRED,answer 709
+_G,UnitPVPName,3,Game,INFERRED,answer 709
+_G,UnitPartialPower,3,Game,INFERRED,answer 709
+_G,UnitPercentHealthFromGUID,3,Game,INFERRED,answer 709
+_G,UnitPhaseReason,3,Game,INFERRED,answer 709
+_G,UnitPlayerControlled,3,Game,INFERRED,answer 709
+_G,UnitPlayerOrPetInParty,3,Game,INFERRED,answer 709
+_G,UnitPlayerOrPetInRaid,3,Game,INFERRED,answer 709
+_G,UnitPosition,3,Game,INFERRED,answer 709
+_G,UnitPower,3,Game,INFERRED,answer 709
+_G,UnitPowerBarID,3,Game,INFERRED,answer 709
+_G,UnitPowerBarTimerInfo,3,Game,INFERRED,answer 709
+_G,UnitPowerDisplayMod,3,Game,INFERRED,answer 709
+_G,UnitPowerMax,3,Game,INFERRED,answer 709
+_G,UnitPowerMissing,3,Game,INFERRED,answer 709
+_G,UnitPowerPercent,3,Game,INFERRED,answer 709
+_G,UnitPowerType,3,Game,INFERRED,answer 709
+_G,UnitPvpClassification,3,Game,INFERRED,answer 709
+_G,UnitQuestTrivialLevelRange,3,Game,INFERRED,answer 709
+_G,UnitQuestTrivialLevelRangeScaling,3,Game,INFERRED,answer 709
+_G,UnitRace,3,Game,INFERRED,answer 709
+_G,UnitRangedAttackPower,3,Game,INFERRED,answer 709
+_G,UnitRangedDamage,3,Game,INFERRED,answer 709
+_G,UnitReaction,3,Game,INFERRED,answer 709
+_G,UnitRealmRelationship,3,Game,INFERRED,answer 709
+_G,UnitResistance,3,Game,INFERRED,answer 709
+_G,UnitSelectionColor,3,Game,INFERRED,answer 709
+_G,UnitSelectionType,3,Game,INFERRED,answer 709
+_G,UnitSex,3,Game,INFERRED,answer 709
+_G,UnitSexBase,3,Game,INFERRED,answer 709
+_G,UnitShouldDisplayName,3,Game,INFERRED,answer 709
+_G,UnitShouldDisplaySpellTargetName,3,Game,INFERRED,answer 709
+_G,UnitSpellHaste,3,Game,INFERRED,answer 709
+_G,UnitSpellTargetClass,3,Game,INFERRED,answer 709
+_G,UnitSpellTargetName,3,Game,INFERRED,answer 709
+_G,UnitStagger,3,Game,INFERRED,answer 709
+_G,UnitStat,3,Game,INFERRED,answer 709
+_G,UnitSwitchToVehicleSeat,3,Game,INFERRED,answer 709
+_G,UnitTargetsVehicleInRaidUI,3,Game,INFERRED,answer 709
+_G,UnitThreatLeadSituation,3,Game,INFERRED,answer 709
+_G,UnitThreatPercentageOfLead,3,Game,INFERRED,answer 709
+_G,UnitThreatSituation,3,Game,INFERRED,answer 709
+_G,UnitTokenFromGUID,3,Game,INFERRED,answer 709
+_G,UnitTreatAsPlayerForDisplay,3,Game,INFERRED,answer 709
+_G,UnitTrialBankedLevels,3,Game,INFERRED,answer 709
+_G,UnitTrialXP,3,Game,INFERRED,answer 709
+_G,UnitUsesAmmo,3,Game,INFERRED,answer 709
+_G,UnitUsingVehicle,3,Game,INFERRED,answer 709
+_G,UnitVehicleSeatCount,3,Game,INFERRED,answer 709
+_G,UnitVehicleSeatInfo,3,Game,INFERRED,answer 709
+_G,UnitVehicleSkin,3,Game,INFERRED,answer 709
+_G,UnitWeaponAttackPower,3,Game,INFERRED,answer 709
+_G,UnitWidgetSet,3,Game,INFERRED,answer 709
+_G,UnitXP,3,Game,INFERRED,answer 709
+_G,UnitXPMax,3,Game,INFERRED,answer 709
+_G,UpdateUIParentPosition,3,Game,INFERRED,rule of answer 709; the answer does not name it
+_G,WorldLootObjectExists,3,Game,INFERRED,Forever row of answer 706; answer 709 does not name it
