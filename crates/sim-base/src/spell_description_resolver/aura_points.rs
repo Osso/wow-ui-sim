@@ -2,7 +2,8 @@
 
 use super::Reader;
 use crate::client_profile::ACTIVE;
-use crate::lua_api::state::{AuraInfo, SimState};
+use crate::lua_api::game_data::AuraInfo;
+use crate::lua_api::state::SimState;
 use crate::spell_amounts::{AmountKey, is_direct};
 
 /// VERIFIED on Retail and Forever: the client keeps the order and each 0 of the server.
