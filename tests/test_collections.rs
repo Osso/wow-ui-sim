@@ -480,3 +480,40 @@ fn displayed_mount_extra_tracks_filtered_index() {
     )
     .unwrap();
 }
+
+#[cfg(any(feature = "client-ptr", feature = "client-wowforever"))]
+#[test]
+fn has_displayable_mount_needs_the_faction_and_the_condition() {
+    let env = env();
+    let displayable = |faction: Option<&'static str>, condition: Option<bool>| -> bool {
+        {
+            let mut sim = env.state().borrow_mut();
+            let player = sim.player.faction();
+            let other = if player == "Horde" {
+                "Alliance"
+            } else {
+                "Horde"
+            };
+            let faction = faction.map(|side| if side == "own" { player } else { other });
+            for mount in &mut sim.world.mounts {
+                mount.is_collected = mount.mount_id == 6;
+                mount.faction = faction;
+                mount.player_condition = condition;
+            }
+        }
+        env.eval("return C_MountJournal.HasDisplayableMount()")
+            .unwrap()
+    };
+    assert!(displayable(None, None));
+    assert!(displayable(Some("own"), Some(true)));
+    assert!(!displayable(Some("other"), None));
+    assert!(!displayable(None, Some(false)));
+
+    // A later mount can pass when the first one does not.
+    env.state().borrow_mut().world.mounts[1].is_collected = true;
+    env.state().borrow_mut().world.mounts[1].player_condition = None;
+    let later: bool = env
+        .eval("return C_MountJournal.HasDisplayableMount()")
+        .unwrap();
+    assert!(later);
+}

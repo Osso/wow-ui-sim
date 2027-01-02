@@ -40,9 +40,11 @@ is tracked in the wiki.
       (**VERIFIED** on Forever, answer 354). `HasAnyToy`: a listed toy that the
       player has. `HasAnyAppearance`: an entry with one flag, **INFERRED**
       "collected". The PTR code of these two is **UNKNOWN**.
-- [ ] `HasDisplayableMount` also skips a mount that fails its faction test or its
-      player condition (**INFERRED** meaning, **VERIFIED** tests, Forever and PTR).
-      The mount rows have neither field, so only ownership is modeled.
+- [x] `HasDisplayableMount` is true at the first mount that is collected, fits the faction
+      of the player and has player condition 0 or a true one (**VERIFIED** tests, Forever
+      and PTR). The factions of the seeded mounts are **INFERRED**; a condition result is
+      host input, and no seeded mount has one.
+      Test: `has_displayable_mount_needs_the_faction_and_the_condition`.
 
 ## How it works
 

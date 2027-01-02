@@ -256,6 +256,15 @@ fn client_mount_type(mount_type: u32) -> u32 {
     }
 }
 
+/// INFERRED from the sellers of these mounts: the kept table rows have no faction column.
+fn seed_mount_faction(mount_id: u32) -> Option<&'static str> {
+    match mount_id {
+        6 | 9 | 11 | 18 | 21 | 91 | 107 | 280 => Some("Alliance"),
+        71 => Some("Horde"),
+        _ => None,
+    }
+}
+
 pub(super) fn default_mounts() -> Vec<MountData> {
     if cfg!(any(feature = "client-wowforever", vanilla_client_api)) {
         return forever_seeds::mounts();
@@ -276,6 +285,8 @@ pub(super) fn default_mounts() -> Vec<MountData> {
             source_text: seed.source_text.to_owned(),
             lore_text: String::new(),
             link_selection: None,
+            faction: seed_mount_faction(seed.mount_id),
+            player_condition: None,
         })
         .collect()
 }

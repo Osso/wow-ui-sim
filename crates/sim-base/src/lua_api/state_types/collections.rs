@@ -94,6 +94,10 @@ pub struct MountData {
     /// Supplied Mount lore (detail-pane result 2); empty without catalog text.
     pub lore_text: String,
     pub link_selection: Option<MountLinkSelection>,
+    /// The faction that can use the mount, as `PlayerState::faction` names it; none for both.
+    pub faction: Option<&'static str>,
+    /// The supplied result of the player condition of the mount; none for condition 0.
+    pub player_condition: Option<bool>,
 }
 
 /// A battle pet in the pet journal.
