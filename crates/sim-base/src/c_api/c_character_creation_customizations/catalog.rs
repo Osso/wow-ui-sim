@@ -31,6 +31,8 @@ pub struct Catalog {
     pub options: BTreeMap<u32, Vec<OptionRow>>,
     requirements: BTreeMap<u32, RequirementRow>,
     pub forms: Vec<FormRow>,
+    /// Every `ChrModel` of the client.
+    pub model_ids: Vec<u32>,
 }
 
 /// A `ConditionalChrModel` row of an ordinary barber chair: a form of a druid or a demon of a

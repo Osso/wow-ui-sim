@@ -416,42 +416,31 @@ fn set_viewing_altered_form_writes_state_and_fires_force_update() {
     assert!(env.state().borrow().barber_shop.viewing_altered_form);
 }
 
+/// 189 is a model of each client.
 #[test]
-fn a_form_that_the_player_does_not_have_clears_the_viewed_model() {
+fn a_new_viewed_model_fires_the_camera_event() {
     let env = WowLuaEnv::new().expect("env");
+    let view = "C_BarberShop.SetViewingChrModel(189); return C_BarberShop.GetViewingChrModel()";
+    assert_eq!(env.eval::<Option<i32>>(view).unwrap(), None);
+    env.state().borrow_mut().barber_shop.current_character = Some(seeded_character());
     env.exec(
         r#"
-        C_BarberShop.SetViewingChrModel(900)
-        assert(C_BarberShop.GetViewingChrModel() == 900)
-        C_BarberShop.SetViewingShapeshiftForm(31)
-        assert(C_BarberShop.GetViewingChrModel() == nil)
-        C_BarberShop.SetViewingShapeshiftForm(nil)
-        assert(C_BarberShop.GetViewingChrModel() == nil)
+        local count = 0
+        local f = CreateFrame("Frame")
+        f:RegisterEvent("BARBER_SHOP_CAMERA_VALUES_UPDATED")
+        f:SetScript("OnEvent", function() count = count + 1 end)
+        local function View(model, expected, events)
+            C_BarberShop.SetViewingChrModel(model)
+            assert(C_BarberShop.GetViewingChrModel() == expected)
+            assert(count == events, count)
+        end
+        View(189, 189, 1)
+        View(189, 189, 1)
+        View(nil, nil, 2)
+        View(nil, nil, 2)
         "#,
     )
     .unwrap();
-}
-
-#[test]
-fn set_viewing_chr_model_writes_state_and_fires_camera_event() {
-    let env = WowLuaEnv::new().expect("env");
-    let count: i32 = env
-        .eval(
-            r#"
-            local count = 0
-            local f = CreateFrame("Frame")
-            f:RegisterEvent("BARBER_SHOP_CAMERA_VALUES_UPDATED")
-            f:SetScript("OnEvent", function() count = count + 1 end)
-            C_BarberShop.SetViewingChrModel(900)
-            return count
-            "#,
-        )
-        .unwrap();
-    assert_eq!(count, 1);
-    assert_eq!(
-        env.state().borrow().barber_shop.viewing_chr_model,
-        Some(900)
-    );
 }
 
 #[test]
@@ -623,7 +612,8 @@ mod client_catalog {
 
     fn queued(env: &WowLuaEnv, name: &str) -> usize {
         let sim = env.state().borrow();
-        sim.events.iter().filter(|event| event.name == name).count()
+        let events = sim.events.pending().iter();
+        events.filter(|event| event.name == name).count()
     }
 
     #[test]
@@ -677,6 +667,22 @@ mod client_catalog {
         assert_eq!(queued(&env, update), 1);
         env.exec("api.SetViewingShapeshiftForm(nil); assert(Look(10) == 21)")
             .unwrap();
+    }
+
+    #[test]
+    fn an_unknown_model_keeps_the_viewed_one_and_an_unknown_form_clears_it() {
+        let env = seated(WARRIOR);
+        env.exec(
+            r#"
+            api.SetViewingShapeshiftForm(5)
+            assert(api.GetViewingChrModel() == 189)
+            api.SetViewingChrModel(900)
+            assert(api.GetViewingChrModel() == 189)
+            api.SetViewingShapeshiftForm(999)
+            assert(api.GetViewingChrModel() == nil)
+            "#,
+        )
+        .unwrap();
     }
 
     #[test]

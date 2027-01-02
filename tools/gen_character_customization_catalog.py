@@ -19,7 +19,7 @@ TABLES = (
     "ChrCustomizationCategory", "ChrCustomizationOption", "ChrCustomizationChoice",
     "ChrCustomizationReq", "ChrCustomizationReqChoice",
     "ChrRaceXChrModel", "ChrRaces", "UiTextureAtlasElement",
-    "ConditionalChrModel", "PlayerCondition", "ContentTuning",
+    "ChrModel", "ConditionalChrModel", "PlayerCondition", "ContentTuning",
 )
 # ConditionalChrModel.Flags: the models of an ordinary barber chair (1 warlock, 2 druid). The other
 # bits are mounts and other chairs.
@@ -194,6 +194,7 @@ def project_catalog(tables, hashes, build):
         "requirements": used_requirements(rows, forms, requirements),
         "options": {model: options[model] for model in models},
         "forms": forms,
+        "model_ids": sorted(int(row["ID"]) for row in tables["ChrModel"]),
     }
 
 

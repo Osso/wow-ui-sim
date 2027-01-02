@@ -355,29 +355,33 @@ fn set_viewing_altered_form(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_viewing_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
-    let model = match optional_int_from_stack(state, 1) {
-        Some(form_id) => client_catalog::model_of_form(state, form_id)?,
-        None => None,
-    };
-    view_model(state, model)
+    let form_id = optional_int_from_stack(state, 1);
+    view_model(state, form_id.and_then(client_catalog::model_of_form))
 }
 
+/// VERIFIED (answer 694 d): a model that the client does not have keeps the viewed one.
 fn set_viewing_chr_model(state: &mut LuaState) -> LuaResult<u32> {
     let model = optional_int_from_stack(state, 1);
+    if model.is_some_and(|model| !client_catalog::knows_model(model)) {
+        return Ok(0);
+    }
     view_model(state, model)
 }
 
-/// INFERRED: the list is announced after the call, because the stock UI stores its selected
-/// category only then.
+/// VERIFIED (answer 694): nothing occurs without a character or for the viewed model, and the
+/// camera event comes before the other one. INFERRED: the list is announced after the call,
+/// because the stock UI stores its selected category only then.
 fn view_model(state: &mut LuaState, model: Option<i32>) -> LuaResult<u32> {
-    let before = {
+    {
         let mut sim = borrow_state_mut(state)?;
-        std::mem::replace(&mut sim.barber_shop.viewing_chr_model, model)
-    };
-    dispatch_event_now(state, "BARBER_SHOP_CAMERA_VALUES_UPDATED", &[])?;
-    if before != model {
-        push_event(state, "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE")?;
+        let shop = &mut sim.barber_shop;
+        if shop.current_character.is_none() || shop.viewing_chr_model == model {
+            return Ok(0);
+        }
+        shop.viewing_chr_model = model;
     }
+    dispatch_event_now(state, "BARBER_SHOP_CAMERA_VALUES_UPDATED", &[])?;
+    push_event(state, "BARBER_SHOP_FORCE_CUSTOMIZATIONS_UPDATE")?;
     Ok(0)
 }
 

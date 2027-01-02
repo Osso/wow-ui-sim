@@ -16,8 +16,13 @@ pub fn choose(
 }
 
 /// The forms of a player are not known here.
-pub fn model_of_form(_state: &LuaState, _form_id: i32) -> LuaResult<Option<i32>> {
-    Ok(None)
+pub fn model_of_form(_form_id: i32) -> Option<i32> {
+    None
+}
+
+/// The models of the client are not known here.
+pub fn knows_model(_model: i32) -> bool {
+    true
 }
 
 pub fn randomize(_state: &mut LuaState) -> LuaResult<()> {

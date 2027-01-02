@@ -51,10 +51,17 @@ pub(super) fn offered_forms(rules: &Rules) -> Vec<&'static FormRow> {
     forms.filter(|form| rules.offers_form(form)).collect()
 }
 
-/// Whether the category of the form stands for this shapeshift form.
-pub(super) fn is_shapeshift(form: &FormRow, form_id: u32) -> bool {
+/// The model whose category stands for this shapeshift form. Demons have form 0.
+pub(super) fn model_of_form(form_id: u32) -> Option<i32> {
     let mut categories = CATALOG.categories.iter();
-    categories.any(|row| row.id == form.category && row.form_id == form_id)
+    let category = categories.find(|row| row.form_id == form_id && form_id != 0)?;
+    let mut forms = CATALOG.forms.iter();
+    let form = forms.find(|form| form.category == category.id)?;
+    Some(form.model as i32)
+}
+
+pub(super) fn knows_model(model: u32) -> bool {
+    CATALOG.model_ids.contains(&model)
 }
 
 /// The categories of the shown model, and one for each of `forms`.

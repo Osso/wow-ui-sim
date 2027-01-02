@@ -1,7 +1,6 @@
 //! `C_BarberShop` on the client catalog. It uses the rules and the choice memory of character
 //! creation; its selection is the worn look of the player plus the choices made in the chair.
 
-use super::catalog::FormRow;
 use super::rules::{Character, Rules, Selection};
 use super::{
     Category, PublishedValue, catalog, finalize, mark_seen, push_category, push_sequence,
@@ -50,46 +49,23 @@ fn seated_character(state: &LuaState) -> LuaResult<Option<Character>> {
     let Some((sitting, race)) = sitting.zip(race) else {
         return Ok(None);
     };
-    let character = Character {
+    let viewed = sim.barber_shop.viewing_chr_model;
+    Ok(Some(Character {
         race,
         sex: i64::from(sitting.sex),
         class: i64::from(sim.player.class_index),
-        model: None,
-    };
-    Ok(Some(Character {
-        model: viewed_model(&sim, character),
-        ..character
+        model: viewed.and_then(|model| u32::try_from(model).ok()),
     }))
 }
 
-fn forms_of(sim: &SimState, character: Character) -> Vec<&'static FormRow> {
-    catalog::offered_forms(&Rules {
-        sim,
-        character,
-        selection: &Selection::new(),
-    })
+/// The model of a shapeshift form. VERIFIED (answer 694 b, d): neither a form nor a model needs to
+/// be one that the player can change.
+pub fn model_of_form(form_id: i32) -> Option<i32> {
+    catalog::model_of_form(u32::try_from(form_id).ok()?)
 }
 
-/// INFERRED: a model that is no form of the player shows the body of the race.
-fn viewed_model(sim: &SimState, character: Character) -> Option<u32> {
-    let viewed = u32::try_from(sim.barber_shop.viewing_chr_model?).ok()?;
-    let forms = forms_of(sim, character);
-    forms
-        .iter()
-        .any(|form| form.model == viewed)
-        .then_some(viewed)
-}
-
-/// The model of a shapeshift form that the player has.
-pub(crate) fn model_of_form(state: &LuaState, form_id: i32) -> LuaResult<Option<i32>> {
-    let (Some(character), Ok(form_id)) = (seated_character(state)?, u32::try_from(form_id)) else {
-        return Ok(None);
-    };
-    let forms = forms_of(&*borrow_state(state)?, character);
-    let form = forms
-        .iter()
-        .find(|form| catalog::is_shapeshift(form, form_id));
-    Ok(form.map(|form| form.model as i32))
+pub fn knows_model(model: i32) -> bool {
+    u32::try_from(model).is_ok_and(catalog::knows_model)
 }
 
 fn player_race(sim: &SimState) -> Option<i64> {
