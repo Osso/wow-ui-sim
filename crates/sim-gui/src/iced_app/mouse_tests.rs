@@ -45,8 +45,8 @@ fn window_size_outside_release_ends_game_drag_without_clicking() {
     app.handle_mouse_down(inside);
     app.handle_right_mouse_down(inside);
     app.handle_mouse_move(Point::new(165.0, 150.0));
-    assert!(app.dragging);
-    assert!(app.secondary_down_frames[SecondaryButton::Right as usize].is_some());
+    assert_eq!(app.drag_button, Some("LeftButton"));
+    assert!(app.secondary_presses[SecondaryButton::Right as usize].is_some());
 
     let _ = app.update(Message::CanvasEvent(
         CanvasMessage::SecondaryMouseUpOutside(SecondaryButton::Right),
@@ -54,8 +54,8 @@ fn window_size_outside_release_ends_game_drag_without_clicking() {
     let buttons = app.env.borrow().state().borrow().mouse_buttons;
     assert!(buttons.left);
     assert!(!buttons.right);
-    assert!(app.secondary_down_frames[SecondaryButton::Right as usize].is_none());
-    assert!(app.dragging);
+    assert!(app.secondary_presses[SecondaryButton::Right as usize].is_none());
+    assert_eq!(app.drag_button, Some("LeftButton"));
 
     let _ = app.update(Message::CanvasEvent(CanvasMessage::MouseUpOutside));
     let env = app.env.borrow();
@@ -70,7 +70,7 @@ fn window_size_outside_release_ends_game_drag_without_clicking() {
     assert!(state.active_slider_thumb_drag_frame.is_none());
     assert!(app.mouse_down_frame.is_none());
     assert!(app.mouse_down_pos.is_none());
-    assert!(!app.dragging);
+    assert_eq!(app.drag_button, None);
 }
 
 #[test]
