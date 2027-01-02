@@ -161,7 +161,7 @@ fn issue52_headless_image_gradient_multiplies_texture_and_replaces_vertex_colour
     let mut batch = QuadBatch::new();
     for (index, orientation) in ["HORIZONTAL", "VERTICAL"].into_iter().enumerate() {
         fixture.append(&mut batch, &format!(
-            "Issue52Texture:SetTexture('Interface/AddOns/Issue52/colour.png'); Issue52Texture:SetVertexColor(0.5,1,1,1); Issue52Texture:SetGradient('{orientation}', CreateColor(0,0,0,1), CreateColor(1,1,1,1))"),
+            "Issue52Texture:SetTexture('Interface/AddOns/Issue52/colour.png'); Issue52Texture:SetVertexColor(0.5,1,1,1); Issue52Texture:SetGradient('{orientation}', {{r=0, g=0, b=0, a=1}}, {{r=1, g=1, b=1, a=1}})"),
             bounds(index as f32 * 32.0, 0.0, 32.0, 32.0));
     }
     let image = fixture.image(&batch, 64, 32);

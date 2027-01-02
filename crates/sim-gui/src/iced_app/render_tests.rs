@@ -837,7 +837,7 @@ mod tests {
 
         app.env
             .borrow()
-            .exec("DirtyGradient:SetGradient('HORIZONTAL', CreateColor(1,0,0,1), CreateColor(0,1,0,1))")
+            .exec("DirtyGradient:SetGradient('HORIZONTAL', {r=1, g=0, b=0, a=1}, {r=0, g=1, b=0, a=1})")
             .unwrap();
         let rebuilt = rebuild_after_widget_dirty(app, size);
         assert_ne!(

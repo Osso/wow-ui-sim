@@ -29,8 +29,8 @@ fn hover_gradient_uses_parent_alpha_for_both_endpoints() {
         local t = b:CreateTexture('GradientHoverTexture')
         t:SetAllPoints()
         t:SetColorTexture(1, 1, 1)
-        t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 0.2), CreateColor(0, 1, 0, 0.8))
-        b.HighlightTexture = t
+        t:SetGradient('HORIZONTAL', {r=1, g=0, b=0, a=0.2}, {r=0, g=1, b=0, a=0.8})
+        b:SetHighlightTexture(t)
         "#,
     )
     .unwrap();

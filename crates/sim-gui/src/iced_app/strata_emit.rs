@@ -771,7 +771,7 @@ mod tests {
             t:SetAllPoints()
             t:SetColorTexture(1, 1, 1)
             t:SetAlpha(0)
-            t:SetGradient('HORIZONTAL', CreateColor(1, 0, 0, 1), CreateColor(0, 1, 0, 1))
+            t:SetGradient('HORIZONTAL', {r=1, g=0, b=0, a=1}, {r=0, g=1, b=0, a=1})
             "#,
         )
         .unwrap();
