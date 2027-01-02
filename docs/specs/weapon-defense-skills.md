@@ -57,7 +57,7 @@ The members of the book flyouts "Spell Resistances" and "Weapon Skills" read the
 
 - [ ] `$RA`, `$RF`, `$RN` and `$RS` are the Arcane, Fire, Nature and Shadow resistance with the bonus, not less than 0. `$RFR` is the Fire resistance too: the client has this fault, so the text of the Frost spell shows the Fire value.
 - [ ] `$sk<ID>` is the rank of the skill line, and `$skm<ID>` is its signed modifier. Outside `${...}`, a modifier that is not 0 follows the rank: `245 (+5)`, green, or red below 0. INFERRED: the exact colors. Gap: the client also adds a rank addend that the simulator does not have.
-- [ ] Without the line the token fails: the text keeps it, and a `${...}` with it has no value.
+- [ ] Without the line the token fails: the text keeps it, and a `${...}` with it has no value. In the simulator `C_Spell.GetSpellDescription` then gives nil, as for each text with a token that fails. So a Paladin of the shipped session has no text for 14 of the 17 weapon skill spells.
 - [ ] INFERRED: `$sgp<ID>:<offset>` is 100 minus the glancing blow penalty in percent, as a whole number, against a target with 5 x level + offset defense. Build 70707 does not have this token, although the texts of that build use it. What the client shows there is UNKNOWN.
 
 Wrath has its own list in the same session state ([Wrath character pane](wrath-character-stats.md)). Mists has no skill list.
