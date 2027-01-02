@@ -229,14 +229,22 @@ fn forbidden_aspect_always_propagate_input_forces_inherited_child_click_propagat
             assert(forced:CanPropagateMouseClicks() and forced:CanPropagateMouseMotion())
             assert(forced:GetPropagateKeyboardInput(), 'keyboard propagation is forced too')
             assert(not plain:CanPropagateMouseClicks() and not plain:GetPropagateKeyboardInput())
-            local function addonClear() forced:SetPropagateMouseClicks(false) end
-            debug.setobjecttaint(addonClear, 'AspectPropagationProbe')
-            assert(not pcall(addonClear), 'addons cannot clear forced mouse propagation')
             forced:SetPropagateMouseClicks(false)
             assert(forced:CanPropagateMouseClicks(), 'stored preference never hides the forced aspect')
             "#,
         )
         .expect("create forced and plain parent/child pairs");
+    // In a chunk of its own: a direct call of addon code taints the rest of the execution.
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            local function addonClear() ForcedChild:SetPropagateMouseClicks(false) end
+            debug.setobjecttaint(addonClear, 'AspectPropagationProbe')
+            assert(not pcall(addonClear), 'addons cannot clear forced mouse propagation')
+            "#,
+        )
+        .expect("an addon cannot clear the forced propagation");
     rebuild_hittable_cache(&app);
     for x in [150.0, 350.0] {
         let point = Point::new(x, 150.0);
