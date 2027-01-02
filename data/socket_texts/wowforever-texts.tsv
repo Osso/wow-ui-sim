@@ -808,7 +808,7 @@
 1471		+45 Shadow Resistance
 1472		+46 Shadow Resistance
 1483		Mana +150
-1503		HP +100
+1503		HP +150
 1504		Armor +125
 1505		+20 Fire Resistance
 1506		Strength +8
@@ -2171,7 +2171,7 @@ Can only affect targets up to 2 levels higher than you. Some targets cannot be d
 8211		Spell Power +55
 8212		Healing Spells +100, Damage Spells +34
 8213		Nature Damage +20
-8214		Defense +6
+8214		Defense +9
 8215		Strength +25
 8216		Insight
 8217		Revelation
@@ -2215,4 +2215,7 @@ Can only affect targets up to 2 levels higher than you. Some targets cannot be d
 8719		Defense +4 and Stamina +10
 8720		+2% Crit
 8721		Recovery
+8726		Luminarian's Binding
 8734		Intellect +3
+8737		Speed Increase
+8773		Fishing Lure +60
