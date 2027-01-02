@@ -280,7 +280,7 @@ fn application_count_and_bar_track_applications() {
         "#,
         )
         .unwrap();
-    assert_eq!(readout, r#""3" 3/0..5 max=5 "" 1/0..5 max=5"#);
+    assert_eq!(readout, r#""3" 3/0..5 max=5 "nil" 1/0..5 max=5"#);
     assert_no_lua_errors(&env);
 }
 

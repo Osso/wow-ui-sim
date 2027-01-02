@@ -107,7 +107,7 @@ const TIMER_EXPIRY: &str = r#"
     assert(row.Name:GetText() == SecondsToTime(seconds):gsub('|4(.-):(.-);', '%2'), 'countdown at start')
     A_Admin.AdvanceTime(seconds)
     onUpdate(QuestTimerFrame, seconds)
-    assert(row:IsVisible() and row.Name:GetText() == '', 'exact zero stays visible with blank text')
+    assert(row:IsVisible() and row.Name:GetText() == nil, 'exact zero stays visible with blank text')
     A_Admin.AdvanceTime(1)
     onUpdate(QuestTimerFrame, 1)
     assert(not row:IsShown() and not QuestTimerFrame:IsShown(), 'negative remainder must release the row')

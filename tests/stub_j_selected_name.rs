@@ -74,7 +74,7 @@ fn selected_name_default_roster_original_consumer_preservation() {
             -- The original no-selection branch passes this exact empty sentinel.
             -- Direct consumer invocation tests UI clearing, not native event order.
             CharacterSelect_SetSelectedCharacterName('')
-            assert(CharSelectCharacterName:GetText() == '')
+            assert(not CharSelectCharacterName:GetText())
             assert(CharSelectCharacterName:GetScript('OnEnter') == nil)
             assert(CharSelectCharacterName:GetScript('OnLeave') == nil)
             CharacterSelect_SetSelectedCharacterName(info.name, season)
@@ -90,7 +90,7 @@ fn selected_name_empty_roster_original_consumer_preservation() {
         env.exec(r#"
             assert(GetNumCharacters() == 0, 'empty host roster must remain empty')
             CharacterSelect_SetSelectedCharacterName('')
-            assert(CharSelectCharacterName:GetText() == '')
+            assert(not CharSelectCharacterName:GetText())
             assert(CharSelectCharacterName:GetScript('OnEnter') == nil)
             assert(CharSelectCharacterName:GetScript('OnLeave') == nil)
             assert(GetNumCharacters() == 0)

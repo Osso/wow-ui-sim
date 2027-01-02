@@ -559,7 +559,13 @@ pub(super) fn get_text(state: &mut LuaState) -> LuaResult<u32> {
     let is_editbox = frame
         .map(|f| f.widget_type == WidgetType::EditBox)
         .unwrap_or(false);
-    let text = frame.and_then(|f| frame_text_value(&sim, f, use_stripped));
+    // VERIFIED (clean-room answer 684, Retail and Forever): an empty text of a
+    // FontString or a Button reads nil. EditBox and SimpleHTML are not covered.
+    let empty_is_nil =
+        crate::client_profile::ACTIVE.shares_retail_12_api() && !is_editbox && !use_stripped;
+    let text = frame
+        .and_then(|f| frame_text_value(&sim, f, use_stripped))
+        .filter(|text| !(empty_is_nil && text.is_empty()));
     drop(sim);
     push_text_result(state, text, is_editbox)
 }

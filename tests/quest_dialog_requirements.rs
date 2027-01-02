@@ -28,8 +28,8 @@ fn original_progress_panel_displays_empty_unsupplied_dialogue_and_requirements()
     let before = env.state().borrow().lua_error_counts.clone();
     env.exec("QuestFrameProgressPanel_OnShow(QuestFrameProgressPanel)")
         .expect("original progress panel must not call absent globals");
-    let text: String = env.eval("return QuestProgressText:GetText()").unwrap();
-    assert_eq!(text, "");
+    let text: Option<String> = env.eval("return QuestProgressText:GetText()").unwrap();
+    assert_eq!(text.unwrap_or_default(), "");
     env.exec("assert(not QuestProgressRequiredMoneyFrame:IsShown()); assert(not QuestProgressRequiredItemsText:IsShown()); for i=1, MAX_REQUIRED_ITEMS do assert(not _G['QuestProgressItem'..i]:IsShown()) end").unwrap();
     assert_eq!(env.state().borrow().lua_error_counts, before);
 }

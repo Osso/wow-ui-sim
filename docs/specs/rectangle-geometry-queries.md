@@ -66,7 +66,8 @@ VERIFIED for Retail, INFERRED for the other clients.
 - [ ] The size after `SetColorTexture` or `SetAtlas` without a size is **UNKNOWN**. Simulator policy (**INFERRED**): a texture with a file, an atlas or a color keeps its rectangle with a size in one dimension.
 - [ ] Two anchor points give the size for all region types, also below 1; inverted edges give 0, and the anchors override an explicit size in that dimension. A Line sorts inverted edges (answer 219).
 - [ ] FontString `GetWidth(true)` is the explicit (nonzero) width, else right minus left when the anchors give both edges and they differ, else the string width. `GetHeight(true)` is the explicit height, else the height of the text at that width; it never reads anchors. Both are at least 1: inverted left and right give width 1 and the height at width 1 (**VERIFIED**, answer 220 a). Without both horizontal edges only explicit line breaks give more lines (**INFERRED**).
-- [x] Simulator compatibility: formatting an empty string stores `''` for `GetText()` without invalidating an already-empty rectangle. Changing a measurement input does not reopen the repeated-text gate.
+- [x] On Retail, PTR and Forever `GetText()` of a FontString or a Button returns one nil for an empty text, for a text that was never set and after `SetText(nil)` (**VERIFIED** Retail 70688 and Forever 70707, answer 684; **INFERRED** PTR). An EditBox returns `''`. Test: `tests/fontstring_empty_extent.rs`.
+- [x] Simulator compatibility: formatting an empty string stores an empty text without invalidating an already-empty rectangle. Changing a measurement input does not reopen the repeated-text gate.
 
 ### FontString setter effects (item 47)
 

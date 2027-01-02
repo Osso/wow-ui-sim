@@ -326,3 +326,36 @@ fn raw_getters_read_the_anchor_width_and_never_the_anchor_height() {
         )
         .unwrap();
 }
+
+/// Clean-room answer 684 (Retail and Forever): one nil, not an empty string.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+#[test]
+fn empty_text_of_font_strings_and_buttons_reads_nil() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function readsNil(object) return select('#', object:GetText()) == 1 and object:GetText() == nil end
+        local frame = CreateFrame('Frame', nil, UIParent)
+        local label = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+        local plain = CreateFrame('Button', nil, UIParent)
+        local template = CreateFrame('Button', nil, UIParent, 'UIPanelButtonTemplate')
+        for _, object in ipairs({label, plain, template}) do
+            assert(readsNil(object), 'never set')
+            object:SetText('')
+            assert(readsNil(object), 'empty')
+            object:SetText('word')
+            assert(object:GetText() == 'word')
+            object:SetText('')
+            assert(readsNil(object), 'emptied')
+        end
+        label:SetText('word')
+        label:SetText(nil)
+        assert(readsNil(label), 'nil')
+        local box = CreateFrame('EditBox', nil, UIParent)
+        box:SetFontObject('GameFontNormal')
+        box:SetText('')
+        assert(box:GetText() == '', 'an edit box keeps its empty string')
+    "#,
+    )
+    .unwrap();
+}
