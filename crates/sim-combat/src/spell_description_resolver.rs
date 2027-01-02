@@ -480,7 +480,7 @@ fn argument_amount(spell_id: u32, tail: &str, prefix: usize) -> EffectToken {
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
         'd' | 'D' => crate::spell_amounts::duration(spell_id)?,
-        'a' | 'A' | 't' | 'f' | 'F' | 'x' => {
+        'a' | 'A' | 't' | 'f' | 'F' | 'x' | 'e' => {
             crate::spell_amounts::effect_field(spell_id, index, kind)?
         }
         // VERIFIED (answer 323): `$w` and `$signw` are whole, .5 away from zero, also in `${...}`.
@@ -1057,6 +1057,25 @@ mod tests {
         assert_eq!(shown(194466, "$f1 of it"), "0.8 of it");
         assert_eq!(shown(111400, "Lasts $d."), "Lasts until canceled.");
         assert_eq!(shown(1, "Lasts ${$111400d+1}."), "Lasts 1.");
+    }
+
+    /// INFERRED: `$e` is the `EffectAmplitude` of the effect. The healing of Siphon Life (63106) and the damage of
+    /// Blessing of Sacrifice (6940).
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn a_share_of_the_damage_is_the_amplitude_of_the_effect() {
+        let sim = SimState::default();
+        for (spell_id, words) in [
+            (63106, "healing you for 30% of the damage"),
+            (6940, "but you suffer 100% of damage prevented"),
+        ] {
+            let text = resolve_spell_description(&sim, spell_id);
+            assert!(text.contains(words), "{text}");
+        }
+        assert_eq!(
+            resolve_text(&sim, 1, "$63106e1 or ${$63106e1*10}"),
+            "0.3 or 3"
+        );
     }
 
     /// Clean room answers 394, 5 and 397, 2. Spell 24858 has a stored chance of 0.

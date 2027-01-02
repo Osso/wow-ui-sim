@@ -162,7 +162,7 @@
       "93273": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 17123,
+    "effects of raw texts": 17143,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -221,7 +221,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29436,
+    "spells": 29427,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,
@@ -251,7 +251,7 @@
       "93273": "empty"
     },
     "build": "12.1.5.70783",
-    "effects of raw texts": 17101,
+    "effects of raw texts": 17121,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -310,7 +310,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29216,
+    "spells": 29207,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,
@@ -411,6 +411,7 @@
       "SpellDuration": "82cc9d60fa4ef4527019089c455a8ba3cda11af1f0fd097620d4237c0fde3abd",
       "SpellEffect": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
       "SpellItemEnchantment": "5cab2410297859ad6f7a679af477c14b34c3754716d612e28fd9fabe30f68095",
+      "SpellLearnSpell": "b6d101c650376c26eb39ced0e62368cf3c9bb602934b6235b58961e1e28d40d7",
       "SpellLevels": "c1cd13d3740a81a8943d05bad6ef02736d189bcf331878d45e1e4ff71851a13a",
       "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
       "SpellPower": "1c28245454e8e28eb995157828b6e2d21c8c6595de5b950a38bc31771587e033",
@@ -426,7 +427,7 @@
     "spells left out": {
       "$w": 6,
       "empty": 379,
-      "no spell row": 385
+      "no spell row": 377
     },
     "talent points": 646
   },
