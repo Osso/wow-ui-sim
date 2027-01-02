@@ -2,7 +2,7 @@ A_Admin.SetManualClock(100)
 local popup=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
 if popup then popup:GetButton2():Click() end
 local function tick() A_Admin.AdvanceTime(.4) end
-A_Admin.SetPlayerClass(2); A_Admin.SetSpec(2); tick()
+A_Admin.SetPlayerClass(2); A_Admin.SetSpec(2); A_Admin.ResetTalents(); tick()
 -- Both talents are below the first tier line, which opens with 8 points in the class half.
 local config,classPoints=C_ClassTalents.GetActiveConfigID(),2800
 local function spent()

@@ -4,6 +4,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 const TALENTS: &str = r#"
     A_Admin.SetManualClock(100)
+    A_Admin.ResetTalents()
     PlayerSpellsUtil.ToggleClassTalentFrame()
     A_Admin.AdvanceTime(.3)
     local frame = PlayerSpellsFrame.TalentsFrame

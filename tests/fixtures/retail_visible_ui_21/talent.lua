@@ -1,4 +1,4 @@
-A_Admin.SetPlayerClass(2); A_Admin.SetSpec(2); tick()
+A_Admin.SetPlayerClass(2); A_Admin.SetSpec(2); A_Admin.ResetTalents(); tick()
 PlayerSpellsUtil.ToggleClassTalentFrame(); tick()
 local f=PlayerSpellsFrame.TalentsFrame; local config=f:GetConfigID(); local tree=f:GetTalentTreeID()
 local used={}

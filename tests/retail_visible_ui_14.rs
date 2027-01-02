@@ -235,6 +235,7 @@ fn an_open_talent_window_follows_a_host_specialization_change(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn the_active_loadout_picked_again_drops_staged_talents(env: &WowLuaEnv) {
+    env.exec("A_Admin.ResetTalents()").unwrap();
     crate::common::save_loadout(env, "Own build");
     replay(env, &format!("{PICK_LOADOUT}{}", r#"
         PlayerSpellsUtil.OpenToClassTalentsTab()
@@ -354,6 +355,7 @@ fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn a_loadout_of_the_dropdown_is_applied_and_stays_selected(env: &WowLuaEnv) {
+    env.exec("A_Admin.ResetTalents()").unwrap();
     crate::common::save_loadout(env, "Own build");
     replay(env, &format!("{PICK_LOADOUT}{}", r#"
         PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.3)
