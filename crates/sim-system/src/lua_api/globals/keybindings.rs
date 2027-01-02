@@ -3,6 +3,7 @@
 
 use sim_base::lua_api::globals::keybindings::builtin_body;
 use sim_base::lua_api::globals::keybindings::reset_working_bindings;
+#[cfg(not(feature = "client-wrath"))]
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 #[path = "keybindings_declarations.rs"]
 pub mod declarations;

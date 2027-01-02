@@ -13,6 +13,7 @@ use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+#[cfg(not(feature = "client-wrath"))]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// The rating that a `CR_*` index names. The simulator has one crit and one haste rating

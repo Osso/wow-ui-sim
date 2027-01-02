@@ -4,6 +4,7 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::table_security::unwrap_secret;
 use rilua::vm::{state::LuaState, value::Userdata};
 use rilua::{LuaResult, Val, runtime_error};
+#[cfg(feature = "forbidden-aspects")]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 struct BindingSettings {

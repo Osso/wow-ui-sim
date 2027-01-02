@@ -11,9 +11,7 @@ use rilua::{LuaResult, Val};
 use sim_base::c_api::mists_r88ai::MAX_SETTING;
 use sim_base::c_api::mists_r88ai::SLOT_COUNT;
 
-const GET_API: &str = "C_CombatAudioAlert.GetSpecSetting";
 const GET_USAGE: &str = "Usage: local value = C_CombatAudioAlert.GetSpecSetting(setting)";
-const SET_API: &str = "C_CombatAudioAlert.SetSpecSetting";
 const SET_USAGE: &str = "Usage: local success = C_CombatAudioAlert.SetSpecSetting(setting, newVal)";
 const FALLBACK_SLOT: usize = SLOT_COUNT - 1;
 

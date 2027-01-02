@@ -3,7 +3,6 @@
 
 #[cfg(not(feature = "client-wrath"))]
 use crate::c_api::helpers::usage_text;
-#[cfg(not(feature = "client-wrath"))]
 use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::state::MoviePlaybackState;

@@ -13,6 +13,7 @@ pub(crate) use sim_base::c_api::c_secrets::classify_cast_secrecy;
 pub(crate) use sim_base::c_api::c_secrets::push_stat_number;
 #[cfg(modern_retail_api)]
 use sim_base::c_api::c_secrets::secrecy_level;
+#[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 #[cfg(modern_retail_api)]
 #[path = "secrets_queries.rs"]

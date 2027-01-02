@@ -12,6 +12,7 @@ use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
 pub(crate) use sim_base::c_api::item_upgrade_preview::UpgradePreview;
 pub(crate) use sim_base::c_api::item_upgrade_preview::owned_level_by_identity;
 pub(crate) use sim_base::c_api::item_upgrade_preview::selected_slot;
+#[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use std::collections::HashMap;
 

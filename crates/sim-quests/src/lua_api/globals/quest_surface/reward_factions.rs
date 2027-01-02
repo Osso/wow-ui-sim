@@ -2,6 +2,7 @@
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::{LuaResult, Val, vm::state::LuaState};
+#[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn prepare_selected_reward_factions(state: &mut LuaState) -> LuaResult<u32> {

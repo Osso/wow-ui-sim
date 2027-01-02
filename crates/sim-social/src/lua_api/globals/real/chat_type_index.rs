@@ -10,7 +10,7 @@
 
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{Lua, LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{Lua, LuaApiMut, LuaResult, Val};
 
 const CHAT_TYPE_NAMES: &[&str] = &[
     "SYSTEM",
@@ -131,7 +131,7 @@ fn register_chat_info_queries(state: &mut LuaState) -> LuaResult<()> {
 #[cfg(any(modern_retail_api, classic_client_api))]
 fn get_chat_type_name(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(id) = stack_val(state, 1) else {
-        return Err(runtime_error(
+        return Err(rilua::runtime_error(
             "C_ChatInfo.GetChatTypeName: typeID must be a number",
         ));
     };
@@ -170,12 +170,12 @@ const LAST_CHAT_CHANNEL_TYPE: f64 =
 #[cfg(any(modern_retail_api, classic_client_api))]
 fn is_party_channel_type(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(kind) = stack_val(state, 1) else {
-        return Err(runtime_error(
+        return Err(rilua::runtime_error(
             "C_ChatInfo.IsPartyChannelType: channelType must be a number",
         ));
     };
     if !(0.0..=LAST_CHAT_CHANNEL_TYPE).contains(&kind) {
-        return Err(runtime_error(
+        return Err(rilua::runtime_error(
             "C_ChatInfo.IsPartyChannelType: channelType is out of range",
         ));
     }

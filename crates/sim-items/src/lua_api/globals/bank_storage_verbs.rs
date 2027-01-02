@@ -6,6 +6,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+#[cfg(not(feature = "client-wrath"))]
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use sim_inventory::BagItem;
 

@@ -8,7 +8,6 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const VISIBILITY_API: &str = "C_Spell.GetVisibilityInfo";
 const VISIBILITY_USAGE: &str = "Usage: local hasCustom, alwaysShowMine, showForMySpec = C_Spell.GetVisibilityInfo(spellID, visibilityType)";
 const MAX_VISIBILITY_TYPE: u8 = 2;
 const FALSE_VISIBILITY: (bool, bool, bool) = (false, false, false);

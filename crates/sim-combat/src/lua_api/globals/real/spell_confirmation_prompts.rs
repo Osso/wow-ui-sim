@@ -19,10 +19,10 @@ use crate::lua_bridge::{TableBuilder, stack_val};
 use rilua::LuaApiMut;
 use rilua::LuaResult;
 use rilua::Val;
-#[cfg(modern_retail_api)]
 use rilua::vm::state::LuaState;
 pub(crate) use sim_base::lua_api::globals::real::spell_confirmation_prompts::SpellConfirmationPrompt;
 use sim_base::lua_api::globals::real::spell_confirmation_prompts::require_number;
+#[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 /// Finite numeric identity without truncation; Lua equates signed zero.

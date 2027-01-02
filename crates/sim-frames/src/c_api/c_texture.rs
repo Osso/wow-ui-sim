@@ -13,6 +13,7 @@ use rilua::{LuaResult, Val};
 #[cfg(not(feature = "client-wrath"))]
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use sim_base::c_api::c_texture::is_texture;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 use super::helpers::{copy_mixin, set_global_val};

@@ -13,6 +13,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const MINIMAP_ZOOM_KEY: &str = "__minimapZoom";

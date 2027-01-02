@@ -24,6 +24,7 @@ pub use sim_base::c_api::c_lfg_info::PremadeGroupFinderStyle;
 use sim_base::c_api::c_lfg_info::STYLE_GAME_RULE;
 use sim_base::c_api::c_lfg_info::STYLE_IS_A_GAME_RULE;
 pub(crate) use sim_base::c_api::c_lfg_info::current_style;
+#[cfg(group_finder_api)]
 use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::collections::HashSet;
 

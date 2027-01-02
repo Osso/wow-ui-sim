@@ -20,6 +20,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use sim_base::c_api::c_spec::PvpTalentInfoRecord;
+#[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub type LuaTableRef = GcRef<Table>;

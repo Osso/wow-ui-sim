@@ -50,7 +50,7 @@ fn read_table_capacity(state: &LuaState, index: i32) -> LuaResult<usize> {
 fn table_count(state: &mut LuaState) -> LuaResult<u32> {
     const NIL_ERROR: &str = "bad argument #1 to '?' (Usage: local numTableNodes, numArrayNodes, maxArrayIndex = table.count(table))";
     match stack_val(state, 1) {
-        Val::Nil => Err(LuaError::Runtime(rilua::RuntimeError {
+        Val::Nil => Err(rilua::LuaError::Runtime(rilua::RuntimeError {
             message: NIL_ERROR.into(),
             level: 0,
             traceback: vec![],

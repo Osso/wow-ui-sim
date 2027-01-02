@@ -13,7 +13,9 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_base::lua_api::globals::real::usage_errors::{plain_usage_error, usage_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
+#[cfg(modern_retail_api)]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     let functions: &[(&'static str, rilua::RustFn)] = &[
