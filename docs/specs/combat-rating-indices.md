@@ -11,6 +11,8 @@
 
 - [ ] The percentage of a rating is the rating divided by the rating for one percent at the level of the unit. On Retail, PTR and Forever that number is a row of the client table `CombatRatings` (`data/combat_ratings.tsv`). **VERIFIED:** the table; Retail level 90 has crit 46, haste 44, mastery 46, versatility 54 (damage taken 108); Forever has crit 14 and the others 10 at each level.
 - [ ] The player has one percentage for each rating. `GetHaste`, `UnitSpellHaste`, `GetCombatRatingBonus`, the global cooldown, the rune recovery, the tooltips and the character panel read it.
+- [ ] `GetVersatilityBonus` has no rating part: the stock character window adds it to `GetCombatRatingBonus`. The model has no aura that changes a stat, so it is a supplied input with the start value 0.
+- [ ] The crit chance is 5 % (INFERRED) plus the rating part. On Forever agility (melee, ranged) and intellect (spells) also count: 100 points for 1 %, a GUESS, the same value as in the stat tooltip.
 - **GUESS:** Mists, Wrath, Era and Anniversary keep fixed numbers: crit 180, haste 170, mastery 130, versatility 205, others 180. An index without a rating in the model has 180 on each client.
 - **UNVERIFIED, not modelled:** the smaller gain of a high rating (diminishing returns). The ratings of the gear are modelled from the item levels, not read from the items.
 

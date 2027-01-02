@@ -34,7 +34,7 @@ statFixtures = {
     {'GetSpellBonusHealing', {}, {500}},
     {'GetSpellCritChance', {2}, {5 + crit}},
     {'GetSpellHitModifier', {}, {0}},
-    {'GetVersatilityBonus', {14}, {1025 / 3.58810138}},
+    {'GetVersatilityBonus', {29}, {2}},
     {'UnitArmor', {'player'}, {1234, 1234, 1234, 0, 0}},
     {'UnitAttackPower', {'player'}, {600, 0, 0}},
     {'UnitAttackSpeed', {'player'}, {2, 2}},

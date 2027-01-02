@@ -146,9 +146,9 @@ fn player_text(reader: &Reader, name: Name) -> String {
         }
         Name::ClassSpec => specialization_name(conditions::active_specialization(reader)),
         Name::LootSpec => specialization_name(conditions::loot_specialization(reader)),
-        Name::VersatilityDamage => percent_text(player.rating_percent(Rating::Versatility)),
+        Name::VersatilityDamage => percent_text(player.versatility_percent(Rating::Versatility)),
         Name::VersatilityReduction => {
-            percent_text(player.rating_percent(Rating::VersatilityReduction))
+            percent_text(player.versatility_percent(Rating::VersatilityReduction))
         }
         _ => String::new(),
     }

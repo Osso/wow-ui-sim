@@ -81,6 +81,9 @@ pub struct CharacterStats {
     pub haste_rating: i32,
     pub mastery_rating: i32,
     pub versatility_rating: i32,
+    /// Supplied versatility percentage that does not come from rating. Zero: the model has no aura
+    /// that changes a stat.
+    pub versatility_bonus_pct: f64,
     pub speed_rating: i32,
     pub avoidance_rating: i32,
     pub leech_rating: i32,

@@ -287,7 +287,7 @@ fn shield_of_the_righteous_reads_the_attribute_of_the_specialization() {
 fn ice_barrier_reads_the_maximum_health() {
     let mut sim = player(80);
     sim.player.health_max = 1000;
-    let bonus = 1.0 + sim.player.rating_percent(Rating::Versatility) / 100.0;
+    let bonus = 1.0 + sim.player.versatility_percent(Rating::Versatility) / 100.0;
     let text = resolve_spell_description(&sim, 11426);
     let part = format!("absorbing {:.0} damage", 350.0 * bonus);
     assert!(text.contains(&part), "{text}");

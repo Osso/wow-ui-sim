@@ -114,18 +114,28 @@ pub fn get_combat_rating_bonus_for_value(state: &mut LuaState) -> LuaResult<u32>
 }
 
 pub fn get_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
-    let crit = borrow_state(state)?.player.rating_percent(Rating::Crit) + 5.0;
-    push_stat_number(state, crit)?;
-    Ok(1)
+    push_crit_percent(state, |stats| stats.agility)
 }
 
 pub fn get_spell_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
     let _school = Option::<i32>::from_stack(state, 1)?;
-    get_crit_chance(state)
+    push_crit_percent(state, |stats| stats.intellect)
 }
 
 pub fn get_ranged_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
     get_crit_chance(state)
+}
+
+fn push_crit_percent(
+    state: &mut LuaState,
+    attribute: fn(&CharacterStats) -> f64,
+) -> LuaResult<u32> {
+    let crit = {
+        let sim = borrow_state(state)?;
+        sim.player.crit_percent(attribute(&sim.player.stats))
+    };
+    push_stat_number(state, crit)?;
+    Ok(1)
 }
 
 pub fn get_crit_chance_from_agility(state: &mut LuaState) -> LuaResult<u32> {
@@ -354,11 +364,14 @@ pub fn get_mastery_effect(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// The stock character window adds this to `GetCombatRatingBonus` of the same index.
 pub fn get_versatility_bonus(state: &mut LuaState) -> LuaResult<u32> {
-    let vers = borrow_state(state)?
-        .player
-        .rating_percent(Rating::Versatility);
-    push_stat_number(state, vers)?;
+    let rating = rating_at(i32::from_stack(state, 1)?);
+    let bonus = {
+        let sim = borrow_state(state)?;
+        rating.map_or(0.0, |rating| sim.player.versatility_bonus(rating))
+    };
+    push_stat_number(state, bonus)?;
     Ok(1)
 }
 

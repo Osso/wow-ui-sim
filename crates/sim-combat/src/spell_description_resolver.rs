@@ -580,9 +580,10 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
         return Some(value);
     }
     match token {
-        value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => {
-            Some((sim.player.rating_percent(Rating::Versatility) / 100.0, 9))
-        }
+        value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => Some((
+            sim.player.versatility_percent(Rating::Versatility) / 100.0,
+            9,
+        )),
         value if value.starts_with("SP") || is_name(value, "sp") => {
             let school = spell_power_school(&value[2..]);
             Some((best_spell_power(&sim.player, school.0), 2 + school.1))
