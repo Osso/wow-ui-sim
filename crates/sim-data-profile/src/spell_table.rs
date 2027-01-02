@@ -186,7 +186,15 @@ mod tests {
             (7, "Fireball", 135812, "Rank 1", [4, 6], ENEMY + 65536, 2),
             (20, "", 136243, "", [2, 0], 4 + 16 + 32 + 16384 + 32768, 0),
             (300, "Fireball", 11, "Rank 1", [16, 0], 1 + ANY_FRIEND, 0),
-            (44511, "No Icon", 0, "", [0, 121], 7 + FRIEND + 131072, 1),
+            (
+                44511,
+                "No Icon",
+                0,
+                "",
+                [0, 121],
+                7 + FRIEND + 131072 + 262144,
+                1,
+            ),
             (70000, "Épée", 135812, "Rang 1", [1, 25], LAST_ROW_FLAGS, 3),
         ];
         for (id, name, icon, subtext, [school_mask, implicit_target], flags, effect_count) in rows {
@@ -222,6 +230,7 @@ mod tests {
         assert!(has(20, SpellFlag::AttackAction) && !has(7, SpellFlag::AttackAction));
         assert!(has(7, SpellFlag::Item) && !has(44511, SpellFlag::Item));
         assert!(has(44511, SpellFlag::ItemId) && !has(7, SpellFlag::ItemId));
+        assert!(has(44511, SpellFlag::NotFoundByName) && !has(7, SpellFlag::NotFoundByName));
         assert!(has(20, SpellFlag::AutoRepeat) && !has(7, SpellFlag::AutoRepeat));
     }
 
