@@ -336,7 +336,7 @@ pub fn apply_layout_properties(
         ""
     };
     if apply_anchors {
-        direct::apply_xml_points(state_rc, frame_id, frame, point_templates, name_parent);
+        direct::apply_xml_points(state, frame_id, frame, point_templates, name_parent)?;
     } else {
         direct::apply_node_set_all_points(&mut state_rc.borrow_mut(), frame_id, frame);
     }

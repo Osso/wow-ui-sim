@@ -16,39 +16,45 @@ pub(crate) use node_flags::apply_node_flags;
 pub use frame_level::{apply_xml_frame_level, apply_xml_frame_strata};
 
 use crate::lua_api::frame::methods::widgets::store_slider_step;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, extract_frame_id, frame_ref, table_get,
+};
 use crate::widget::{AnchorPoint, WidgetType};
 use crate::xml::{AnchorXml, FrameXml};
+use rilua::LuaResult;
+use rilua::vm::state::LuaState;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Set a single anchor point on a frame.
-pub(super) fn set_single_anchor(
-    state: &mut SimState,
+fn set_single_anchor(
+    state: &mut LuaState,
     frame_id: u64,
     anchor: &AnchorXml,
     name_parent: &str,
-) {
+) -> LuaResult<()> {
     let Some((point, relative_point)) = anchor_points(anchor) else {
-        return;
+        return Ok(());
     };
-    let relative_to_id = match anchor_binding(state, frame_id, anchor, name_parent) {
+    let binding = anchor_binding(state, frame_id, anchor, name_parent)?;
+    let mut sim = borrow_state_mut(state)?;
+    let relative_to_id = match binding {
         Ok(target) => target,
         Err(reason) => {
-            warn_anchor_binding_failure(state, frame_id, &reason);
-            return;
+            warn_anchor_binding_failure(&mut sim, frame_id, &reason);
+            return Ok(());
         }
     };
-    if anchor_would_create_cycle(state, frame_id, relative_to_id) {
-        return;
+    if !anchor_would_create_cycle(&sim, frame_id, relative_to_id) {
+        set_frame_anchor(
+            &mut sim,
+            frame_id,
+            (point, relative_point),
+            relative_to_id,
+            anchor_offset(anchor),
+        );
     }
-
-    set_frame_anchor(
-        state,
-        frame_id,
-        (point, relative_point),
-        relative_to_id,
-        anchor_offset(anchor),
-    );
+    Ok(())
 }
 
 pub(crate) fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, reason: &str) {
@@ -62,53 +68,83 @@ pub(crate) fn warn_anchor_binding_failure(state: &mut SimState, frame_id: u64, r
 }
 
 fn anchor_binding(
-    state: &SimState,
+    state: &mut LuaState,
     frame_id: u64,
     anchor: &AnchorXml,
     name_parent: &str,
-) -> Result<Option<u64>, String> {
+) -> LuaResult<Result<Option<u64>, String>> {
     if let Some(relative) = anchor.relative_to.as_deref() {
-        return bind_named_relative(state, frame_id, relative, name_parent).map(Some);
+        let sim = borrow_state(state)?;
+        return Ok(bind_named_relative(&sim, frame_id, relative, name_parent).map(Some));
     }
-    match anchor.relative_key.as_deref() {
-        Some(key) => relative_key_target(state, frame_id, key).map(Some),
-        None => Ok(state
-            .widgets
-            .get(frame_id)
-            .and_then(|frame| frame.parent_id)),
+    if let Some(key) = anchor.relative_key.as_deref() {
+        return Ok(relative_key_target(state, frame_id, key)?.map(Some));
     }
+    let sim = borrow_state(state)?;
+    Ok(Ok(sim
+        .widgets
+        .get(frame_id)
+        .and_then(|frame| frame.parent_id)))
 }
 
 /// Target of an XML `relativeKey`, looked up once, when the anchor is
 /// processed (VERIFIED for Retail, clean-room 176).
-fn relative_key_target(state: &SimState, frame_id: u64, key: &str) -> Result<u64, String> {
+fn relative_key_target(
+    state: &mut LuaState,
+    frame_id: u64,
+    key: &str,
+) -> LuaResult<Result<u64, String>> {
     if !starts_with_parent_key(key) {
-        return Err(format!("anchored to itself: {key}"));
+        return Ok(Err(format!("anchored to itself: {key}")));
     }
-    last_resolved_key_object(state, frame_id, key)
-        .ok_or_else(|| format!("Couldn't find relative key: {key}"))
+    let target = last_resolved_key_object(state, frame_id, key)?;
+    Ok(target.ok_or_else(|| format!("Couldn't find relative key: {key}")))
 }
 
 /// Walk a `$parent...` key and keep the last object that resolves: a missing
 /// part ends the walk. A part that returns to the frame itself also ends it.
 /// `None` when the frame has no parent.
-fn last_resolved_key_object(state: &SimState, frame_id: u64, key: &str) -> Option<u64> {
-    let mut resolved = state.widgets.get(frame_id)?.parent_id?;
-    // The first part is the parent, which `resolved` holds already.
-    for segment in key.split('.').filter(|part| !part.is_empty()).skip(1) {
-        let next = state.widgets.get(resolved).and_then(|object| {
-            if starts_with_parent_key(segment) {
-                object.parent_id
-            } else {
-                object.children_keys.get(segment).copied()
-            }
-        });
-        match next {
+fn last_resolved_key_object(
+    state: &mut LuaState,
+    frame_id: u64,
+    key: &str,
+) -> LuaResult<Option<u64>> {
+    let mut segments = key.split('.').filter(|part| !part.is_empty());
+    let parent = segments
+        .next()
+        .map(|part| key_object(state, frame_id, part));
+    let Some(mut resolved) = parent.transpose()?.flatten() else {
+        return Ok(None);
+    };
+    for segment in segments {
+        match key_object(state, resolved, segment)? {
             Some(id) if id != frame_id => resolved = id,
             _ => break,
         }
     }
-    Some(resolved)
+    Ok(Some(resolved))
+}
+
+/// The object that one part of a `relativeKey` names: the parent, or the object in the Lua
+/// field of `object`. INFERRED: a button slot of the same name does not replace the field; it
+/// counts only when the field holds no object.
+pub(crate) fn key_object(
+    state: &mut LuaState,
+    object: u64,
+    segment: &str,
+) -> LuaResult<Option<u64>> {
+    if starts_with_parent_key(segment) {
+        let sim = borrow_state(state)?;
+        return Ok(sim.widgets.get(object).and_then(|frame| frame.parent_id));
+    }
+    let table = frame_ref(state, object)?;
+    let field = table_get(state, table, segment);
+    if let Some(id) = extract_frame_id(state, field) {
+        return Ok(Some(id));
+    }
+    let sim = borrow_state(state)?;
+    let keys = sim.widgets.get(object).map(|frame| &frame.children_keys);
+    Ok(keys.and_then(|keys| keys.get(segment).copied()))
 }
 
 fn anchor_would_create_cycle(state: &SimState, frame_id: u64, relative_to_id: Option<u64>) -> bool {
@@ -337,29 +373,34 @@ pub fn apply_xml_size(
 /// its siblings. The tree cannot tell it: below an unnamed owner, inline
 /// children and template children can have different texts.
 pub fn apply_xml_points(
-    state: &Rc<RefCell<SimState>>,
+    state: &mut LuaState,
     frame_id: u64,
     frame: &FrameXml,
     inherits: &str,
     name_parent: &str,
-) {
-    let mut s = state.borrow_mut();
+) -> LuaResult<()> {
     if !inherits.is_empty() {
         for entry in &*crate::xml::get_template_chain(inherits) {
-            apply_node_points(&mut s, frame_id, &entry.frame, name_parent);
+            apply_node_points(state, frame_id, &entry.frame, name_parent)?;
         }
     }
-    apply_node_points(&mut s, frame_id, frame, name_parent);
+    apply_node_points(state, frame_id, frame, name_parent)
 }
 
-fn apply_node_points(s: &mut SimState, frame_id: u64, node: &FrameXml, name_parent: &str) {
+fn apply_node_points(
+    state: &mut LuaState,
+    frame_id: u64,
+    node: &FrameXml,
+    name_parent: &str,
+) -> LuaResult<()> {
     if let Some(anchors) = node.anchors() {
         for anchor in &anchors.anchors {
-            set_single_anchor(s, frame_id, anchor, name_parent);
+            set_single_anchor(state, frame_id, anchor, name_parent)?;
         }
     } else {
-        apply_node_set_all_points(s, frame_id, node);
+        apply_node_set_all_points(&mut *borrow_state_mut(state)?, frame_id, node);
     }
+    Ok(())
 }
 
 /// `setAllPoints="true"` removes all earlier points. A node with `<Anchors>` ignores it.

@@ -216,3 +216,55 @@ fn template_points_of_a_child_are_applied_once() {
         "the template anchor stays beside its inherited setAllPoints",
     );
 }
+
+const SLOT_AND_FIELD_XML: &str = r#"
+    <Ui xmlns="http://www.blizzard.com/wow/ui/">
+        <Button name="TargetSlotBase" virtual="true">
+            <Size x="80" y="20"/>
+            <NormalTexture file="Interface\Buttons\WHITE8X8"/>
+        </Button>
+        <Button name="TargetSlotTemplate" inherits="TargetSlotBase" virtual="true">
+            <Layers>
+                <Layer level="ARTWORK">
+                    <Texture parentKey="NormalTexture"/>
+                </Layer>
+                <Layer level="OVERLAY">
+                    <Texture parentKey="ByRegion">
+                        <Anchors><Anchor point="LEFT" relativeKey="$parent.NormalTexture"/></Anchors>
+                    </Texture>
+                    <Line parentKey="ByLine">
+                        <StartAnchor relativePoint="LEFT" relativeKey="$parent.NormalTexture"/>
+                    </Line>
+                </Layer>
+            </Layers>
+            <Frames>
+                <Frame parentKey="ByFrame">
+                    <Anchors><Anchor point="LEFT" relativeKey="$parent.NormalTexture"/></Anchors>
+                </Frame>
+            </Frames>
+        </Button>
+        <Button name="TargetSlotXml" parent="UIParent" inherits="TargetSlotTemplate"/>
+    </Ui>
+"#;
+
+/// The Lua field names the target, not the button slot with the same name.
+#[test]
+fn relative_key_reads_the_field_and_not_the_button_slot() {
+    let t = load_test_xml("anchor-target-slot-field", SLOT_AND_FIELD_XML);
+    t.env
+        .exec(
+            r#"
+            CreateFrame("Button", "TargetSlotLua", UIParent, "TargetSlotTemplate")
+            for _, button in ipairs({ TargetSlotXml, TargetSlotLua }) do
+                local field, name = button.NormalTexture, button:GetName()
+                local slot = button:GetNormalTexture()
+                assert(field and slot and field ~= slot, name .. ": two textures")
+                for _, key in ipairs({ "ByRegion", "ByFrame" }) do
+                    assert(select(2, button[key]:GetPoint(1)) == field, name .. "." .. key)
+                end
+                assert(select(2, button.ByLine:GetStartPoint()) == field, name .. ".ByLine")
+            end
+            "#,
+        )
+        .unwrap();
+}

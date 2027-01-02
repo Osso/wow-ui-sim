@@ -2,9 +2,7 @@
 //! and warnings of the direct frame path.
 
 use super::{missing_relative_frame, relative_key_target, warn_anchor_binding_failure};
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref,
-};
+use crate::lua_api::methods::{borrow_state_mut, extract_frame_id, frame_id_from_stack, frame_ref};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -13,8 +11,7 @@ use rilua::{LuaResult, Val};
 pub fn relative_key_for_xml(state: &mut LuaState) -> LuaResult<u32> {
     let region = frame_id_from_stack(state, 1)?;
     let key = String::from_stack(state, 2)?;
-    let target = relative_key_target(&*borrow_state(state)?, region, &key);
-    let target = match target {
+    let target = match relative_key_target(state, region, &key)? {
         Ok(id) => frame_ref(state, id)?,
         Err(reason) => dropped_anchor(state, region, &reason)?,
     };
