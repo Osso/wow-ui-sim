@@ -754,7 +754,7 @@ fn target_nearest_cycles_through_enemies_and_party_members() {
 mod soft_targets {
     use super::env;
 
-    const SETUP: &str = r#"
+    const SETUP: &str = r##"
         A_Admin.SetPartySize(1)
         ClearTarget()
         for _, kind in ipairs({ "Enemy", "Friend", "Interact" }) do
@@ -777,7 +777,7 @@ mod soft_targets {
             assert(found == wanted, found)
             seen = {}
         end
-    "#;
+    "##;
 
     fn run(body: &str) {
         let env = env();
