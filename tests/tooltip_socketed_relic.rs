@@ -195,7 +195,7 @@ fn tooltip_socketed_relic_original_hover_selects_viewed_slot() {
         -- The socket descriptor carries bonus list 708: the level 44 of the row + 2, then the era curve.
         assert(hasLine(lifeData, 'Item Level 17'), 'socket bonus list must reach the item level')
         local catalog = C_TooltipInfo.GetItemByID(132300)
-        assert(catalog.lines[2].leftText == 'Item Level 80', 'without bonus lists the relic follows the player')
+        assert(catalog.lines[2].leftText == 'Item Level 16', 'without bonus lists only the era curve changes the level of the row')
         assert(lifeData.lines[1].leftText == catalog.lines[1].leftText, 'must retain the selected relic title')
         assert(GameTooltip:GetLeftLine(1):GetText() == lifeData.lines[1].leftText)
 
