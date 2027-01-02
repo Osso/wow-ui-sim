@@ -13,6 +13,8 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 - [ ] VERIFIED on Mists: the form, the range, a cooldown, the power and combat are checked before the start. If one fails, no cursor starts. INFERRED: their order. A cooldown that ends inside the queue window does not stop the cursor (VERIFIED on Forever and Mists).
 - [ ] The use of an item waits in the same way. The item is not spent before the click.
 
+- [ ] On Retail and PTR a spell for a garrison follower or a mission waits too, and no click in the world ends it ([contract](garrison-spell-targets.md)).
+
 ## A spell for an item
 
 - [ ] A spell whose target mask has an item (0x4010) waits for an item, and an upgrade of an heirloom (0x200000) for the ID of one. Neither looks at the target. `SpellCanTargetItem` and `SpellCanTargetItemID` tell which one waits.

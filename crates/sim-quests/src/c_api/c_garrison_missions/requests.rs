@@ -7,10 +7,9 @@ use super::chance::TROOPS_DIE;
 use super::details::required_champions;
 use super::party::{Party, with_party};
 use crate::c_api::bag_placement::plan_placement;
-use crate::c_api::c_garrison_followers::identity::id_text;
 use crate::c_api::c_garrison_followers::info::COMBAT_ALLY_MISSION;
 use crate::c_api::c_garrison_followers::model::{FollowerRow, OwnedFollower};
-use crate::c_api::c_garrison_followers::requests::{change, list_changed};
+use crate::c_api::c_garrison_followers::requests::{change, give_xp, list_changed, set_durability};
 use crate::c_api::c_garrison_mission_lists::{GarrisonMission, GarrisonMissionReward};
 use crate::c_api::garrison_catalogue;
 use crate::c_api::garrison_values::{duration_text, pay};
@@ -18,7 +17,7 @@ use crate::c_api::item_spell::{ChangedSlots, publish_changes};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::merchant_purchases::Cost;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state_mut, create_string, create_table};
+use crate::lua_api::methods::{borrow_state_mut, create_table};
 use crate::lua_bridge::FromStack;
 use crate::server_time::server_time_seconds;
 use rilua::vm::state::LuaState;
@@ -275,18 +274,7 @@ fn reward_follower(
     if !success || xp == 0 {
         return Ok(());
     }
-    change(state, follower.db_id, |own| own.gain_xp(*of, xp))?;
-    let id = create_string(state, &id_text(follower.db_id));
-    let old = [follower.xp, follower.level, follower.quality].map(number);
-    let args = [
-        number(of.row.follower_type),
-        id,
-        number(xp),
-        old[0],
-        old[1],
-        old[2],
-    ];
-    dispatch_event_now(state, "GARRISON_FOLLOWER_XP_CHANGED", &args)
+    give_xp(state, *of, follower, xp)
 }
 
 /// A covenant troop has no vitality to lose.
@@ -300,10 +288,7 @@ fn lose_vitality(
         return Ok(());
     }
     let left = follower.durability.saturating_sub(lost);
-    change(state, follower.db_id, |own| own.durability = left)?;
-    let id = create_string(state, &id_text(follower.db_id));
-    let args = [number(of.row.follower_type), id, number(left)];
-    dispatch_event_now(state, "GARRISON_FOLLOWER_DURABILITY_CHANGED", &args)?;
+    set_durability(state, of, follower, left)?;
     if left == 0 {
         let mut sim = borrow_state_mut(state)?;
         sim.garrison_followers.remove(follower.db_id);

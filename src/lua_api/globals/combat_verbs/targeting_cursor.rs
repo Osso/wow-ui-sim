@@ -26,6 +26,7 @@ pub(super) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::fire_
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::report_target_error;
 use sim_base::lua_api::globals::combat_verbs::targeting_cursor::take_waiting;
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::waiting_spell;
+use sim_base::lua_api::globals::combat_verbs::targeting_cursor::waits_for_garrison;
 use sim_base::lua_api::globals::combat_verbs::targeting_cursor::waits_for_item;
 pub(super) use sim_frames::lua_api::globals::combat_verbs::targeting_cursor::spell_can_target_item;
 pub(super) use sim_frames::lua_api::globals::combat_verbs::targeting_cursor::spell_can_target_item_id;
@@ -49,7 +50,7 @@ pub(crate) fn click_world(state: &mut LuaState) -> LuaResult<()> {
 /// clients). The cooldown, the power and combat are not checked again (VERIFIED on Mists, B3, and for the
 /// cooldown on Forever, answer 335, 2).
 fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult<()> {
-    if !game_data::spell_can_have(spell_id, &unit) {
+    if waits_for_garrison(spell_id) || !game_data::spell_can_have(spell_id, &unit) {
         return Ok(());
     }
     // A glyph waits for a socket (`finish_in_socket`).

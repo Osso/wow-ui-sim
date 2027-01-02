@@ -18,6 +18,8 @@ Writes crates/sim-data/data/garrison_followers.tsv (format: tools/garrison_rows.
   E  ability effect with a mechanic or one of PLAIN_ACTIONS: ability, action, target type, mechanic
      type, weight at no and at full bias, value, record
   I  item of an item set: set, slot, minimum item level, item
+  P  spell that waits for a follower or a mission: ID, 1 for a mission, its FOLLOWER_EFFECTS, and of each one
+     the first value (effect 244: the ability that it gives), the follower type or 0, and the amount
 """
 
 import ast
@@ -39,6 +41,10 @@ EFFECT = "GarrAbilityID AbilityAction AbilityTargetType GarrMechanicTypeID Comba
 # Success chance, experience, currency reward, mission time, mentor, troop deaths, bonus loot,
 # troop recovery, mission cost.
 PLAIN_ACTIONS = ("2", "4", "8", "17", "18", "27", "29", "35", "39")
+# The effects that the client tests (clean room answers 398 and 523-E): item level, durability,
+# experience, other abilities, an ability, experience.
+FOLLOWER_EFFECTS = ("80", "146", "231", "233", "244", "287")
+FOLLOWER_TARGET, MISSION_TARGET = 0x100000, 0x4000000  # SpellTargetRestrictions.Targets
 EFFECT_VALUES = {"a": "ActionValueFlat", "b": "CombatWeightBase", "m": "CombatWeightMax", "h": "ActionHours"}
 OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 BOTH_FACTIONS = 2
@@ -113,6 +119,18 @@ def is_used(effect):
     return int(effect["GarrMechanicTypeID"]) or effect["AbilityAction"] in PLAIN_ACTIONS
 
 
+def spell_rows(tables):
+    effects = {}
+    for row in tables.rows("SpellEffect"):
+        if row["DifficultyID"] == "0" and row["Effect"] in FOLLOWER_EFFECTS:
+            effects.setdefault(row["SpellID"], []).append(row)
+    masks = {row["SpellID"]: int(row["Targets"]) for row in tables.rows("SpellTargetRestrictions") if row["DifficultyID"] == "0"}
+    for spell in sorted((spell for spell, mask in masks.items() if mask & (FOLLOWER_TARGET | MISSION_TARGET)), key=int):
+        found = sorted(effects.get(spell, []), key=lambda row: int(row["EffectIndex"]))
+        lists = (id_list(row[column] for row in found) for column in ("Effect", "EffectMiscValue_0", "EffectMiscValue_1", "EffectBasePointsF"))
+        yield line("P", [spell, int(masks[spell] & MISSION_TARGET != 0), *lists])
+
+
 def catalogue(tables):
     links = ability_links(tables)
     for _, follower in sorted(tables.by_id("GarrFollower").items()):
@@ -127,6 +145,7 @@ def catalogue(tables):
     for _, row in sorted(tables.by_id("GarrAbilityEffect").items()):
         if is_used(row):
             yield line("E", pick(row, EFFECT))
+    yield from spell_rows(tables)
 
 
 if __name__ == "__main__":

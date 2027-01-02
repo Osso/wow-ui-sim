@@ -38,7 +38,7 @@ pub enum TargetCheck {
 pub fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
     let spell_id = request.spell_id;
     let has_item = request.without_recipient == WithoutRecipient::HasItem;
-    if HAS_CURSOR && waits_for_item(spell_id) && !has_item {
+    if HAS_CURSOR && waits_for_item(spell_id) && !has_item || waits_for_garrison(spell_id) {
         return TargetCheck::NeedsCursor;
     }
     let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
@@ -64,6 +64,11 @@ pub fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
 
 pub fn waits_for_item(spell_id: u32) -> bool {
     game_data::spell_takes_item(spell_id) || game_data::spell_takes_item_id(spell_id)
+}
+
+/// Whether the spell waits for a follower or a mission of the garrison. No click in the world gives it one.
+pub fn waits_for_garrison(spell_id: u32) -> bool {
+    crate::c_api::garrison_catalogue::target_spell(spell_id).is_some()
 }
 
 /// The error of a cast without a fitting unit. The two codes are VERIFIED, the texts INFERRED.
