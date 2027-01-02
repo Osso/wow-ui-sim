@@ -19,7 +19,6 @@ use unread_tokens::Failures;
 pub mod amount_text;
 pub mod client_buffer;
 pub mod conditions;
-#[cfg(feature = "client-mists")]
 pub(crate) use conditions::has_aura;
 mod duration_text;
 pub mod level_amounts;
