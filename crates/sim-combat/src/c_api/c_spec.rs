@@ -1009,7 +1009,7 @@ pub fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
             "Usage: local configID = C_SpecializationInfo.GetCombatConfigIDForSpecGroup(groupIndex)",
         ));
     }
-    let group = crate::lua_bridge::val_to_i32(group, 1)?;
+    let group = crate::lua_bridge::val_to_i32(state, group, 1)?;
     // WM99: every accepted index other than 1 searches the secondary flag.
     let config_id = borrow_state(state)?
         .talents
@@ -1024,7 +1024,7 @@ pub fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
 // the active set; any other ID does not match.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn matches_current_spec_set(state: &mut LuaState) -> LuaResult<u32> {
-    let supplied = crate::lua_bridge::val_to_i32(stack_val(state, 1), 1)?;
+    let supplied = crate::lua_bridge::val_to_i32(state, stack_val(state, 1), 1)?;
     let active = {
         let sim = borrow_state(state)?;
         specializations::specs_for_class(sim.player.class_index as u32)

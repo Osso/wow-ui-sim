@@ -151,7 +151,7 @@ fn forever_watch_membership_sort_index_follows_current_membership() {
         assert(select('#', get()) == 1 and get() == 0)
         assert(get(nil) == 0 and get(0) == 0 and get(-1) == 0)
         assert(get(math.huge) == 0 and get(0/0) == 0)
-        assert(not pcall(get, '3'))
+        assert(get('3') == 1 and not pcall(get, 'three'))
         assert(C_QuestLog.AddQuestWatch(80000) == true)
         assert(GetQuestSortIndex(3) == 2)
         "##,

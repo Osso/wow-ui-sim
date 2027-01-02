@@ -170,7 +170,7 @@ fn unit_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
 
 fn quest_difficulty(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
-    let quest_id = val_to_i32(value, 1)?;
+    let quest_id = val_to_i32(state, value, 1)?;
     let Some((quest_level, player_level)) = supplied_levels(state, quest_id)? else {
         return push_difficulty(state, "Fair");
     };
