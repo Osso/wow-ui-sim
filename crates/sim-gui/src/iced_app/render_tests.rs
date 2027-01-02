@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::iced_app::SecondaryButton;
     use crate::iced_app::update_helpers::build_hit_grid;
     use crate::iced_app::{build_hittable_rects, frame_collect::collect_hittable_frames};
     use crate::render::FrameQuadSnapshot;
@@ -94,7 +95,9 @@ mod tests {
                             Some(Message::CanvasEvent(CanvasMessage::MouseUpOutside))
                         ) | (
                             mouse::Button::Right,
-                            Some(Message::CanvasEvent(CanvasMessage::RightMouseUpOutside))
+                            Some(Message::CanvasEvent(
+                                CanvasMessage::SecondaryMouseUpOutside(SecondaryButton::Right)
+                            ))
                         )
                     ));
                 }

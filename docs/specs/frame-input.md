@@ -39,8 +39,20 @@ Scripts from Lua:
   `EnableMouse(false)` it does not switch the mouse on again.
 - [ ] `SetScript(name, nil)` switches no input on or off.
 
+Mouse buttons (VERIFIED: the middle button and the buttons 4 and 5 go to the frame):
+
+- [ ] The right, middle, 4 and 5 buttons give the frame `OnMouseDown` and
+  `OnMouseUp`, and `OnClick` for the edges in `RegisterForClicks`. The names are
+  `RightButton`, `MiddleButton`, `Button4` and `Button5`.
+- [ ] Their press raises a toplevel frame, as a left press does.
+- [ ] A release outside the window ends the press without a click.
+- [ ] Ctrl+Shift+middle click opens the inspector of the simulator. The frame gets
+  no script. This is not native.
+
 ## Implementation inventory
 
+- `crates/sim-gui/src/iced_app/mouse.rs`: `press_secondary_button` and
+  `release_secondary_button`.
 - `crates/sim-base/src/widget/frame.rs`: `initialize_input_for_type` sets the defaults.
 - `src/lua_api/frame/methods/text_attribute_event/script_input.rs`: the input of
   each handler, the XML rule and the Lua rule.
@@ -49,6 +61,7 @@ Scripts from Lua:
 
 ## Tests asserting this spec
 
+- `crates/sim-gui/src/iced_app/mouse_tests/secondary_buttons.rs`
 - `src/loader/tests/input_switch_on.rs`
 - `crates/sim-gui/src/iced_app/hyperlink_tests.rs`:
   `a_link_of_a_simple_html_frame_without_mouse_is_clickable`

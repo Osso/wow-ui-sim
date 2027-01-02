@@ -383,6 +383,10 @@ end)
 
 The simulator exposes an `A_Admin` Lua namespace for controlling state in tests (player identity, combat, party, buffs, zone, economy, etc.). See [docs/admin-api/](docs/admin-api/README.md).
 
+## Frame inspector
+
+Hold Ctrl+Shift and click a frame with the middle mouse button to see and change its properties. All other clicks go to the frame.
+
 ## Bundled addons
 
 These addons of the simulator, in `Interface/AddOns/`, load on every client. Other addons keep the out-of-date check.

@@ -24,7 +24,7 @@ use wow_ui_sim::texture::TextureManager;
 use wow_ui_sim::widget::{Frame, WidgetType};
 
 use super::Message;
-use super::state::InspectorState;
+use super::state::{InspectorState, SecondaryButton};
 
 /// Active cooldown widgets and, in Unix mode, the elapsed step that was drawn.
 type ActiveCooldownSteps = FxHashMap<u64, Option<u64>>;
@@ -126,14 +126,16 @@ pub struct App {
     pub(crate) hovered_frame: Option<u64>,
     /// The hyperlink under the pointer.
     pub(crate) hovered_link: Option<super::hyperlink_input::PointedLink>,
-    /// The link each button went down on: left, right.
-    pub(crate) pressed_links: [Option<super::hyperlink_input::ClickKey>; 2],
+    /// The link each button went down on: left, then the secondary buttons.
+    pub(crate) pressed_links:
+        [Option<super::hyperlink_input::ClickKey>; SecondaryButton::COUNT + 1],
     pub(crate) html_layout: std::cell::RefCell<super::hyperlink_input::LastHtmlLayout>,
     /// Something drawn changed since the last test of the link under the pointer.
     pub(crate) links_stale: std::cell::Cell<bool>,
     pub(crate) pressed_frame: Option<u64>,
     pub(crate) mouse_down_frame: Option<u64>,
-    pub(crate) right_mouse_down_frame: Option<u64>,
+    /// The frame each secondary button went down on.
+    pub(crate) secondary_down_frames: [Option<u64>; SecondaryButton::COUNT],
     pub(super) last_button_click: Option<(u64, iced::advanced::mouse::Click)>,
     /// Position where mouse button was pressed (for drag threshold detection).
     pub(crate) mouse_down_pos: Option<Point>,
@@ -314,12 +316,12 @@ macro_rules! app_from_initial_state {
             glyph_atlas: $init.glyph_atlas,
             hovered_frame: None,
             hovered_link: None,
-            pressed_links: [None; 2],
+            pressed_links: [None; SecondaryButton::COUNT + 1],
             html_layout: Default::default(),
             links_stale: std::cell::Cell::new(false),
             pressed_frame: None,
             mouse_down_frame: None,
-            right_mouse_down_frame: None,
+            secondary_down_frames: [None; SecondaryButton::COUNT],
             last_button_click: None,
             mouse_down_pos: None,
             slider_thumb_grab_offset: None,
@@ -519,10 +521,10 @@ impl App {
     fn clear_frame_input(&mut self) {
         self.hovered_frame = None;
         self.hovered_link = None;
-        self.pressed_links = [None; 2];
+        self.pressed_links = [None; SecondaryButton::COUNT + 1];
         self.pressed_frame = None;
         self.mouse_down_frame = None;
-        self.right_mouse_down_frame = None;
+        self.secondary_down_frames = [None; SecondaryButton::COUNT];
         self.last_button_click = None;
         self.mouse_down_pos = None;
         self.slider_thumb_grab_offset = None;

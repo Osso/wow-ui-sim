@@ -10,6 +10,7 @@ use super::mouse_drag::{
     SliderDragTrack, active_motion_drag_frame, apply_sizing, find_drag_script_target,
     moving_drag_anchor_update, reanchor_moving_drag_frame, sizing_drag_update,
 };
+use super::state::SecondaryButton;
 pub(crate) use wow_ui_sim::widget::frame_click_registration_matches;
 
 /// Minimum distance (in pixels) the mouse must move while held to start a drag.
@@ -22,10 +23,6 @@ fn refresh_hovered_button_fonts(env: &wow_ui_sim::lua_api::WowLuaEnv, hovered: [
             wow_ui_sim::lua_api::call_error_handler_state(lua.state_mut(), &error.to_string());
         }
     }
-}
-
-fn fire_right_click_on_down(env: &wow_ui_sim::lua_api::WowLuaEnv, frame_id: u64) {
-    let _ = env.fire_click_scripts(frame_id, env.lua_string_static("RightButton"), true);
 }
 
 impl App {
@@ -520,33 +517,78 @@ impl App {
         let _ = env.fire_click_scripts(frame_id, *button_val, down);
     }
 
-    pub(super) fn handle_right_mouse_down(&mut self, pos: Point) {
-        self.sync_mouse_position(pos);
-        self.set_mouse_button_state("RightButton", true);
-        let (target, on_link) = self.press_target(pos, 1, "RightButton");
-        let Some(frame_id) = target else {
-            if !on_link {
-                self.press_right_on_world();
+    pub(super) fn handle_secondary_mouse_down(&mut self, button: SecondaryButton, pos: Point) {
+        match button {
+            SecondaryButton::Right => self.handle_right_mouse_down(pos),
+            SecondaryButton::Middle if self.inspector_keys_down() => self.open_inspector(pos),
+            _ => {
+                self.press_secondary_button(button, pos);
             }
+        }
+    }
+
+    pub(super) fn handle_secondary_mouse_up(&mut self, button: SecondaryButton, pos: Point) {
+        if button == SecondaryButton::Right {
+            self.handle_right_mouse_up(pos);
             return;
+        }
+        self.sync_mouse_position(pos);
+        self.set_mouse_button_state(button.name(), false);
+        self.release_secondary_button(button, Some(pos), true);
+    }
+
+    pub(super) fn handle_secondary_mouse_up_outside(&mut self, button: SecondaryButton) {
+        let name = button.name();
+        let is_down = {
+            let env = self.env.borrow();
+            let state = env.state().borrow();
+            state.mouse_buttons.is_down(Some(name))
+        };
+        if self.secondary_down_frames[button as usize].is_some() || is_down {
+            self.set_mouse_button_state(name, false);
+            self.handle_mouse_leave();
+            self.release_secondary_button(button, None, true);
+        }
+    }
+
+    pub(super) fn handle_right_mouse_down(&mut self, pos: Point) {
+        let on_world = self.press_secondary_button(SecondaryButton::Right, pos);
+        if on_world {
+            self.press_right_on_world();
+        }
+    }
+
+    /// The press of `button` at `pos`. Returns whether it is on the world: on no
+    /// frame and on no link.
+    fn press_secondary_button(&mut self, button: SecondaryButton, pos: Point) -> bool {
+        let name = button.name();
+        self.sync_mouse_position(pos);
+        self.set_mouse_button_state(name, true);
+        let (target, on_link) = self.press_target(pos, button.link_slot(), name);
+        let Some(frame_id) = target else {
+            return !on_link;
         };
         if !self.is_frame_enabled(frame_id) {
-            return;
+            return false;
         }
-        self.right_mouse_down_frame = Some(frame_id);
-        let clicks_on_down = self.frame_clicks_on_edge(frame_id, "RightButton", true);
-        {
-            let env = self.env.borrow();
-            let button_val = env.lua_string_static("RightButton");
-            if self.frame_mouse_on_edge(frame_id, "RightButton", true) {
-                self.raise_and_fire_mouse_down(frame_id, &env, &button_val);
-            }
-            if clicks_on_down {
-                fire_right_click_on_down(&env, frame_id);
-            }
-            self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, true);
-        }
+        self.secondary_down_frames[button as usize] = Some(frame_id);
+        self.fire_secondary_press(frame_id, name);
         self.flush_post_script_updates();
+        false
+    }
+
+    /// The scripts of a press of the secondary button `name` on `frame_id`.
+    fn fire_secondary_press(&self, frame_id: u64, name: &'static str) {
+        let clicks_on_down = self.frame_clicks_on_edge(frame_id, name, true);
+        let env = self.env.borrow();
+        let button_val = env.lua_string_static(name);
+        if self.frame_mouse_on_edge(frame_id, name, true) {
+            self.raise_and_fire_mouse_down(frame_id, &env, &button_val);
+        }
+        if clicks_on_down {
+            let _ = env.fire_click_scripts(frame_id, button_val, true);
+        }
+        self.fire_propagated_mouse_script(frame_id, &env, name, &button_val, true);
     }
 
     fn press_right_on_world(&mut self) {
@@ -559,51 +601,48 @@ impl App {
     pub(super) fn handle_right_mouse_up(&mut self, pos: Point) {
         self.sync_mouse_position(pos);
         self.set_mouse_button_state("RightButton", false);
-        self.release_right_button(Some(pos));
-    }
-
-    pub(super) fn handle_right_mouse_up_outside(&mut self) {
-        if self.right_mouse_down_frame.is_some()
-            || self.env.borrow().state().borrow().mouse_buttons.right
-        {
-            self.set_mouse_button_state("RightButton", false);
-            self.handle_mouse_leave();
-            self.release_right_button(None);
-        }
-    }
-
-    fn release_right_button(&mut self, pos: Option<Point>) {
-        let pressed = self.right_mouse_down_frame.take();
         // Right-click clears the cursor (drops held spell/action) in WoW.
         // Use the Lua ClearCursor() function so events fire properly.
-        let clear_cursor = pos.is_some() && self.cursor_holds_item();
+        let clear_cursor = self.cursor_holds_item();
         if clear_cursor {
             eprintln!("[cursor] Right-click ClearCursor");
             let _ = self.env.borrow().call_global("ClearCursor", &[]);
         }
+        self.release_secondary_button(SecondaryButton::Right, Some(pos), !clear_cursor);
+    }
 
-        let (link, released_on) = self.release_target(pos, "RightButton");
+    /// The release of `button`. `pos` is none outside the window. Without
+    /// `can_click` the release has used the button and clicks nothing.
+    fn release_secondary_button(
+        &mut self,
+        button: SecondaryButton,
+        pos: Option<Point>,
+        can_click: bool,
+    ) {
+        let name = button.name();
+        let pressed = self.secondary_down_frames[button as usize].take();
+        let (link, released_on) = self.release_target(pos, name);
         let click = pressed.filter(|&frame_id| {
             released_on == Some(frame_id)
-                && !clear_cursor
-                && self.frame_clicks_on_edge(frame_id, "RightButton", false)
+                && can_click
+                && self.frame_clicks_on_edge(frame_id, name, false)
         });
-        let double_click = self.record_button_release(click, Button::Right);
+        let double_click = self.record_button_release(click, button.to_iced());
         if let Some(frame_id) = pressed {
-            self.fire_right_release(frame_id, click.map(|_| double_click));
+            self.fire_secondary_release(frame_id, name, click.map(|_| double_click));
         }
-        self.click_link(link.filter(|_| !clear_cursor), 1, "RightButton");
+        self.click_link(link.filter(|_| can_click), button.link_slot(), name);
         self.flush_post_script_updates();
-        if !clear_cursor && let Some(pos) = pos {
+        if can_click && let Some(pos) = pos {
             self.update_hovered_frame(pos, true);
         }
     }
 
-    /// The scripts of a right release after a press on `frame_id`. `click` is
-    /// whether it is a double click, and none when it is no click.
-    fn fire_right_release(&self, frame_id: u64, click: Option<bool>) {
+    /// The scripts of a release of the secondary button `name` after a press on
+    /// `frame_id`. `click` is whether it is a double click, and none when it is no click.
+    fn fire_secondary_release(&self, frame_id: u64, name: &'static str, click: Option<bool>) {
         let env = self.env.borrow();
-        let button_val = env.lua_string_static("RightButton");
+        let button_val = env.lua_string_static(name);
 
         if let Some(double_click) = click
             && !dispatch_double_click(&env, frame_id, &button_val, double_click)
@@ -611,10 +650,10 @@ impl App {
             let _ = env.fire_click_scripts(frame_id, button_val, false);
         }
 
-        if self.frame_mouse_on_edge(frame_id, "RightButton", false) {
+        if self.frame_mouse_on_edge(frame_id, name, false) {
             self.fire_mouse_up(frame_id, &env, &button_val);
         }
-        self.fire_propagated_mouse_script(frame_id, &env, "RightButton", &button_val, false);
+        self.fire_propagated_mouse_script(frame_id, &env, name, &button_val, false);
     }
 
     fn frame_clicks_on_edge(&self, frame_id: u64, button_name: &str, down: bool) -> bool {
@@ -715,7 +754,14 @@ impl App {
         targets
     }
 
-    pub(super) fn handle_middle_click(&mut self, pos: Point) {
+    /// Ctrl+Shift with the middle button is for the inspector of the simulator.
+    fn inspector_keys_down(&self) -> bool {
+        let env = self.env.borrow();
+        let keys = &env.state().borrow().modifier_keys;
+        keys.control && keys.shift
+    }
+
+    fn open_inspector(&mut self, pos: Point) {
         self.last_button_click = None;
         if let Some(frame_id) = self.hit_test(pos) {
             self.populate_inspector(frame_id);

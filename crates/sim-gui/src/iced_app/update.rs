@@ -245,10 +245,15 @@ impl App {
             CanvasMessage::MouseDown(pos) => self.handle_mouse_down(pos),
             CanvasMessage::MouseUp(pos) => self.handle_mouse_up(pos),
             CanvasMessage::MouseUpOutside => self.handle_mouse_up_outside(),
-            CanvasMessage::RightMouseDown(pos) => self.handle_right_mouse_down(pos),
-            CanvasMessage::RightMouseUp(pos) => self.handle_right_mouse_up(pos),
-            CanvasMessage::RightMouseUpOutside => self.handle_right_mouse_up_outside(),
-            CanvasMessage::MiddleClick(pos) => self.handle_middle_click(pos),
+            CanvasMessage::SecondaryMouseDown(button, pos) => {
+                self.handle_secondary_mouse_down(button, pos);
+            }
+            CanvasMessage::SecondaryMouseUp(button, pos) => {
+                self.handle_secondary_mouse_up(button, pos);
+            }
+            CanvasMessage::SecondaryMouseUpOutside(button) => {
+                self.handle_secondary_mouse_up_outside(button);
+            }
         }
         if self.canvas_event_needs_redraw(is_mouse_move) {
             request_redraw_task()

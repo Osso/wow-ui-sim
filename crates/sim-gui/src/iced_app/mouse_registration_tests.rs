@@ -436,7 +436,7 @@ fn outside_release_without_a_game_press_preserves_hover() {
     assert!(hovered.is_some());
 
     app.handle_mouse_up_outside();
-    app.handle_right_mouse_up_outside();
+    app.handle_secondary_mouse_up_outside(crate::iced_app::SecondaryButton::Right);
 
     assert_eq!(app.hovered_frame, hovered);
     assert_eq!(app.mouse_position, Some(cursor));

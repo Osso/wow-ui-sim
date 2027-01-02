@@ -141,7 +141,7 @@ pub use click_probe::{NamedClick, run_headless_named_click_probe};
 #[cfg(feature = "gui")]
 pub use render::{DirtyStrataRebuildParams, rebuild_dirty_strata_batches_for_registry};
 #[cfg(feature = "gui")]
-pub use state::{CanvasMessage, InspectorState};
+pub use state::{CanvasMessage, InspectorState, SecondaryButton};
 #[cfg(feature = "gui")]
 pub use strata_emit::{
     RegistryQuadBatchParams, build_hittable_rects, build_quad_batch_for_registry,

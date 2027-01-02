@@ -2,10 +2,10 @@ use iced::widget::shader;
 use iced::{Point, Rectangle, Size, mouse};
 
 use super::super::Message;
-use super::super::state::CanvasMessage;
+use super::super::state::{CanvasMessage, SecondaryButton};
 
 /// Map a mouse event to a canvas message action.
-pub(super) fn handle_mouse_event(
+pub(in crate::iced_app) fn handle_mouse_event(
     mouse_event: &mouse::Event,
     bounds: Rectangle,
     cursor: mouse::Cursor,
@@ -46,14 +46,12 @@ fn handle_button_pressed(
     button: mouse::Button,
     position: Option<Point>,
 ) -> Option<shader::Action<Message>> {
-    let to_message = match button {
-        mouse::Button::Left => CanvasMessage::MouseDown,
-        mouse::Button::Right => CanvasMessage::RightMouseDown,
-        mouse::Button::Middle => CanvasMessage::MiddleClick,
-        _ => return None,
+    let position = position?;
+    let message = match button {
+        mouse::Button::Left => CanvasMessage::MouseDown(position),
+        _ => CanvasMessage::SecondaryMouseDown(SecondaryButton::from_iced(button)?, position),
     };
-
-    publish_cursor_event(position, to_message)
+    publish_canvas_event(message)
 }
 
 fn handle_button_released(
@@ -61,19 +59,13 @@ fn handle_button_released(
     position: Option<Point>,
 ) -> Option<shader::Action<Message>> {
     let message = match (button, position) {
-        (mouse::Button::Left, Some(position)) => CanvasMessage::MouseUp(position),
-        (mouse::Button::Right, Some(position)) => CanvasMessage::RightMouseUp(position),
         (button, None) => CanvasMessage::mouse_up_outside(button)?,
-        _ => return None,
+        (mouse::Button::Left, Some(position)) => CanvasMessage::MouseUp(position),
+        (button, Some(position)) => {
+            CanvasMessage::SecondaryMouseUp(SecondaryButton::from_iced(button)?, position)
+        }
     };
     publish_canvas_event(message)
-}
-
-fn publish_cursor_event(
-    position: Option<Point>,
-    to_message: impl Fn(Point) -> CanvasMessage,
-) -> Option<shader::Action<Message>> {
-    position.and_then(|point| publish_canvas_event(to_message(point)))
 }
 
 fn publish_scroll_event(delta: &mouse::ScrollDelta) -> Option<shader::Action<Message>> {

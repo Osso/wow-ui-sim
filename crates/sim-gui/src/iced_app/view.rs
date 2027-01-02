@@ -812,6 +812,7 @@ fn truncate_sidebar_label(display: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::{CanvasMessage, Element, Font, Message, build_console, message_from_input_event};
+    use crate::iced_app::SecondaryButton;
     use iced::advanced::graphics::text::Paragraph;
     use iced::advanced::layout::Limits;
     use iced::advanced::renderer::Headless;
@@ -834,7 +835,9 @@ mod tests {
                         Some(Message::CanvasEvent(CanvasMessage::MouseUpOutside))
                     ) | (
                         mouse::Button::Right,
-                        Some(Message::CanvasEvent(CanvasMessage::RightMouseUpOutside))
+                        Some(Message::CanvasEvent(
+                            CanvasMessage::SecondaryMouseUpOutside(SecondaryButton::Right)
+                        ))
                     )
                 ));
                 assert!(message_from_input_event(&event, Status::Ignored, fixed_display).is_none());
