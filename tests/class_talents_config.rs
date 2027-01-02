@@ -588,13 +588,14 @@ const LOADOUT_HELPERS: &str = r#"
     assert(NODE, "no visible node without ranks")
 "#;
 
-/// `LOADOUT` is a loadout with the committed ranks, `OTHER` one of another specialization.
+/// `LOADOUT` is a loadout with the committed ranks (none), `OTHER` one of another specialization.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 fn env_with_loadouts() -> WowLuaEnv {
     let env = env();
     env.exec("A_Admin.SetSpec(1)").unwrap();
     let other = crate::common::save_loadout(&env, "Other specialization");
-    env.exec("A_Admin.SetSpec(2)").unwrap();
+    env.exec("A_Admin.SetSpec(2) A_Admin.ResetTalents()")
+        .unwrap();
     let loadout = crate::common::save_loadout(&env, "First loadout");
     env.exec(&format!("LOADOUT, OTHER = {loadout}, {other}"))
         .unwrap();

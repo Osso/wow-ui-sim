@@ -3,9 +3,11 @@
 macro_rules! registers {
     ($($version:literal),* $(,)?) => {
         const VERSIONS: &[&str] = &[$($version),*];
+        // The last one corrects names that the patch pages have wrong for the present client.
         static REGISTERS: &[&str] = &[$(include_str!(concat!(
             "../../data/project/patch-api/sources/", $version, "-wikitext-register.json"
-        ))),*];
+        ))),*,
+            include_str!("../data/retail_sweep_expectation_corrections.json")];
     };
 }
 
@@ -33,7 +35,7 @@ pub(crate) fn of(version: &str) -> &'static str {
     REGISTERS[position(version)]
 }
 
-/// The registers of all patches after `version`, oldest first.
+/// The registers of all patches after `version`, oldest first, then the corrections.
 pub(crate) fn after(version: &str) -> &'static [&'static str] {
     &REGISTERS[position(version) + 1..]
 }

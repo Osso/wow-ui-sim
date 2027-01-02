@@ -13,6 +13,48 @@
       "direction": "added",
       "symbol": "nameplateMotionSpeed",
       "source": "Retail 12.1.5 has this CVar: wowless 10b4a6c1 data/products/wow/cvars.yaml:2685 (build 12.1.5.70783), default 0.025000, secure. No Retail register records its return after the 12.0.0 removal."
+    },
+    {
+      "id": "correction-cvars-nameplateShowFriends",
+      "section": "cvars",
+      "direction": "removed",
+      "symbol": "nameplateShowFriends",
+      "source": "Retail 12.1.5 does not have this CVar: it is not in wowless 10b4a6c1 data/products/wow/cvars.yaml (build 12.1.5.70783). The 12.1.0 page added it again."
+    },
+    {
+      "id": "correction-cvars-unlockedExpansionLandingPages",
+      "section": "cvars",
+      "direction": "removed",
+      "symbol": "unlockedExpansionLandingPages",
+      "source": "Retail 12.1.5 does not have this CVar: it is not in wowless 10b4a6c1 data/products/wow/cvars.yaml (build 12.1.5.70783). The 12.0.7 page added it again."
+    },
+    {
+      "id": "correction-cvars-Aftermath",
+      "section": "cvars",
+      "direction": "removed",
+      "symbol": "Aftermath",
+      "source": "Retail 12.1.5 does not have this CVar: it is not in wowless 10b4a6c1 data/products/wow/cvars.yaml (build 12.1.5.70783). The 12.0.7 page added it. Clean-room answer 691: Retail 70688 does not register it (INFERRED)."
+    },
+    {
+      "id": "correction-cvars-AftermathCallstacks",
+      "section": "cvars",
+      "direction": "removed",
+      "symbol": "AftermathCallstacks",
+      "source": "Retail 12.1.5 does not have this CVar: it is not in wowless 10b4a6c1 data/products/wow/cvars.yaml (build 12.1.5.70783). The 12.0.7 page added it. Clean-room answer 691: the name is not in the program of Retail 70688 (INFERRED)."
+    },
+    {
+      "id": "correction-cvars-enableMemoryTrap",
+      "section": "cvars",
+      "direction": "removed",
+      "symbol": "enableMemoryTrap",
+      "source": "Retail 12.1.5 does not have this CVar: it is not in wowless 10b4a6c1 data/products/wow/cvars.yaml (build 12.1.5.70783). The 12.0.7 page added it. Clean-room answer 691: the name is not in the program of Retail 70688 (INFERRED)."
+    },
+    {
+      "id": "correction-cvars-AftermathShaderDebug",
+      "section": "cvars",
+      "direction": "removed",
+      "symbol": "AftermathShaderDebug",
+      "source": "Retail 12.1.5 does not have this CVar: it is not in wowless 10b4a6c1 data/products/wow/cvars.yaml (build 12.1.5.70783). The 12.1.0 page added it. Clean-room answer 691: the name is not in the program of Retail 70688 (INFERRED)."
     }
   ]
 }
