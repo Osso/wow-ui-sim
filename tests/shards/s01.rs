@@ -870,6 +870,9 @@ mod social_probes;
 #[path = "../spacing_roundtrip.rs"]
 mod spacing_roundtrip;
 
+#[path = "../spell_book_flyouts.rs"]
+mod spell_book_flyouts;
+
 #[path = "../spell_flyout_legacy_boundary.rs"]
 mod spell_flyout_legacy_boundary;
 

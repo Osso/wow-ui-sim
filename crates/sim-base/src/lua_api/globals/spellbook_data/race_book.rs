@@ -2,8 +2,8 @@
 //! only the city teleports of his race for a mage. See `docs/specs/spellbook-catalog-projections.md`.
 
 use super::{
-    SkillLineData, SpellBookEntry, book_order, is_hidden_in_book, profession_skill_line_for_spell,
-    retail, spell_level, talent_spells,
+    SkillLineData, SpellBookEntry, book_order, flyouts, is_hidden_in_book,
+    profession_skill_line_for_spell, retail, spell_level, talent_spells,
 };
 use crate::lua_api::state::SimState;
 use crate::use_requirements::player_is_of_races;
@@ -97,6 +97,9 @@ fn build(sim: &SimState, catalogue: Book, rows: BookRows, later: &Later) -> Book
                     .is_none_or(|mask| player_is_of_races(sim, mask))
         };
         let mut spells: Vec<_> = entries.filter(has_row).collect();
+        if rows == BookRows::Shown && line.off_spec_id.is_none() {
+            flyouts::gather(sim, &mut spells);
+        }
         if !is_profession(line) {
             spells.sort_by_key(|entry| {
                 let level = later_spell(entry.spell_id).map_or(0, |spell| spell.level);

@@ -34,7 +34,9 @@ fn the_flyouts_are_counted_in_the_supplied_order() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r##"
-        assert(GetNumFlyouts() == 0 and select("#", GetFlyoutID(1)) == 0)
+        -- Only the class tables of Retail and PTR give flyouts without the host.
+        local count = GetNumFlyouts()
+        assert((count > 0) == (GetFlyoutID(1) ~= nil) and GetFlyoutID(count + 1) == nil)
         A_Admin.SetSpellFlyouts({
             { flyoutID = 90, name = "First", description = "Travel", isKnown = true, slots = {} },
             { flyoutID = 17, name = "Second", description = "Support", isKnown = false, slots = {} },

@@ -18,9 +18,15 @@ pub struct SpellBookEntry {
     /// The level of a `FUTURESPELL`; 0 for a `SPELL`. The books of Era and Wrath have no future
     /// spells.
     pub available_level: i32,
+    /// The flyout that this item is, or 0 for a spell. A flyout has `spell_id` 0.
+    pub flyout_id: u32,
 }
 
 impl SpellBookEntry {
+    pub fn is_flyout(&self) -> bool {
+        self.flyout_id != 0
+    }
+
     pub fn is_future(&self) -> bool {
         self.available_level > 0
     }
@@ -41,6 +47,7 @@ const fn spell(spell_id: u32) -> SpellBookEntry {
         spell_id,
         is_passive: false,
         available_level: 0,
+        flyout_id: 0,
     }
 }
 
@@ -49,6 +56,7 @@ const fn passive(spell_id: u32) -> SpellBookEntry {
         spell_id,
         is_passive: true,
         available_level: 0,
+        flyout_id: 0,
     }
 }
 
@@ -63,6 +71,7 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(25
 #[cfg(not(feature = "retail-12-1-5"))]
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2656), spell(2575), passive(2576), spell(2657)];
 
+pub mod flyouts;
 #[cfg(feature = "retail-12-1-5")]
 mod race_book;
 #[cfg(feature = "retail-12-1-5")]
@@ -140,7 +149,7 @@ pub(crate) fn starter_class_actions(
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_passive)
         .map(|entry| entry.spell_id)
-        .filter(move |&spell_id| shown.iter().any(|entry| entry.spell_id == spell_id))
+        .filter(move |&spell_id| shown.iter().any(|entry| flyouts::shows(entry, spell_id)))
         .filter(move |&spell_id| player_knows_spell(sim, spell_id))
 }
 
@@ -161,7 +170,14 @@ pub fn slot_at(lines: &'static [SkillLineData], slot: i32) -> Option<SpellbookSl
     None
 }
 
+/// The spell in a slot. A flyout gives none: the queries that want a spell have no result for it
+/// (clean room answers 272 and 328).
 pub fn player_slot(state: &rilua::vm::state::LuaState, slot: i32) -> Option<SpellbookSlot> {
+    player_item(state, slot).filter(|(_, entry, _)| !entry.is_flyout())
+}
+
+/// The spell or the flyout in a slot.
+pub fn player_item(state: &rilua::vm::state::LuaState, slot: i32) -> Option<SpellbookSlot> {
     slot_at(catalogue_for_lua(state), slot)
 }
 
@@ -301,8 +317,9 @@ fn book_order(
     level: i32,
     player_level: i32,
 ) -> (bool, i32, bool, &'static str, i32, &'static str) {
-    let (name, subtext) =
-        spell_metadata(entry.spell_id).map_or(("", ""), |(name, subtext, _)| (name, subtext));
+    let flyout = flyouts::flyout(entry.flyout_id).map(|flyout| (flyout.name, ""));
+    let spell = || spell_metadata(entry.spell_id).map(|(name, subtext, _)| (name, subtext));
+    let (name, subtext) = flyout.or_else(spell).unwrap_or_default();
     #[cfg(feature = "client-wowforever")]
     let rank = crate::class_spellbook::parse_rank(subtext);
     #[cfg(not(feature = "client-wowforever"))]

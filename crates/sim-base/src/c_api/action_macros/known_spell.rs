@@ -5,7 +5,7 @@ use crate::c_api::c_spell::has_passive_attribute;
 use crate::c_api::spell_base::player_base_spell;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::{
-    known_name_spells, player_catalogue, player_knows_spell, spell_metadata,
+    flyouts, known_name_spells, player_catalogue, player_knows_spell, spell_metadata,
 };
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
@@ -90,8 +90,11 @@ fn book_entries(sim: &SimState, named: &HashSet<u32>) -> Vec<(u32, bool)> {
     let lines = player_catalogue(sim).iter();
     lines
         .flat_map(|line| line.spells)
-        .filter(|entry| named.contains(&entry.spell_id))
-        .map(|entry| (entry.spell_id, entry.is_passive))
+        .flat_map(|entry| match flyouts::flyout(entry.flyout_id) {
+            Some(flyout) => flyout.spells.iter().map(|&id| (id, false)).collect(),
+            None => vec![(entry.spell_id, entry.is_passive)],
+        })
+        .filter(|(id, _)| named.contains(id))
         .collect()
 }
 

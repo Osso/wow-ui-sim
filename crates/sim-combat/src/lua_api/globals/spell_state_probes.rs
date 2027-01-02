@@ -123,6 +123,7 @@ fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResul
         }
         return Ok(stack_u32(state, 1).and_then(|slot| {
             super::spellbook_data::slot_at(catalogue, slot as i32)
+                .filter(|(_, entry, _)| !entry.is_flyout())
                 .map(|(_, entry, _)| entry.spell_id)
         }));
     }
