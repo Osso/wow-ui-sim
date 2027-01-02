@@ -2,6 +2,7 @@
 //! Forever, INFERRED on PTR (clean room answer 713, B). The other clients have no rows for it.
 
 use super::{Reader, Talents, has_aura};
+use crate::combat_ratings::Rating;
 use crate::spell_amounts::{AmountKey, DurationChanges, duration, duration_changes};
 
 impl Reader<'_> {
@@ -18,7 +19,7 @@ impl Reader<'_> {
             milliseconds = self.modified(milliseconds, &changes);
         }
         if changes.has_haste {
-            let factor = 1.0 / (1.0 + self.player.stats.haste_pct() / 100.0);
+            let factor = 1.0 / (1.0 + self.player.rating_percent(Rating::Haste) / 100.0);
             milliseconds = (milliseconds * factor as f32).round_ties_even();
         }
         Some(f64::from(milliseconds) / 1000.0)

@@ -16,7 +16,9 @@ use super::*;
 fn shown(auras: &[i32], haste: i32, has_modifiers: bool, text: &str) -> String {
     let mut sim = SimState::default();
     sim.player.buffs = auras.iter().copied().map(tests::aura).collect();
-    sim.player.stats.haste_rating = haste * 170;
+    // Retail and PTR need 46 rating for one percent at level 90.
+    sim.player.level = 90;
+    sim.player.stats.haste_rating = haste * 46;
     let reader = Reader {
         has_modifiers,
         ..Reader::new(&sim)
