@@ -5,3 +5,4 @@ pub(super) use sim_frames::lua_api::globals::create_frame::template_scope::reque
 pub(super) use sim_frames::lua_api::globals::create_frame::template_scope::tainted_refusal;
 pub(crate) use sim_frames::lua_api::globals::create_frame::template_scope::warn_missing_templates;
 pub(super) use sim_frames::lua_api::globals::create_frame::template_scope::with_forbidden_creation;
+pub(super) use sim_frames::lua_api::globals::create_frame::template_scope::with_name_marks;

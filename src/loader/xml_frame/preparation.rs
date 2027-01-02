@@ -77,6 +77,8 @@ fn record_loading_scope(env: &LoaderEnv<'_>, registered: &mut crate::xml::FrameX
     registered.template_scope = crate::xml::TemplateScope {
         forbidden: state.widgets.forbidden_creation == Some(ForbiddenCreation::XmlScope),
         full_lockdown: state.loading_full_lockdown,
+        add_to_secure_env: state.loading_add_to_secure_env,
+        hide_from_global_env: state.loading_hide_from_global_env,
     };
 }
 

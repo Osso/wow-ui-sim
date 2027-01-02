@@ -28,6 +28,8 @@ pub struct UiXml {
 pub struct TemplateScope {
     pub forbidden: bool,
     pub full_lockdown: bool,
+    pub add_to_secure_env: bool,
+    pub hide_from_global_env: bool,
 }
 
 /// ScopedModifier is a transparent container that wraps child elements.
