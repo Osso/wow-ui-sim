@@ -292,6 +292,7 @@ fn entry(&(spell_id, available_level): &Item) -> SpellBookEntry {
     };
     SpellBookEntry {
         available_level,
+        flyout_id: 0,
         ..entry
     }
 }

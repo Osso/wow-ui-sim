@@ -73,5 +73,6 @@ fn item(talent: &BookTalent) -> SpellBookEntry {
         spell_id: talent.spell_id,
         is_passive: crate::spell_lookup::has_flag(talent.spell_id, SpellFlag::Passive),
         available_level: 0,
+        flyout_id: 0,
     }
 }

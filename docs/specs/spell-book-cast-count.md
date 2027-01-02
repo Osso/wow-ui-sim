@@ -35,7 +35,7 @@ Checked requirements are bounded simulator proof. [Page accounting](../../data/p
 
 ## Known gaps (current cycle)
 
-- [ ] The spell book data has no empty slots, flyouts or future-spell entries, so "is not a spell" cannot be exercised; passive spells resolve like any other and return their host count.
+- [ ] The spell book data has no empty slots. A [flyout](spell-book-flyouts.md) is not a spell and has no count; passive spells resolve like any other and return their host count.
 - [ ] Secrecy is possible only in `retail-12-0-5` builds with the retail or PTR profile, where `cooldowns_are_restricted` can be true. Other feature combinations were inspected, not built.
 - [ ] Not asserted: negative, non-finite or wrong-type slots, zero secrecy for a missing count, restricted output arithmetic denial, environment isolation.
 
