@@ -29,7 +29,7 @@ fn each_class_has_its_order_hall_tree_from_the_client_table() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r#"
-        local trees = {122, 119, 113, 131, 110, 134, 31, 116, 4, 128, 107, 125}
+        local trees = {122, 119, 113, 131, 134, 128, 31, 116, 110, 4, 107, 125}
         for class, tree in ipairs(trees) do
             local ids = C_Garrison.GetTalentTreeIDsByClassID(3, class)
             assert(#ids == 1 and ids[1] == tree, class)
