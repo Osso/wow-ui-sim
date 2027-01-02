@@ -96,6 +96,28 @@ fn a_hidden_spell_is_known_and_no_name_finds_it() {
     .expect("a hidden spell has no name");
 }
 
+/// The other hidden spell has `Attributes_7` value 0x10000: Judgment, Rank 2 and Lifebloom.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_hidden_spell_is_known_and_has_no_row_in_the_book() {
+    let env = env();
+    let without_row = if cfg!(feature = "client-wowforever") {
+        408246
+    } else {
+        315867
+    };
+    for id in [HIDDEN.0, without_row] {
+        env.state().borrow_mut().known_spells.insert(id);
+        env.exec(&format!(
+            r#"
+            check({id}, true, false, false)
+            assert(not C_SpellBook.FindSpellBookSlotForSpell({id}, true, true, true, true))
+            "#
+        ))
+        .expect("a hidden spell has no row");
+    }
+}
+
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_committed_talent_is_known_has_a_name_and_is_in_the_book() {

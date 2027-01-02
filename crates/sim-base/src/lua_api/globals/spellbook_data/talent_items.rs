@@ -1,6 +1,6 @@
 //! The book items of the chosen talents. See `docs/specs/spellbook-catalog-projections.md`.
 
-use super::{SkillLineData, SpellBookEntry, player_knows_spell, retail};
+use super::{SkillLineData, SpellBookEntry, has_no_book_row, player_knows_spell, retail};
 use crate::c_api::spell_overrides::overridden_spell;
 use crate::lua_api::globals::missing_surface::traits::{BookTalent, committed_book_talents};
 use crate::lua_api::state::SimState;
@@ -34,8 +34,8 @@ pub(super) fn with_talents(sim: &SimState, book: Book) -> Book {
     built
 }
 
-/// An override of a known spell has no item: the item of that spell shows it (clean room answer
-/// 300).
+/// A hidden spell has no item. An override of a known spell has none: the item of that spell shows
+/// it (clean room answer 300).
 fn has_own_item(sim: &SimState, book: Book, spell_id: u32) -> bool {
     let is_listed = || {
         let own_lines = book.iter().filter(|line| line.off_spec_id.is_none());
@@ -43,6 +43,7 @@ fn has_own_item(sim: &SimState, book: Book, spell_id: u32) -> bool {
         entries.any(|entry| entry.spell_id == spell_id)
     };
     !retail::is_hidden_talent(spell_id)
+        && !has_no_book_row(spell_id)
         && !is_listed()
         && overridden_spell(sim, spell_id).is_none_or(|base| !player_knows_spell(sim, base))
 }

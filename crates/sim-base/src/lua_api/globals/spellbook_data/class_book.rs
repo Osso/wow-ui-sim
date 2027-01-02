@@ -86,6 +86,10 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     add_talent_spells(sim, &mut lines);
     add_unlisted_spells(sim, &mut lines);
     lines.append(&mut off_spec_lines);
+    #[cfg(feature = "client-wowforever")]
+    for line in &mut lines {
+        line.spells.retain(|&(id, _)| !super::has_no_book_row(id));
+    }
     #[cfg(feature = "client-mists")]
     {
         put_in_mists_order(&mut lines, sim.player.level);

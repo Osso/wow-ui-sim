@@ -83,8 +83,8 @@ pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u3
 }
 
 /// Retail and PTR have a fixed catalogue with the chosen talents: a learned spell that no line lists
-/// counts as an item (INFERRED: the native book gives it one; the catalogue marks no hidden
-/// spell). A spell of an imported bar does not. The books of the other clients list each learned
+/// counts as an item (INFERRED: the native book gives it one). A spell of an imported bar does
+/// not. The books of the other clients list each learned
 /// spell.
 fn has_unlisted_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     !crate::client_profile::LEARNS_FROM_CLASS_DATA
