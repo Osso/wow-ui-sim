@@ -17,12 +17,10 @@ pub(crate) use sim_base::lua_api::frame::methods::text_attribute_event::text::re
 use sim_base::lua_api::frame::methods::text_attribute_event::text::resolve_text_wrap_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::resolved_frame_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::state_fonts;
-use sim_base::lua_api::frame::methods::text_attribute_event::text::stored_string_height;
 #[cfg(not(feature = "client-wrath"))]
 use sim_base::lua_api::frame::methods::text_attribute_event::text::string_height_terms;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::text_follows;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::text_measurement_frame;
-use sim_base::lua_api::frame::methods::text_attribute_event::text::text_measurement_wrap_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::text_screen;
 pub(crate) use sim_base::lua_api::frame::methods::text_attribute_event::text::update_auto_text_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::wrap_before_text_scale;
