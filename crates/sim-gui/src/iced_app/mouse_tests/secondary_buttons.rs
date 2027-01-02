@@ -1,4 +1,5 @@
-//! The middle button and the buttons 4 and 5, from the event of the window to the scripts.
+//! The middle button, the buttons 4 and 5 and the wheel, from the event of the window to the
+//! scripts.
 
 use super::*;
 use crate::iced_app::render::mouse_events::handle_mouse_event;
@@ -286,4 +287,42 @@ fn a_release_outside_the_window_ends_the_binding() {
         outside,
     );
     assert_eq!(take_log(&app), "Plain:B3:true;Plain:B3:false;");
+}
+
+fn scroll(app: &mut App, lines: f32, at: Point) {
+    app.handle_mouse_move(at);
+    let delta = mouse::ScrollDelta::Lines { x: 0.0, y: lines };
+    send(app, mouse::Event::WheelScrolled { delta }, at);
+}
+
+#[test]
+fn the_wheel_runs_its_binding_when_no_frame_takes_it() {
+    let mut app = app_with_bindings();
+    app.env
+        .borrow()
+        .exec(
+            r#"
+            assert(SetBindingClick("MOUSEWHEELUP", "PlainTarget", "Up"))
+            assert(SetBindingClick("MOUSEWHEELDOWN", "PlainTarget", "Down"))
+            assert(SetBindingClick("SHIFT-MOUSEWHEELUP", "ShiftedTarget", "Up"))
+            "#,
+        )
+        .unwrap();
+    scroll(&mut app, 1.0, WORLD);
+    assert_eq!(take_log(&app), "Plain:Up:true;Plain:Up:false;");
+    // `PressPanel` takes clicks, but no wheel.
+    scroll(&mut app, -1.0, INSIDE);
+    assert_eq!(take_log(&app), "Plain:Down:true;Plain:Down:false;");
+
+    let _ = app.update(Message::ModifiersChanged(iced::keyboard::Modifiers::SHIFT));
+    scroll(&mut app, 1.0, WORLD);
+    assert_eq!(take_log(&app), "Shifted:Up:true;Shifted:Up:false;");
+
+    app.env
+        .borrow()
+        .exec(r#"PressPanel:SetScript("OnMouseWheel", function(_, delta) Log = Log .. delta end)"#)
+        .unwrap();
+    rebuild_hittable_cache(&app);
+    scroll(&mut app, 1.0, INSIDE);
+    assert_eq!(take_log(&app), "1");
 }
