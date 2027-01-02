@@ -4,7 +4,7 @@ use super::*;
 use crate::c_api::reputation_model::ReputationFaction;
 use crate::lua_api::state_types::letter_stationery::DEFAULT_STATIONERY;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 use sim_inventory::BagInfo;
 
 #[cfg(feature = "client-retail")]
@@ -117,7 +117,6 @@ impl SimState {
         self.skill_info.lines = vec![forever_defense_line(level * 5)];
         crate::c_api::c_major_factions::legacy_track::set_progress(self, 1);
         self.seed_forever_reputation();
-        self.seed_forever_bank();
     }
 
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -308,18 +307,6 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_bank(&mut self) {
-        self.seed_bank_tabs(&[(6, "Crafting", 133216), (7, "Equipment", 134583)]);
-        self.insert_scenario_items(&[
-            (6, 1, 2840, 36),
-            (6, 2, 23445, 24),
-            (7, 1, 2852, 1),
-            (7, 2, 39086, 1),
-        ]);
-    }
-
-    /// The purchased tabs of the character bank: bag, name and icon.
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    fn seed_bank_tabs(&mut self, tabs: &[(u32, &str, u32)]) {
         use crate::c_api::forever_startup::bank_access::BankAccess;
         const CHARACTER_BANK: i32 = 0;
         const TAB_CAPACITY: i32 = 98;
@@ -327,17 +314,24 @@ impl SimState {
         bank.viewable_bank_types = vec![CHARACTER_BANK];
         bank.bank_access
             .insert(CHARACTER_BANK, BankAccess::default());
+        let tabs = [(6, "Crafting", 133216), (7, "Equipment", 134583)];
         bank.purchased_bank_tabs.insert(
             CHARACTER_BANK,
             tabs.iter()
                 .map(|&(id, name, icon)| scenario_bank_tab(id, name, icon))
                 .collect(),
         );
-        for &(id, name, _) in tabs {
+        for (id, name, _) in tabs {
             self.bag_info
                 .insert(id as i32, scenario_bag(name, TAB_CAPACITY, None));
         }
         self.bank_purchased_slots = tabs.len() as i32;
+        self.insert_scenario_items(&[
+            (6, 1, 2840, 36),
+            (6, 2, 23445, 24),
+            (7, 1, 2852, 1),
+            (7, 2, 39086, 1),
+        ]);
     }
 
     #[cfg(feature = "client-retail")]
@@ -362,7 +356,7 @@ impl SimState {
         ]);
     }
 
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(feature = "client-retail")]
     fn insert_scenario_items(&mut self, rows: &[(i32, i32, u32, i32)]) {
         for &(bag, slot, item_id, stack_count) in rows {
             self.bag_items.insert(
@@ -642,7 +636,7 @@ fn scenario_weekly_best(run: &MythicPlusRun) -> MythicPlusWeeklyBest {
     }
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 fn scenario_bank_tab(id: u32, name: &str, icon: u32) -> crate::c_api::forever_startup::BankTabData {
     crate::c_api::forever_startup::BankTabData {
         id,
@@ -743,7 +737,7 @@ fn scenario_faction_description(id: i32) -> Option<String> {
         .next()
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 fn scenario_bag(name: &str, num_slots: i32, inventory_slot: Option<i32>) -> BagInfo {
     BagInfo {
         name: Some(name.into()),

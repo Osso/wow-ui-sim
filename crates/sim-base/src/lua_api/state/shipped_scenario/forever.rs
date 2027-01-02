@@ -1,4 +1,4 @@
-//! Reputation and bank of the level 20 example character on Forever.
+//! Reputation of the level 20 example character on Forever.
 //!
 //! Names, descriptions, headers and base standings: `Faction.csv` of 1.60.1.70707. Which factions
 //! the list has, and a standing above its base, is a scenario choice.
@@ -78,10 +78,5 @@ impl SimState {
             header(169, "Steamwheedle Cartel"),
             member(BOOTY_BAY, NEUTRAL, 500),
         ];
-    }
-
-    pub(super) fn seed_forever_bank(&mut self) {
-        self.seed_bank_tabs(&[(6, "Crafting", 133216), (7, "Equipment", 134583)]);
-        self.insert_scenario_items(&[(6, 1, 2840, 36), (6, 2, 2589, 20), (7, 1, 2852, 1)]);
     }
 }
