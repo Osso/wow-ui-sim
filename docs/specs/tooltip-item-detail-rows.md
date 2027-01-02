@@ -21,14 +21,13 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 - [ ] Durability, classes, required level, in this order; [other requirements](tooltip-item-requirement-rows.md) stand between and behind them. On Retail, PTR and Forever they stand behind the effects, on the other clients between the sockets and the effects. In both, the remaining cooldown stands behind them.
 - [ ] Durability: the supplied values of an owned item, else the full value of the table. Without both there is no row, thus none on Retail, PTR and Forever, whose source is UNKNOWN. The shown value is not above the maximum. The row is red at 0 only.
 - [ ] Classes: the names in the mask that this client has, separated by a comma. A mask with all classes gives no row. The row is red when the class of the player is not in it.
-- [ ] Required level: from level 2, red when the player is below it. All requirement rows have the type `UsageRequirement`; its use on Mists is INFERRED.
+- [ ] Required level: see [condition rows](tooltip-item-condition-rows.md). All requirement rows have the type `UsageRequirement`; its use on Mists is INFERRED.
 - [ ] Description: behind the effects, in quotes, gold, with the type `FlavorText`. An item that teaches a spell has it only in the line of that effect (INFERRED, answer 310, A; a glyph keeps the row). The line wrap, and the type on Mists, are INFERRED.
 - [ ] An item that opens has the green row `ITEM_OPENABLE` ("<Right Click to Open>") behind the creator. INFERRED: an item with a lock does not: the simulator does not know whether the lock is open.
 - [ ] Read hint (VERIFIED, answer 590): an item with a text page that does not open has the green row `ITEM_READABLE` when a player has it, else `ITEM_CAN_BE_READ`. It and the open hint stand behind the creator.
 
 ## Known gaps
 
-- The specialization row; heirloom level ranges.
 - The item flag that removes the quotes of a description, and the state of an owned letter that has a text without a page.
 - The kind of a requirement (`TooltipDataUsageRequirementType`) is not in the line: its public field name is UNKNOWN.
 - The quantity of a limit category that a bonus changes.

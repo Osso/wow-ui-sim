@@ -3,12 +3,10 @@
 //! `docs/specs/tooltip-item-condition-rows.md`.
 
 use super::builders::{
-    ItemSource, client_color_or_fallback, format_text, friendly_green, push_plain_line,
-    tooltip_detail_color,
+    ItemSource, client_color_or_fallback, format_text, friendly_green, tooltip_detail_color,
 };
 use super::item_detail_lines::{append_requirement, condition_color, required_text};
 use super::item_set_lines::append_wrapped;
-use super::spell::tooltip_line_count;
 use super::use_requirement_lines::{named_text, skill_rank};
 use super::{append_line, format_global_numeric};
 use crate::artifacts::{is_disabled_artifact, required_specialization};
@@ -17,9 +15,7 @@ use crate::c_api::item_spell::item_spec::other_specializations;
 use crate::client_profile::ACTIVE;
 use crate::items::ItemInfo;
 use crate::lua_api::globals::combat_verbs::targeting_cursor::waiting_spell;
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, table_get, table_set,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set};
 use crate::lua_api::state::SimState;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -33,6 +29,7 @@ use sim_base::use_requirements::SkillRequirement;
 use sim_data_profile::item_detail_table::{ItemDetails, item_details};
 
 const LINE_TYPE_NONE: f64 = 0.0;
+const LINE_TYPE_BLANK: f64 = 1.0;
 const REQUIREMENT_LEVEL: f64 = 5.0;
 const REQUIREMENT_SPECIALIZATION: f64 = 13.0;
 const QUALITY_HEIRLOOM: u8 = 7;
@@ -355,9 +352,7 @@ pub fn append_other_specializations(
 }
 
 fn append_empty_row(state: &mut LuaState, tooltip: Val) {
-    let lines = table_get(state, tooltip, "lines");
-    let next = tooltip_line_count(state, lines) + 1;
-    push_plain_line(state, lines, next, " ");
+    append_line(state, tooltip, LINE_TYPE_BLANK, " ", None);
 }
 
 fn append_text(

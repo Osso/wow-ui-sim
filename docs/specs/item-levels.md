@@ -27,7 +27,7 @@ VERIFIED on Retail (clean-room answers 679c and 683). Code: `trees.rs`, `crates/
 - [ ] The difficulties 14 to 17 have no lowest keystone level.
 - [x] INFERRED: the walk leaves out the random upgrades of a dropped item: Speed, Leech, Avoidance, Indestructible, an extra socket, Warforged. The client has no known rule that excludes them (clean-room answer 687). Reason: the server rolls them for a drop, with a chance of about 10 % each according to players. In the data, each of these lists has a row of type 9 with the value 12.
 - INFERRED: the item flag of the tree flags 8 and 16 is 0x200 in the second flag column of `ItemSparse`.
-- Gaps: conduits, Azerite levels, context 108, replacement of trees by events, tree flags 0x20 and 0x40 (no row has them), the context picker of `MapDifficulty`, an encounter that sets the keystone level, the fourth argument of `GetItemByID`, the line `ITEM_RANDOM_ENCHANT` that the marker permits (its other conditions are UNKNOWN), and a public picture of a journal tooltip as a proof for the random upgrades.
+- Gaps: conduits, Azerite levels, context 108, replacement of trees by events, tree flags 0x20 and 0x40 (no row has them), the context picker of `MapDifficulty`, an encounter that sets the keystone level, the fourth argument of `GetItemByID`, and a public picture of a journal tooltip as a proof for the random upgrades.
 - The other clients have the link with the item ID only. UNKNOWN: their fields.
 
 ## `C_Item.GetDetailedItemLevelInfo`
