@@ -507,6 +507,9 @@ fn run_sent_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> L
         notice.publish(state);
         return Ok(());
     }
+    if request.item.is_none() {
+        auto_repeat::stop_shoot(state)?;
+    }
     if start_timed_spell_cast(state, cast_id, request)? {
         return Ok(());
     }
@@ -530,6 +533,7 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
     if refuse_blocked_cast(state, spell_id)?
         || refuse_unready(state, request)?
         || refuse_in_combat(state, spell_id)?
+        || refuse_without_weapon(state, spell_id)?
     {
         return Ok(true);
     }
@@ -687,6 +691,23 @@ fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
         refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     }
     Ok(refused)
+}
+
+/// An auto repeat needs its weapon. INFERRED, with the error and its place. The same need of each other
+/// spell is not tested.
+fn refuse_without_weapon(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let missing = auto_repeat::missing_weapon(&*borrow_state(state)?, spell_id);
+    let Some(types) = missing else {
+        return Ok(false);
+    };
+    dispatch_formatted_game_error(
+        state,
+        "LE_GAME_ERR_SPELL_FAILED_EQUIPPED_ITEM_CLASS_S",
+        "SPELL_FAILED_EQUIPPED_ITEM_CLASS",
+        ("%s", types),
+    )?;
+    refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
+    Ok(true)
 }
 
 /// A second use of an item while its spell is cast ends silently. VERIFIED on Mists (clean room

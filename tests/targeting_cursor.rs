@@ -344,6 +344,9 @@ const REPEAT_LOG: &str = r#"
         assert(actual == expected, actual .. " is not " .. expected)
     end
     A_Admin.LearnSpell(75)
+    -- Worn Shortbow and a wand.
+    A_Admin.EquipItem(16, 2504)
+    A_Admin.EquipItem(18, 5208)
     TargetUnit("enemy1")
     ENEMY = UnitName("target")
 "#;
@@ -490,6 +493,43 @@ fn another_repeated_spell_starts_without_a_stop() {
     );
 }
 
+/// The repeat starts only with its weapon.
+#[test]
+fn a_repeated_spell_needs_its_weapon() {
+    run_repeat(
+        r#"
+        A_Admin.LearnSpell(5019)
+        A_Admin.UnequipItem(18)
+        CastSpellByID(5019)
+        expect("ERROR " .. SPELL_FAILED_EQUIPPED_ITEM_CLASS:format("Wands"), "FAILED", "CHANGED false")
+        expectRepeats("")
+        assert(not C_Spell.IsAutoRepeatSpell(5019))
+        CastSpellByID(75)
+        expect("SENT " .. ENEMY)
+        expectRepeats("START")
+        "#,
+    );
+}
+
+/// Another spell ends Shoot. Auto Shot goes on.
+#[test]
+fn another_spell_stops_shoot_but_not_auto_shot() {
+    run_repeat(
+        r#"
+        A_Admin.LearnSpell(5019)
+        for _, case in ipairs({{5019, "START,STOP"}, {75, "START"}}) do
+            A_Admin.SetGCD(0)
+            CastSpellByID(case[1])
+            A_Admin.SetGCD(0)
+            CastSpellByID(853)
+            expectRepeats(case[2])
+            assert(C_Spell.IsAutoRepeatSpell(case[1]) == (case[1] == 75), case[1])
+            A_Admin.AdvanceTime(120)
+        end
+        "#,
+    );
+}
+
 /// A mage with a wand. The stock buttons show the repeat of a spell slot and of a macro slot, and the
 /// stock `/cast` and a second use of the slot stop it. INFERRED: the macro slot.
 #[cfg(feature = "client-wowforever")]
@@ -499,6 +539,7 @@ fn stock_buttons_show_shoot_until_a_second_use_stops_it() {
     env.exec(
         r#"
         A_Admin.SetPlayerClass(8)
+        A_Admin.EquipItem(18, 5208)
         A_Admin.LearnSpell(5019)
         A_Admin.LearnSpell(133)
         A_Admin.SetTarget("Practice target", 20, 1, true)
