@@ -19,6 +19,16 @@ const FIXTURE: &str = r#"<Ui>
         </Frame>
         <EditBox name="ScopeLockedEditBox" virtual="true"/>
     </ScopedModifier>
+    <ScopedModifier addToSecureEnv="true">
+        <Frame name="ScopeSecureName" virtual="true">
+            <Frames><Frame name="$parentChild"/></Frames>
+        </Frame>
+    </ScopedModifier>
+    <ScopedModifier hideFromGlobalEnv="true">
+        <Frame name="ScopeHiddenName" virtual="true">
+            <Frames><Frame name="$parentChild"/></Frames>
+        </Frame>
+    </ScopedModifier>
     <Frame name="ScopeControl" virtual="true">
         <KeyValues><KeyValue key="control" value="true" type="boolean"/></KeyValues>
         <Scripts><OnLoad function="ScopeLoaded"/></Scripts>
@@ -237,4 +247,33 @@ fn a_ui_reload_reads_the_scopes_again() {
     assert!(env.service_reload(&mut None).unwrap());
     load_fixture(&env);
     env.exec(SECURE_FRAME_IS_FORBIDDEN).unwrap();
+}
+
+/// The name marks of a template say where the name of a frame that Lua creates goes.
+#[test]
+fn a_template_keeps_the_name_marks_of_its_scope() {
+    let env = WowLuaEnv::new().unwrap();
+    load_fixture(&env);
+    env.exec(
+        r#"
+        local function places(name)
+            return tostring(rawget(_G, name) ~= nil) .. " " .. tostring(rawget(__secureenv, name) ~= nil)
+        end
+        local function check(template, name, expected)
+            local frame = CreateFrame("Frame", name, nil, template)
+            assert(frame:GetName() == name)
+            assert(places(name) == expected, name .. ": " .. places(name))
+            local child = name .. "Child"
+            if template ~= "ScopeControl" then
+                assert(places(child) == expected, child .. ": " .. places(child))
+            end
+        end
+        check("ScopeControl", "PlacedBefore", "true false")
+        check("ScopeSecureName", "PlacedBoth", "true true")
+        check("ScopeHiddenName", "PlacedNowhere", "false false")
+        check("ScopeSecureName, ScopeHiddenName", "PlacedSecure", "false true")
+        check("ScopeControl", "PlacedAfter", "true false")
+        "#,
+    )
+    .unwrap();
 }

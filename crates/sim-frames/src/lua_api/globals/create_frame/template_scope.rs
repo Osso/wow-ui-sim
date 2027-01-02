@@ -1,4 +1,4 @@
-//! `CreateFrame` with templates that a `ScopedModifier` marks `forbidden` or `fullLockdown`.
+//! `CreateFrame` with templates that a `ScopedModifier` marks.
 //! See docs/specs/forbidden-template-scope.md.
 use super::template_use::refuse_template_in_use;
 use crate::lua_api::globals::real::source_location::with_caller_position;
@@ -41,6 +41,8 @@ pub fn requested_scope(
         }
         combined.forbidden |= scope.forbidden;
         combined.full_lockdown |= scope.full_lockdown;
+        combined.add_to_secure_env |= scope.add_to_secure_env;
+        combined.hide_from_global_env |= scope.hide_from_global_env;
     }
     // The template chain splits at commas only.
     *template_list = Some(names.join(", "));
@@ -95,6 +97,32 @@ pub fn with_forbidden_creation<T>(
     borrow_state_mut(state)?.widgets.forbidden_creation = Some(ForbiddenCreation::LuaCall);
     let result = create(state);
     borrow_state_mut(state)?.widgets.forbidden_creation = None;
+    result
+}
+
+/// Create a frame whose templates have the name marks of their scope: where its global name goes.
+/// INFERRED: like `forbidden`, the marks count until the frame is complete, also for the named
+/// children of the template.
+pub fn with_name_marks<T>(
+    state: &mut LuaState,
+    scope: TemplateScope,
+    create: impl FnOnce(&mut LuaState) -> LuaResult<T>,
+) -> LuaResult<T> {
+    let (outer_secure, outer_hidden) = {
+        let mut sim = borrow_state_mut(state)?;
+        let outer = (
+            sim.loading_add_to_secure_env,
+            sim.loading_hide_from_global_env,
+        );
+        sim.loading_add_to_secure_env |= scope.add_to_secure_env;
+        sim.loading_hide_from_global_env |= scope.hide_from_global_env;
+        outer
+    };
+    let result = create(state);
+    let mut sim = borrow_state_mut(state)?;
+    sim.loading_add_to_secure_env = outer_secure;
+    sim.loading_hide_from_global_env = outer_hidden;
+    drop(sim);
     result
 }
 
