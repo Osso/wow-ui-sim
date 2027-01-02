@@ -712,7 +712,7 @@ fn emit_basic_textured_fill(
     alpha: f32,
 ) {
     let uvs = uv_rect(texture.uvs);
-    if f.horiz_tile || f.vert_tile || has_uv_repeat(f) {
+    if f.tiles() != [false; 2] || has_uv_repeat(f) {
         emit_tiled_texture(batch, bounds, &uvs, texture.path, f, alpha);
         return;
     }

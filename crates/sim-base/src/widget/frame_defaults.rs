@@ -163,6 +163,7 @@ macro_rules! frame_defaults {
                 wrap_modes: Default::default(),
                 texture_filter: Default::default(),
                 vert_tile: false,
+                atlas_tiles: [false; 2],
                 tex_coords: None,
                 tex_coords_quad: None,
                 atlas_tex_coords: None,

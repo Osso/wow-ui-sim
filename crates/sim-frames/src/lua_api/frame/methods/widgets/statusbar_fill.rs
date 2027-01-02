@@ -182,7 +182,7 @@ fn crop_picture(sim: &mut SimState, fill: u64, tex_coords: [f32; 8]) {
     let Some(texture) = sim.widgets.get_mut(fill) else {
         return;
     };
-    if texture.horiz_tile || texture.vert_tile {
+    if texture.tiles() != [false; 2] {
         return;
     }
     if super::texture::store_tex_coords(texture, tex_coords) {

@@ -694,44 +694,27 @@ fn test_set_atlas_tile_slice_uses_direct_atlas_entry() {
 }
 
 #[test]
-fn test_set_atlas_applies_atlas_tiling_flags() {
+fn set_atlas_keeps_the_tile_flags_of_the_texture() {
     let env = env();
     let (_, tex) = setup_texture(&env, "AtlasTileFlags");
-    env.exec(&format!(
-        r#"{tex}:SetAtlas("!minimal-scrollbar-track-middle")"#
-    ))
-    .unwrap();
+    let tiles = |call: &str| -> ([bool; 2], [bool; 2]) {
+        let (horizontal, vertical) = env
+            .eval(&format!(
+                "{tex}:{call}; return {tex}:GetHorizTile(), {tex}:GetVertTile()"
+            ))
+            .unwrap();
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name(&tex).unwrap();
+        ([horizontal, vertical], sim.widgets.get(id).unwrap().tiles())
+    };
 
-    let (horiz_tile, vert_tile): (bool, bool) = env
-        .eval(&format!("return {tex}:GetHorizTile(), {tex}:GetVertTile()"))
-        .unwrap();
-    assert!(
-        !horiz_tile,
-        "Vertical atlas should not enable horizontal tiling"
-    );
-    assert!(vert_tile, "Vertical atlas should enable vertical tiling");
-}
-
-#[test]
-fn test_set_atlas_clears_previous_atlas_tiling_flags() {
-    let env = env();
-    let (_, tex) = setup_texture(&env, "AtlasTileClear");
-    env.exec(&format!(
-        r#"
-        {tex}:SetAtlas("!minimal-scrollbar-track-middle")
-        {tex}:SetAtlas("checkbox-minimal")
-        "#
-    ))
-    .unwrap();
-
-    let (horiz_tile, vert_tile): (bool, bool) = env
-        .eval(&format!("return {tex}:GetHorizTile(), {tex}:GetVertTile()"))
-        .unwrap();
-    assert!(
-        !horiz_tile,
-        "Non-tiled atlas should clear horizontal tiling"
-    );
-    assert!(!vert_tile, "Non-tiled atlas should clear vertical tiling");
+    let tiled = r#"SetAtlas("!minimal-scrollbar-track-middle")"#;
+    let plain = r#"SetAtlas("checkbox-minimal")"#;
+    assert_eq!(tiles(tiled), ([false; 2], [false, true]));
+    assert_eq!(tiles(plain), ([false; 2], [false; 2]));
+    assert_eq!(tiles("SetHorizTile(true)"), ([true, false], [true, false]));
+    assert_eq!(tiles(tiled), ([true, false], [true, true]));
+    assert_eq!(tiles(plain), ([true, false], [true, false]));
 }
 
 #[test]

@@ -229,7 +229,7 @@ pub(super) fn emit_tiled_texture(
 
 /// Whether an axis-aligned eight-corner range repeats on each axis that passes 1.
 pub(super) fn has_uv_repeat(f: &wow_ui_sim::widget::Frame) -> bool {
-    let tile_flags = [f.horiz_tile, f.vert_tile];
+    let tile_flags = f.tiles();
     f.tex_coords_quad.is_some_and(|raw| {
         let axis_aligned =
             raw[0] == raw[2] && raw[4] == raw[6] && raw[1] == raw[5] && raw[3] == raw[7];
@@ -284,17 +284,12 @@ fn emit_standard_tiled_texture(
     config: &StandardTileConfig,
     f: &wow_ui_sim::widget::Frame,
 ) {
-    if f.horiz_tile && !f.vert_tile {
-        emit_standard_horiz_tiles(batch, bounds, config, f.blend_mode);
-        return;
-    }
-
-    if f.vert_tile && !f.horiz_tile {
-        emit_standard_vert_tiles(batch, bounds, config, f.blend_mode);
-        return;
-    }
-
-    emit_standard_grid_tiles(batch, bounds, config, f.blend_mode);
+    let emit = match f.tiles() {
+        [true, false] => emit_standard_horiz_tiles,
+        [false, true] => emit_standard_vert_tiles,
+        _ => emit_standard_grid_tiles,
+    };
+    emit(batch, bounds, config, f.blend_mode);
 }
 
 fn emit_standard_horiz_tiles(

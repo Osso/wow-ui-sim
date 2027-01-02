@@ -109,7 +109,7 @@ struct TextureState {
     source_dimensions: Option<(u32, u32)>,
     tex_coords: [Option<(f32, f32, f32, f32)>; 2],
     tex_coords_quad: Option<[f32; 8]>,
-    tiles: [bool; 2],
+    atlas_tiles: [bool; 2],
     wrap_modes: [WrapMode; 2],
     texture_filter: TextureFilter,
     slice: ((f32, f32, f32, f32), i32),
@@ -123,7 +123,7 @@ impl TextureState {
             source_dimensions: frame.texture_source_dimensions,
             tex_coords: [frame.tex_coords, frame.atlas_tex_coords],
             tex_coords_quad: frame.tex_coords_quad,
-            tiles: [frame.horiz_tile, frame.vert_tile],
+            atlas_tiles: frame.atlas_tiles,
             wrap_modes: frame.wrap_modes,
             texture_filter: frame.texture_filter,
             slice: (frame.texture_slice_margins, frame.texture_slice_mode),
@@ -186,22 +186,8 @@ fn replace_name(current: &mut Option<String>, new: Option<&str>) -> bool {
     changed
 }
 
-/// The simulator stores the tiling of an atlas entry in the tile flags of the texture, and the
-/// client only in the wrap modes (clean-room answer 450, point 6). It ends with the atlas; the
-/// flags of `SetHorizTile` and `SetVertTile` stay on an axis that the entry does not tile.
-pub(super) fn drop_atlas_tiling(frame: &mut crate::widget::Frame) {
-    let atlas = frame
-        .atlas
-        .as_deref()
-        .and_then(crate::atlas::get_render_atlas_info);
-    if let Some(atlas) = atlas {
-        frame.horiz_tile &= !atlas.info.tiles_horizontally;
-        frame.vert_tile &= !atlas.info.tiles_vertically;
-    }
-}
-
 fn clear_texture_source(frame: &mut crate::widget::Frame) {
-    drop_atlas_tiling(frame);
+    frame.atlas_tiles = [false; 2];
     frame.texture_file_data_id = None;
     frame.color_texture = None;
     frame.texture_source_dimensions = None;
@@ -329,8 +315,8 @@ fn resize_to_atlas(
 }
 
 fn replace_tile_and_slice_state(frame: &mut crate::widget::Frame, info: &crate::atlas::AtlasInfo) {
-    frame.horiz_tile = info.tiles_horizontally;
-    frame.vert_tile = info.tiles_vertically;
+    // VERIFIED (answer 450, 6): the flags of `SetHorizTile` and `SetVertTile` stay.
+    frame.atlas_tiles = [info.tiles_horizontally, info.tiles_vertically];
     // A successful SetAtlas replaces the slice state. Slice metadata of the new
     // atlas is read from the atlas itself.
     frame.texture_slice_margins = (0.0, 0.0, 0.0, 0.0);
@@ -530,7 +516,7 @@ fn assign_texture(
     frame.wrap_modes = assignment.wrap_modes;
     frame.texture_filter = assignment.texture_filter;
     frame.color_texture = None;
-    drop_atlas_tiling(frame);
+    frame.atlas_tiles = [false; 2];
     frame.atlas = None;
     frame.atlas_tex_coords = None;
     changed

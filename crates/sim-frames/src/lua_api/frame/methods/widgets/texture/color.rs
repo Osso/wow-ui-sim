@@ -39,7 +39,7 @@ fn clear_texture_sources(frame: &mut crate::widget::Frame) {
     frame.texture = None;
     frame.texture_source_dimensions = None;
     frame.texture_file_data_id = None;
-    super::atlas::drop_atlas_tiling(frame);
+    frame.atlas_tiles = [false; 2];
     frame.atlas = None;
     frame.atlas_tex_coords = None;
 }

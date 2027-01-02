@@ -307,14 +307,16 @@ pub struct FrameCold {
     pub mouse_entry: u64,
     /// Parent-controlled disabled region layers.
     pub disabled_draw_layers: BTreeSet<DrawLayer>,
-    /// Tile texture horizontally.
+    /// `horizTile` of the texture, from XML or `SetHorizTile`.
     pub horiz_tile: bool,
     /// Horizontal and vertical wrap modes for UVs outside 0..1.
     pub wrap_modes: [super::WrapMode; 2],
     /// `filterMode` of `SetTexture` and `SetAtlas`.
     pub texture_filter: super::TextureFilter,
-    /// Tile texture vertically.
+    /// `vertTile` of the texture, from XML or `SetVertTile`.
     pub vert_tile: bool,
+    /// Whether the atlas entry repeats horizontally and vertically.
+    pub atlas_tiles: [bool; 2],
     /// Texture coordinates (left, right, top, bottom), relative to the atlas entry if there is one.
     /// `None` is the whole picture. `file_tex_coords` maps them to the file.
     pub tex_coords: Option<(f32, f32, f32, f32)>,
@@ -944,6 +946,12 @@ impl Frame {
 
     pub fn text_width_is_constrained(&self) -> bool {
         !self.width_is_text_auto || self.has_pinned_horizontal_span()
+    }
+
+    /// Whether the picture repeats horizontally and vertically, by the texture or its atlas entry.
+    pub fn tiles(&self) -> [bool; 2] {
+        let [horizontal, vertical] = self.atlas_tiles;
+        [self.horiz_tile || horizontal, self.vert_tile || vertical]
     }
 
     pub fn set_size(&mut self, width: f32, height: f32) {

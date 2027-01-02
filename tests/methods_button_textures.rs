@@ -916,7 +916,7 @@ fn a_file_on_a_slot_or_a_thumb_leaves_no_state_of_the_old_image() {
             let state = env.state().borrow();
             let id = state.widgets.get_id_by_name(name).unwrap();
             let texture = state.widgets.get(id).unwrap();
-            let tiles = [texture.horiz_tile, texture.vert_tile];
+            let tiles = texture.tiles();
             (tiles, texture.wrap_modes, texture.texture_source_dimensions)
         };
         assert_eq!(

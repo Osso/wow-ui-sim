@@ -159,8 +159,8 @@ fn test_minimal_scrollbar_track_textures() {
         "Track.Middle should not be horizontally tiled"
     );
     assert!(
-        middle_vert_tile,
-        "Track.Middle atlas metadata should enable vertical tiling"
+        !middle_vert_tile,
+        "the atlas entry tiles vertically, not the texture"
     );
 }
 }
