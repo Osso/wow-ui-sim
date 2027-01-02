@@ -1,7 +1,6 @@
 //! Panel-toggle verbs.
 //!
-//! Migrates 10 entries off `GLOBAL_NIL_STUBS` (`ToggleDropDownMenu` is
-//! already registered from `create_frame/dropdown_api.rs`):
+//! Migrates 10 entries off `GLOBAL_NIL_STUBS`:
 //!
 //! | Verb                | Panel token    |
 //! |---------------------|----------------|

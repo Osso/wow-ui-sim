@@ -1,5 +1,5 @@
-//! rilua RustFn equivalents for global functions from create_frame.rs,
-//! global_frames.rs, and dropdown_api.rs.
+//! rilua RustFn equivalents for global functions from create_frame.rs and
+//! global_frames.rs.
 //!
 //! Each public function is a `rilua::RustFn` compatible signature:
 //!   `fn foo(state: &mut LuaState) -> LuaResult<u32>`
@@ -24,8 +24,6 @@ use sim_frames::lua_api::globals::create_frame::resolve_parent_id;
 use sim_frames::lua_api::globals::create_frame::restore_xml_creation_deferral;
 use sim_frames::lua_api::globals::create_frame::write_frame_id_again;
 mod client_types;
-mod dropdown_api;
-mod dropdown_children;
 mod helpers;
 pub mod helpers_shared;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -186,13 +184,12 @@ fn initialize_runtime_frame(
 // register_all
 // ---------------------------------------------------------------------------
 
-/// Register all globals from create_frame.rs and dropdown_api.rs
+/// Register all globals from create_frame.rs
 /// onto the rilua Lua state.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::loader_script_bindings::register_all(lua)?;
     register_frame_creation_globals(lua)?;
-    register_global_frame_queries(lua)?;
-    register_dropdown_globals(lua)
+    register_global_frame_queries(lua)
 }
 
 fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -225,13 +222,6 @@ fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     }
     super::real::widget_metatables::register(lua)?;
     LuaApiMut::register_function(lua, "CreateWindow", simple_window::create_window)
-}
-
-fn register_dropdown_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    dropdown_api::register_dropdown_constants(lua)?;
-    dropdown_api::register_dropdown_mutators(lua)?;
-    dropdown_api::register_dropdown_selections(lua)?;
-    dropdown_api::register_dropdown_queries(lua)
 }
 
 // ---------------------------------------------------------------------------

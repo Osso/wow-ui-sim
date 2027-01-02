@@ -378,9 +378,6 @@ mod death_release_consumers;
 #[path = "../delve_instance_state.rs"]
 mod delve_instance_state;
 
-#[path = "../dropdown_api.rs"]
-mod dropdown_api;
-
 #[path = "../durability_host_inputs.rs"]
 mod durability_host_inputs;
 

@@ -125,12 +125,3 @@ fn multiple_panels_can_be_open_simultaneously() {
     assert!(is_open(&env, "WorldMap"));
     assert_eq!(env.state().borrow().open_panels.len(), 3);
 }
-
-#[test]
-fn toggle_dropdown_menu_remains_registered() {
-    let env = env();
-    // ToggleDropDownMenu owns its own registration in create_frame/dropdown_api.rs;
-    // panel_toggle_verbs must not shadow or break it.
-    let ty: String = env.eval("return type(ToggleDropDownMenu)").unwrap();
-    assert_eq!(ty, "function");
-}

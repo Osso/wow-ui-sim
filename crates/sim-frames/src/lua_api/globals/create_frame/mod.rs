@@ -1,5 +1,5 @@
-//! rilua RustFn equivalents for global functions from create_frame.rs,
-//! global_frames.rs, and dropdown_api.rs.
+//! rilua RustFn equivalents for global functions from create_frame.rs and
+//! global_frames.rs.
 //!
 //! Each public function is a `rilua::RustFn` compatible signature:
 //!   `fn foo(state: &mut LuaState) -> LuaResult<u32>`
@@ -8,8 +8,6 @@
 //! `register_all` registers all globals on a rilua Lua state.
 
 pub mod client_types;
-pub mod dropdown_api;
-pub mod dropdown_children;
 pub mod helpers;
 pub mod helpers_shared;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

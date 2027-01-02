@@ -38,14 +38,6 @@ fn set_frame_strata_removes_the_quads_from_the_old_strata() {
     assert_move_empties_medium(MEDIUM_FRAME, "MovedFrame:SetFrameStrata('HIGH')");
 }
 
-#[test]
-fn dropdown_set_frame_strata_removes_the_quads_from_the_old_strata() {
-    assert_move_empties_medium(
-        MEDIUM_FRAME,
-        "UIDropDownMenu_SetFrameStrata(MovedFrame, 'HIGH')",
-    );
-}
-
 /// The old parent is in HIGH and the new one in LOW: neither names MEDIUM.
 #[test]
 fn set_parent_removes_the_quads_from_the_old_strata() {
