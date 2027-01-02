@@ -116,6 +116,8 @@ $half=$?s7[${1/2}.1][${1}]"
 72,0,0,0,0,0,2
 """,
     "SpellScaling": "SpellID\n",
+    "SpellClassOptions": "SpellID\n",
+    "SpellLabel": "SpellID,LabelID\n",
     "SpellLevels": "SpellID,DifficultyID,MaxLevel\n17,0,25\n",
     "SpellProcsPerMinute": "ID,BaseProcRate\n1,1.21\n2,3\n",
     "SpellProcsPerMinuteMod": "ID,SpellProcsPerMinuteID\n1,2\n",
@@ -832,7 +834,7 @@ class CommittedTextTest(unittest.TestCase):
         """The amounts of these texts are the same, or there are none."""
         for client, spell, start in (("mists", "3411", "while the target remains within 25 yards"),
                                      ("mists", "91023", "that enemy's armor for 10 sec"),
-                                     ("wowforever", "8122", "within 8 yards to flee for 8 sec")):
+                                     ("wowforever", "8122", "within 8 yards to flee for $8122d.")):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(start, texts.get(spell, ""), spell)
 
@@ -934,7 +936,7 @@ class CommittedTextTest(unittest.TestCase):
             keys = {row.split("\t")[0] for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines()}
             tokens = {token for text in texts.values() for token in TALENT_TOKEN.findall(text)}
             self.assertEqual(bool(tokens), client in ("retail", "ptr", "wowforever"), client)
-            self.assertEqual({re.sub(r"\$(\d+)[a-zA-Z]", r"\1.", token) for token in tokens} - keys, set(), client)
+            self.assertEqual({re.sub(r"\$(\d+)[a-zA-Z](\d*)", lambda it: f"{it[1]}.{it[2] or 0}", token) for token in tokens} - keys, set(), client)
 
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
