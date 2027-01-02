@@ -5,6 +5,7 @@ use crate::lua_api::methods::create_table;
 use crate::lua_api::methods::create_table_with_capacity;
 use crate::lua_api::methods::table_set;
 use crate::lua_api::methods::table_set_num;
+use crate::spell_description_resolver::aura_points::aura_points;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
@@ -269,7 +270,7 @@ fn write_aura_identity(state: &mut LuaState, t: Val, aura: &AuraInfo, unit: &str
         aura.source_unit.as_str()
     };
     let source = create_string(state, source_unit);
-    let empty_points = create_table(state);
+    let points = points_table(state, aura, source_unit);
     // Retail contract: dispelName is nilable — absent for non-dispellable auras.
     let dispel = aura.dispel_type.as_deref().map(|d| create_string(state, d));
 
@@ -281,7 +282,26 @@ fn write_aura_identity(state: &mut LuaState, t: Val, aura: &AuraInfo, unit: &str
     if let Some(dispel) = dispel {
         table_set(state, t, "dispelName", dispel);
     }
-    write_aura_identity_metadata(state, t, aura, source, empty_points);
+    write_aura_identity_metadata(state, t, aura, source, points);
+}
+
+/// VERIFIED (clean room answer 713, A4): a table, also without an amount.
+fn points_table(state: &mut LuaState, aura: &AuraInfo, source_unit: &str) -> Val {
+    let points = borrow_state(state)
+        .map(|sim| aura_points(&sim, aura, source_unit))
+        .unwrap_or_default();
+    let table = create_table(state);
+    if let Val::Table(table_ref) = table {
+        for (index, amount) in points.into_iter().enumerate() {
+            table_set_num(
+                state,
+                table_ref,
+                (index + 1) as f64,
+                Val::Num(f64::from(amount)),
+            );
+        }
+    }
+    table
 }
 
 fn write_aura_identity_metadata(
