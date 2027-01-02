@@ -54,6 +54,10 @@ use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::report
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::table_get_int;
 pub(super) use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::tooltip_detail_color;
 use sim_items::lua_api::globals::missing_surface::tooltip_info::builders::with_owned_item_level;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::item_collection_lines::{
+    append_appearance_feedback, append_cosmetic_mark, append_cosmetic_use, append_equipment_sets,
+    append_toy_lines,
+};
 
 #[cfg(all(test, any(feature = "profile-retail", feature = "client-ptr")))]
 #[path = "builder_contract_tests.rs"]
@@ -186,7 +190,9 @@ fn populate_item_tooltip_lines(
     let lines = table_get(state, tooltip, "lines");
     push_item_name_line(state, lines, item);
     let leading = append_item_level_line(state, tooltip, item)
-        .and_then(|()| append_possession_lines(state, tooltip, item_id, item, owned));
+        .and_then(|()| append_cosmetic_mark(state, tooltip, item_id))
+        .and_then(|()| append_possession_lines(state, tooltip, item_id, item, owned))
+        .and_then(|()| append_toy_lines(state, tooltip, item_id));
     report_line_error(state, leading);
 
     let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
@@ -199,9 +205,22 @@ fn populate_item_tooltip_lines(
     append_socket_lines(state, tooltip, item_id, &source.sockets(item));
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
     append_closing_lines(state, tooltip, item_id, item);
+    append_collection_lines(state, tooltip, item_id, owned.is_some());
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
+    let feedback = append_appearance_feedback(state, tooltip, item_id);
+    report_line_error(state, feedback);
     state.top = saved_top;
+}
+
+/// The rows between the open hint and the sell price.
+fn append_collection_lines(state: &mut LuaState, tooltip: Val, item_id: u32, is_owned: bool) {
+    if is_owned {
+        let sets = append_equipment_sets(state, tooltip, item_id);
+        report_line_error(state, sets);
+    }
+    let cosmetic = append_cosmetic_use(state, tooltip, item_id);
+    report_line_error(state, cosmetic);
 }
 
 /// The permanent and the temporary enchantment.
