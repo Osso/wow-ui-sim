@@ -86,7 +86,7 @@ fn config_tree_ids(state: &LuaState, id: i32, kind: i32) -> LuaResult<Vec<u32>> 
 }
 
 fn config_kind(sim: &SimState, id: i32) -> Option<i32> {
-    if generic_config_ids().any(|config| config == id) {
+    if generic_config_ids(sim).any(|config| config == id) {
         Some(GENERIC)
     } else if profession_config_ids(sim).contains(&id) {
         Some(PROFESSION)
@@ -110,14 +110,16 @@ pub(super) fn is_loaded_combat_config(sim: &SimState, id: i32) -> bool {
 }
 
 /// The skyriding tree has no system on Forever, so its config does not exist there.
+/// The companion config exists only with a Delves companion, whose tree it has.
 /// INFERRED (R88h96): the config of a Forever legacy tree has the number of its tree.
-fn generic_config_ids() -> impl Iterator<Item = i32> {
+fn generic_config_ids(sim: &SimState) -> impl Iterator<Item = i32> {
     let legacy_trees = crate::c_api::forever_talents::LEGACY_TREES;
     let legacy = legacy_trees.into_iter().filter(|&tree| legacy_tree(tree));
     let skyriding = system_id(GENERIC_TRAIT_TREE_ID).map(|_| GENERIC_CONFIG_ID);
+    let delves = current_companion_id(sim).and_then(companion);
     skyriding
         .into_iter()
-        .chain([DELVES_COMPANION_CONFIG_ID])
+        .chain(delves.map(|_| DELVES_COMPANION_CONFIG_ID))
         .chain(legacy.map(|tree| tree as i32))
 }
 
@@ -126,11 +128,13 @@ fn generic_config_ids() -> impl Iterator<Item = i32> {
 /// of the tree itself. UNKNOWN: how many legacy configs a Forever player has. A class tree has no
 /// Generic config.
 fn config_id_for_tree_id(state: &LuaState, tree_id: u32) -> Option<i32> {
-    generic_config_ids().find(|&id| trait_tree_id_for_config(state, id) == Some(tree_id))
+    let sim = borrow_state(state).ok()?;
+    generic_config_ids(&sim).find(|&id| trait_tree_id_for_config(state, id) == Some(tree_id))
 }
 
 fn config_id_for_system_id(state: &LuaState, system: u32) -> Option<i32> {
-    generic_config_ids()
+    let sim = borrow_state(state).ok()?;
+    generic_config_ids(&sim)
         .find(|&id| trait_tree_id_for_config(state, id).and_then(system_id) == Some(system))
 }
 
@@ -165,7 +169,7 @@ pub(super) fn get_configs_by_type(state: &mut LuaState) -> LuaResult<u32> {
     let configs = match i32::from_stack(state, 1)? {
         COMBAT => combat_config_ids(&*borrow_state(state)?),
         PROFESSION => profession_config_ids(&*borrow_state(state)?),
-        GENERIC => generic_config_ids().collect(),
+        GENERIC => generic_config_ids(&*borrow_state(state)?).collect(),
         _ => Vec::new(),
     };
     let configs = push_i32_array(state, configs);

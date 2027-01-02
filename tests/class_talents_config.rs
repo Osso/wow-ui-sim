@@ -1023,7 +1023,9 @@ const CONFIG_INFO: &str = r#"
     local skyriding = C_Traits.GetConfigIDByTreeID(672)
     assert((skyriding ~= nil) == HAS_SKYRIDING)
     if skyriding then check(skyriding, GENERIC, 672) end
-    check(C_Traits.GetConfigIDByTreeID(9201), GENERIC, 9201)
+    local companion = C_Traits.GetConfigIDByTreeID(1223)
+    assert((companion ~= nil) == HAS_COMPANION)
+    if companion then check(companion, GENERIC, 1223) end
     for _, unknown in ipairs({-2, 987654}) do
         assert(select('#', C_Traits.GetConfigInfo(unknown)) == 0, unknown)
     end
@@ -1036,10 +1038,17 @@ const CONFIG_INFO: &str = r#"
 #[test]
 fn a_config_record_has_five_keys_and_an_unknown_config_has_no_record() {
     let env = env();
-    let has_skyriding = !cfg!(feature = "client-wowforever");
-    env.exec(&format!("HAS_SKYRIDING = {has_skyriding}"))
-        .unwrap();
-    env.exec(CONFIG_INFO).expect("config records");
+    let is_retail = !cfg!(feature = "client-wowforever");
+    env.exec(&format!(
+        "HAS_SKYRIDING = {is_retail}; HAS_COMPANION = false"
+    ))
+    .unwrap();
+    env.exec(CONFIG_INFO)
+        .expect("config records without a companion");
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(&format!("HAS_COMPANION = {is_retail}")).unwrap();
+    env.exec(CONFIG_INFO)
+        .expect("config records with a companion");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -1071,7 +1080,7 @@ fn the_generic_configs_are_those_that_their_trees_find() {
         .exec(
             r#"
         local configs = C_Traits.GetConfigsByType(Enum.TraitConfigType.Generic)
-        assert(#configs >= 2, #configs)
+        assert(#configs >= 1, #configs)
         for _, config in ipairs(configs) do
             local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
             assert(C_Traits.GetConfigIDByTreeID(tree) == config, config)
