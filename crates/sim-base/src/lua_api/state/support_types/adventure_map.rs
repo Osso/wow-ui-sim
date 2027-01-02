@@ -140,6 +140,8 @@ pub struct EncounterJournalState {
     pub current_encounter: u32,
     /// Active raid/dungeon `DifficultyID`. Defaults to Normal Raid (14).
     pub difficulty: u32,
+    /// The keystone level of the loot in the journal (`SetPreviewMythicPlusLevel`).
+    pub preview_key_level: i32,
     /// Loot filter — `classID` (1..13) or 0 for "all".
     pub class_filter: u32,
     /// Loot filter — `specID` or 0 for "all".
@@ -174,6 +176,7 @@ impl Default for EncounterJournalState {
             instance_difficulty_masks: HashMap::new(),
             current_encounter: 0,
             difficulty: 14,
+            preview_key_level: 2,
             class_filter: 0,
             spec_filter: 0,
             slot_filter: -1,

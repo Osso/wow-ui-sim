@@ -39,6 +39,12 @@ pub mod garrison_values;
 pub mod guild_charter;
 #[cfg(not(feature = "client-wrath"))]
 pub mod kiosk;
+#[cfg(any(
+    feature = "retail-12-1-0",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
+pub mod map_difficulty;
 #[cfg(not(feature = "client-wrath"))]
 pub mod performance_bar;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]

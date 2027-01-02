@@ -7,6 +7,7 @@ pub mod link;
 mod plain;
 pub mod scaling;
 pub mod tables;
+pub mod trees;
 
 pub use detailed::detailed_level;
 pub use link::ParsedItemLink;
@@ -48,6 +49,18 @@ impl ItemDescriptor {
             .map_or(0, |entry| entry.value)
     }
 
+    /// The item as its source gives it, with the lists of its bonus trees.
+    pub fn of_source(item_id: u32, creation_context: u8) -> Self {
+        let bonus_context = ItemBonusContext {
+            creation_context,
+            bonus_list_ids: vec![trees::TREE_MARKER],
+        };
+        Self {
+            bonus_context: Some(bonus_context),
+            ..Self::catalog(item_id)
+        }
+    }
+
     fn has_bonus_lists(&self) -> bool {
         let context = self.bonus_context.as_ref();
         context.is_some_and(|context| !context.bonus_list_ids.is_empty())
@@ -77,7 +90,8 @@ impl ItemDescriptor {
             if !host_row && let Some(level) = crate::items::row_level(self.item_id) {
                 item.item_level = level;
             }
-            bonus::apply(self, &mut item, player_level)?;
+            let key_level = sim.encounter_journal.preview_key_level;
+            bonus::apply(self, &mut item, player_level, key_level)?;
         }
         Ok(Some(item))
     }

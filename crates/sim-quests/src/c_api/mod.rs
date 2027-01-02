@@ -112,7 +112,7 @@ pub mod item_upgrade_eligibility;
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
-pub(crate) mod map_difficulty;
+pub(crate) use sim_base::c_api::map_difficulty;
 #[cfg(feature = "client-mists")]
 pub mod mists_faction_catalog;
 #[cfg(feature = "client-mists")]

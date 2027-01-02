@@ -19,6 +19,8 @@ const SCALING_CONFIGS: &str =
 const SQUISH_ERAS: &str = include_str!("../../../../../data/item-descriptor/70391/squish-eras.tsv");
 const CONTENT_TUNING: &str =
     include_str!("../../../../../data/item-descriptor/70391/content-tuning.tsv");
+const LEVEL_DELTAS: &str =
+    include_str!("../../../../../data/db2/70391/ItemBonusListLevelDelta.csv");
 
 pub fn columns(line: &str) -> impl Iterator<Item = &str> {
     line.split('\t')
@@ -89,6 +91,11 @@ pub(super) struct ItemScaling {
     pub content_tuning: u32,
     pub squish_era: u32,
     pub offset_item_level: i32,
+}
+
+/// The content tuning of the `ItemSparse` row, 0 without one.
+pub fn item_content_tuning(item_id: u32) -> u32 {
+    item_scaling(item_id).content_tuning
 }
 
 static SELECTOR_TABLE: OnceLock<HashMap<u32, ItemScaling>> = OnceLock::new();
@@ -385,4 +392,27 @@ pub(super) fn content_tuning(id: u32) -> Result<&'static ContentTuning, String> 
             "ContentTuning {id} is absent from the pinned export"
         ))
     })
+}
+
+struct LevelDeltaTable(HashMap<i32, u32>);
+
+static LEVEL_DELTA_TABLE: OnceLock<LevelDeltaTable> = OnceLock::new();
+
+/// WM104: exact lookup on `ItemLevelDelta`; the matching row's `ID` is a bonus list.
+pub fn level_delta_list(delta: i32) -> Option<u32> {
+    let table = LEVEL_DELTA_TABLE.get_or_init(|| {
+        LevelDeltaTable(
+            LEVEL_DELTAS
+                .lines()
+                .skip(1)
+                .filter_map(|line| {
+                    let mut fields = line.split(',');
+                    let delta = fields.next()?.parse().ok()?;
+                    let id = fields.next()?.parse().ok()?;
+                    Some((delta, id))
+                })
+                .collect(),
+        )
+    });
+    table.0.get(&delta).copied()
 }

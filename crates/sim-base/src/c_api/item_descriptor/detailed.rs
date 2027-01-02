@@ -30,14 +30,19 @@ pub fn detailed_level(
     };
     let has_final_level = host_row && !link.descriptor.has_bonus_lists();
     let actual = if ACTIVE.uses_retail_model() && !has_final_level {
-        calculated_level(link, item, sparse)?
+        calculated_level(link, item, sparse, sim.encounter_journal.preview_key_level)?
     } else {
         item.item_level
     };
     Ok(Some(DetailedLevel { actual, sparse }))
 }
 
-fn calculated_level(link: &ParsedItemLink, item: &ItemInfo, sparse: u16) -> Result<u16, String> {
+fn calculated_level(
+    link: &ParsedItemLink,
+    item: &ItemInfo,
+    sparse: u16,
+    key_level: i32,
+) -> Result<u16, String> {
     let descriptor = &link.descriptor;
     let scaling = tables::item_scaling(descriptor.item_id);
     let link_level = link.link_level as i32;
@@ -48,7 +53,7 @@ fn calculated_level(link: &ParsedItemLink, item: &ItemInfo, sparse: u16) -> Resu
         0 => link_level,
         level => level,
     };
-    let accumulator = bonus::linked_accumulator(descriptor, item)?;
+    let accumulator = bonus::linked_accumulator(descriptor, item, sparse, key_level)?;
     let level = scaling::resolve_level(&accumulator, descriptor, &scaling, sparse, level)?;
     Ok(level as u16)
 }

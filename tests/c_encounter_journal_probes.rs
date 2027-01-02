@@ -637,3 +637,40 @@ fn a_map_encounter_has_its_place_and_its_journal_row() {
     )
     .unwrap();
 }
+
+/// The public levels of a raid item at the four difficulties (Wowhead, 2027-01-01). The stock loot
+/// row gives the link of the journal to the tooltip.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn the_loot_link_has_the_level_of_the_difficulty() {
+    let env = env();
+    env.exec(
+        r#"
+        EJ_SelectInstance(1320)
+        local function linkOf(wanted)
+            for index = 1, EJ_GetNumLoot() do
+                local info = C_EncounterJournal.GetLootInfoByIndex(index)
+                if info.itemID == wanted then return info.link end
+            end
+        end
+        local function levelLine(data)
+            for _, line in ipairs(data.lines) do
+                local level = line.leftText and line.leftText:match('^Item Level (%d+)')
+                if level then return tonumber(level) end
+            end
+        end
+        for difficulty, expected in pairs({[17] = {4, 282}, [14] = {3, 295}, [15] = {5, 308}, [16] = {6, 321}}) do
+            local context, level = unpack(expected)
+            EJ_SetDifficulty(difficulty)
+            local link = linkOf(270171)
+            assert(link:find(':' .. context .. ':1:3524:', 1, true), link)
+            assert(C_Item.GetDetailedItemLevelInfo(link) == level, link)
+            assert(levelLine(C_TooltipInfo.GetHyperlink(link)) == level, link)
+            assert(levelLine(C_TooltipInfo.GetItemByID(270171, nil, context)) == level, context)
+        end
+        local plain = C_EncounterJournal.GetLootInfo(270171).link
+        assert(plain:find(':70:::1:3524:', 1, true), plain)
+        "#,
+    )
+    .expect("the levels of the difficulties");
+}

@@ -206,16 +206,30 @@ impl Accumulator {
     }
 }
 
-/// The state after the bonus lists of the link.
+/// The state after the bonus lists of the link, and after those of the bonus trees when the first
+/// list is the marker for them.
 pub(super) fn linked_accumulator(
     descriptor: &ItemDescriptor,
     item: &ItemInfo,
+    row_level: u16,
+    key_level: i32,
 ) -> Result<Accumulator, String> {
     let mut accumulator = Accumulator::new(item);
-    if let Some(context) = &descriptor.bonus_context {
-        for list_id in &context.bonus_list_ids {
-            let _ = apply_list(*list_id, &mut accumulator, 0)?;
-        }
+    let Some(context) = &descriptor.bonus_context else {
+        return Ok(accumulator);
+    };
+    let mut lists = context.bonus_list_ids.clone();
+    if lists.first() == Some(&TREE_MARKER) {
+        lists.extend(trees::bonus_lists(&trees::Source {
+            item_id: descriptor.item_id,
+            inventory_type: item.inventory_type,
+            row_level,
+            context: context.creation_context,
+            key_level,
+        }));
+    }
+    for list_id in lists {
+        let _ = apply_list(list_id, &mut accumulator, 0)?;
     }
     Ok(accumulator)
 }
@@ -224,8 +238,9 @@ pub(super) fn apply(
     descriptor: &ItemDescriptor,
     item: &mut ItemInfo,
     player_level: i32,
+    key_level: i32,
 ) -> Result<(), String> {
-    let accumulator = linked_accumulator(descriptor, item)?;
+    let accumulator = linked_accumulator(descriptor, item, item.item_level, key_level)?;
     if accumulator.quality_applied {
         item.quality = accumulator.quality;
     }

@@ -4,7 +4,7 @@
 use super::helpers::checked;
 use super::helpers::push_nil;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
@@ -41,6 +41,22 @@ pub fn encounter_journal_link(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (answer 647, F): both preview setters send the current difficulty, also without a change. The journal
 /// loot of the simulator has no item levels, so nothing reads the value.
+/// The level is at least 2, except for the raid difficulties. VERIFIED on Retail (clean-room answer 683).
+pub fn set_journal_key_level(state: &mut LuaState) -> LuaResult<u32> {
+    const RAID_DIFFICULTIES: std::ops::RangeInclusive<u32> = 14..=17;
+    let level = i32::from_stack(state, 1)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let journal = &mut sim.encounter_journal;
+        journal.preview_key_level = if RAID_DIFFICULTIES.contains(&journal.difficulty) {
+            level
+        } else {
+            level.max(2)
+        };
+    }
+    set_journal_preview(state)
+}
+
 pub fn set_journal_preview(state: &mut LuaState) -> LuaResult<u32> {
     i32::from_stack(state, 1)?;
     let difficulty = borrow_state(state)?.encounter_journal.difficulty;

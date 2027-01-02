@@ -11,6 +11,7 @@ use sim_system::c_api::modern_retail_functions::Methods;
 use sim_system::c_api::modern_retail_functions::add_sdl_mapping;
 use sim_system::c_api::modern_retail_functions::close_trait_system;
 use sim_system::c_api::modern_retail_functions::encounter_journal_link;
+use sim_system::c_api::modern_retail_functions::set_journal_key_level;
 use sim_system::c_api::modern_retail_functions::set_journal_preview;
 
 const NAMESPACES: &[(&str, Methods)] = &[
@@ -30,7 +31,7 @@ const NAMESPACES: &[(&str, Methods)] = &[
         "C_EncounterJournal",
         &[
             ("GetEncounterJournalLink", encounter_journal_link),
-            ("SetPreviewMythicPlusLevel", set_journal_preview),
+            ("SetPreviewMythicPlusLevel", set_journal_key_level),
             ("SetPreviewPvpTier", set_journal_preview),
         ],
     ),

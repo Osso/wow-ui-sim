@@ -66,6 +66,8 @@ def generate(csv_root, scaling_root, output):
     reachable |= {row["Value_3"] for row in rows if row["Type"] in ("11", "13")}
     # WM104: relic effect 12 evaluates curve 1718 on the relic's display level.
     reachable.add("1718")
+    # The step of a bonus list group for the level of a keystone (GlobalCurve 23).
+    reachable.add("115747")
     reachable.discard("0")
     write_tsv(
         output / "curves.tsv",
@@ -155,8 +157,8 @@ rows those rows name. It retains the three effect positions and their argument
 and minimum-point values. It does not retain other enchantment columns.
 
 Curves are limited to those referenced by ItemSparse selectors, ItemOffsetCurve,
-ItemSquishEra, the bonus rows of types 11 and 13, and the WM104 relic
-contribution (curve 1718). Curve 121405/121406
+ItemSquishEra, the bonus rows of types 11 and 13, the WM104 relic
+contribution (curve 1718) and the keystone levels (curve 115747). Curve 121405/121406
 and their points are absent from the export; any lookup that reaches an absent
 curve raises a named gap error.
 Scaling selectors are not themselves scaling records.

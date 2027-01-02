@@ -86,4 +86,44 @@ mod tests {
         let shown = levels.map(|(id, _)| (id, get_item(id).expect("a Retail item").item_level));
         assert_eq!(shown, levels);
     }
+
+    /// The levels that Wowhead shows for the item with the lists of the walk (2027-01-01): a raid
+    /// item at the four difficulties, a dungeon item, and an old item that follows the player.
+    #[test]
+    fn the_bonus_trees_give_the_public_level_of_each_difficulty() {
+        let levels = [
+            (270171, 4, 282),
+            (270171, 3, 295),
+            (270171, 5, 308),
+            (270171, 6, 321),
+            (273796, 1, 259),
+            (273796, 2, 276),
+            (273796, 16, 292),
+            (273796, 23, 292),
+            (2169, 1, 83),
+            (2169, 2, 10),
+        ];
+        let sim = SimState::default();
+        let shown = levels.map(|(item_id, context, _)| {
+            let descriptor = ItemDescriptor::of_source(item_id, context);
+            let item = descriptor.resolve(&sim, 90).expect("known lists");
+            (item_id, context, item.expect("a Retail item").item_level)
+        });
+        assert_eq!(shown, levels);
+    }
+
+    /// The Speed, Leech and Avoidance lists of the trees have a chance: a preview has none of them.
+    #[test]
+    fn a_preview_has_no_stats_by_chance() {
+        let sim = SimState::default();
+        let item = ItemDescriptor::of_source(270171, 5).resolve(&sim, 90);
+        let item = item.expect("known lists").expect("a Retail item");
+        let by_chance = 61..=64;
+        let stats = item.stat_modifier_bonus_stat;
+        assert!(
+            !stats
+                .iter()
+                .any(|stat| by_chance.contains(&i32::from(*stat)))
+        );
+    }
 }

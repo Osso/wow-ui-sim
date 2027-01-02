@@ -11,8 +11,6 @@ const GEM_PROPERTIES: &str =
     include_str!("../../../../../data/item-descriptor/70391/gem-properties.tsv");
 const SPELL_ENCHANTMENTS: &str =
     include_str!("../../../../../data/item-descriptor/70391/spell-enchantments.tsv");
-const LEVEL_DELTAS: &str =
-    include_str!("../../../../../data/db2/70391/ItemBonusListLevelDelta.csv");
 
 /// WM97 DQ4: `GemProperties` row selected by `ItemSparse.Gem_properties`.
 pub(super) struct GemProperty {
@@ -88,27 +86,4 @@ fn enchantment_row(line: &str) -> (u32, SpellEnchantment) {
         points_min: number(fields.next()),
     });
     (id, SpellEnchantment { effects })
-}
-
-struct LevelDeltaTable(HashMap<i32, u32>);
-
-static LEVEL_DELTA_TABLE: OnceLock<LevelDeltaTable> = OnceLock::new();
-
-/// WM104: exact lookup on `ItemLevelDelta`; the matching row's `ID` is a bonus list.
-pub(super) fn level_delta_list(delta: i32) -> Option<u32> {
-    let table = LEVEL_DELTA_TABLE.get_or_init(|| {
-        LevelDeltaTable(
-            LEVEL_DELTAS
-                .lines()
-                .skip(1)
-                .filter_map(|line| {
-                    let mut fields = line.split(',');
-                    let delta = fields.next()?.parse().ok()?;
-                    let id = fields.next()?.parse().ok()?;
-                    Some((delta, id))
-                })
-                .collect(),
-        )
-    });
-    table.0.get(&delta).copied()
 }

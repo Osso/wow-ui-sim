@@ -2,6 +2,7 @@
 //! Argument 3 follows R88au.2; argument 4 follows R88au-a.
 
 use super::ItemTooltipContext;
+use super::item_descriptor::ItemDescriptor;
 use crate::items::ItemInfo;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
@@ -78,6 +79,10 @@ fn is_exact_u32(number: f64) -> bool {
 pub fn select_item(state: &LuaState, key: ItemTooltipContext) -> LuaResult<Option<ItemInfo>> {
     // Copy the exact host input and release the borrow before any VM allocation.
     let level = borrow_state(state)?.item_tooltip_levels.get(&key).copied();
+    let context = key.item_context.unwrap_or(0) as u8;
+    if level.is_none() && context != 0 {
+        return source_item(state, key.item_id, context);
+    }
     let Some(catalog_item) = borrow_state(state)?.item_info(key.item_id) else {
         return Ok(None);
     };
@@ -87,4 +92,13 @@ pub fn select_item(state: &LuaState, key: ItemTooltipContext) -> LuaResult<Optio
         item.item_level = level;
     }
     Ok(Some(item))
+}
+
+/// The item with the bonus lists that its trees give for the context. VERIFIED on Retail (clean-room
+/// answers 679b and 679c).
+fn source_item(state: &LuaState, item_id: u32, context: u8) -> LuaResult<Option<ItemInfo>> {
+    let sim = borrow_state(state)?;
+    ItemDescriptor::of_source(item_id, context)
+        .resolve(&sim, sim.player.level)
+        .map_err(|error| rilua::runtime_error(format!("{API_NAME}: {error}")))
 }

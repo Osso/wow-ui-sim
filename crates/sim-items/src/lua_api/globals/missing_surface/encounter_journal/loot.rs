@@ -44,9 +44,13 @@ const INVENTORY_TYPE_SLOTS: &[(u8, &str)] = &[
     (28, "Relic"),
 ];
 
+/// The modifier of a link for the content tuning.
+#[cfg(feature = "retail-12-1-5")]
+const CONTENT_TUNING: u8 = 28;
+
 pub fn get_loot_info(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
-    let table = build_loot_table(state, item_id, 0);
+    let table = build_loot_table(state, item_id, 0, 0)?;
     state.push(table);
     Ok(1)
 }
@@ -64,7 +68,8 @@ pub fn get_loot_info_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let Some((item_id, encounter_id)) = found else {
         return Ok(0);
     };
-    let table = build_loot_table(state, item_id, encounter_id);
+    let difficulty = borrow_state(state)?.encounter_journal.difficulty;
+    let table = build_loot_table(state, item_id, encounter_id, difficulty)?;
     state.push(table);
     Ok(1)
 }
@@ -166,7 +171,12 @@ pub fn ej_is_loot_list_out_of_date(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Val {
+fn build_loot_table(
+    state: &mut LuaState,
+    item_id: u32,
+    encounter_id: u32,
+    difficulty: u32,
+) -> LuaResult<Val> {
     let table = create_table(state);
     let (item, icon) = borrow_state(state).map_or((None, 134400), |sim| {
         (sim.item_info(item_id), sim.shown_item_icon(item_id))
@@ -174,7 +184,7 @@ fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Va
     let name_str = item.map(|i| i.name).unwrap_or("");
     let icon_id = f64::from(icon);
     let quality_color = loot_quality_color_code(item);
-    let link_str = item_link(item_id, item);
+    let link_str = item_link(state, item_id, item, difficulty)?;
 
     let name = create_string(state, name_str);
     let item_quality = create_string(state, quality_color);
@@ -190,7 +200,7 @@ fn build_loot_table(state: &mut LuaState, item_id: u32, encounter_id: u32) -> Va
     table_set(state, table, "encounterID", Val::Num(encounter_id as f64));
     publish_loot_slot(state, table, item);
     publish_loot_display_flags(state, table);
-    table
+    Ok(table)
 }
 
 /// INFERRED R88h256: project the stored armor subclass name for ordinary
@@ -249,12 +259,54 @@ fn item_quality_color_code(quality: u8) -> &'static str {
         .unwrap_or("ffffffff")
 }
 
-fn item_link(item_id: u32, item: Option<&items::ItemInfo>) -> String {
+/// The link of the item as it drops at the difficulty. VERIFIED on Retail (clean-room answer 683):
+/// its only bonus list is the marker for the bonus trees, and modifier 28 is the content tuning.
+#[cfg(feature = "retail-12-1-5")]
+fn item_link(
+    state: &LuaState,
+    item_id: u32,
+    item: Option<&items::ItemInfo>,
+    difficulty: u32,
+) -> LuaResult<String> {
+    use crate::c_api::item_spell::c_item::{LINK_CHARACTER, item_link};
+    use sim_base::c_api::item_descriptor::{ItemDescriptor, ItemModifier, ParsedItemLink, tables};
+    use sim_base::c_api::map_difficulty::{content_tuning_at, selected_item_context};
+
+    let Some(item) = item else {
+        return Ok(String::new());
+    };
+    let context = selected_item_context(state, difficulty as i32)?;
+    let mut descriptor = ItemDescriptor::of_source(item_id, context);
+    let tuning = match tables::item_content_tuning(item_id) {
+        0 => content_tuning_at(state, difficulty as i32)?,
+        tuning => tuning,
+    };
+    if tuning != 0 {
+        descriptor.modifiers.push(ItemModifier {
+            key: CONTENT_TUNING,
+            value: tuning,
+        });
+    }
+    let link = ParsedItemLink {
+        descriptor,
+        ..ParsedItemLink::default()
+    };
+    Ok(item_link(item, &link.payload(LINK_CHARACTER)))
+}
+
+/// UNKNOWN for these clients: the fields after the item ID.
+#[cfg(not(feature = "retail-12-1-5"))]
+fn item_link(
+    _state: &LuaState,
+    item_id: u32,
+    item: Option<&items::ItemInfo>,
+    _difficulty: u32,
+) -> LuaResult<String> {
     if item_id == 0 {
-        return String::new();
+        return Ok(String::new());
     }
     let name = item.map_or("Unknown", |item| item.name);
-    format!("|cffffffff|Hitem:{item_id}|h[{name}]|h|r")
+    Ok(format!("|cffffffff|Hitem:{item_id}|h[{name}]|h|r"))
 }
 
 fn inv_type_slot(inv_type: u8) -> &'static str {
