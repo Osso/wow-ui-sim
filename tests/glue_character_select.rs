@@ -738,6 +738,8 @@ fn mainline_list_request_joins_the_retrieval_of_the_login() {
         env.exec(r#"
             assert(#pendingInListEvents == 1 and pendingInListEvents[1] == false)
             assert(listTrace[#listTrace] == 'CHARACTER_LIST_RETRIEVAL_RESULT:true')
+            assert(listTrace[1]:find('^UPDATE_SELECTED_CHARACTER:%d+$'), listTrace[1])
+            assert(listTrace[2]:find('^CHARACTER_LIST_UPDATE:'), listTrace[2])
             assert(not tContains(listTrace, 'CHARACTER_LIST_RETRIEVING'))
             assert(IsCharacterListUpdatePending() == false)
             assert(not StaticPopup_FindVisible('RETRIEVING_CHARACTER_LIST'))

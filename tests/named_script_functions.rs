@@ -248,6 +248,51 @@ fn a_used_guild_charter_opens_its_petition() {
     .unwrap();
 }
 
+/// INFERRED: the answer of the server to a signed charter.
+#[test]
+fn a_signed_charter_founds_the_guild() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        log = {}
+        local frame = CreateFrame("Frame")
+        for _, event in ipairs({ "UI_ERROR_MESSAGE", "CHAT_MSG_SYSTEM", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE" }) do
+            frame:RegisterEvent(event)
+        end
+        frame:SetScript("OnEvent", function(_, event, ...)
+            local text = event == "UI_ERROR_MESSAGE" and select(select('#', ...), ...) or event == "CHAT_MSG_SYSTEM" and ... or event
+            log[#log + 1] = text
+        end)
+        A_Admin.LeaveGuild()
+        A_Admin.SetMoney(5000)
+        BuyGuildCharter("Night Watch")
+        wipe(log)
+        TurnInGuildCharter()
+        assert(#log == 1 and log[1] == ERR_PETITION_NOT_ENOUGH_SIGNATURES, tostring(log[1]))
+        signers = 0
+        while pcall(A_Admin.SignGuildCharter, "Signer" .. signers + 1) do signers = signers + 1 end
+        assert(signers == 4 or signers == 9, signers)
+        wipe(log)
+        TurnInGuildCharter()
+        "#,
+    )
+    .unwrap();
+    wow_ui_sim::startup::run_extra_update_ticks(&env, 2);
+    env.exec(
+        r#"
+        assert(log[1] == ERR_GUILD_CREATE_S:format("Night Watch"), tostring(log[1]))
+        assert(log[2] == "PLAYER_GUILD_UPDATE" and log[3] == "GUILD_ROSTER_UPDATE", table.concat(log, " "))
+        local name, _, rank = GetGuildInfo("player")
+        assert(name == "Night Watch" and rank == 0 and IsGuildLeader(), tostring(rank))
+        assert(GetNumGuildMembers() == signers + 1, GetNumGuildMembers())
+        wipe(log)
+        TurnInGuildCharter()
+        assert(log[1] == ERR_NO_GUILD_CHARTER, "the charter is gone")
+        "#,
+    )
+    .unwrap();
+}
+
 /// Clean-room answer 458, item 3.
 #[test]
 fn a_petition_is_offered_to_the_target_only_while_it_is_open() {

@@ -210,8 +210,9 @@ fn compares(left: f64, operator: &str, right: f64) -> bool {
     }
 }
 
-/// A condition on the state of the player. None: unknown to the client. LATER: the simulator has no value for the
-/// last group, so each of them is false.
+/// A condition on the state of the player. None: unknown to the client. LATER: the last group names rows of
+/// `PlayerCondition` and `WorldStateExpression` and a world state. The simulator has no value for them, so each of
+/// them is false.
 fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
     let is = |test: &dyn Fn(u32) -> bool| Some(number.is_some_and(test));
     match name {
@@ -227,9 +228,20 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
         "diff" => is(&|id| sim.world.instance_difficulty == id as i32),
         "ml" => Some(sim.player_xp.is_max_level),
         "fac" => Some(sim.player.is_horde()),
-        "e" | "p" | "pc" | "ws" | "we" => Some(false),
+        "e" => is(&|index| has_aura_effect(sim, index)),
+        "p" => is(&|id| player_knows_spell(sim, id) || has_aura(sim, id)),
+        "pc" | "ws" | "we" => Some(false),
         _ => None,
     }
+}
+
+/// INFERRED: the shown aura has the effect with this number, counted from 0. The simulator has no list of the
+/// effects that the server applied, so an effect counts if its supplied amount is not 0. A calculated amount does
+/// not count: most of these effects come from a talent, and their row has an amount without it too.
+fn has_aura_effect(sim: &Reader, index: u32) -> bool {
+    let points = sim.aura.and_then(|aura| aura.points).unwrap_or_default();
+    let amount = points.get(index as usize);
+    amount.is_some_and(|&amount| amount != 0.0)
 }
 
 /// INFERRED: the player has the spell of a glyph while a socket has the glyph. The texts of 151

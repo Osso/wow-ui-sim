@@ -23,7 +23,9 @@ use crate::c_api::item_spell::cursor_slot_compatibility::empty_slot_accepts;
 use crate::c_api::item_spell::item_bound::is_bound;
 use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::c_api::item_spell::{ChangedSlots, publish_changes};
-use crate::lua_api::globals::state_backed_queries::{dispatch_event_now, dispatch_inventory_full};
+use crate::lua_api::globals::state_backed_queries::{
+    dispatch_event_now, dispatch_inventory_full, dispatch_named_game_error,
+};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{MerchantCostRecord, NpcIdentity, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -403,15 +405,25 @@ pub fn checkout_held_offer(state: &mut LuaState, destination: Destination) -> Lu
             1,
             destination,
         )
-        .ok()
     } else {
-        None
+        Err(Refusal::NoSale)
     };
     cursor_model::clear(state)?;
-    if let Some((changed, currency)) = bought {
-        fire_purchase(state, changed, currency)?;
+    match bought {
+        Ok((changed, currency)) => fire_purchase(state, changed, currency)?,
+        Err(Refusal::NoRoom) => refuse_drop(state, destination)?,
+        Err(Refusal::NoSale) => {}
     }
     Ok(true)
+}
+
+/// INFERRED from server behavior: a bag without room is full, and a used slot takes no other item.
+fn refuse_drop(state: &mut LuaState, destination: Destination) -> LuaResult<()> {
+    let (number, text) = match destination {
+        Destination::BagSlot(..) => ("LE_GAME_ERR_CANT_STACK", "ERR_CANT_STACK"),
+        _ => ("LE_GAME_ERR_BAG_FULL", "ERR_BAG_FULL"),
+    };
+    dispatch_named_game_error(state, number, text)
 }
 
 pub fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {

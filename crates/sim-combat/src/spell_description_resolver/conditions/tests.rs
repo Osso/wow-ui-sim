@@ -312,3 +312,59 @@ fn a_condition_without_all_pairs_loses_only_its_mark() {
         check_text(text, &[(player_with(1, &[137_005]), want)]);
     }
 }
+
+/// The condition asks for an effect of the shown aura, counted from 0. INFERRED.
+#[test]
+fn an_effect_condition_reads_the_shown_aura() {
+    let sim = SimState::default();
+    let points = [10.0, 0.0, -5.0];
+    let aura = ShownAura {
+        points: Some(&points),
+        ..super::super::tests::own_aura(774)
+    };
+    let reader = Reader {
+        aura: Some(aura),
+        ..Reader::new(&sim)
+    };
+    for (condition, want) in [
+        ("e0", true),
+        ("e1", false),
+        ("e2", true),
+        ("e3", false),
+        ("!e1", true),
+    ] {
+        assert_eq!(holds(&reader, condition), want, "{condition}");
+    }
+    check(&sim, &[("e0", false)]);
+    let calculated = Reader {
+        aura: Some(super::super::tests::own_aura(774)),
+        ..Reader::new(&sim)
+    };
+    assert!(!holds(&calculated, "e0"), "no supplied amounts");
+}
+
+/// The first set of the client whose pieces all exist, with a bonus for each specialization.
+#[test]
+fn a_set_bonus_is_a_passive_spell_of_the_player() {
+    use sim_data_profile::item_set_table::item_set;
+    let can_be_worn = |&id: &u32| {
+        item_set(id).is_some_and(|set| {
+            let exists = |&piece: &u32| sim_base::items::item_set(piece) == id;
+            !set.is_legacy
+                && set.pieces.iter().all(exists)
+                && set.bonuses.first().is_some_and(|it| it.specialization == 0)
+        })
+    };
+    let set = item_set((1..3000).find(can_be_worn).expect("a set")).unwrap();
+    let bonus = &set.bonuses[0];
+    let mut sim = SimState::default();
+    sim.player.equipped_items.clear();
+    for (worn, &piece) in set.pieces.iter().enumerate() {
+        let is_active = worn >= usize::from(bonus.pieces);
+        for condition in ["p", "$p"].map(|name| format!("{name}{}", bonus.spell)) {
+            check(&sim, &[(&condition, is_active)]);
+        }
+        let item = EquippedItem::new(piece);
+        sim.player.equipped_items.insert(worn as i32 + 1, item);
+    }
+}
