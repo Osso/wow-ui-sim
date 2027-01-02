@@ -471,3 +471,73 @@ fn draw_all_draws_the_quests_of_the_log_and_the_count_follows_the_mouse() {
     let poi_id = state.widgets.get_id_by_name("DrawAllPOI").unwrap();
     assert_eq!(state.quest_blobs[&poi_id].active_quests, log);
 }
+
+/// The player pin of a map turns with the player, a unit without a position has no pin, and
+/// nothing is drawn before `FinalizeUnits`.
+#[test]
+fn a_unit_position_frame_draws_its_finalized_units() {
+    let env = env();
+    env.exec(
+        r#"
+        local pins = CreateFrame("UnitPositionFrame", "TestUnitPins", UIParent)
+        pins:SetSize(200, 100)
+        pins:SetPoint("TOPLEFT", 50, -60)
+        pins:SetUiMapID(C_Map.GetBestMapForUnit("player"))
+        pins:AddUnit("player", "UI-WorldMapArrow", 20, 10, 1, 0.5, 0.25, 1, 7, true)
+        pins:AddUnit("party1", "WhiteCircle-RaidBlips", 20, 20, 1, 1, 1, 1, 7, false)
+        "#,
+    )
+    .unwrap();
+    assert!(drawn_pin_quads(&env).is_empty());
+
+    env.exec("TestUnitPins:FinalizeUnits()").unwrap();
+    let upright = drawn_pin_quads(&env);
+    assert_eq!(upright.len(), 1);
+    assert_eq!(upright[0][0].color, [1.0, 0.5, 0.25, 1.0]);
+    let (x, y) = pin_center(&env);
+    assert_near(upright[0][0].position, [x - 10.0, y - 5.0]);
+
+    env.state().borrow_mut().player.facing = Some(std::f64::consts::FRAC_PI_2);
+    let west = drawn_pin_quads(&env);
+    assert_near(west[0][0].position, [x - 5.0, y + 10.0]);
+}
+
+/// The vertices of each quad that requests the arrow or the group dot.
+fn drawn_pin_quads(env: &WowLuaEnv) -> Vec<Vec<sim_gui::render::QuadVertex>> {
+    let buckets = build_strata_buckets(env);
+    let state = env.state().borrow();
+    let pins = wow_ui_sim::c_api::c_map::unit_pins(&state);
+    let batch = build_quad_batch_for_registry_with_quest_blobs(
+        RegistryQuadBatchParams::new(&state.widgets, (1024.0, 768.0), &buckets)
+            .unit_pins(Some(&pins)),
+    );
+    batch
+        .texture_requests
+        .iter()
+        .filter(|request| {
+            let path = request.path.to_ascii_lowercase();
+            path.contains("uiworldmaparrow") || path.contains("partyraidblips")
+        })
+        .map(|request| {
+            let first = request.vertex_start as usize;
+            batch.vertices[first..first + request.vertex_count as usize].to_vec()
+        })
+        .collect()
+}
+
+fn pin_center(env: &WowLuaEnv) -> (f32, f32) {
+    let (x, y): (f64, f64) = env
+        .eval(
+            r#"
+            local map = C_Map.GetBestMapForUnit("player")
+            return C_Map.GetPlayerMapPosition(map, "player"):GetXY()
+            "#,
+        )
+        .unwrap();
+    (50.0 + 200.0 * x as f32, 60.0 + 100.0 * y as f32)
+}
+
+fn assert_near(actual: [f32; 2], expected: [f32; 2]) {
+    let near = |index: usize| (actual[index] - expected[index]).abs() < 0.01;
+    assert!(near(0) && near(1), "{actual:?} is not {expected:?}");
+}

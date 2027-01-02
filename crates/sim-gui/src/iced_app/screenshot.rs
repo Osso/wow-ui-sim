@@ -91,6 +91,7 @@ impl App {
                 .message_frames(Some(&state.message_frames))
                 .tooltip_data(Some(&tooltip_data))
                 .quest_blobs(Some(&state.quest_blobs))
+                .unit_pins(Some(&wow_ui_sim::c_api::c_map::unit_pins(&state)))
                 .elapsed_secs(state.clock_elapsed().as_secs_f64()),
             )
         };

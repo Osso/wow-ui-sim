@@ -380,6 +380,7 @@ fn clear_units(state: &mut LuaState) -> LuaResult<u32> {
     unit_state.unit_colors.clear();
     unit_state.mouse_over_units.clear();
     unit_state.is_finalized = false;
+    sim.widgets.get_mut_visual(id);
     Ok(0)
 }
 
@@ -416,6 +417,7 @@ fn finalize_units(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     unit_position_state_mut(&mut sim, id).is_finalized = true;
+    sim.widgets.get_mut_visual(id);
     Ok(0)
 }
 
@@ -435,6 +437,7 @@ fn set_unit_color(state: &mut LuaState) -> LuaResult<u32> {
             pin.color = Some(color);
         }
     }
+    sim.widgets.get_mut_visual(id);
     Ok(0)
 }
 

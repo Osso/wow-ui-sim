@@ -193,6 +193,7 @@ fn assert_line_emits_quad(registry: &WidgetRegistry, line_id: u64) {
             message_frames: None,
             tooltip_data: None,
             quest_blobs: None,
+            unit_pins: None,
             elapsed_secs: 0.0,
         },
     );
