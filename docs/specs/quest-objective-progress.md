@@ -34,7 +34,9 @@ See [quest state architecture](../wiki/systems/lua-api.md#public-offer-rich-log-
 
 `A_Admin.SetQuestObjectives(questID, rows, percentage?)` replaces the supplied
 objective snapshot for an existing active rich quest. Row fields are the public
-query fields above plus optional `criteriaID` for an explicitly represented tree.
+query fields above plus optional `criteriaID` for an explicitly represented tree. `optional = true`
+puts the text into `OPTIONAL_QUEST_OBJECTIVE_DESCRIPTION`, for each reader of
+the text (INFERRED). No authored quest has an optional objective.
 Percentage is explicit quest-level 0–100 input for the progressbar fixture, not
 inferred from objective counts. Repeating identical supplied state is inert.
 This is a simulator-only producer, not a Blizzard API. Registration, snapshots and

@@ -10,6 +10,7 @@ use crate::lua_api::methods::{borrow_state_mut, create_string, table_get};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::missing_surface::tooltip_info::global_text;
 
 pub(super) fn set_quest_objectives(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
@@ -203,13 +204,25 @@ fn decode_objective(state: &mut LuaState, row: Val) -> LuaResult<QuestObjective>
         ));
     };
     Ok(QuestObjective {
-        text: read_field(state, row, "text")?,
+        text: objective_text(state, row)?,
         objective_type: read_field(state, row, "type")?,
         finished,
         num_fulfilled: read_field(state, row, "numFulfilled")?,
         num_required: read_field(state, row, "numRequired")?,
         criteria_id: read_field(state, row, "criteriaID")?,
     })
+}
+
+/// The client marks the text of an optional objective (clean room answer 681-8). INFERRED: each reader of the text
+/// gets the mark, because the tracker of Blizzard adds it only to a waypoint text.
+fn objective_text(state: &mut LuaState, row: Val) -> LuaResult<String> {
+    let text: String = read_field(state, row, "text")?;
+    if read_field(state, row, "optional")? != Some(true) {
+        return Ok(text);
+    }
+    let format = global_text(state, "OPTIONAL_QUEST_OBJECTIVE_DESCRIPTION")
+        .ok_or_else(|| rilua::runtime_error("no text for an optional objective"))?;
+    Ok(format.replacen("%s", &text, 1))
 }
 
 fn read_field<T: FromStack>(state: &mut LuaState, row: Val, key: &str) -> LuaResult<T> {

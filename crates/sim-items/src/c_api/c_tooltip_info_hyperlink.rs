@@ -102,8 +102,8 @@ pub fn quest_hyperlink_tooltip(state: &mut LuaState, id: u32) -> LuaResult<Optio
     Ok(Some(tooltip))
 }
 
-/// The row of a quest in the log, then the text of the quest. VERIFIED on Retail and Forever (clean room answer
-/// 681-8). INFERRED: the text is the short one of the objectives.
+/// The row of a quest in the log, then the short text of the objectives. VERIFIED on Retail and Forever (clean
+/// room answers 681-8 and 699).
 fn append_quest_state_rows(state: &mut LuaState, tooltip: Val, id: u32) -> LuaResult<()> {
     let Ok(id) = i32::try_from(id) else {
         return Ok(());

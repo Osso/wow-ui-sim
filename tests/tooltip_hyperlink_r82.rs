@@ -180,6 +180,17 @@ tooltip_selection_getters_fixture! {
             end
             assert(has_color(data.lines[2], FRIENDLY_STATUS_COLOR))
             assert(has_color(data.lines[4], HIGHLIGHT_FONT_COLOR) and data.lines[4].wrapText)
+
+            local function objective(text, optional)
+                return {{ text = text, type = 'event', finished = false, numFulfilled = 0, numRequired = 1,
+                    optional = optional }}
+            end
+            A_Admin.SetQuestObjectives({id}, {{ objective('Find the gate'), objective('Ring the bell', true) }})
+            local lines = C_TooltipInfo.GetHyperlink('quest:{id}').lines
+            assert(lines[#lines - 1].leftText == ' - Find the gate', lines[#lines - 1].leftText)
+            local optional = OPTIONAL_QUEST_OBJECTIVE_DESCRIPTION:format('Ring the bell')
+            assert(lines[#lines].leftText == ' - ' .. optional, lines[#lines].leftText)
+            assert(C_QuestLog.GetQuestObjectives({id})[2].text == optional)
         "#)).unwrap();
     }
 
