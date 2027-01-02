@@ -130,6 +130,22 @@ fn a_channeled_spell_has_the_channel_text() {
     assert!(cast_text(&env, 605).ends_with(" sec cast"));
 }
 
+/// Fire Breath lasts 2.5 seconds and is shortened by haste; Rev Engines is not.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn an_empowered_spell_shows_its_duration() {
+    const FIRE_BREATH: u32 = 357208;
+    const REV_ENGINES: u32 = 405726;
+    let env = env();
+    let with_haste = |rating| {
+        env.state().borrow_mut().player.stats.haste_rating = rating;
+        [FIRE_BREATH, REV_ENGINES].map(|spell| cast_text(&env, spell))
+    };
+    assert_eq!(with_haste(0), ["2.5 sec empower", "2 sec empower"]);
+    // 25 percent.
+    assert_eq!(with_haste(4250), ["2 sec empower", "2 sec empower"]);
+}
+
 /// The client text of Attack is empty on Forever, Era and Anniversary, so it has no row there.
 #[test]
 fn an_attack_spell_has_no_cast_row() {

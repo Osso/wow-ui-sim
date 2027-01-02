@@ -18,6 +18,7 @@ use rilua::{LuaResult, Val};
 use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_cast_row::hidden_cast_text;
 use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_cast_row::push_passive_line;
 use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_cast_row::supplied_cast_ms;
+use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_empower::empower_text;
 
 /// Return the index of the next row. Without a left text there is no row: the cooldown never moves
 /// to the left side.
@@ -63,6 +64,9 @@ fn cast_text(
     supplied_ms: Option<i32>,
     rules: CastRowRules,
 ) -> LuaResult<Option<String>> {
+    if let Some(text) = empower_text(state, spell_id)? {
+        return Ok(Some(text));
+    }
     if supplied_ms.is_none() && rules.has(CastRowRule::NoCastData) {
         return Ok(None);
     }
