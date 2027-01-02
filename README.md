@@ -408,3 +408,5 @@ The simulator loads a TOC only if its `## Interface` list contains the exact cli
 ## License
 
 GPL-3.0-only. `THIRD-PARTY-NOTICES.md` names the data with another license.
+
+Data files are in folders by origin: `blizzard/`, `third-party/<project>/` and `project/`, in `data/` and in each `crates/*/data/`. See [data origin](docs/data-origin.md).
