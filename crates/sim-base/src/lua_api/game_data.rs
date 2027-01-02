@@ -521,6 +521,12 @@ pub const CLASS_LABELS: &[&str] = &[
     "Evoker",
 ];
 
+/// The playable classes of this client: the class index and the display name.
+pub fn client_classes() -> impl Iterator<Item = (i32, &'static str)> {
+    let classes = (1..).zip(CLASS_LABELS.iter().copied());
+    classes.filter(|(index, _)| crate::class_power::client_has_class(*index))
+}
+
 /// Class file tokens (index 0 = class_index 1, etc.).
 pub const CLASS_FILES: &[&str] = &[
     "WARRIOR",

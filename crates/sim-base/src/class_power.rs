@@ -29,6 +29,11 @@ pub struct PowerPool {
     pub max: i32,
 }
 
+/// The client has a `ChrClasses` row with this ID.
+pub(crate) fn client_has_class(class_index: i32) -> bool {
+    CLASS_POWERS.iter().any(|(class, _)| *class == class_index)
+}
+
 /// `ChrClasses.DisplayPower`. INFERRED: a class that the client does not have shows mana.
 pub(crate) fn class_power_type(class_index: i32) -> i8 {
     CLASS_POWERS

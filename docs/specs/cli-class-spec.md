@@ -29,7 +29,8 @@ that is invalid for the class at the hook exits with status 2.
 
 ## What it must do
 
-- [x] Accept case-insensitive class names and one-based indices from `CLASS_LABELS`.
+- [x] Accept case-insensitive class names and class numbers of the classes that the client has (`data/class_power`, from its `ChrClasses` table). Another class is refused with the list of the valid names; Forever has no Death Knight, Monk, Demon Hunter and Evoker. The class choice in the GUI options has the same list.
+- [x] All clients share the GUI preferences. A saved class that the client does not have gives the default class and one log line; the preference stays in the file until the next GUI change.
 - [x] Accept case-insensitive specialization names and one-based indices from the selected class's specialization catalog.
 - [x] Accept race display names or file tokens case-insensitively, and one-based simulator race-list indices.
 - [x] Apply race-only selections without changing class/spec or dispatching a specialization event.

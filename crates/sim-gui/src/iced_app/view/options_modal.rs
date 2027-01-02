@@ -164,10 +164,12 @@ fn rot_damage_pick_list<'a>(app: &'a App, options: Vec<String>) -> Element<'a, M
 }
 
 fn player_pick_list_options() -> PlayerPickListOptions {
-    use wow_ui_sim::lua_api::state::{CLASS_LABELS, RACE_DATA, ROT_DAMAGE_LEVELS, XP_LEVELS};
+    use wow_ui_sim::lua_api::state::{RACE_DATA, ROT_DAMAGE_LEVELS, XP_LEVELS, client_classes};
 
     PlayerPickListOptions {
-        class_opts: CLASS_LABELS.iter().map(|label| label.to_string()).collect(),
+        class_opts: client_classes()
+            .map(|(_, label)| label.to_string())
+            .collect(),
         race_opts: RACE_DATA
             .iter()
             .map(|(name, _, _)| name.to_string())

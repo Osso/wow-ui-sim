@@ -246,6 +246,44 @@ fn invalid_cli_class_or_race_does_not_change_player_state() {
     }
 }
 
+/// The class list is that of `ChrClasses`; 6, 10, 12 and 13 are not in Forever.
+#[test]
+fn only_the_classes_of_the_client_can_be_selected() {
+    let is_forever = cfg!(feature = "client-wowforever");
+    let is_retail = cfg!(any(feature = "client-retail", feature = "client-ptr"));
+    for (index, name) in [
+        (6, "Death Knight"),
+        (10, "Monk"),
+        (12, "Demon Hunter"),
+        (13, "Evoker"),
+    ] {
+        for value in [index.to_string(), name.to_lowercase()] {
+            let class = crate::class_spec::resolve_class(&value);
+            if is_retail {
+                assert_eq!(class, Ok(index));
+            } else if is_forever {
+                assert_eq!(
+                    class.unwrap_err(),
+                    format!(
+                        "unknown class '{value}' for this client; valid classes: Warrior, Paladin, \
+                         Hunter, Rogue, Priest, Shaman, Mage, Warlock, Druid"
+                    )
+                );
+            }
+        }
+        let expected = if is_retail { index } else { 2 };
+        if is_retail || is_forever {
+            assert_eq!(saved_class_index(name), expected, "a saved {name}");
+        }
+    }
+    assert_eq!(crate::class_spec::resolve_class("mage"), Ok(8));
+    assert!(
+        crate::class_spec::resolve_class("14").is_err(),
+        "no playable class"
+    );
+    assert_eq!(saved_class_index("Mage"), 8);
+}
+
 #[cfg(any(
     feature = "client-retail",
     feature = "client-ptr",

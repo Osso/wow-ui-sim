@@ -11,6 +11,7 @@ pub use sim_base::lua_api::game_data::SpellEffectResult;
 pub use sim_base::lua_api::game_data::SubgroupMemberRecord;
 pub use sim_base::lua_api::game_data::SubgroupOwnerRoster;
 pub use sim_base::lua_api::game_data::apply_spell_to_state;
+pub use sim_base::lua_api::game_data::client_classes;
 pub(crate) use sim_base::lua_api::game_data::spell_can_have;
 pub(crate) use sim_base::lua_api::game_data::spell_takes_item_id;
 pub use sim_system::lua_api::game_data::ROT_DAMAGE_LEVELS;

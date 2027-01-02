@@ -33,7 +33,8 @@ pub use super::game_data::SpellCooldownState;
 pub use super::game_data::{AuraIcon, AuraInfo};
 pub use super::game_data::{
     CLASS_LABELS, CastTargetSnapshot, CastingState, EmpowerTiming, PartyMember, RACE_DATA,
-    ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, XP_LEVELS, tick_party_health,
+    ROT_DAMAGE_LEVELS, SubgroupMemberRecord, SubgroupOwnerRoster, XP_LEVELS, client_classes,
+    tick_party_health,
 };
 pub use super::state_types::{
     AchievementComparisonData, AchievementEligibilityCriterion, AchievementEligibilityInputs,

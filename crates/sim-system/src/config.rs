@@ -47,7 +47,7 @@ pub struct MovementConfig {
     pub swimming: bool,
 }
 
-fn default_class() -> String {
+pub fn default_class() -> String {
     "Paladin".into()
 }
 fn default_race() -> String {

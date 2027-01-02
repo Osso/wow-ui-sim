@@ -1,23 +1,18 @@
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{CLASS_LABELS, RACE_DATA};
+use wow_ui_sim::lua_api::state::{CLASS_LABELS, RACE_DATA, client_classes};
 use wow_ui_sim::specializations::specs_for_class;
 
 pub(super) fn resolve_class(value: &str) -> Result<i32, String> {
-    let index = value
-        .parse::<usize>()
-        .ok()
-        .filter(|&n| n > 0 && n <= CLASS_LABELS.len())
-        .or_else(|| {
-            CLASS_LABELS
-                .iter()
-                .position(|name| name.eq_ignore_ascii_case(value))
-                .map(|n| n + 1)
-        });
-    index.map(|n| n as i32).ok_or_else(|| {
+    let number = value.parse::<i32>().ok();
+    let is_requested =
+        |(index, name): &(i32, &str)| number == Some(*index) || name.eq_ignore_ascii_case(value);
+    let class = client_classes().find(is_requested);
+    class.map(|(index, _)| index).ok_or_else(|| {
+        let valid: Vec<_> = client_classes().map(|(_, name)| name).collect();
         format!(
-            "unknown class '{value}'; valid classes: {}",
-            CLASS_LABELS.join(", ")
+            "unknown class '{value}' for this client; valid classes: {}",
+            valid.join(", ")
         )
     })
 }

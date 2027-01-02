@@ -666,16 +666,24 @@ fn initial_class_index(
     selection: Option<&super::class_spec::Selection>,
     config: &SimConfig,
 ) -> i32 {
-    use wow_ui_sim::lua_api::state::CLASS_LABELS;
     selection
         .and_then(|selection| selection.class)
-        .unwrap_or_else(|| {
-            CLASS_LABELS
-                .iter()
-                .position(|&name| name == config.player_class)
-                .map(|index| (index + 1) as i32)
-                .unwrap_or(1)
-        })
+        .unwrap_or_else(|| saved_class_index(&config.player_class))
+}
+
+/// The class of the preferences. The client can lack it, because all clients share the file.
+fn saved_class_index(saved: &str) -> i32 {
+    use wow_ui_sim::config::default_class;
+    use wow_ui_sim::lua_api::state::client_classes;
+    let find = |label: &str| client_classes().find(|(_, name)| *name == label);
+    let (index, _) = find(saved).unwrap_or_else(|| {
+        let default = default_class();
+        logging::eprintln_elapsed(&format!(
+            "[Startup] this client has no class '{saved}'; using {default}"
+        ));
+        find(&default).expect("each client has the default class")
+    });
+    index
 }
 
 fn initial_race_index(
