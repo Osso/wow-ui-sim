@@ -345,3 +345,62 @@ fn a_mage_knows_polymorph_and_the_teleport_of_his_race() {
     )
     .unwrap();
 }
+
+/// Protection has the class talent Divine Toll (node 110006), the talents Ardent Defender (81481) and
+/// Sentinel (81497), which replaces Avenging Wrath (81483), and one whose spell the client hides (81495).
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_chosen_talent_has_a_book_item_until_it_is_removed() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local find, HIDDEN = C_SpellBook.FindSpellBookSlotForSpell, 406101
+        local function commit(rank, ...)
+            for _, node in ipairs({...}) do A_Admin.SetTalentRank(node, rank) end
+            assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+        end
+        local function group(spell)
+            local slot, bank = find(spell)
+            if not slot then return nil end
+            assert(C_SpellBook.GetSpellBookItemInfo(slot, bank).actionID == spell)
+            local index = C_SpellBook.GetSpellBookItemSkillLineIndex(slot, bank)
+            return C_SpellBook.GetSpellBookSkillLineInfo(index).name
+        end
+        local function total()
+            local last = C_SpellBook.GetSpellBookSkillLineInfo(C_SpellBook.GetNumSpellBookSkillLines())
+            return last.itemIndexOffset + last.numSpellBookItems
+        end
+        local before = total()
+        A_Admin.SetTalentRank(110006, 1)
+        assert(not group(375576), "staged only")
+        commit(1, 110006, 81481, 81483, 81495)
+        assert(group(375576) == "Paladin" and group(31850) == "Protection" and group(31884) == "Protection")
+        assert(C_SpellBook.IsSpellKnown(HIDDEN) and not group(HIDDEN), "hidden")
+        assert(total() == before + 3, total() - before)
+        commit(1, 81497)
+        local item = C_SpellBook.GetSpellBookItemInfo(find(31884))
+        assert(item.spellID == 389539 and item.name == "Sentinel", "the item of the base shows the override")
+        assert(total() == before + 3, "the override has no item of its own")
+        commit(0, 110006, 81481, 81483, 81495, 81497)
+        assert(not group(375576) and not group(31850) and not group(31884) and total() == before)
+    "#,
+    )
+    .unwrap();
+}
+
+/// Polymorph has its level only in `SpellLevels.SpellLevel`.
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_spell_is_learned_at_the_higher_of_its_two_levels() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerLevel(9)
+        assert(C_Spell.GetSpellLevelLearned(118) == 10 and not C_SpellBook.IsSpellKnown(118))
+        A_Admin.SetPlayerLevel(10)
+        assert(C_SpellBook.IsSpellKnown(118))
+    "#,
+    )
+    .unwrap();
+}

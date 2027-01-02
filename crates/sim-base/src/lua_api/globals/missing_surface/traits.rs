@@ -7,6 +7,8 @@ use crate::spell_description_resolver::TalentRank;
 use crate::traits::TRAIT_DEFINITION_DB;
 use crate::traits::TRAIT_ENTRY_DB;
 use crate::traits::TRAIT_NODE_DB;
+#[cfg(feature = "retail-12-1-5")]
+use crate::traits::TRAIT_TREE_DB;
 use std::collections::HashMap;
 #[cfg(modern_retail_api)]
 use std::collections::HashSet;
@@ -57,6 +59,37 @@ pub fn player_spec_id(state: &crate::lua_api::SimState) -> Option<u32> {
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) fn committed_talent_spells(sim: &crate::lua_api::SimState) -> impl Iterator<Item = u32> {
     committed_talents(sim).map(|talent| talent.definition.spell_id)
+}
+
+/// A committed talent with a spell. Each other one than a class talent is of the specialization or
+/// its hero tree.
+#[cfg(feature = "retail-12-1-5")]
+#[derive(PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct BookTalent {
+    pub(crate) spell_id: u32,
+    pub(crate) is_of_class: bool,
+}
+
+#[cfg(feature = "retail-12-1-5")]
+pub(crate) fn committed_book_talents(
+    sim: &crate::lua_api::SimState,
+) -> impl Iterator<Item = BookTalent> {
+    committed_talents(sim)
+        .filter(|talent| talent.definition.spell_id != 0)
+        .map(|talent| BookTalent {
+            spell_id: talent.definition.spell_id,
+            is_of_class: costs_class_points(sim, talent.node_id),
+        })
+}
+
+/// The first currency of a class tree is the one of the class talents.
+#[cfg(feature = "retail-12-1-5")]
+fn costs_class_points(sim: &crate::lua_api::SimState, node_id: u32) -> bool {
+    let tree = TRAIT_NODE_DB
+        .get(&node_id)
+        .and_then(|node| TRAIT_TREE_DB.get(&node.tree_id));
+    let class_points = tree.and_then(|tree| tree.currency_ids.first());
+    class_points.is_some() && class_points == sim.talents.node_currency_map.get(&node_id)
 }
 
 /// The rank of the committed talent whose definition has the spell. VERIFIED (answer 440, c and d): the visible spell

@@ -109,6 +109,16 @@ def append_lookups(output, arms, races, levels):
     output.extend(['];', ''])
 
 
+def append_hidden_talents(output, talents):
+    ids = [row['SpellID'] for row in talents if int(row['Attributes_0']) & DO_NOT_DISPLAY]
+    output.extend(['/// A talent spell without an item in the book.',
+                   'pub(super) fn is_hidden_talent(spell_id: u32) -> bool {',
+                   '    HIDDEN_TALENTS.binary_search(&spell_id).is_ok()', '}', '',
+                   'static HIDDEN_TALENTS: &[u32] = &['])
+    output.extend(f'    {id},' for id in sorted(ids, key=int))
+    output.extend(['];', ''])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--input-dir', type=Path, required=True)
@@ -119,7 +129,9 @@ def main():
         ('ChrClasses', 'SkillLine', 'SkillLineAbility', 'ChrSpecialization', 'SpecializationSpells')]
     names = {row['ID']: row['Name_lang'] for row in rows(d / 'SpellName.csv')}
     attributes = {row['SpellID']: row for row in rows(d / 'SpellMisc-class-spellbook-subset.csv')}
-    levels = {row['SpellID']: int(row['BaseLevel']) for row in rows(d / 'SpellLevels-class-spellbook-subset.csv')}
+    # A spell has its level in one of the two columns, or the same level in both.
+    levels = {row['SpellID']: max(int(row['BaseLevel']), int(row['SpellLevel']))
+              for row in rows(d / 'SpellLevels-class-spellbook-subset.csv')}
     output = ['//! Generated from Retail 12.1.5.70783 DB2 rows; membership INFERRED.',
               'use super::{SkillLineData, spell, passive, NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE};', '']
     arms, races = [], {}
@@ -128,6 +140,7 @@ def main():
             continue
         append_class(output, arms, races, class_row, skills, abilities, specs, spec_spells, names, attributes)
     append_lookups(output, arms, races, levels)
+    append_hidden_talents(output, rows(d / 'SpellMisc-class-talent-subset.csv'))
     args.output.write_text('\n'.join(output), encoding='utf-8')
 
 

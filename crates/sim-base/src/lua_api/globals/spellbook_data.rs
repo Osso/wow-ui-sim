@@ -66,6 +66,8 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2656), spell(2575), passive(25
 mod race_book;
 #[cfg(feature = "retail-12-1-5")]
 pub mod retail;
+#[cfg(feature = "retail-12-1-5")]
+mod talent_items;
 
 #[cfg(any(
     feature = "client-wrath",
@@ -106,12 +108,13 @@ pub type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "retail-12-1-5")]
-    let book = retail_book(sim);
+    let book = talent_items::with_talents(sim, retail_book(sim));
     #[cfg(not(feature = "retail-12-1-5"))]
     let book = class_book::player_book(sim);
     book
 }
 
+/// The book without the items of the chosen talents.
 #[cfg(feature = "retail-12-1-5")]
 fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     let player = &sim.player;
@@ -224,7 +227,7 @@ pub fn has_no_book_item(sim: &crate::lua_api::state::SimState, spell_id: u32) ->
 /// and PTR, and the professions of the other clients.
 fn known_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
     #[cfg(feature = "retail-12-1-5")]
-    let lines = player_catalogue(sim);
+    let lines = retail_book(sim);
     #[cfg(not(feature = "retail-12-1-5"))]
     let lines: &'static [SkillLineData] = &class_book::PROFESSION_LINES;
     let own_lines = lines.iter().filter(|line| line.off_spec_id.is_none());

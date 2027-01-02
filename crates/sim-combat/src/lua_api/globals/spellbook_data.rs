@@ -16,7 +16,6 @@ pub use sim_base::lua_api::globals::spellbook_data::profession_skill_line_for_sp
 pub(crate) use sim_base::lua_api::globals::spellbook_data::slot_at;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::spell_metadata;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::split_spell_subtext;
-use sim_base::lua_api::globals::spellbook_data::talent_spells;
 
 #[cfg(feature = "retail-12-1-5")]
 pub mod retail;
@@ -83,18 +82,15 @@ pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u3
     is_held || has_unlisted_item(sim, spell_id)
 }
 
-/// Retail and PTR have a fixed catalogue: a learned spell or a talent spell that no line lists
+/// Retail and PTR have a fixed catalogue with the chosen talents: a learned spell that no line lists
 /// counts as an item (INFERRED: the native book gives it one; the catalogue marks no hidden
 /// spell). A spell of an imported bar does not. The books of the other clients list each learned
 /// spell.
 fn has_unlisted_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
-    let is_learned = || {
-        sim.known_spells.contains(&spell_id) || talent_spells(sim).any(|spell| spell == spell_id)
-    };
     !crate::client_profile::LEARNS_FROM_CLASS_DATA
         && !has_no_book_item(sim, spell_id)
         && find_catalogue_slot(player_catalogue(sim), spell_id).is_none()
-        && is_learned()
+        && sim.known_spells.contains(&spell_id)
 }
 
 /// The slot of the spell in the player's book, if the book shows it as his: see
