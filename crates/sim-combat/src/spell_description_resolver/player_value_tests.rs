@@ -245,6 +245,43 @@ fn forever_spells_read_the_spirit() {
     }
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_flyout_texts_read_the_resistances_and_the_weapon_skills() {
+    use crate::c_api::c_skill_info::SkillLine;
+    let mut sim = player(20);
+    sim.player.equipped_items.clear();
+    sim.skill_info.lines = vec![SkillLine {
+        id: 43,
+        rank: 98,
+        temp_points: 2,
+        modifier: 5,
+        ..SkillLine::default()
+    }];
+    let gnome = crate::lua_api::game_data::RACE_DATA
+        .iter()
+        .position(|race| race.1 == "Gnome");
+    sim.player.race_index = gnome.unwrap();
+    let reader = Reader::new(&sim);
+    for (text, want) in [
+        ("$RA, $RF, $RFR, $RN, $RS", "10, 0, 0, 0, 0"),
+        ("${$RA*75/($PL*5)}.2%", "7.50%"),
+        ("$sk43/${($PL*5)}", "100/100"),
+        ("${$sk43+$skm43}", "105"),
+        ("$sk44 and ${$sk44+$skm44}", "0 and 0"),
+        ("${(100-$sgp43:0)}%, ${(100-$sgp43:15)}%", "5%, 25%"),
+    ] {
+        assert_eq!(
+            super::resolve_text(&reader, 1_296_663, text),
+            want,
+            "{text}"
+        );
+    }
+    let text = resolve_spell_description(&sim, 1_296_663);
+    assert!(text.starts_with("You have 100/100 skill in "), "{text}");
+    assert!(!text.contains(['$', '{']), "{text}");
+}
+
 #[cfg(feature = "client-mists")]
 #[test]
 fn mists_spells_read_the_health_the_strength_and_gte() {

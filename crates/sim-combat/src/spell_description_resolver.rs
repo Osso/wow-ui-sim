@@ -21,6 +21,8 @@ pub mod amount_text;
 pub mod client_buffer;
 pub mod conditions;
 pub(crate) use conditions::has_aura;
+#[cfg(feature = "client-wowforever")]
+mod defense_values;
 #[cfg(test)]
 mod duration_tests;
 mod duration_text;
@@ -594,6 +596,10 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
 /// (answer 442, a to c), ASSUMPTION on the other clients. A name in lower case is the base value; an attribute has no
 /// buff part in the simulator, so both of its names have the same value.
 fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(value) = defense_values::read(sim, token) {
+        return Some(value);
+    }
     let length = token
         .find(|letter: char| !letter.is_ascii_alphanumeric())
         .unwrap_or(token.len());

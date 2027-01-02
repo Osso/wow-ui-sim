@@ -17,6 +17,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 pub use sim_base::c_api::c_skill_info::SkillLine;
 
+/// The row "Professions" of SkillLineCategory, also the ID of its header.
+const PROFESSIONS_CATEGORY: i32 = 11;
 const SKILL_FUNCTION: &str = "A_Admin.SetSkillLines";
 
 /// `A_Admin.SetSkillLines(rows)` replaces the host-supplied skill
@@ -33,6 +35,7 @@ pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         let rows = read_skill_rows(state, stack_val(state, 1))?;
         let mut host = borrow_state_mut(state)?;
         host.skill_info.lines = rows;
+        host.skill_info.is_seeded = false;
         drop(host);
         dispatch_event_now(state, "SKILL_LINES_CHANGED", &[])?;
         Ok(0)
@@ -159,6 +162,7 @@ fn profession_row(host: &SimState, profession: &ProfessionInfo) -> SkillLine {
         max_rank: rank.maximum,
         modifier: profession.skill_modifier,
         abandonable: true,
+        category_id: PROFESSIONS_CATEGORY,
         ..Default::default()
     }
 }
@@ -177,12 +181,17 @@ fn skill_rows(host: &SimState) -> Vec<SkillLine> {
                     .any(|row| row.id == profession.skill_line_id)
         })
         .map(|profession| profession_row(host, profession));
-    supplied
+    let mut rows: Vec<_> = supplied
         .iter()
         .filter(|row| !host.crafting.unlearned_profession_ids.contains(&row.id))
         .cloned()
-        .chain(profession_rows)
-        .collect()
+        .collect();
+    let header = rows
+        .iter()
+        .position(|row| row.header && row.id == PROFESSIONS_CATEGORY);
+    let place = header.map_or(rows.len(), |index| index + 1);
+    rows.splice(place..place, profession_rows);
+    rows
 }
 
 fn visible_rows(host: &SimState) -> Vec<SkillLine> {

@@ -47,7 +47,7 @@ use sim_base::lua_api::globals::unit_stats::pet_stats;
 
 #[cfg(ptr_forever_api)]
 mod defense_skill;
-mod resistance;
+pub(crate) mod resistance;
 #[cfg(any(modern_retail_api, classic_client_api))]
 mod resistance_percent;
 #[cfg(not(modern_retail_api))]

@@ -173,6 +173,13 @@ def book_spells(client):
     return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
 
 
+def flyout_spells(client):
+    """The members of the flyouts of the spellbook."""
+    path = ROOT / f"data/spellbook/flyouts-{client}.tsv"
+    rows = [row.split("\t") for row in own_lines(path)] if path.exists() else []
+    return {int(spell) for row in rows for spell in row[4].split(",") if spell}
+
+
 def glyph_spells(client):
     """The applied spells of the glyphs, and the spells that a glyph puts in the place of a spell of the book. Only
     Mists has such glyphs."""

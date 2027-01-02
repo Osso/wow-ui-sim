@@ -39,15 +39,13 @@ pub(super) fn unit_defense_skill(state: &mut LuaState) -> LuaResult<u32> {
 fn player_defense(sim: &SimState) -> (f64, f64) {
     const DEFENSE_SKILL_LINE: i32 = 95;
     let supplied = sim.player.stats.defense_modifier.unwrap_or(0.0);
-    let lines = &sim.skill_info.lines;
-    let Some(line) = lines.iter().find(|line| line.id == DEFENSE_SKILL_LINE) else {
+    let Some(line) = sim.skill_info.line(DEFENSE_SKILL_LINE) else {
         return (0.0, supplied);
     };
-    let base = match line.rank {
-        0 => 0,
-        rank => rank + line.temp_points,
-    };
-    (f64::from(base), f64::from(line.modifier) + supplied)
+    (
+        f64::from(line.base_rank()),
+        f64::from(line.modifier) + supplied,
+    )
 }
 
 /// INFERRED: a PTR character has no Defense skill line. The simulator has no skill lines and

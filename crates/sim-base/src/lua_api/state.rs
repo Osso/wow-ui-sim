@@ -1744,6 +1744,8 @@ mod class_kit;
 pub mod classic_bag_layout;
 mod cursor_tooltips;
 mod defaults;
+#[cfg(feature = "client-wowforever")]
+mod forever_skills;
 mod inventory;
 mod lfg_availability;
 mod on_update_frames;

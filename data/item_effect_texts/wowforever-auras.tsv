@@ -1185,6 +1185,7 @@ Increases time between attacks by $s2%.
 20190		Nature resistance increased by $s1.
 20216		Critical effect chance of next Flash of Light, Holy Light, or Holy Shock spell increased by $s1%.
 20217		Increases stats by $s1%.
+20218		Increases Holy damage done by $s1%.
 20230		Counterattacking all melee attacks.
 20243		Armor decreased by $s1.
 20253		Stunned.

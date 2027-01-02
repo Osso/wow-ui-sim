@@ -22,6 +22,8 @@ impl SimState {
         self.follow_player_spec();
         self.follow_starter_build();
         self.reseed_outfit();
+        #[cfg(feature = "client-wowforever")]
+        self.reseed_forever_skills();
         source::learn_class_spells(self);
         #[cfg(feature = "client-mists")]
         self.drop_spells_that_talents_replace();
