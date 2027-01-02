@@ -529,8 +529,11 @@ fn add_mask_to_texture(state: &mut LuaState, texture_id: u64, mask_id: u64) -> L
     if !sim.widgets.get(mask_id).is_some_and(|mask| mask.is_mask) {
         return Ok(());
     }
-    sim.change_mask_textures(texture_id, |masks| add_mask_texture_id(masks, mask_id))
-        .unwrap_or(Ok(()))
+    let added = added_masks(&sim, texture_id).count();
+    sim.change_mask_textures(texture_id, |masks| {
+        add_mask_texture_id(masks, added, mask_id)
+    })
+    .unwrap_or(Ok(()))
 }
 
 /// `<MaskedTexture childKey>`: put the mask on the object that the key found,
@@ -568,9 +571,10 @@ fn warn_unresolved_mask(state: &LuaState, mask_id: u64, key: &str) -> LuaResult<
 }
 
 /// VERIFIED (clean-room 136): an add beyond the limit is a Lua error. The count
-/// is checked first, so it also errors for a mask that the region has.
-fn add_mask_texture_id(masks: &mut Vec<u64>, mask_id: u64) -> LuaResult<()> {
-    if masks.len() >= MASK_TEXTURE_LIMIT {
+/// is checked first, so it also errors for a mask that the region has. `added` is the count
+/// without the mask of `SetMask`, which has its own place (clean-room answer 456, part 1).
+fn add_mask_texture_id(masks: &mut Vec<u64>, added: usize, mask_id: u64) -> LuaResult<()> {
+    if added >= MASK_TEXTURE_LIMIT {
         return Err(runtime_error(format!(
             "Texture already has the maximum number of mask textures ({MASK_TEXTURE_LIMIT})"
         )));

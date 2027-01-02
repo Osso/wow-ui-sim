@@ -69,6 +69,28 @@ fn test_fourth_mask_texture_is_a_lua_error() {
     .unwrap();
 }
 
+/// VERIFIED (clean-room 456): the mask of `SetMask` is not in the list of `AddMaskTexture`.
+#[test]
+fn the_own_mask_takes_no_place_of_an_added_mask() {
+    let env = env();
+    env.exec(
+        r#"
+        local f = CreateFrame("Frame", nil, UIParent)
+        for _, before in ipairs({ true, false }) do
+            local tex = f:CreateTexture()
+            local function own() tex:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+            if before then own() end
+            for _ = 1, 3 do tex:AddMaskTexture(f:CreateMaskTexture()) end
+            if not before then own() end
+            assert(tex:GetNumMaskTextures() == 3)
+            local ok, message = pcall(tex.AddMaskTexture, tex, f:CreateMaskTexture())
+            assert(not ok and message:find("maximum number of mask textures (3)", 1, true), message)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_named_mask_texture_publishes_global() {
     let env = env();

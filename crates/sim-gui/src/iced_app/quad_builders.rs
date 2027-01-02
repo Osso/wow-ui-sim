@@ -16,7 +16,7 @@ use wow_ui_sim::render::single_line::{
     permitted_lines,
 };
 use wow_ui_sim::render::wow_markup::{InlineColorChange, color_bytes};
-use wow_ui_sim::widget::{Affine2, CooldownPart, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
+use wow_ui_sim::widget::{Affine2, CooldownPart, DRAWN_MASK_LIMIT, TextJustify, WidgetType};
 
 use super::masking::{
     apply_mask_texture, apply_mask_to_deformed_texture, hide_region_quads, mask_transform,
@@ -649,7 +649,7 @@ fn apply_region_masks(
     // Every shown mask of the region cuts it (clean-room 188), and their
     // coverages multiply (INFERRED). Only the own shown flag of a mask counts:
     // a hidden parent and alpha do not. A hidden mask takes no slot.
-    let masks = frame.widget.mask_textures.iter().take(MASK_TEXTURE_LIMIT);
+    let masks = frame.widget.mask_textures.iter().take(DRAWN_MASK_LIMIT);
     let shown = |id: &u64| frame.registry.get(*id).is_some_and(|mask| mask.visible);
     let mut triangles = false;
     for mask in masks.copied().filter(shown).enumerate() {

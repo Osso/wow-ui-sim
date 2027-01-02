@@ -610,8 +610,8 @@ fn a_mask_request_resolves_only_its_slot() {
     };
     let mut vertices = [QuadVertex {
         mask_tex_index: -2,
-        extra_mask_tex_index: [-2, -2],
-        extra_mask_tex_coords: [[0.0, 0.0], [1.0, 1.0]],
+        extra_mask_tex_index: [-2, -2, -1],
+        extra_mask_tex_coords: [[0.0, 0.0], [1.0, 1.0], [0.0, 0.0]],
         ..QuadVertex::zeroed()
     }];
     let mut request = TextureRequest::new("Interface/Mask", 0, 1);
@@ -620,7 +620,10 @@ fn a_mask_request_resolves_only_its_slot() {
     apply_resolved_mask_entry(&mut vertices, ResolvedTextureEntry::Bc(entry), &request);
 
     assert_eq!(vertices[0].mask_tex_index, -2);
-    assert_eq!(vertices[0].extra_mask_tex_index, [-2, entry.tex_index()]);
+    assert_eq!(
+        vertices[0].extra_mask_tex_index,
+        [-2, entry.tex_index(), -1]
+    );
     let u = vertices[0].extra_mask_tex_coords[1][0];
     assert!((u - remap_bc_entry_uv(1.0, 0.25, 0.125, 128)).abs() < 1e-6);
 }

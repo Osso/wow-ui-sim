@@ -1,7 +1,7 @@
 use iced::Rectangle;
 
 use crate::render::{QuadBatch, QuadVertex, TextureRequest};
-use wow_ui_sim::widget::{MASK_TEXTURE_LIMIT, WrapMode};
+use wow_ui_sim::widget::{DRAWN_MASK_LIMIT, WrapMode};
 
 /// Clip deformed texture triangles without changing their interpolation or diagonal.
 pub(in crate::iced_app) fn clip_deformed_texture(
@@ -150,7 +150,7 @@ pub(super) fn append_clipped_triangle(
 
 /// Cover the four vertices at `start` as `source` is covered, once per mask slot.
 fn extend_texture_request(requests: &mut Vec<TextureRequest>, source: u32, start: u32) {
-    for slot in 0..MASK_TEXTURE_LIMIT {
+    for slot in 0..DRAWN_MASK_LIMIT {
         let covering = requests.iter().find(|r| {
             let offset = source.checked_sub(r.vertex_start);
             r.mask_slot == slot && offset.is_some_and(|offset| offset < r.vertex_count)

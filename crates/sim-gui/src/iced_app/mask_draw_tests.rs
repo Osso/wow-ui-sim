@@ -64,10 +64,24 @@ fn a_hidden_mask_does_not_cut_at_any_position() {
         // The two shown masks take the first two slots.
         for vertex in vertices {
             assert_eq!(vertex.mask_tex_index, -2);
-            assert_eq!(vertex.extra_mask_tex_index, [-2, -1]);
+            assert_eq!(vertex.extra_mask_tex_index, [-2, -1, -1]);
         }
         env.exec(&format!("Masks[{position}]:Show()")).unwrap();
         assert_close(&bounds(&square(&env, 0.25)), &ALL_SHOWN);
+    }
+}
+
+/// The third added mask takes the fourth slot, behind the mask of `SetMask`.
+#[test]
+fn the_own_mask_and_three_added_masks_all_cut() {
+    let env = scene(THREE_MASKS);
+    env.exec(r#"Texture:SetMask("Interface\\CharacterFrame\\TempPortraitAlphaMask")"#)
+        .unwrap();
+    let vertices = square(&env, 0.25);
+    assert_close(&bounds(&vertices), &ALL_SHOWN);
+    for vertex in vertices {
+        assert_eq!(vertex.mask_tex_index, -2);
+        assert_eq!(vertex.extra_mask_tex_index, [-2, -2, -2]);
     }
 }
 
@@ -80,7 +94,7 @@ fn a_region_with_only_hidden_masks_is_whole_and_unmasked() {
     assert_close(&bounds(&vertices), &[210.0, 210.0, 230.0, 230.0]);
     for vertex in vertices {
         assert_eq!(vertex.mask_tex_index, -1);
-        assert_eq!(vertex.extra_mask_tex_index, [-1, -1]);
+        assert_eq!(vertex.extra_mask_tex_index, [-1, -1, -1]);
     }
 }
 
