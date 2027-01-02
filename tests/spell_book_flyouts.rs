@@ -1,7 +1,10 @@
 //! Flyouts in the spell book. See `docs/specs/spell-book-flyouts.md`.
-#![cfg(feature = "retail-12-1-5")]
+#![cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+/// Retail hides the item of a member (clean room answer 712).
+const HIDES_MEMBERS: bool = cfg!(feature = "client-retail");
 
 fn run(class: u32, body: &str) {
     let env = WowLuaEnv::new().unwrap();
@@ -30,11 +33,15 @@ fn run(class: u32, body: &str) {
             end
         end
     "#;
-    env.exec(&format!("A_Admin.SetPlayerClass({class}) {helpers} {body}"))
-        .unwrap();
+    let hides = format!("HIDES_MEMBERS = {HIDES_MEMBERS}");
+    env.exec(&format!(
+        "{hides} A_Admin.SetPlayerClass({class}) {helpers} {body}"
+    ))
+    .unwrap();
 }
 
 /// The stock book shows one Call Pet button, and its popup the five calls.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn the_calls_of_a_hunter_are_one_item() {
     run(
@@ -50,13 +57,14 @@ fn the_calls_of_a_hunter_are_one_item() {
             local id, override, isKnown, text = GetFlyoutSlotInfo(9, index)
             assert(id == spell and override == spell and isKnown == true, spell)
             assert(text == C_Spell.GetSpellName(spell))
-            assert(not single(spell), "single item " .. spell)
+            assert((single(spell) == nil) == HIDES_MEMBERS, "single item " .. spell)
             assert(C_SpellBook.IsSpellKnown(spell, 0))
         end
         "#,
     );
 }
 
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_flyout_item_is_no_spell() {
     run(
@@ -79,7 +87,8 @@ fn a_flyout_item_is_no_spell() {
     );
 }
 
-/// The normal item of a member is gone; the search finds the flyout unless the caller refuses it.
+/// The search takes the first item in slot order: the flyout, or a visible member before it.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_member_is_found_in_its_flyout() {
     run(
@@ -88,15 +97,54 @@ fn a_member_is_found_in_its_flyout() {
         local slot = flyout(9)
         local find = C_SpellBook.FindSpellBookSlotForSpell
         assert(find(83242) == slot and find(83242, false, true) == slot)
-        assert(find(83242, false, false) == nil)
+        assert(find(83242, false, false) == single(83242))
         assert(C_SpellBook.FindFlyoutSlotBySpellID(83242) == slot)
-        assert(C_SpellBook.IsSpellInSpellBook(83242, 0) == false)
-        assert(C_SpellBook.IsSpellKnownOrInSpellBook(83242, 0) == true)
+        assert(C_SpellBook.IsSpellInSpellBook(83242, 0) == true)
+        A_Admin.SetPlayerLevel(20)
+        slot = flyout(9)
+        local _, _, count = GetFlyoutInfo(9)
+        local spell, _, isKnown = GetFlyoutSlotInfo(9, count)
+        assert(isKnown == false and find(spell) == slot, "a later member")
+        assert(C_SpellBook.IsSpellInSpellBook(spell, 0) == false)
         "#,
     );
 }
 
+/// PTR and Forever show the members too; the stock book hides them by this query.
+#[cfg(not(feature = "client-retail"))]
+#[test]
+fn a_shown_member_is_a_loose_one() {
+    let (class, id, other) = if cfg!(feature = "client-ptr") {
+        (3, 9, 185358)
+    } else {
+        (1, 269, 78)
+    };
+    run(
+        class,
+        &format!(
+            r#"
+            local isLoose = C_SpellBook.IsSpellBookItemLooseFlyoutMember
+            local slot = flyout({id})
+            assert(slot and isLoose(slot, 0) == false, "the flyout")
+            local _, _, count = GetFlyoutInfo({id})
+            local known = 0
+            for index = 1, count do
+                local spell, _, isKnown = GetFlyoutSlotInfo({id}, index)
+                assert((single(spell) ~= nil) == isKnown, spell)
+                if isKnown then
+                    known = known + 1
+                    assert(isLoose(single(spell), 0) == true, spell)
+                end
+            end
+            assert(known > 0)
+            assert(isLoose(single({other}), 0) == false)
+            "#
+        ),
+    );
+}
+
 /// The popup casts by ID.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_member_is_cast_by_id_and_by_name() {
     run(
@@ -115,6 +163,7 @@ fn a_member_is_cast_by_id_and_by_name() {
 }
 
 /// Teleport and Portal exist for both sides; the book has those of the player's side.
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_mage_has_the_flyouts_of_his_side() {
     run(
@@ -124,11 +173,12 @@ fn a_mage_has_the_flyouts_of_his_side() {
         assert(flyout(8) and flyout(12), "Alliance")
         assert(not flyout(1) and not flyout(11), "Horde")
         assert(select(4, GetFlyoutInfo(8)) == true and select(4, GetFlyoutInfo(1)) == false)
-        assert(not single(3561), "Stormwind")
+        assert((single(3561) == nil) == HIDES_MEMBERS, "Stormwind")
         "#,
     );
 }
 
+#[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_member_of_a_higher_level_keeps_its_future_item() {
     run(

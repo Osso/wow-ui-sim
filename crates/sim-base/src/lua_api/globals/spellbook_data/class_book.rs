@@ -2,6 +2,8 @@
 //! class, filled from the known spells. Mists also has the spells above the player level.
 //! See `docs/specs/spell-usability.md`.
 
+#[cfg(feature = "client-wowforever")]
+use super::flyouts;
 use super::{BLACKSMITHING_LINE, MINING_LINE, SkillLineData, SpellBookEntry, passive, spell};
 use crate::class_spellbook::{self, CatalogSpell, PlayerFilter, Tab};
 use crate::lua_api::state::SimState;
@@ -16,6 +18,8 @@ struct Line {
     spec_id: Option<i32>,
     off_spec_id: Option<i32>,
     spells: Vec<Item>,
+    /// The ID of each flyout and the number of spells before it.
+    flyouts: Vec<(usize, u32)>,
 }
 
 /// A spell ID and its `FUTURESPELL` level; 0 for a `SPELL`.
@@ -97,6 +101,7 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     {
         drop_hidden_spells(&mut lines);
         put_in_forever_order(&mut lines, sim.player.level);
+        add_flyouts(sim, &mut lines);
     }
     #[cfg(feature = "client-mists")]
     {
@@ -166,6 +171,33 @@ fn put_in_forever_order(lines: &mut [Line], player_level: i32) {
     }
 }
 
+/// A flyout sorts as an active spell with its name (VERIFIED, answer 712).
+#[cfg(feature = "client-wowforever")]
+fn add_flyouts(sim: &SimState, lines: &mut [Line]) {
+    let player_level = sim.player.level;
+    let order = |entry: &SpellBookEntry| {
+        let level = class_spellbook::spell(entry.spell_id).map_or(0, |spell| spell.level);
+        super::book_order(entry, level, player_level)
+    };
+    let mut earlier = std::collections::HashSet::new();
+    for line in lines.iter_mut().filter(|line| line.off_spec_id.is_none()) {
+        let known = line.spells.iter().filter(|(_, level)| *level == 0);
+        let known: Vec<u32> = known.map(|&(id, _)| id).collect();
+        let mut activated = flyouts::activated(sim, &known, &mut earlier);
+        activated.sort_by_key(|flyout| flyout.name);
+        let place = |flyout: &flyouts::Flyout| {
+            let key = order(&flyouts::item(flyout));
+            let before = line
+                .spells
+                .iter()
+                .take_while(|&spell| order(&entry(spell)) < key);
+            (before.count(), flyout.id)
+        };
+        let places = activated.into_iter().map(place).collect();
+        line.flyouts = places;
+    }
+}
+
 /// Moves, in the name order that the tab has, future spells last, then spells above the player
 /// level by level, then passive spells. VERIFIED (answer 274); INFERRED for a spell of an off
 /// specialization. Not modeled: the player flag that turns the level key off.
@@ -187,6 +219,7 @@ fn line(tab: &Tab, spells: impl Iterator<Item = Item>) -> Line {
         spec_id: tab.spec_id,
         off_spec_id: None,
         spells: sorted_by_name(spells),
+        flyouts: Vec::new(),
     }
 }
 
@@ -298,7 +331,14 @@ fn entry(&(spell_id, available_level): &Item) -> SpellBookEntry {
 }
 
 fn skill_line(line: &Line) -> SkillLineData {
-    let spells: Vec<_> = line.spells.iter().map(entry).collect();
+    let mut spells: Vec<_> = line.spells.iter().map(entry).collect();
+    for &(index, flyout_id) in line.flyouts.iter().rev() {
+        let item = SpellBookEntry {
+            flyout_id,
+            ..spell(0)
+        };
+        spells.insert(index, item);
+    }
     SkillLineData {
         name: line.name,
         icon_id: line.icon_id,

@@ -8,7 +8,7 @@ use super::{
 use crate::c_api::specialization_overrides::active_overrides;
 use crate::lua_api::state::SimState;
 use crate::use_requirements::player_is_of_races;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
 
 type Book = &'static [SkillLineData];
@@ -107,6 +107,7 @@ fn build(
     later: &Later,
     replacing: &Replacing,
 ) -> Book {
+    let mut earlier_flyouts = HashSet::new();
     let lines = catalogue.iter().map(|line| {
         let later_spell = |id| {
             let of_other_spec = line.off_spec_id.is_some();
@@ -129,7 +130,14 @@ fn build(
         };
         let mut spells: Vec<_> = entries.filter(has_row).collect();
         if rows == BookRows::Shown && line.off_spec_id.is_none() {
-            flyouts::gather(sim, &mut spells);
+            let known: Vec<_> = spells
+                .iter()
+                .filter(|entry| !entry.is_future())
+                .map(|entry| entry.spell_id)
+                .collect();
+            spells.retain(|entry| !flyouts::hides_row(entry));
+            let activated = flyouts::activated(sim, &known, &mut earlier_flyouts);
+            spells.extend(activated.into_iter().map(flyouts::item));
         }
         if !is_profession(line) {
             spells.sort_by_key(|entry| {

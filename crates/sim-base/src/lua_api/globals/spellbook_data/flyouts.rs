@@ -1,9 +1,11 @@
-//! The flyouts of the class tables, as items of the book of Retail and PTR.
+//! The flyouts of the class tables, as items of the book of Retail, PTR and Forever.
 //! See `docs/specs/spell-book-flyouts.md`.
 
 use super::{SkillLineData, SpellBookEntry};
 use crate::lua_api::state::SimState;
 use crate::use_requirements::player_is_of_races;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use std::collections::HashSet;
 use std::sync::OnceLock;
 
 pub struct Flyout {
@@ -19,9 +21,10 @@ pub struct Flyout {
 
 #[cfg(feature = "retail-12-1-5")]
 const ROWS: &str = include_str!("../../../../../../data/spellbook/flyouts-retail.tsv");
-/// The book of the other clients has no flyouts: their class tables name no flyout (Forever) or are
-/// not read for them.
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(feature = "client-wowforever")]
+const ROWS: &str = include_str!("../../../../../../data/spellbook/flyouts-wowforever.tsv");
+/// Not read for the other clients.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const ROWS: &str = "";
 
 /// The rows in the order of their IDs.
@@ -84,21 +87,43 @@ pub fn is_of_player(sim: &SimState, flyout: &Flyout) -> bool {
         && (flyout.race_mask == 0 || player_is_of_races(sim, flyout.race_mask))
 }
 
-/// Put the known members of each flyout of the class and race into one item, in the tab of the
-/// members. INFERRED: a member that the player learns later keeps its own item, and a flyout without a
-/// known member has none.
+/// The flyouts that `known` spells of one tab activate, without those that an earlier tab has
+/// (VERIFIED on Retail and Forever, clean room answer 712): the player knows a member, and the class
+/// and the race fit.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(super) fn activated(
+    sim: &SimState,
+    known: &[u32],
+    earlier: &mut HashSet<u32>,
+) -> Vec<&'static Flyout> {
+    let has_member = |flyout: &&Flyout| flyout.spells.iter().any(|id| known.contains(id));
+    let of_player = all().iter().filter(|flyout| is_of_player(sim, flyout));
+    of_player
+        .filter(has_member)
+        .filter(|flyout| earlier.insert(flyout.id))
+        .collect()
+}
+
+/// VERIFIED (answer 712): Retail hides the row of each known spell that any flyout has; Forever shows
+/// it. INFERRED: PTR shows it, because its stock book has the filter and the setting of Forever. The
+/// hidden rows are not in the book of the simulator.
 #[cfg(feature = "retail-12-1-5")]
-pub(super) fn gather(sim: &SimState, spells: &mut Vec<SpellBookEntry>) {
-    for flyout in all().iter().filter(|flyout| is_of_player(sim, flyout)) {
-        let count = spells.len();
-        spells.retain(|entry| entry.is_future() || !flyout.spells.contains(&entry.spell_id));
-        if spells.len() < count {
-            spells.push(SpellBookEntry {
-                spell_id: 0,
-                is_passive: false,
-                available_level: 0,
-                flyout_id: flyout.id,
-            });
-        }
+pub(super) fn hides_row(entry: &SpellBookEntry) -> bool {
+    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        && !entry.is_future()
+        && is_member(entry.spell_id)
+}
+
+pub fn is_member(spell_id: u32) -> bool {
+    all().iter().any(|flyout| flyout.spells.contains(&spell_id))
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub(super) fn item(flyout: &Flyout) -> SpellBookEntry {
+    SpellBookEntry {
+        spell_id: 0,
+        is_passive: false,
+        available_level: 0,
+        flyout_id: flyout.id,
     }
 }

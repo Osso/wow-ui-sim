@@ -64,7 +64,7 @@ fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item
     lines
         .filter(|line| line.off_spec_id.is_none())
         .flat_map(|line| line.spells)
-        .filter(|entry| !entry.is_future())
+        .filter(|entry| !entry.is_future() && !entry.is_flyout())
         .map(|entry| entry.spell_id)
         .filter(move |&spell_id| !is_of_abandoned_profession(sim, spell_id))
 }
@@ -81,7 +81,13 @@ pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u3
     {
         return false;
     }
-    is_held || has_unlisted_item(sim, spell_id)
+    is_held || has_hidden_item(sim, spell_id) || has_unlisted_item(sim, spell_id)
+}
+
+/// A known spell of a flyout has an item that the book of Retail hides, and the book list ignores that
+/// (VERIFIED, clean room answer 712).
+fn has_hidden_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    flyouts::is_member(spell_id) && !has_no_book_item(sim, spell_id)
 }
 
 /// Retail and PTR have a fixed catalogue with the chosen talents: a learned spell that no line lists
