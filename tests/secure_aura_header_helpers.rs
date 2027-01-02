@@ -335,9 +335,11 @@ fn cached_class_talent_spec_helpers_keep_real_ui_and_castbar_fields_clean() {
 fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
     for helper in ["SwitchToLoadoutByIndex", "SwitchToLoadoutByName"] {
         let env = load_helper_ui();
+        env.exec("A_Admin.ResetTalents()").unwrap();
+        crate::common::save_loadout(&env, "First");
+        crate::common::save_loadout(&env, "Second");
         env.exec(
             r#"
-            A_Admin.ResetTalents()
             PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
             PlayerSpellsFrame:Show()
             local frame = PlayerSpellsFrame.TalentsFrame
