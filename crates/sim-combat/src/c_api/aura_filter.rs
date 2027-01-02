@@ -9,6 +9,7 @@
 use crate::lua_api::game_data::{AuraFilterFacts, AuraInfo};
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::unit_reaction::relation_to_player;
 use std::collections::HashSet;
 
 const PATCH_12_1_0_FILTERS: bool = cfg!(feature = "retail-12-1-0");
@@ -40,14 +41,10 @@ pub struct AuraFilterContext {
 
 impl AuraFilterContext {
     pub fn for_unit(state: &mut LuaState, unit: &str) -> Self {
-        let facts = borrow_state(state)
-            .map(|sim| sim.aura_filter_facts.clone())
-            .unwrap_or_default();
-        let unit_is_enemy = crate::lua_api::globals::group_queries::is_attackable_unit(state, unit)
-            .unwrap_or(false);
+        let sim = borrow_state(state).expect("sim state should exist");
         Self {
-            facts,
-            unit_is_enemy,
+            facts: sim.aura_filter_facts.clone(),
+            unit_is_enemy: relation_to_player(&sim, unit).is_some_and(|found| found.can_attack),
         }
     }
 }

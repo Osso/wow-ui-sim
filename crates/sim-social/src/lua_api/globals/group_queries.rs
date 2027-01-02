@@ -17,13 +17,12 @@
 
 pub(crate) use sim_base::lua_api::globals::group_queries::active_party_count;
 pub(crate) use sim_base::lua_api::globals::group_queries::existing_unit_level;
-pub(crate) use sim_base::lua_api::globals::group_queries::is_attackable_unit;
-use sim_base::lua_api::globals::group_queries::is_friendly_unit;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_class_index;
 use sim_base::lua_api::globals::group_queries::unit_creature_type as creature_type_of_unit;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_exists_in_state;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_name_for;
 pub(super) use sim_base::lua_api::globals::group_queries::visible_party_member;
+use sim_base::lua_api::globals::unit_reaction::{Relation, relation, relation_to_player};
 #[path = "group_queries_relationships.rs"]
 pub mod relationships;
 
@@ -108,10 +107,10 @@ pub fn register_unit_queries(state: &mut LuaState) {
 
 pub fn register_unit_reaction_relationships(state: &mut LuaState) {
     set_global(state, "UnitIsFriend", unit_is_friend);
-    set_global(state, "UnitIsEnemy", unit_can_attack);
+    set_global(state, "UnitIsEnemy", unit_is_enemy);
     set_global(state, "UnitCanAttack", unit_can_attack);
-    set_global(state, "UnitCanAssist", unit_can_assist);
-    set_global(state, "UnitCanCooperate", relationships::unit_can_cooperate);
+    set_global(state, "UnitCanAssist", unit_is_friend);
+    set_global(state, "UnitCanCooperate", unit_is_friend);
     set_global(
         state,
         "UnitLeadsAnyGroup",
@@ -587,24 +586,28 @@ fn unit_treat_as_player_for_display(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// The relation of the two units that the caller names.
+fn relation_argument(state: &LuaState) -> LuaResult<Option<Relation>> {
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let other = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    Ok(relation(&*borrow_state(state)?, &unit, &other))
+}
+
 fn unit_is_friend(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    let is_friend = is_friendly_unit(state, &unit)?;
+    let is_friend = relation_argument(state)?.is_some_and(Relation::is_friend);
     state.push(Val::Bool(is_friend));
     Ok(1)
 }
 
-fn unit_can_attack(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    let can_attack = is_attackable_unit(state, &unit)?;
-    state.push(Val::Bool(can_attack));
+fn unit_is_enemy(state: &mut LuaState) -> LuaResult<u32> {
+    let is_enemy = relation_argument(state)?.is_some_and(Relation::is_enemy);
+    state.push(Val::Bool(is_enemy));
     Ok(1)
 }
 
-fn unit_can_assist(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    let can_assist = is_friendly_unit(state, &unit)?;
-    state.push(Val::Bool(can_assist));
+fn unit_can_attack(state: &mut LuaState) -> LuaResult<u32> {
+    let can_attack = relation_argument(state)?.is_some_and(|found| found.can_attack);
+    state.push(Val::Bool(can_attack));
     Ok(1)
 }
 
@@ -613,31 +616,32 @@ fn unit_can_assist(state: &mut LuaState) -> LuaResult<u32> {
 #[derive(Clone, Copy)]
 enum SelectionType {
     Hostile = 0,
+    Unfriendly = 1,
     Neutral = 2,
     Friendly = 3,
 }
 
-fn selection_type(state: &mut LuaState, unit: &str) -> LuaResult<SelectionType> {
-    Ok(if is_attackable_unit(state, unit)? {
-        SelectionType::Hostile
-    } else if is_friendly_unit(state, unit)? {
-        SelectionType::Friendly
-    } else {
-        SelectionType::Neutral
-    })
+fn selection_type(sim: &SimState, unit: &str) -> SelectionType {
+    match relation_to_player(sim, unit).map(|found| found.reaction) {
+        Some(..=2) => SelectionType::Hostile,
+        Some(3) => SelectionType::Unfriendly,
+        Some(4) | None => SelectionType::Neutral,
+        Some(5..) => SelectionType::Friendly,
+    }
 }
 
 fn unit_selection_type(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let selection = selection_type(state, &unit)?;
+    let selection = selection_type(&*borrow_state(state)?, &unit);
     state.push(Val::Num(f64::from(selection as u8)));
     Ok(1)
 }
 
 fn unit_selection_color(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let (r, g, b) = match selection_type(state, &unit)? {
+    let (r, g, b) = match selection_type(&*borrow_state(state)?, &unit) {
         SelectionType::Hostile => (1.0, 0.0, 0.0),
+        SelectionType::Unfriendly => (1.0, 0.5, 0.0),
         SelectionType::Friendly => (0.0, 1.0, 0.0),
         SelectionType::Neutral => (1.0, 1.0, 0.0),
     };

@@ -157,38 +157,3 @@ pub fn visible_party_member<'a>(
 ) -> Option<&'a crate::lua_api::state::PartyMember> {
     active_group_member_index(st, unit).map(|index| &st.party_members[index])
 }
-
-pub fn is_friendly_unit(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
-    let st = borrow_state(state)?;
-    Ok(match canonical_unit(&st, unit) {
-        "player" | "pet" | "vehicle" => true,
-        "target" => st
-            .current_target
-            .as_ref()
-            .map(|target| !target.is_enemy || target.reaction >= 4)
-            .unwrap_or(true),
-        "focus" => st
-            .current_focus
-            .as_ref()
-            .map(|target| !target.is_enemy || target.reaction >= 4)
-            .unwrap_or(true),
-        other => visible_party_member(&st, other).is_some(),
-    })
-}
-
-pub fn is_attackable_unit(state: &mut LuaState, unit: &str) -> LuaResult<bool> {
-    let st = borrow_state(state)?;
-    Ok(match unit {
-        "target" => st
-            .current_target
-            .as_ref()
-            .map(|target| target.is_enemy || target.reaction < 4)
-            .unwrap_or(false),
-        "focus" => st
-            .current_focus
-            .as_ref()
-            .map(|target| target.is_enemy || target.reaction < 4)
-            .unwrap_or(false),
-        _ => false,
-    })
-}

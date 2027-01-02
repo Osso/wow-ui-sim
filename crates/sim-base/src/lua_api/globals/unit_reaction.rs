@@ -1,0 +1,72 @@
+//! The relation of two units. See `docs/specs/unit-reaction.md`.
+
+use super::group_queries::{unit_exists_in_state, visible_party_member};
+use super::targeting_verbs::unit_record;
+use super::unit_api::canonical_unit;
+use crate::lua_api::SimState;
+
+const HOSTILE: i32 = 2;
+const NEUTRAL: i32 = 4;
+const FRIENDLY: i32 = 5;
+
+/// How two units stand to each other. It is the same in both directions.
+#[derive(Clone, Copy)]
+pub struct Relation {
+    /// 1 to 8, as the standing of a faction.
+    pub reaction: i32,
+    pub can_attack: bool,
+}
+
+impl Relation {
+    fn of_reaction(reaction: i32) -> Self {
+        let can_attack = reaction < NEUTRAL;
+        Self {
+            reaction,
+            can_attack,
+        }
+    }
+
+    pub fn is_enemy(self) -> bool {
+        self.reaction < NEUTRAL
+    }
+
+    pub fn is_friend(self) -> bool {
+        self.reaction > NEUTRAL && !self.can_attack
+    }
+}
+
+/// `None` if one of the units does not exist. The state has only the standing of each unit to the
+/// player. INFERRED: a friend of the player has the relations of the player, and two other units are
+/// friends of each other.
+pub fn relation(sim: &SimState, unit: &str, other: &str) -> Option<Relation> {
+    let unit = relation_to_player(sim, unit)?;
+    let other = relation_to_player(sim, other)?;
+    Some(match (unit.is_friend(), other.is_friend()) {
+        (true, true) if unit.reaction > other.reaction => unit,
+        (true, _) => other,
+        (false, true) => unit,
+        (false, false) => Relation::of_reaction(FRIENDLY),
+    })
+}
+
+pub fn relation_to_player(sim: &SimState, unit: &str) -> Option<Relation> {
+    if !unit_exists_in_state(sim, unit) {
+        return None;
+    }
+    let token = canonical_unit(sim, unit);
+    let is_own = matches!(token, "player" | "pet" | "vehicle" | "npc" | "questnpc");
+    if is_own || visible_party_member(sim, token).is_some() {
+        return Some(Relation::of_reaction(FRIENDLY));
+    }
+    if sim.arena_opponents.contains_key(token) {
+        return Some(Relation::of_reaction(HOSTILE));
+    }
+    let Some(record) = unit_record(sim, token) else {
+        return Some(Relation::of_reaction(NEUTRAL));
+    };
+    let standing = Relation::of_reaction(record.reaction);
+    Some(Relation {
+        can_attack: standing.can_attack || record.is_enemy,
+        ..standing
+    })
+}

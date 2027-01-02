@@ -15,7 +15,6 @@
 //! A_Admin RustFn table; group/unit queries have different semantics and
 //! share no code with it.
 
-pub(crate) use sim_base::lua_api::globals::group_queries::is_attackable_unit;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_class_index;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_exists_in_state;
 pub(crate) use sim_base::lua_api::globals::group_queries::unit_name_for;
