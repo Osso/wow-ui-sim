@@ -19,6 +19,7 @@ pub mod spell;
 pub mod spell_cast_row;
 pub mod spell_cooldown_lines;
 pub mod spell_cost_range;
+pub mod spell_empower;
 pub mod spell_requirement_lines;
 pub mod trait_entry;
 pub mod unit;
