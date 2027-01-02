@@ -25,7 +25,8 @@ from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 # description length, `FLAGS`.
 RECORD = struct.Struct("<3I4H")
 ALL_CLASSES = -1
-# Column and mask of each flag; the first one is bit 0 of the record. The bit behind them is `OPENS`.
+# Column and mask of each flag; the first one is bit 0 of the record. The bits behind them are
+# `opens` and `is_readable`.
 FLAGS = (
     ("Flags_0", 0x2),  # conjured
     ("StartQuestID", 0xFFFFFFFF),  # begins a quest
@@ -48,7 +49,8 @@ def class_mask(row):
 def flags(row):
     found = sum(1 << bit for bit, (name, mask) in enumerate(FLAGS) if int(row[name]) & mask)
     opens = int(row["Flags_0"]) & HAS_LOOT and not int(row["LockID"])
-    return found | (1 << len(FLAGS) if opens else 0)
+    is_readable = int(row["PageID"]) != 0
+    return found | bool(opens) << len(FLAGS) | is_readable << len(FLAGS) + 1
 
 
 def details(row):

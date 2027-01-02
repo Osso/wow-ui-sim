@@ -27,7 +27,6 @@ use sim_inventory::AppliedTransmog;
 const LINE_TYPE_NONE: f64 = 0.0;
 const LINE_TYPE_CRAFTING_QUALITY: f64 = 12.0;
 const LINE_TYPE_UPGRADE_LEVEL: f64 = 32.0;
-const LINE_TYPE_ERROR: f64 = 41.0;
 const MODIFIER_CRAFTING_QUALITY: u8 = 38;
 const LOCK_TYPE_ENCRYPTED: u32 = 20;
 /// The skill lines of the lock types that items have: lockpicking, inscription and enchanting.
@@ -99,7 +98,7 @@ pub fn append_crafting_quality(
 }
 
 /// "<Made by NAME>". Only the character of the player has a name.
-pub fn append_creator(
+pub(super) fn append_creator(
     state: &mut LuaState,
     tooltip: Val,
     link: Option<&ParsedItemLink>,
@@ -183,15 +182,12 @@ fn can_open(sim: &SimState, entry: &LockEntry) -> bool {
 
 /// INFERRED: the color of a lock that the player can open is that of an easy one.
 fn append_difficulty(state: &mut LuaState, tooltip: Val, text: &str, can_open: bool) {
-    let (line_type, color) = if can_open {
-        let green = client_color_or_fallback(state, b"EASY_DIFFICULTY_COLOR", (0.25, 0.75, 0.25));
-        (LINE_TYPE_NONE, green)
+    let color = if can_open {
+        client_color_or_fallback(state, b"EASY_DIFFICULTY_COLOR", (0.25, 0.75, 0.25))
     } else {
-        let red =
-            client_color_or_fallback(state, b"IMPOSSIBLE_DIFFICULTY_COLOR", (1.0, 0.13, 0.13));
-        (LINE_TYPE_ERROR, red)
+        client_color_or_fallback(state, b"IMPOSSIBLE_DIFFICULTY_COLOR", (1.0, 0.13, 0.13))
     };
-    append_line(state, tooltip, line_type, text, Some(color));
+    append_line(state, tooltip, LINE_TYPE_NONE, text, Some(color));
 }
 
 /// "Transmogrified to:", the item whose look is shown, and the illusion.
@@ -271,13 +267,12 @@ pub fn append_profession_gear_line(
         Some(&line) => has_profession(state, line, name)?,
         None => false,
     };
-    let (line_type, color) = if is_known {
-        (LINE_TYPE_NONE, tooltip_detail_color(state))
+    let color = if is_known {
+        tooltip_detail_color(state)
     } else {
-        let red = client_color_or_fallback(state, b"ERROR_COLOR", (1.0, 0.13, 0.13));
-        (LINE_TYPE_ERROR, red)
+        client_color_or_fallback(state, b"ERROR_COLOR", (1.0, 0.13, 0.13))
     };
-    append_line(state, tooltip, line_type, &text, Some(color));
+    append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(color));
     Ok(true)
 }
 

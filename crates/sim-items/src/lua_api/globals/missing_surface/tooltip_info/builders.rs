@@ -4,7 +4,8 @@ use super::super::LINE_TYPE_SPELL_NAME;
 use super::super::set_table_array;
 use super::item_collection_lines::append_container_line;
 use super::item_detail_lines::append_description_line;
-use super::item_detail_lines::append_open_hint;
+use super::item_detail_lines::append_use_hint;
+use super::item_state_lines::append_creator;
 use super::item_state_lines::append_profession_gear_line;
 use crate::c_api::c_paper_doll_info::temporary_enchant;
 use crate::c_api::container_purchase::live_purchase;
@@ -1045,16 +1046,18 @@ fn format_global_string(
     format_text(state, &format, args)
 }
 
-/// The description, and how the item opens.
+/// The description, the creator, and what a right click does.
 pub fn append_closing_lines(
     state: &mut LuaState,
     tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
+    source: ItemSource<'_>,
 ) {
     append_description_line(state, tooltip, item_id, item);
-    let open_hint = append_open_hint(state, tooltip, item_id);
-    report_line_error(state, open_hint);
+    let rows = append_creator(state, tooltip, source.link())
+        .and_then(|()| append_use_hint(state, tooltip, item_id, source.owned().is_some()));
+    report_line_error(state, rows);
 }
 
 /// An error in one group of rows does not take the other rows away.

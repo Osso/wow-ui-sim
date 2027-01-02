@@ -10,6 +10,7 @@ const STARTS_QUEST: u16 = 1 << 1;
 const BINDS_TO_ACCOUNT: u16 = 1 << 2;
 const BINDS_TO_BNET_ACCOUNT: u16 = 1 << 3;
 const OPENS: u16 = 1 << 4;
+const IS_READABLE: u16 = 1 << 5;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_retail.bin");
@@ -53,6 +54,11 @@ impl ItemDetails {
     /// A container without a lock that a right click opens.
     pub fn opens(&self) -> bool {
         self.flags & OPENS != 0
+    }
+
+    /// The item has a text page. Only the files of Retail, PTR and Forever have this value.
+    pub fn is_readable(&self) -> bool {
+        self.flags & IS_READABLE != 0
     }
 
     /// The second flag has a meaning only with the first one.
@@ -118,6 +124,8 @@ mod tests {
         let account = details_in(FIXTURE, 500);
         assert!(account.binds_to_account() && !account.binds_to_bnet_account());
         assert!(details_in(FIXTURE, 600).opens() && !details_in(FIXTURE, 700).opens());
+        let book = details_in(FIXTURE, 800);
+        assert!(book.is_readable() && !book.opens() && !details_in(FIXTURE, 600).is_readable());
         let normal = details_in(FIXTURE, 300);
         assert!(!normal.binds_to_account() && !normal.binds_to_bnet_account());
         assert!(!normal.is_conjured() && !normal.starts_quest());

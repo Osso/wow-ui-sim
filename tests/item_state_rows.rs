@@ -90,6 +90,9 @@ fn only_a_creator_with_a_name_is_shown() {
         assert(shows(crafted(UnitGUID("player"))), "own work")
         assert(not shows(crafted("Player-9-99999999")), "a stranger")
         assert(not shows(item(6948)), "no creator")
+        local sack = C_TooltipInfo.GetHyperlink("item:5335::::::::1:::::::::" .. UnitGUID("player"))
+        local hint = find(sack, ITEM_OPENABLE)
+        assert(sack.lines[hint - 1].leftText:find(text, 1, true), "the creator stands in front of the hint")
     "#,
         )
         .unwrap();

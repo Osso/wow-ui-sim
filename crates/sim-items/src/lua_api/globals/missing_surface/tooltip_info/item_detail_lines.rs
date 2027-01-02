@@ -220,13 +220,25 @@ pub fn condition_color(state: &mut LuaState, is_met: bool) -> (f64, f64, f64) {
     }
 }
 
-/// INFERRED: the position, the green, and that a container with a lock has no row; the simulator does
-/// not know whether a lock was opened.
-pub(super) fn append_open_hint(state: &mut LuaState, tooltip: Val, item_id: u32) -> LuaResult<()> {
-    if !item_details(item_id).opens() {
+/// What a right click does: the item opens, else the player reads it. INFERRED: a container with a lock
+/// has no row; the simulator does not know whether a lock was opened.
+pub(super) fn append_use_hint(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    is_owned: bool,
+) -> LuaResult<()> {
+    let details = item_details(item_id);
+    let key = if details.opens() {
+        "ITEM_OPENABLE"
+    } else if !details.is_readable() {
         return Ok(());
-    }
-    let text = required_text(state, "ITEM_OPENABLE")?;
+    } else if is_owned {
+        "ITEM_READABLE"
+    } else {
+        "ITEM_CAN_BE_READ"
+    };
+    let text = required_text(state, key)?;
     let green = friendly_green(state);
     append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(green));
     Ok(())

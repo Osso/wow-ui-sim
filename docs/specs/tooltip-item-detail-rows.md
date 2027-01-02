@@ -4,7 +4,7 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 
 ## Data
 
-- `tools/gen_item_details.py` writes `crates/sim-data-profile/data/item_details_<client>.bin` from `ItemSparse`: `Description_lang`, `MaxCount`, `AllowableClass`, `MaxDurability`, and five flags: conjured (`Flags_0` 0x2), begins a quest (`StartQuestID`), binds to the account (`Flags_0` 0x8000000), to the Battle.net account (`Flags_1` 0x20000), opens (`Flags_0` 0x4 without a `LockID`). Its build and its source hash are those of `items_<client>.bin`. Anniversary uses the file of Era.
+- `tools/gen_item_details.py` writes `crates/sim-data-profile/data/item_details_<client>.bin` from `ItemSparse`: `Description_lang`, `MaxCount`, `AllowableClass`, `MaxDurability`, and six flags: conjured (`Flags_0` 0x2), begins a quest (`StartQuestID`), binds to the account (`Flags_0` 0x8000000), to the Battle.net account (`Flags_1` 0x20000), opens (`Flags_0` 0x4 without a `LockID`), has a text page (`PageID`; only in the files of Retail, PTR and Forever). Its build and its source hash are those of `items_<client>.bin`. Anniversary uses the file of Era.
 - VERIFIED: the tables of Retail, PTR and Forever have no `MaxDurability`.
 - `tools/gen_item_rules.py` writes the limit categories and the unique-equipped flag of each client. `ItemLimitCategory.Flags` 1: only equipped items count.
 
@@ -23,12 +23,13 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 - [ ] Classes: the names in the mask that this client has, separated by a comma. A mask with all classes gives no row. The row is red when the class of the player is not in it.
 - [ ] Required level: from level 2, red when the player is below it. All requirement rows have the type `UsageRequirement`; its use on Mists is INFERRED.
 - [ ] Description: behind the effects, in quotes, gold, with the type `FlavorText`. An item that teaches a spell has it only in the line of that effect (INFERRED, answer 310, A; a glyph keeps the row). The line wrap, and the type on Mists, are INFERRED.
-- [ ] INFERRED: an item that opens has the green row `ITEM_OPENABLE` ("<Right Click to Open>") behind the description. An item with a lock does not: the simulator does not know whether the lock is open.
+- [ ] An item that opens has the green row `ITEM_OPENABLE` ("<Right Click to Open>") behind the creator. INFERRED: an item with a lock does not: the simulator does not know whether the lock is open.
+- [ ] Read hint (VERIFIED, answer 590): an item with a text page that does not open has the green row `ITEM_READABLE` when a player has it, else `ITEM_CAN_BE_READ`. It and the open hint stand behind the creator.
 
 ## Known gaps
 
 - The specialization row; heirloom level ranges.
-- The item flag that removes the quotes of a description, the creator row, and the read hint.
+- The item flag that removes the quotes of a description, and the state of an owned letter that has a text without a page.
 - The kind of a requirement (`TooltipDataUsageRequirementType`) is not in the line: its public field name is UNKNOWN.
 - The quantity of a limit category that a bonus changes.
 - The maximum durability of Retail, PTR and Forever.
