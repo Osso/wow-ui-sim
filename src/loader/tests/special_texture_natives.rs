@@ -469,6 +469,37 @@ fn a_written_key_with_the_name_of_another_slot_leaves_the_slots() {
         .unwrap();
 }
 
+/// A layer texture whose key names a slot that the button does not have stays a plain field: it is
+/// no state texture, and a state of the button does not hide it.
+#[test]
+fn a_written_key_with_the_name_of_an_empty_slot_is_a_plain_field() {
+    let layer = r#"<Layers><Layer level="OVERLAY">
+        <Texture parentKey="NormalTexture" file="Interface\Buttons\WHITE8X8"/></Layer></Layers>"#;
+    let t = load_test_xml(
+        "test-written-empty-slot-key",
+        &format!(
+            r#"<Ui><Button name="EmptySlotTemplate" virtual="true">{layer}</Button>
+            <Button name="EmptySlot" parent="UIParent">{layer}</Button></Ui>"#
+        ),
+    );
+    t.env
+        .exec(
+            r#"
+        for _, button in ipairs({EmptySlot, CreateFrame("Button", nil, UIParent, "EmptySlotTemplate")}) do
+            local field = assert(button.NormalTexture)
+            assert(button:GetNormalTexture() == nil, "the field is no state texture")
+            button:Disable()
+            assert(field:IsVisible() and field:GetDrawLayer() == "OVERLAY")
+            button:SetNormalTexture("Interface\\Buttons\\UI-Panel-Button-Up")
+            local slot = assert(button:GetNormalTexture())
+            assert(slot ~= field and button.NormalTexture == field)
+            assert(slot:GetTexture() ~= field:GetTexture(), "each has its own image")
+        end
+    "#,
+        )
+        .unwrap();
+}
+
 const STATE_SLOTS: [&str; 6] = [
     "Normal",
     "Pushed",
