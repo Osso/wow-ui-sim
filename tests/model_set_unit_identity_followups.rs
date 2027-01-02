@@ -132,7 +132,11 @@ fn tooltip_set_unit_keeps_content_binding() {
     let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
     let tooltip = sim.tooltips.get(&id).expect("stored tooltip content");
     assert_eq!(tooltip.lines[0].left_text, sim.player.name);
-    assert!(tooltip.lines[1].left_text.contains("Level"));
+    let has_level_row = tooltip
+        .lines
+        .iter()
+        .any(|line| line.left_text.starts_with("Level "));
+    assert!(has_level_row, "a guild row can stand before the level row");
     assert_eq!(
         sim.widgets
             .get(id)
