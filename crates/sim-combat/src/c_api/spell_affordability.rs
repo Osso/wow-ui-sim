@@ -7,6 +7,8 @@ use crate::spell_power::{
     HEALTH_POWER_TYPE, MANA_POWER_TYPE, SpellPowerCost, base_maximum, units_per_point,
 };
 
+const COMBO_POINTS_POWER_TYPE: i8 = 4;
+
 /// The costs that apply to the player now.
 pub fn applicable_costs(
     sim: &SimState,
@@ -34,6 +36,21 @@ pub(crate) fn lacks_power(sim: &SimState, spell_id: u32) -> bool {
         power_pool(sim, cost.power_type)
             .is_some_and(|(current, _)| current < min_cost_points(sim, cost))
     })
+}
+
+/// With game rule 112, a spell that costs combo points needs the unit that holds them as the target
+/// (VERIFIED on Forever, clean room answer 707). Known gap: an aura that lifts this rule.
+pub(crate) fn lacks_combo_target(sim: &SimState, spell_id: u32) -> bool {
+    sim.game_rules.has_single_target_combo_points()
+        && applicable_costs(sim, spell_id).any(|cost| cost.power_type == COMBO_POINTS_POWER_TYPE)
+        && !targets_combo_holder(sim)
+}
+
+fn targets_combo_holder(sim: &SimState) -> bool {
+    let target = sim.current_target.as_ref().map(|unit| &unit.guid);
+    let has_points =
+        power_pool(sim, COMBO_POINTS_POWER_TYPE).is_some_and(|(current, _)| current != 0);
+    has_points && target.is_some() && target == sim.player.combo_points_target_guid.as_ref()
 }
 
 /// The current and maximum power of a type, or nothing if the simulator holds no such pool.

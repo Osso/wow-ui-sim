@@ -299,6 +299,11 @@ pub fn target_last_target(state: &mut LuaState) -> LuaResult<u32> {
 pub fn replace_target(sim: &mut SimState, target: Option<TargetInfo>) -> bool {
     let previous = std::mem::replace(&mut sim.current_target, target);
     sim.target_is_loose = false;
+    // VERIFIED on Forever (clean room answer 707): each new target starts a check of the usable spells,
+    // after `PLAYER_TARGET_CHANGED`. UNKNOWN on the other clients.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        sim.usability_watch.mark_dirty();
+    }
     if let Some(hostile) = previous.as_ref().filter(|unit| unit.is_enemy) {
         let current_guid = sim.current_target.as_ref().map(|unit| &unit.guid);
         if Some(&hostile.guid) != current_guid {

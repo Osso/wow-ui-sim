@@ -3,6 +3,7 @@ use crate::c_api::action_usability::may_cast_by_id;
 use crate::c_api::c_spell::auto_repeat;
 use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
+use crate::c_api::spell_affordability::lacks_combo_target;
 use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
@@ -534,6 +535,7 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
     }
     targeting_cursor::cancel(state)?;
     if refuse_blocked_cast(state, spell_id)?
+        || refuse_without_combo_target(state, spell_id)?
         || refuse_unready(state, request)?
         || refuse_in_combat(state, spell_id)?
     {
@@ -689,6 +691,21 @@ fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
             state,
             "LE_GAME_ERR_SPELL_FAILED_S",
             "SPELL_FAILED_AFFECTING_COMBAT",
+        )?;
+        refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
+    }
+    Ok(refused)
+}
+
+/// INFERRED (UNKNOWN in clean room answer 707): the client itself refuses a finisher on a unit without
+/// the combo points, with this error, before the checks of the cooldown and the other power.
+fn refuse_without_combo_target(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let refused = lacks_combo_target(&*borrow_state(state)?, spell_id);
+    if refused {
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_NO_COMBO_POINTS",
         )?;
         refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     }

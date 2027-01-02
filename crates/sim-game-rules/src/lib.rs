@@ -237,6 +237,11 @@ impl GameRulesState {
             })
     }
 
+    /// Rule 112: the combo points belong to one unit, and only that unit can have a finisher.
+    pub fn has_single_target_combo_points(&self) -> bool {
+        self.fixed_rule_value(112, "SingleTargetComboPoints") != 0
+    }
+
     pub fn numeric_rule_is_active_by_id(&self, id: i32, resolved: Option<&GameRuleKey>) -> bool {
         self.rules
             .get(&GameRuleKey::Id(id))
