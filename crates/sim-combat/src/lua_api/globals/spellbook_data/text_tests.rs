@@ -74,7 +74,7 @@ fn the_number_of_the_left_out_spells_does_not_grow() {
     let expected = match generator_client() {
         "retail" | "ptr" => 8,
         "mists" => 6,
-        "wowforever" => 56,
+        "wowforever" => 50,
         "wrath" => 75,
         _ => 62,
     };

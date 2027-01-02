@@ -362,24 +362,7 @@ fn casc_failure_fixture() -> tempfile::TempDir {
         "134400;interface/icons/inv_misc_questionmark.blp\n",
     )
     .unwrap();
-    preserve_forever_spell_input(&fixture.path().join("cache"));
     fixture
-}
-
-/// Forever's WowLuaEnv::new reads `casc sync-forever-spells` output from the
-/// XDG cache (7c06a438b8). Copy that real input into the isolated cache, as
-/// src/loader/tests/reload_xml_cost.rs does; this test never fetches it.
-#[cfg(feature = "casc")]
-fn preserve_forever_spell_input(cache: &Path) {
-    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE != ClientProfile::WowForever {
-        return;
-    }
-    let source = wow_ui_sim::blizzard_ui_sync::forever_spells::cache_path().unwrap();
-    let destination = cache.join("wow-ui-sim/spells/wowforever/spells.json");
-    fs::create_dir_all(destination.parent().unwrap()).unwrap();
-    fs::copy(&source, &destination)
-        .unwrap_or_else(|error| panic!("copy Forever spell input {}: {error}", source.display()));
 }
 
 #[cfg(feature = "casc")]

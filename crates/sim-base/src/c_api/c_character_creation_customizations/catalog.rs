@@ -18,7 +18,7 @@ const CATALOG_JSON: &str =
     include_str!("../../../../../data/db2/ptr-12.1.7.70493/character-creation-catalog.json");
 #[cfg(feature = "client-wowforever")]
 const CATALOG_JSON: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.70707/character-creation-catalog.json");
+    include_str!("../../../../../data/db2/wowforever-1.60.1.71619/character-creation-catalog.json");
 
 pub static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     serde_json::from_str(CATALOG_JSON).expect("invalid character creation DB2 projection")

@@ -25,7 +25,7 @@ The Forever StableUI TOC permits Camelot and selects `[Game]/Blizzard_StableUI.l
 ## See also
 
 - [Stable pet slots](../wiki/systems/stable-pet-info.md)
-- [Forever spell data pattern](forever-spell-data.md)
+- [The builds of Forever](forever-builds.md)
 
 ## Slot drag
 

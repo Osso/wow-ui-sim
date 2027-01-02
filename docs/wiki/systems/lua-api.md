@@ -763,7 +763,7 @@ key `002a8047a7c3a53de5e981936db76cce`. SpellName, Spell, SpellMisc and
 SpellEffect layouts are `782EE721`, `E3D134FB`, `434B3607` and `5362E3D4`.
 Selection uses difficulty 0 and effect index 0. The pinned DB2 decoder
 validates the selected column ranges against zero-filled data.
-[Pinned DB2 tables](../../../src/blizzard_ui_sync/forever_spells.rs)
+[Client spell table](../../specs/client-spell-table.md)
 
 The generator retains these IDs in `ADDON_COMPAT_SPELL_IDS` so future runs
 read the records from their input catalogs. The legacy query returns nil for

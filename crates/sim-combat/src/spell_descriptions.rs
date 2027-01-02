@@ -25,11 +25,6 @@ pub fn client_spell_description(id: u32) -> Option<&'static str> {
     if let Some(description) = crate::c_api::forever_talents::spell_catalog::DESCRIPTIONS.get(&id) {
         return Some(description);
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        if let Some(description) = crate::forever_spell_runtime::description(id) {
-            return Some(description);
-        }
-    }
     item_effect_texts::spell_description(id)
 }
 

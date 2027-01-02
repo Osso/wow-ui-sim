@@ -16,7 +16,7 @@ CLIENT_BUILDS = {
     **BUILDS,
     "retail": "12.1.5.70783",
     "ptr": "12.1.7.70493",
-    "wowforever": "1.60.1.70707",
+    "wowforever": "1.60.1.71619",
 }
 LISTED = 0x10
 WAR_GAME = 0x08

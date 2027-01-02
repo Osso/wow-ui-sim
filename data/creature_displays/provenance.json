@@ -10,8 +10,8 @@
     "CreatureDisplayInfo sha256": "dba933dc70e936ffef2fd0877eb384068d816fb1e91adf4bf167a4ec349b6e7b"
   },
   "wowforever": {
-    "build": "1.60.1.70707",
-    "displays": 14221,
-    "CreatureDisplayInfo sha256": "16f661179d23e8a9045e2bd2ad7030f6e3d6f8664af48fa3369f6231df99f717"
+    "build": "1.60.1.71619",
+    "displays": 14238,
+    "CreatureDisplayInfo sha256": "e030646b93c5d23330447aad33985519a542beb3b86f5df9021efd0d2338b7c5"
   }
 }

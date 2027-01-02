@@ -22,7 +22,7 @@ BASE_MP, BY_CLASS = ("BaseMp", 1391664), ("OCTBaseMPByClass", 4049853)
 CLIENTS = {
     "retail": ("12.1.5.70575", *BASE_MP),
     "ptr": ("12.1.7.70493", *BASE_MP),
-    "wowforever": ("1.60.1.70532", *BASE_MP),
+    "wowforever": ("1.60.1.71619", *BASE_MP),
     "mists": ("5.5.4.70268", *BY_CLASS),
     "wrath": ("3.4.3.54261", *BY_CLASS),
 }

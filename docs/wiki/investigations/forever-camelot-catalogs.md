@@ -41,12 +41,12 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 - [Host quest scenario](../../admin-api/quests.md#host-quest-scenario)
 - [Map exploration provenance](../../../data/db2/wowforever-1.60.1.70707/map-exploration-provenance.json)
 - [Catalog contract](../../specs/forever-camelot-catalogs.md)
-- [Trait provenance](../../../data/db2/wowforever-1.60.1.70707/camelot-traits-provenance.json)
-- [Challenge provenance](../../../data/db2/wowforever-1.60.1.70707/legacy-achievements-provenance.json)
+- Traits: `tools/gen_forever_talents.py`
+- Challenges: `tools/gen_forever_achievements.py`
 - [Legacy Track provenance](../../../data/db2/wowforever-1.60.1.70707/legacy-track-provenance.json)
 - [Default map art provenance](../../../data/db2/wowforever-1.60.1.70707/default-map-art-provenance.json)
-- [Currency catalog provenance](../../../data/db2/wowforever-1.60.1.70707/currency-catalog-provenance.json)
-- [LFG catalog provenance](../../../data/db2/wowforever-1.60.1.70707/lfg-catalog-provenance.json)
+- [Currency catalog provenance](../../../data/db2/wowforever-1.60.1.71619/currency-catalog-provenance.json)
+- [LFG catalog provenance](../../../data/db2/wowforever-1.60.1.71619/lfg-catalog-provenance.json)
 - [Crafting output provenance](../../../data/db2/wowforever-1.60.1.70707/crafting-output-provenance.json)
 - [Starter spellbook provenance](../../../data/db2/wowforever-1.60.1.70707/starter-spellbook-provenance.json)
 - [Westfall scenario provenance](../../../data/db2/wowforever-1.60.1.70707/westfall-scenario-provenance.json)

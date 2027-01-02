@@ -482,7 +482,7 @@
 13705	2:173555	Melee Weapon
 13706	2:40960	Fist Weapons, Daggers
 13707	2:8192	Fist Weapons
-13709	2:48	One-Handed Maces, Two-Handed Maces
+13709	2:16	One-Handed Maces
 13737	2:173555	Melee Weapon
 13953	2:173555	Melee Weapon
 13966	2:8192	Fist Weapons
@@ -566,7 +566,6 @@
 16044	2:173555	Melee Weapon
 16100	2:262156	Ranged Weapon
 16145	2:173555	Melee Weapon
-16255	2:173555	Melee Weapon
 16496	2:262156	Ranged Weapon
 16509	2:173555	Melee Weapon
 16511	2:173555	Melee Weapon
@@ -857,6 +856,7 @@
 1236188	2:262156	Ranged Weapon
 1236190	2:262156	Ranged Weapon
 1236191	2:262156	Ranged Weapon
+1239570	4:64	Shields
 1240193	2:173555	Melee Weapon
 1241582	2:32768	Daggers
 1241584	2:32768	Daggers
@@ -865,30 +865,45 @@
 1241588	2:32768	Daggers
 1241590	2:32768	Daggers
 1242634	2:173555	Melee Weapon
-1259719	2:48	One-Handed Maces, Two-Handed Maces
 1264747	2:262156	Ranged Weapon
 1271514	2:173555	Melee Weapon
 1271520	2:173555	Melee Weapon
 1277424	4:64	Shields
 1280354	2:173555	Melee Weapon
+1283076	2:173555	Melee Weapon
+1283081	4:96	Shield
+1283365	2:262156	Ranged Weapon
+1283413	2:173555	Melee Weapon
+1283414	2:173555	Melee Weapon
+1283423	2:173555	Melee Weapon
+1283679	2:262156	Ranged Weapon
 1286183	2:262156	Ranged Weapon
 1288462	2:173555	Melee Weapon
 1288471	2:2097151	One-Handed Axes, Two-Handed Axes, Bows, Guns, One-Handed Maces, Two-Handed Maces, Polearms, One-Handed Swords, Two-Handed Swords, Warglaives, Staves, One-Handed Exotics, Two-Handed Exotics, Fist Weapons, Miscellaneous, Daggers, Thrown, Spears, Crossbows, Wands, Fishing Pole
 1289695	2:173555	Melee Weapon
 1290312	2:387	One-Handed Axes, Two-Handed Axes, One-Handed Swords, Two-Handed Swords
+1290536	2:173555	Melee Weapon
 1293020	2:262156	Ranged Weapon
 1294121	2:262156	Ranged Weapon
 1294122	2:262156	Ranged Weapon
 1294124	2:262156	Ranged Weapon
 1294189	2:65536	Thrown
+1294310	2:173555	Melee Weapon
 1294769	2:262156	Ranged Weapon
 1298437	2:64	Polearms
 1298438	2:64	Polearms
 1299332	2:173555	Melee Weapon
+1299876	2:2097151	One-Handed Axes, Two-Handed Axes, Bows, Guns, One-Handed Maces, Two-Handed Maces, Polearms, One-Handed Swords, Two-Handed Swords, Warglaives, Staves, One-Handed Exotics, Two-Handed Exotics, Fist Weapons, Miscellaneous, Daggers, Thrown, Spears, Crossbows, Wands, Fishing Pole
+1299887	2:173555	Melee Weapon
+1299952	2:262156	Ranged Weapon
+1300342	2:2097151	One-Handed Axes, Two-Handed Axes, Bows, Guns, One-Handed Maces, Two-Handed Maces, Polearms, One-Handed Swords, Two-Handed Swords, Warglaives, Staves, One-Handed Exotics, Two-Handed Exotics, Fist Weapons, Miscellaneous, Daggers, Thrown, Spears, Crossbows, Wands, Fishing Pole
+1300347	2:2097151	One-Handed Axes, Two-Handed Axes, Bows, Guns, One-Handed Maces, Two-Handed Maces, Polearms, One-Handed Swords, Two-Handed Swords, Warglaives, Staves, One-Handed Exotics, Two-Handed Exotics, Fist Weapons, Miscellaneous, Daggers, Thrown, Spears, Crossbows, Wands, Fishing Pole
+1300398	2:262156	Ranged Weapon
 1301125	2:262156	Ranged Weapon
 1301127	2:262156	Ranged Weapon
 1306284	2:262156	Ranged Weapon
 1306681	2:41105	One-Handed Axes, One-Handed Maces, One-Handed Swords, Fist Weapons, Daggers
+1308857	2:173555	Melee Weapon
 1310180	2:173555	Melee Weapon
 1310196	2:173555	Melee Weapon
 1310197	2:173555	Melee Weapon
@@ -898,10 +913,6 @@
 1310222	2:173555	Melee Weapon
 1310308	2:262156	Ranged Weapon
 1310687	2:262156	Ranged Weapon
-1310703	2:173555	Melee Weapon
-1310705	2:32768	Daggers
-1310706	2:32768	Daggers
-1310707	2:32768	Daggers
 1310785	2:262156	Ranged Weapon
 1310786	2:262156	Ranged Weapon
 1310927	4:64	Shields
@@ -911,3 +922,9 @@
 1319259	2:173555	Melee Weapon
 1323246	2:262156	Ranged Weapon
 1323963	2:41105	One-Handed Axes, One-Handed Maces, One-Handed Swords, Fist Weapons, Daggers
+1327248	2:173555	Melee Weapon
+1327716	2:173555	Melee Weapon
+1329283	2:173555	Melee Weapon
+1329326	2:173555	Melee Weapon
+1329328	2:173555	Melee Weapon
+1329549	2:173555	Melee Weapon

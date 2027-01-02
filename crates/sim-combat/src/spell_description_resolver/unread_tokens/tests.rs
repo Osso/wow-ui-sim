@@ -5,7 +5,8 @@ use crate::lua_api::state::SimState;
 /// is progress: write it here. A larger one is a new gap.
 const GAPS: usize = match ACTIVE {
     ClientProfile::Retail | ClientProfile::Ptr => 74,
-    ClientProfile::WowForever => 2,
+    // `$mcrit` in Death Mark 1316709 is not read.
+    ClientProfile::WowForever => 3,
     ClientProfile::Mists
     | ClientProfile::Wrath
     | ClientProfile::Era

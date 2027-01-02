@@ -40,11 +40,11 @@
     "SpellRange sha256": "97ca333390180ea36c30ed8b50af360f913a516857eabf0d7c12fa39d1701092"
   },
   "wowforever": {
-    "build": "1.60.1.70707",
-    "spells": 12162,
-    "sha256": "647c91f12ecab9abc845e0f1ea2c76c607b712c5dcba6f5c409796becc871d90",
-    "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
-    "SpellPower sha256": "1c28245454e8e28eb995157828b6e2d21c8c6595de5b950a38bc31771587e033",
+    "build": "1.60.1.71619",
+    "spells": 12725,
+    "sha256": "8614b85236e2ca9aeba383dbae76f42e40a27670e1d1848b20a594b1ff4422c5",
+    "SpellMisc sha256": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70",
+    "SpellPower sha256": "c7cc5b402a7cd74b700c5db421277c05f065358d4b24bf2adcc3a42e94549891",
     "SpellRange sha256": "30734ead3acfb44c57737ed7c9f8ff2feafda2fbffa291711d4c4afef989b1b3"
   }
 }

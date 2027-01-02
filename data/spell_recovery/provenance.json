@@ -45,12 +45,12 @@
     "SpellMisc sha256": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59"
   },
   "wowforever": {
-    "build": "1.60.1.70707",
-    "spells": 5560,
-    "sha256": "d5cac27c1970be4603fc02fdc2249b85986cc1dfa63aed81283744b9ef20af20",
-    "SpellCategories sha256": "5eb7b1c9c57912d558dde47b54ef955ec535156219e219b24e3d582cc2bd62b3",
-    "SpellCategory sha256": "530aa88bb1f41bc0f66b099d746eff033342e853531a0b90f272b20b6a44b5fa",
-    "SpellCooldowns sha256": "abdb8d7c1a8d0b0f3bd04e271a797c94d9beae2a609edd5317732aab83fbebb3",
-    "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5"
+    "build": "1.60.1.71619",
+    "spells": 5693,
+    "sha256": "7732bea5587b5067b9560f88b2f251817107ae2ef656eeccfc6f35be49da57b9",
+    "SpellCategories sha256": "ba73bdbabf941a949b3fc652ae44a3766d13d1e40fe286239bf2cb29acdbaa89",
+    "SpellCategory sha256": "89a2ee0823510f2f3917c48d8b2d9bdaf304201a13bc2ac21a30de96a183dc37",
+    "SpellCooldowns sha256": "aefe61a1fe789687b26e79cfe728c389763540dfae9475029337fe75c982097c",
+    "SpellMisc sha256": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70"
   }
 }

@@ -1232,13 +1232,18 @@
 16532	0	0	Tyler's Test Map (Desolace)
 16537	16510	1	Northshire Valley - Camelot
 16544	0	0	City of Dalaran
+16550	0	0	The Drowned City
+16554	0	0	Blackmaw Hold
 16558	16544	1	Dalaran
 16559	16544	1	Fel Grove
 16560	0	0	City of Dalaran
 16562	0	0	Hillsbrad Foothills
 16577	16	1	Thalassian Vanguard Camp
+16587	16597	1	Southern Peaks
+16590	16597	1	Verdant Labyrinth
 16591	0	0	Riverglades
 16593	0	0	Zephras Isle
+16597	0	0	Hyjal Summit
 16602	85	1	Bandarion Keep
 16603	0	0	Warsong Gulch
 16604	16603	1	Silverwing Hold
@@ -1254,6 +1259,8 @@
 16615	16611	1	Lordamere Overlook
 16616	85	1	Whispering Forest
 16617	16611	1	Market Street
+16619	0	0	Excavation Site - Bael Modan
+16620	0	0	Alcaz Prison
 16622	16593	1	Thendal Grove
 16623	16593	1	Shen'dar Highlands
 16624	16593	1	Shen'dar Village
@@ -1281,6 +1288,7 @@
 16661	16653	1	Beneath the Double Rainbow
 16662	0	0	Stormr's Test Map
 16663	16593	1	Windfield Orchard
+16667	0	0	The Shaper's Terrace
 16672	16593	1	Shriekling Den
 16673	16593	1	Thendal Cave
 16674	16593	1	Bandit Hideout
@@ -1321,14 +1329,18 @@
 16764	16756	1	The Blackwald
 16765	16756	1	Hayward Fishery
 16772	0	0	Unused
+16805	16597	1	The Undergrove
 16820	16591	1	The Forbidding Sea
 16833	16593	1	Ruins of Ban'aethal
+16842	0	0	Krol'dok Stronghold
 16848	616	1	Elderwild
 16849	616	1	Summit of Eternity
 16853	616	1	Tainted Foothills
 16866	616	1	Dae'gun
 16867	616	1	Shrine of Aviana
 16868	616	1	Mourning's Rest
+16870	0	0	Archimonde's Fall
+16871	0	0	The Barrow Deeps
 16876	0	0	Whelgar's Excavation Site
 16877	16732	1	Lost Marsh
 16878	16732	1	Stalker's Thicket
@@ -1337,22 +1349,56 @@
 16881	85	1	Shadowvale
 16916	493	1	Stormrage Barrow Dens
 16919	0	0	The Hall of Thanes
+16928	16667	1	Shaper's Plateau
+16929	16667	1	Pillar of Assimilation
+16930	16667	1	The Verdant Plains
+16931	16667	1	Lost Tar Pits
+16932	16667	1	Ruby Spring
+16933	16667	1	Walk of Communion
+16934	16667	1	The Highlands Causeway
+16935	16667	1	Watcher's Overlook
+16937	16667	1	Botanical Grounds
 16941	0	0	Crafting
 16985	490	1	The Shaper's Terrace
 16986	490	1	Pillar of Assimilation
 16988	16593	1	Rise of Spirits
+17036	16667	1	Crystalline Highlands
+17037	16550	1	Sunken Hollow
+17038	16550	1	Flooded Shrine
+17039	16550	1	Deep Archives
+17040	16550	1	Altar of the Serpent
+17041	16550	1	Eternal Amphitheater
+17042	16550	1	Abyssal Dais
+17043	16550	1	The Unsinkable
 17044	215	1	Gloomrise
 17045	215	1	Skywatcher Plateau
+17046	16550	1	Ataal'Byzal
 17050	616	1	Felblood Scar
 17052	400	1	Scalding Ridge
 17065	0	0	Gilneas
 17066	0	0	Shark-Infested Waters
 17144	616	1	Malorne's Retreat
 17145	616	1	Cradle of Tranquility
+17179	16871	1	Shimmering Cavern
+17180	16871	1	The Barrow Deeps
+17181	16871	1	Vor'danar Prison
+17182	16871	1	Vault of Chains
+17183	16871	1	Blackmaw Den
+17184	16871	1	Seat of the Raven
+17185	16871	1	Fungi Forest
+17186	16871	1	Lucent Grotto
+17187	16871	1	Silken Hollow
+17188	16871	1	Lair of the Seer
+17189	16871	1	The Shadow Expanse
 17191	0	0	Manor Mistmantle
 17203	1519	1	Stormwind Harbor
 17221	16593	1	Skywall
 17223	215	1	Camp Gev'rek
+17309	16554	1	Defiled Peak
+17310	16554	1	Festering Grotto
+17311	16554	1	Blackmaw Grove
+17312	16554	1	Blackmaw Stillwater
+17313	16554	1	Bonesnout's Thicket
 17674	16593	1	West Pylon Watchtower
 17675	16593	1	East Pylon Watchtower
 17676	16593	1	Windsong Standing Stones

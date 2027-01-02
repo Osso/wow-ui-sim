@@ -51,7 +51,7 @@ fn push_flag_clear(state: &mut LuaState, flag: i32) -> LuaResult<u32> {
 
 #[cfg(feature = "client-wowforever")]
 const QUEUE_FLAGS_TSV: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.70707/LFGDungeons-queue-flags.tsv");
+    include_str!("../../../../../data/db2/wowforever-1.60.1.71619/LFGDungeons-queue-flags.tsv");
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 const QUEUE_FLAGS_TSV: &str =
     include_str!("../../../../../data/db2/retail-12.1.5.70783/LFGDungeons-queue-flags.tsv");

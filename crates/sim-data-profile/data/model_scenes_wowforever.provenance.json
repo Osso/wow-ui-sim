@@ -1,16 +1,16 @@
 {
-  "build": "1.60.1.70707",
+  "build": "1.60.1.71619",
   "source": "https://wago.tools/db2",
   "generator": "tools/gen_model_scenes.py",
   "csv_sha256": {
-    "UiModelScene": "013fb309ac315241d2ccdb63085c6f2b33a32fd1f62fc554161443abbe133b12",
-    "UiModelSceneActor": "852901dcf97ae73aaedbbd306946ad784921786128924cc28d8d08ae724c9cb3",
+    "UiModelScene": "b28308f6de6ac448ede2412c3e23260042b0ef7a448affda80bdaf2ec4244a71",
+    "UiModelSceneActor": "5ba6f8d2f6323a88681d146958df38d2ad01bda9af4d703f3d1d5b816e237c4a",
     "UiModelSceneActorDisplay": "04eeda5401a1680e508094b41776ad8b80ffa01a585e4211d72b93698c74dea6",
-    "UiModelSceneCamera": "6eee9a0919055b530ef520e9c2c96aaec266683db0f6de89fd5d3830e61c640e"
+    "UiModelSceneCamera": "089efc58f81de5a4d3d19e1d0913c27ace02f4964e2aaf9d30b3db4d030702c6"
   },
-  "scenes": 307,
-  "actors": 1014,
+  "scenes": 308,
+  "actors": 1019,
   "actor_displays": 66,
-  "cameras": 306,
-  "sha256": "710014ac8e62209dabb8d2ca08c2bb7227c99665b1c6e26494f8f3549fa899fb"
+  "cameras": 307,
+  "sha256": "b21ad13f945f2843968f5e248ad543160525d5e3b7ef3fec94d0b59039366b92"
 }

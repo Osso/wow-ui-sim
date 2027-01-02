@@ -12,7 +12,7 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parents[1] / "data"
 SOURCES = {
     "retail": "retail-12.1.5.70783",
-    "wowforever": "wowforever-1.60.1.70707",
+    "wowforever": "wowforever-1.60.1.71619",
 }
 PROFESSION_CATEGORY = "11"
 COLUMNS = ("ID", "ParentSkillLineID", "ParentTierIndex", "DisplayName_lang")

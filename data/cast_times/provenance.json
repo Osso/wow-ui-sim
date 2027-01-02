@@ -35,10 +35,10 @@
     "SpellMisc sha256": "a9a55aceff253cfbe064587ec7117d5902213e92b4911a9e85e4870542485a59"
   },
   "wowforever": {
-    "build": "1.60.1.70707",
-    "rows": 7665,
-    "sha256": "0120b4e02a3a3e30af1d755bcf2a9020344834549826fd0216f08aee696a7731",
-    "SpellCastTimes sha256": "f94e1e3a3495d11af875fd7b007124fdd660a19ba626bc1de00a609da81f25d8",
-    "SpellMisc sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5"
+    "build": "1.60.1.71619",
+    "rows": 7854,
+    "sha256": "51d5935a4c48f110ce508d724563396d5991e5ee4fadb536312d1dbc1504f58f",
+    "SpellCastTimes sha256": "27f42728669acdd060e9c62e12de624240730f42b05af6d94173f8a0eea5e304",
+    "SpellMisc sha256": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70"
   }
 }

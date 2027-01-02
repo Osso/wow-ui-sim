@@ -15,8 +15,6 @@ pub mod c_api;
 pub mod casc_asset_fallback;
 pub(crate) mod class_power;
 pub mod client_profile;
-pub mod forever_spell_data;
-pub mod forever_spell_runtime;
 mod fs_atomic;
 pub use sim_data::currencies;
 pub mod cvars;

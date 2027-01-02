@@ -7,7 +7,6 @@ pub use sim_base::blizzard_ui_sync::default_cache_addons_path;
 pub use sim_base::blizzard_ui_sync::is_builtin_addon_folder;
 pub use sim_base::blizzard_ui_sync::manifest_entries;
 #[cfg(feature = "casc")]
-pub mod forever_spells;
 #[cfg(feature = "casc")]
 pub mod gethe_missing;
 #[cfg(feature = "casc")]

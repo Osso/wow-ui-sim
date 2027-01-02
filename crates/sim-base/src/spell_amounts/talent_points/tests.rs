@@ -39,8 +39,8 @@ fn a_row_sets_or_multiplies_an_amount() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn a_row_sets_an_amount() {
-    assert_eq!(change(134_447, 1, 2), Some(Change::Set(6.0)));
-    assert_eq!(change(134_447, 2, 2), None);
+    assert_eq!(change(142_605, 1, 2), Some(Change::Set(6.0)));
+    assert_eq!(change(142_605, 2, 2), None);
 }
 
 /// Each row of the file can be read.
