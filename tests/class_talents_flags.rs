@@ -5,9 +5,7 @@
 //! - `C_ClassTalents.GetHasStarterBuild()`
 //! - `C_ClassTalents.GetStarterBuildActive()`
 //!
-//! Replaces the former `stub_false` entries in
-//! `NAMESPACE_FALSE_STUBS`. Defaults: `canChange=true`,
-//! `hasStarterBuild=false`, `isStarterBuildActive=false`.
+//! Defaults: `canChange=true`; a new config of Retail and PTR has the starter build.
 
 #![cfg(modern_retail_api)]
 
@@ -54,48 +52,95 @@ fn can_change_talents_returns_error_string_when_blocked() {
     assert_eq!(error_type, "string");
 }
 
+/// The default player has the committed starter build of its specialization. Forever has no rows.
 #[test]
-fn get_has_starter_build_defaults_to_false() {
+fn a_new_config_has_the_starter_build() {
     let env = env();
-    let has_starter: bool = env
-        .eval("return C_ClassTalents.GetHasStarterBuild()")
+    let (has_build, is_active): (bool, bool) = env
+        .eval("return C_ClassTalents.GetHasStarterBuild(), C_ClassTalents.GetStarterBuildActive()")
         .unwrap();
-    assert!(!has_starter);
+    let has_rows = !cfg!(feature = "client-wowforever");
+    assert_eq!((has_build, is_active), (has_rows, has_rows));
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn get_has_starter_build_reflects_talent_state_field() {
+fn each_specialization_gets_all_points_of_its_starter_build() {
     let env = env();
-    {
-        let mut state = env.state().borrow_mut();
-        state.talents.has_starter_build = true;
-    }
-    let has_starter: bool = env
-        .eval("return C_ClassTalents.GetHasStarterBuild()")
-        .unwrap();
-    assert!(has_starter);
+    env.exec(
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        for classID = 1, GetNumClasses() do
+            A_Admin.SetPlayerClass(classID)
+            for index = 1, C_SpecializationInfo.GetNumSpecializationsForClassID(classID) do
+                A_Admin.SetSpec(index)
+                local spec = PlayerUtil and PlayerUtil.GetCurrentSpecID() or index
+                local config = C_ClassTalents.GetActiveConfigID()
+                local tree = C_Traits.GetConfigInfo(config).treeIDs[1]
+                local info = C_Traits.GetTreeCurrencyInfo(config, tree, false)
+                local where = classID .. "/" .. spec
+                assert(C_ClassTalents.GetStarterBuildActive(), where .. ": not active")
+                assert(info[1].spent == 34 and info[2].spent == 34,
+                    where .. ": " .. info[1].spent .. " " .. info[2].spent)
+                assert(not C_ClassTalents.HasUnspentTalentPoints(), where .. ": unspent points")
+                assert(not C_Traits.ConfigHasStagedChanges(config), where .. ": staged")
+                assert(C_ClassTalents.GetNextStarterBuildPurchase() == nil, where .. ": next step")
+            end
+        end
+        "#,
+    )
+    .unwrap();
 }
 
+/// `Enum.LoadConfigResult`: 1 is NoChangesNecessary, 2 is LoadInProgress.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn is_starter_build_active_defaults_to_false() {
+fn the_starter_build_is_switched_off_and_on() {
     let env = env();
-    let active: bool = env
-        .eval("return C_ClassTalents.GetStarterBuildActive()")
-        .unwrap();
-    assert!(!active);
+    env.exec(
+        r#"
+        local config = C_ClassTalents.GetActiveConfigID()
+        local function spent() return C_Traits.GetTreeCurrencyInfo(config, 790, false)[1].spent end
+        local full = spent()
+        assert(full > 0, "no build")
+        assert(C_ClassTalents.SetStarterBuildActive(true) == 1, "same value")
+        assert(C_ClassTalents.SetStarterBuildActive(false) == 2, "off")
+        assert(not C_ClassTalents.GetStarterBuildActive() and spent() == full, "ranks stay")
+        C_Traits.ResetTree(config, 790)
+        C_Traits.CommitConfig(config)
+        A_Admin.SetPlayerLevel(70)
+        assert(spent() == 0, "without the flag the level gives no build")
+        assert(C_ClassTalents.GetNextStarterBuildPurchase() == nil, "no step without the flag")
+        assert(C_ClassTalents.SetStarterBuildActive(true) == 2, "on")
+        assert(C_ClassTalents.GetStarterBuildActive() and spent() == 31, "build")
+        "#,
+    )
+    .unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
-fn is_starter_build_active_reflects_talent_state_field() {
+fn a_refused_starter_build_sends_its_event() {
     let env = env();
-    {
-        let mut state = env.state().borrow_mut();
-        state.talents.is_starter_build_active = true;
-    }
-    let active: bool = env
-        .eval("return C_ClassTalents.GetStarterBuildActive()")
+    env.exec(
+        r#"
+        C_ClassTalents.SetStarterBuildActive(false)
+        refused = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("STARTER_BUILD_ACTIVATION_FAILED")
+        frame:SetScript("OnEvent", function() refused = refused + 1 end)
+        "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.1).unwrap();
+    env.state().borrow_mut().talents.can_change_talents = false;
+    env.exec("result = C_ClassTalents.SetStarterBuildActive(true)")
         .unwrap();
-    assert!(active);
+    env.fire_on_update(0.1).unwrap();
+    let got: (i32, i32, bool) = env
+        .eval("return result, refused, C_ClassTalents.GetStarterBuildActive()")
+        .unwrap();
+    assert_eq!(got, (2, 1, false));
 }
 
 #[test]

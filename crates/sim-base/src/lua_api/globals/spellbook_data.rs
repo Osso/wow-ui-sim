@@ -124,15 +124,19 @@ fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData
     }
 }
 
-/// Active spells of the class tab that the player knows.
+/// Active spells of the class tab that the player knows, then those of the specialization tab.
+/// The chosen talents have their places in both.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn starter_class_actions(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> + '_ {
-    let is_class_line = |line: &&SkillLineData| line.spec_id.is_none();
-    let class_line = retail_book(sim).get(1).filter(is_class_line);
-    class_line
-        .into_iter()
+    let lines = player_catalogue(sim);
+    let class_line = lines.get(1).filter(|line| line.spec_id.is_none());
+    let spec_line = lines
+        .get(2)
+        .filter(|line| line.spec_id.is_some() && line.off_spec_id.is_none());
+    let own_lines = class_line.into_iter().chain(spec_line);
+    own_lines
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_passive)
         .map(|entry| entry.spell_id)

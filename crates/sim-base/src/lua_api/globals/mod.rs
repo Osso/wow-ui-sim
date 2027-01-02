@@ -34,6 +34,7 @@ pub mod security;
 pub mod set_cvar_verb;
 pub mod spell_macro_verbs;
 pub mod spellbook_data;
+pub mod starter_build;
 pub mod state_backed_queries;
 pub mod strings;
 pub mod targeting_verbs;

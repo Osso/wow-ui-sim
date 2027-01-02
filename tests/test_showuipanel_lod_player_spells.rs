@@ -346,11 +346,8 @@ fn starter_build_highlight_uses_player_spells_talent_ui_call_path() {
         common::install_error_collector(&env, "__starter_build_highlight_errors");
         clear_recorded_lua_errors(&env);
 
-        {
-            let mut state = env.state().borrow_mut();
-            state.talents.has_starter_build = true;
-            state.talents.is_starter_build_active = true;
-        }
+        // Steps are left only without the committed ranks.
+        env.exec("C_Traits.ResetTree(C_ClassTalents.GetActiveConfigID(), 790)").unwrap();
 
         env.send_key_press("N", None).expect("N keybind failed");
         run_extra_update_ticks(&env, 3);

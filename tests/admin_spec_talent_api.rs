@@ -845,19 +845,17 @@ fn try_purchase_all_ranks_takes_the_first_entry() {
 #[test]
 fn the_starter_build_gives_only_steps_that_can_be_bought() {
     let env = env();
-    {
-        let mut state = env.state().borrow_mut();
-        state.talents.has_starter_build = true;
-        state.talents.is_starter_build_active = true;
-    }
     env.exec(
         r#"
         local config = C_ClassTalents.GetActiveConfigID()
-        local choices, inTree = 0, {}
+        local inTree = {}
         for _, node in ipairs(C_Traits.GetTreeNodes(790)) do inTree[node] = true end
-        for step = 1, 30 do
-            local node, entry = C_ClassTalents.GetNextStarterBuildPurchase()
-            assert(node and C_Traits.CanPurchaseRank(config, node, entry), "step " .. step)
+        C_Traits.ResetTree(config, 790)
+        local steps, choices = 0, 0
+        local node, entry = C_ClassTalents.GetNextStarterBuildPurchase()
+        while node do
+            steps = steps + 1
+            assert(steps <= 68, "the build does not end")
             assert(inTree[node], node .. " is in another tree")
             if C_Traits.GetNodeInfo(config, node).type == Enum.TraitNodeType.Selection then
                 choices = choices + 1
@@ -865,8 +863,10 @@ fn the_starter_build_gives_only_steps_that_can_be_bought() {
             else
                 assert(C_Traits.PurchaseRank(config, node), "rank " .. node)
             end
+            node, entry = C_ClassTalents.GetNextStarterBuildPurchase()
         end
-        assert(choices > 0, "no choice node in 30 steps")
+        assert(choices > 0, "no choice node")
+        assert(not C_ClassTalents.HasUnspentTalentPoints(), steps .. " steps leave points")
         "#,
     )
     .unwrap();

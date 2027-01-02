@@ -1,5 +1,6 @@
 use super::*;
 use crate::lua_bridge::FromStack;
+use sim_base::lua_api::globals::starter_build;
 
 fn current_spec_id(state: &LuaState) -> Option<u32> {
     let sim = borrow_state(state).ok()?;
@@ -56,7 +57,7 @@ const CLASS_TALENTS_CONFIG_METHODS: &[(&str, rilua::RustFn)] = &[
     ),
     (
         "SetStarterBuildActive",
-        c_class_talents_set_starter_build_active,
+        crate::c_api::class_talent_load::set_starter_build_active,
     ),
     (
         "GetNextStarterBuildPurchase",
@@ -246,28 +247,21 @@ fn c_class_talents_can_edit_talents(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_class_talents_get_has_starter_build(state: &mut LuaState) -> LuaResult<u32> {
-    let has_starter = borrow_state(state)?.talents.has_starter_build;
+    let has_starter = starter_build::has_starter_build(borrow_state(state)?.talents.active_spec_id);
     state.push(Val::Bool(has_starter));
     Ok(1)
 }
 
 fn c_class_talents_is_starter_build_active(state: &mut LuaState) -> LuaResult<u32> {
-    let is_active = borrow_state(state)?.talents.is_starter_build_active;
+    let is_active = borrow_state(state)?.talents.is_starter_build_active();
     state.push(Val::Bool(is_active));
-    Ok(1)
-}
-
-fn c_class_talents_set_starter_build_active(state: &mut LuaState) -> LuaResult<u32> {
-    let is_active = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.talents.is_starter_build_active = is_active;
-    state.push(Val::Bool(true));
     Ok(1)
 }
 
 fn c_class_talents_get_next_starter_build_purchase(state: &mut LuaState) -> LuaResult<u32> {
     let next_purchase = borrow_state(state)
         .ok()
-        .filter(|sim| sim.talents.has_starter_build && sim.talents.is_starter_build_active)
+        .filter(|sim| sim.talents.is_starter_build_active())
         .and_then(|sim| starter_build_purchase_for_state(&sim));
 
     match next_purchase {
@@ -334,50 +328,18 @@ fn has_unspent_talent_points(state: &crate::lua_api::SimState) -> bool {
         })
 }
 
-fn starter_build_candidate(
-    state: &crate::lua_api::SimState,
-    node: &crate::traits::TraitNodeInfo,
-    active_hero_subtree: Option<u32>,
-) -> Option<(u8, i32, i32, u32, u32)> {
-    let next_entry = ConfigRanks::active(state).next_entry(node);
-    let entry_id = next_entry.or_else(|| node.entry_ids.first().copied())?;
-    if !purchase::can_purchase(state, node, entry_id) {
-        return None;
-    }
-
-    let subtree_priority = match (node.sub_tree_id, active_hero_subtree) {
-        (0, _) => 0,
-        (subtree_id, Some(active)) if subtree_id == active => 1,
-        _ => 2,
-    };
-
-    Some((subtree_priority, node.pos_y, node.pos_x, node.id, entry_id))
-}
-
+/// The first step that the ranks do not have and that can be bought now (VERIFIED, 690-2).
 fn starter_build_purchase_for_state(state: &crate::lua_api::SimState) -> Option<(u32, u32)> {
-    sorted_starter_build_candidates(state)
-        .into_iter()
-        .next()
-        .map(|(_, _, _, node_id, entry_id)| (node_id, entry_id))
-}
-
-/// The nodes of the class tree that can be bought now, from top to bottom.
-fn sorted_starter_build_candidates(
-    state: &crate::lua_api::SimState,
-) -> Vec<(u8, i32, i32, u32, u32)> {
+    let talents = &state.talents;
     let ranks = ConfigRanks::active(state);
-    let active_hero_subtree = ranks.hero_subtree();
-    let spec = current_spec_id_from_sim(state);
-    let tree = spec.and_then(class_talent_tree_for_spec);
-    let tree = tree.and_then(|id| TRAIT_TREE_DB.get(&id));
-    let mut candidate_nodes = tree
-        .into_iter()
-        .flat_map(|tree| tree.node_ids)
-        .filter_map(|id| TRAIT_NODE_DB.get(id))
-        .filter(|node| ranks.character.sees(node))
-        .filter_map(|node| starter_build_candidate(state, node, active_hero_subtree))
-        .collect::<Vec<_>>();
-
-    candidate_nodes.sort_unstable();
-    candidate_nodes
+    let can_buy = |node: u32, entry: u32| {
+        TRAIT_NODE_DB.get(&node).is_some_and(|node| {
+            let entry = Some(entry).filter(|&entry| entry != 0);
+            let entry = entry.or_else(|| ranks.next_entry(node));
+            let entry = entry.or_else(|| node.entry_ids.first().copied());
+            entry.is_some_and(|entry| purchase::can_purchase(state, node, entry))
+        })
+    };
+    let mut steps = starter_build::missing_steps(talents.active_spec_id, &talents.node_ranks);
+    steps.find(|&(node, entry)| can_buy(node, entry))
 }
