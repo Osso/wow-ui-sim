@@ -178,16 +178,11 @@ pub fn measure_tooltip_collect_and_quad_emission(env: &WowLuaEnv) -> Duration {
     seed_perf_tooltip(env);
 
     let mut font_system = WowFontSystem::new();
-    update_seeded_perf_tooltip_sizes(env, &mut font_system);
+    prepare_tooltip_layout(&mut env.state().borrow_mut());
 
     shortest_of_five("tooltip quad emission", || {
         measure_seeded_perf_tooltip_quad_emission(env, &mut font_system, &mut GlyphAtlas::new())
     })
-}
-
-fn update_seeded_perf_tooltip_sizes(env: &WowLuaEnv, font_system: &mut WowFontSystem) {
-    let mut state = env.state().borrow_mut();
-    prepare_tooltip_layout(&mut state, font_system);
 }
 
 fn measure_seeded_perf_tooltip_quad_emission(

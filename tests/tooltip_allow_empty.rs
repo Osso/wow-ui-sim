@@ -50,7 +50,6 @@ fn test_allow_show_with_no_lines_keeps_zero_line_tooltip_renderable() {
 fn prepare_tooltip_layout(env: &WowLuaEnv) {
     use wow_ui_sim::render::font::WowFontSystem;
 
-    let mut font_sys = WowFontSystem::new();
     let mut state = env.state().borrow_mut();
-    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+    sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
 }

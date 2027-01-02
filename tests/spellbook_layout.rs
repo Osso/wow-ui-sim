@@ -938,7 +938,7 @@ fn spellbook_hover_tooltip_is_sized_and_on_screen() {
         {
             let mut state = env.state().borrow_mut();
             let _ = state.widgets.take_render_dirty();
-            sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_sys);
+            sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
         }
 
         let tooltip_id = {

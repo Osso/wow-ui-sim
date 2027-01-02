@@ -137,7 +137,7 @@ pub fn apply_tooltip_lines(
     // 12340 content setters show the tooltip through `ShowThis`, which runs
     // `CalculateSize` synchronously (tooltip-addtexture-12340.md).
     if visible && wrath {
-        super::sizing::size_wrath_tooltip_on_show(&mut sim, tooltip_id);
+        super::sizing::size_tooltip_on_native_trigger(state, &mut sim, tooltip_id);
     }
     if !shown_by_caller {
         sim.set_frame_visible(tooltip_id, visible);

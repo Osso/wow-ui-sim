@@ -49,7 +49,7 @@ fn draw_tooltip(name: &str) -> Vec<[u8; 4]> {
     .unwrap();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
-    prepare_tooltip_layout(&mut state, &mut fonts.borrow_mut());
+    prepare_tooltip_layout(&mut state);
     let buckets = state.get_strata_buckets().unwrap().clone();
     let tooltips = collect_tooltip_data(&state);
     let mut glyphs = GlyphAtlas::new();

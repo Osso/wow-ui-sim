@@ -421,7 +421,7 @@ fn build_screenshot_batch(
         let mut fs = font_system.borrow_mut();
         let buckets = {
             let mut state = env.state().borrow_mut();
-            sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut fs);
+            sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
             let _ = state.get_strata_buckets();
             state.strata_buckets.as_ref().unwrap().clone()
         };

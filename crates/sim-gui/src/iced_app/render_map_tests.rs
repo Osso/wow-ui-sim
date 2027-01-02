@@ -57,8 +57,7 @@ fn resolve_layout_and_buckets_recomputes_tooltip_layout_after_sizing() {
 
     {
         let env = app.env.borrow();
-        let mut font_sys = app.font_system.borrow_mut();
-        let _ = app.resolve_layout_and_buckets(&env, &mut font_sys);
+        let _ = app.resolve_layout_and_buckets(&env);
     }
 
     let state_ref = app.env.borrow();

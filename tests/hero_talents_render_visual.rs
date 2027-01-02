@@ -71,7 +71,7 @@ fn build_screenshot_like_batch(
     let buckets = {
         let mut state = env.state().borrow_mut();
         state.ensure_layout_rects();
-        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state, &mut font_system);
+        sim_gui::iced_app::tooltip::prepare_tooltip_layout(&mut state);
         let _ = state.get_strata_buckets();
         state.strata_buckets.as_ref().unwrap().clone()
     };

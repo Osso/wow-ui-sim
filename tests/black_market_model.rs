@@ -359,7 +359,6 @@ const MARKET_HOVER: &str = r#"
 fn black_market_time_hover_sizes_both_duration_tooltips() {
     let env = load_game_ui_with_black_market();
     open_black_market(&env, TWO_LISTINGS_STATE);
-    let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
     let cases = [
         (701, "AUCTION_TIME_LEFT2_DETAIL"),
         (702, "AUCTION_TIME_LEFT4_DETAIL"),
@@ -369,7 +368,7 @@ fn black_market_time_hover_sizes_both_duration_tooltips() {
         env.exec(&format!("local id = {id}\n{MARKET_CONTROLS}{MARKET_HOVER}"))
             .unwrap();
         let expected: String = env.eval(&format!("return {localized_text}")).unwrap();
-        assert_duration_render(&env, &mut fonts, &expected);
+        assert_duration_render(&env, &expected);
     }
 }
 
@@ -378,7 +377,6 @@ fn black_market_time_hover_sizes_both_duration_tooltips() {
 fn forever_black_market_time_hover_sizes_before_the_next_update() {
     let env = load_game_ui_with_black_market();
     open_black_market(&env, TWO_LISTINGS_STATE);
-    let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
     let mut sizes = Vec::new();
     for (id, text) in [
         (701, "AUCTION_TIME_LEFT2_DETAIL"),
@@ -391,7 +389,7 @@ fn forever_black_market_time_hover_sizes_before_the_next_update() {
         )).unwrap();
         sizes.push(size);
         let expected: String = env.eval(&format!("return {text}")).unwrap();
-        assert_duration_render(&env, &mut fonts, &expected);
+        assert_duration_render(&env, &expected);
     }
     assert!(
         sizes.iter().all(|&(w, h)| w > 1.0 && h > 1.0),
@@ -400,14 +398,10 @@ fn forever_black_market_time_hover_sizes_before_the_next_update() {
 }
 
 #[cfg(feature = "gui")]
-fn assert_duration_render(
-    env: &WowLuaEnv,
-    fonts: &mut wow_ui_sim::render::font::WowFontSystem,
-    expected: &str,
-) {
+fn assert_duration_render(env: &WowLuaEnv, expected: &str) {
     use sim_gui::iced_app::{compute_frame_rect, tooltip};
     let mut sim = env.state().borrow_mut();
-    tooltip::prepare_tooltip_layout(&mut sim, fonts);
+    tooltip::prepare_tooltip_layout(&mut sim);
     let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
     let rect = compute_frame_rect(&sim.widgets, id, 1024.0, 768.0);
     let render_data = tooltip::collect_tooltip_data(&sim);

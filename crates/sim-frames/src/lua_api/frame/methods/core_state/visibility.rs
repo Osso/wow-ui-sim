@@ -189,13 +189,9 @@ fn update_tooltip_visibility(state: &mut LuaState, id: u64, shown: bool) -> LuaR
     }
     if tooltip_sizes_on_show(state, id)? {
         let mut sim = borrow_state_mut(state)?;
-        if ACTIVE == ClientProfile::Wrath {
-            crate::lua_api::frame::methods::widgets::size_wrath_tooltip_on_show(&mut sim, id);
-        } else {
-            crate::lua_api::frame::methods::widgets::size_tooltip_on_native_trigger(
-                state, &mut sim, id,
-            );
-        }
+        crate::lua_api::frame::methods::widgets::size_tooltip_on_native_trigger(
+            state, &mut sim, id,
+        );
     }
     Ok(())
 }
