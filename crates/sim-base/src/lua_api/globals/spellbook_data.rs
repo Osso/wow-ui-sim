@@ -218,14 +218,14 @@ fn is_recipe(spell_id: u32) -> bool {
 fn is_found_by_name(spell_id: u32) -> bool {
     #[cfg(feature = "client-mists")]
     return !crate::class_spellbook::is_hidden(spell_id);
-    // VERIFIED on Retail (clean room answer 243), INFERRED on Forever. The tables of Era and
+    // VERIFIED on Retail and Forever (clean room answer 701). The tables of Era and
     // Wrath do not have the attribute.
     #[cfg(not(feature = "client-mists"))]
     !crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
 }
 
-/// The client knows the spell and gives it no row. VERIFIED for the pet lists of Retail and
-/// Forever (clean room answer 279), INFERRED for the book of the player. Mists has the list of
+/// The client knows the spell and gives it no row (VERIFIED on Retail and Forever, clean room
+/// answer 701). Mists has the list of
 /// `class_spellbook`; the tables of Era and Wrath do not have the attributes.
 fn has_no_book_row(spell_id: u32) -> bool {
     crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
