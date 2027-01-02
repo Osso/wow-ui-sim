@@ -53,6 +53,16 @@ pub fn gem(item_id: u32) -> Option<Gem> {
     })
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const LEVELS: &str = include_str!("../../../data/socket_texts/retail-levels.tsv");
+#[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
+const LEVELS: &str = "";
+
+/// The lowest level of the item that takes a gem with the enchantment.
+pub fn lowest_item_level(enchantment: u32) -> Option<u32> {
+    row(LEVELS, enchantment)?.1.parse().ok()
+}
+
 /// The enchantment that the item gets when each socket has a matching gem.
 pub fn bonus(item_id: u32) -> Option<u32> {
     row(BONUSES, item_id)?.1.parse().ok()
