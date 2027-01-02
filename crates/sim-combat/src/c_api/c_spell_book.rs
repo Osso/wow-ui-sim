@@ -1358,6 +1358,10 @@ fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResul
     let Some((slot, bank)) = spellbook_data::find_catalogue_slot(lines, spell_id) else {
         return Ok(0);
     };
+    let includes_future_spells = bool::from_stack(state, 4)?;
+    if !includes_future_spells && spellbook_data::is_future_spell(lines, spell_id) {
+        return Ok(0);
+    }
     state.push(Val::Num(f64::from(slot)));
     state.push(Val::Num(f64::from(bank)));
     Ok(2)

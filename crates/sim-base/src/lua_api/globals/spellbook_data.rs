@@ -15,7 +15,8 @@ use sim_data_profile::spell_table::SpellFlag;
 pub struct SpellBookEntry {
     pub spell_id: u32,
     pub is_passive: bool,
-    /// The level of a `FUTURESPELL`; 0 for a `SPELL`. Only the Mists book has future spells.
+    /// The level of a `FUTURESPELL`; 0 for a `SPELL`. The books of Era and Wrath have no future
+    /// spells.
     pub available_level: i32,
 }
 
@@ -223,6 +224,17 @@ fn has_no_book_row(spell_id: u32) -> bool {
         || crate::spell_lookup::has_flag(spell_id, SpellFlag::NoBookRow)
 }
 
+/// [`has_no_book_row`]; a spell that is not learned yet tests only the first attribute (VERIFIED on
+/// Retail and Forever, clean room answer 701).
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_hidden_in_book(spell_id: u32, is_future: bool) -> bool {
+    if is_future {
+        crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
+    } else {
+        has_no_book_row(spell_id)
+    }
+}
+
 /// A recipe, a mount or a hidden spell is known and has no item in the book. Known gap: the `Mount` record flag
 /// 0x100, which gives an item, is not in the mount data.
 pub fn has_no_book_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
@@ -272,9 +284,15 @@ pub fn is_of_abandoned_profession(sim: &crate::lua_api::state::SimState, spell_i
 
 #[cfg(feature = "retail-12-1-5")]
 fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    level_above_player(sim, spell_id).is_none()
+}
+
+/// The learn level of the spell, if the player has not reached it.
+#[cfg(feature = "retail-12-1-5")]
+fn level_above_player(sim: &crate::lua_api::state::SimState, spell_id: u32) -> Option<i32> {
     let supplied = sim.spell_learn_levels.get(&spell_id).copied();
-    let level = supplied.or_else(|| learned_level(spell_id));
-    level.is_none_or(|level| i64::from(level) <= i64::from(sim.player.level))
+    let level = i32::try_from(supplied.or_else(|| learned_level(spell_id))?).ok()?;
+    (level > sim.player.level).then_some(level)
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]

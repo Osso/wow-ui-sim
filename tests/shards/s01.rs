@@ -467,6 +467,9 @@ mod frame_level_helpers;
 #[path = "../friend_list_ignore_consumer.rs"]
 mod friend_list_ignore_consumer;
 
+#[path = "../future_spells.rs"]
+mod future_spells;
+
 #[path = "../garrison_combat_ally.rs"]
 mod garrison_combat_ally;
 
