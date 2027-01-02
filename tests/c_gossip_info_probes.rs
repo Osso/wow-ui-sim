@@ -56,25 +56,42 @@ fn get_poi_for_ui_map_id_returns_nil() {
 }
 
 #[test]
-fn friendship_reputation_defaults_are_zeroed_tables() {
-    let env = env();
-    let result: (i32, i32, i32, i32, i32, i32, i32) = env
+fn a_faction_without_a_friendship_has_the_id_zero() {
+    let result: (i32, i32, i32, i32) = env()
         .eval(
             r#"
             local rep = C_GossipInfo.GetFriendshipReputation(1)
             local ranks = C_GossipInfo.GetFriendshipReputationRanks(1)
-            return
-                rep.friendshipFactionID,
-                rep.reaction,
-                rep.currentReactionThreshold,
-                rep.nextReactionThreshold,
-                rep.currentStanding,
-                ranks.currentLevel,
-                ranks.maxLevel
+            assert(rep.reaction == "" and rep.nextThreshold == nil)
+            return rep.friendshipFactionID, rep.standing, ranks.currentLevel, ranks.maxLevel
             "#,
         )
         .unwrap();
-    assert_eq!(result, (0, 0, 0, 0, 0, 0, 0));
+    assert_eq!(result, (0, 0, 0, 0));
+}
+
+/// The ranks 1 to 3 of Brann Bronzebeard (2640) start at 0, 1500 and 3500.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_friendship_follows_the_standing_of_its_faction() {
+    env()
+        .exec(
+            r#"
+            local function at(standing)
+                A_Admin.SetReputationFactions({{factionID=2640,name='Brann',description='',reaction=5,
+                    currentReactionThreshold=0,nextReactionThreshold=1,currentStanding=standing}})
+                local rep = C_GossipInfo.GetFriendshipReputation(2640)
+                local ranks = C_GossipInfo.GetFriendshipReputationRanks(2640)
+                return string.format("%s %d %s %d/%d %s", rep.reaction, rep.reactionThreshold,
+                    tostring(rep.nextThreshold), ranks.currentLevel, ranks.maxLevel, rep.text)
+            end
+            local function same(got, want) assert(got == want, got) end
+            same(at(1499), "Level 1 0 1500 1/100 Brann Bronzebeard reached Level 1.")
+            same(at(1500), "Level 2 1500 3500 2/100 Brann Bronzebeard reached Level 2.")
+            same(at(9999999), "Level 100 9335900 nil 100/100 Brann Bronzebeard reached Level 100.")
+            "#,
+        )
+        .unwrap();
 }
 
 #[test]

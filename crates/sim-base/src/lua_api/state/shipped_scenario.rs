@@ -224,8 +224,26 @@ impl SimState {
             faction(2710, "Silvermoon Court", 5, 0, 2_500, 1_250),
             faction(2696, "Amani Tribe", 5, 0, 2_500, 450),
         ];
+        self.seed_scenario_companion();
         self.reputation.watched_faction_id = Some(2710);
         self.seed_scenario_renown();
+    }
+
+    /// The Delves companion of the newest season at level 20, with part of the way to level 21.
+    #[cfg(feature = "retail-12-1-5")]
+    fn seed_scenario_companion(&mut self) {
+        use crate::c_api::scenario_observations::interaction_catalog::InteractionCatalog;
+        use crate::friendships::{companion, friendship, newest_companion};
+        self.scenario_observations.interaction_catalog =
+            InteractionCatalog::with_client_companions();
+        let row = newest_companion().and_then(companion);
+        let id = row.expect("companion of the client table").faction;
+        let friend = friendship(id).expect("friendship of the companion");
+        let (bottom, top) = (friend.ranks[19].threshold, friend.ranks[20].threshold);
+        let standing = bottom + (top - bottom) / 3;
+        let mut companion = faction(id, friend.name, 5, bottom, top, standing);
+        companion.description = Some(friend.description.into());
+        self.reputation.factions.push(companion);
     }
 
     #[cfg(feature = "client-retail")]
@@ -234,7 +252,11 @@ impl SimState {
             (2796, "Delves: Season 2", "delve", 4200, 3),
             (2808, "Preyhunter's Journey", "prey", 4000, 4),
         ] {
-            let data = scenario_journey(id, name, kit, threshold, level);
+            let mut data = scenario_journey(id, name, kit, threshold, level);
+            if kit == "delve" {
+                let companion = crate::friendships::newest_companion();
+                data.player_companion_id = companion.map(|id| id as i32);
+            }
             let levels = (1..=data.max_level)
                 .map(|rank| RenownLevelInfo {
                     faction_id: id,

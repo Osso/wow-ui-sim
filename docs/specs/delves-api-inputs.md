@@ -14,6 +14,16 @@ Cached retail `Blizzard_APIDocumentationGenerated/DelvesUIDocumentation.lua` dec
 
 ## What it must do
 
+### Companions and friendships
+
+- [x] On Retail and PTR the companions come from `PlayerCompanionInfo` (`data/friendships.tsv`, `tools/gen_friendships.py`): faction, trait tree, display, model scene, data element, role subtrees, curio nodes, flavor node and its name, unlock text. An unknown companion gives 0 or an empty text.
+- [x] A companion function without an ID reads the active companion. VERIFIED: the comment in the stock `DelvesCompanionConfigurationFrameMixin:OnHide` says so. INFERRED: the player has the companion of the newest season.
+- [x] The role node is the only node of the tree that selects a subtree. INFERRED: `TraitNodeID_DPS` and `TraitNodeID_Heal` are the Combat and the Utility curio node, because these nodes offer the curios.
+- [x] `C_GossipInfo.GetFriendshipReputation` and `GetFriendshipReputationRanks` return the documented fields from `FriendshipReputation` and `FriendshipRepReaction` and the standing of the faction. INFERRED: a faction without a friendship has the ID 0, and the last rank has no next threshold.
+- [x] The Retail scenario has Valeera Sanguinar at level 20, and the Delves journey names her, so its companion button opens the companion window.
+- [ ] Forever: no faction of build 70707 has a friendship, and wago.tools has no companion table for it. Its companion window has no data.
+- [ ] `reversedColor` is always false, and the flags of a friendship are not read: their meaning is UNKNOWN.
+
 ### Active delve
 
 - [x] Return exactly one public boolean from `SimState.has_active_delve`, default false; read host changes live.

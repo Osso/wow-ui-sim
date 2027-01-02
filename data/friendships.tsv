@@ -1,0 +1,1024 @@
+# Friendships and Delves companions of https://wago.tools/db2
+# (Faction, FriendshipReputation, FriendshipRepReaction, PlayerCompanionInfo)
+# friend, faction, texture, flags, maximum, name, faction description, text
+# rank, threshold, color, name: a rank of the friend above it
+# companion, ID, DelvesSeasonID, TraitTreeID, FactionID, CreatureDisplayInfoID, UiModelSceneID, PlayerDataElementCharacterID, TraitNodeID_DPS, TraitNodeID_Heal, TraitSubTreeID_DPS, TraitSubTreeID_Heal, TraitSubTreeID_Tank, FlavorNodeID, Field_12_1_0_68209_001_lang, UnlockDescription_lang
+# retail 12.1.5.70575 Faction sha256 56f0cce6997149f1818afa80356bce21b97a99fe28b690bb81b5555140538e7c
+# retail 12.1.5.70575 FriendshipRepReaction sha256 d71ea9f410f53d1a78d3dd6a2af4915162a3c9ca736934d0c84462ff0b259021
+# retail 12.1.5.70575 FriendshipReputation sha256 832ba18b4074d39a674b0440e8eb0b1fa689edecabd4582377acc92864a5d98a
+# retail 12.1.5.70575 PlayerCompanionInfo sha256 3aac74f0f90cd0864cb47285c25494f4ebd6a1ee1d8ded385194039af2062801
+# ptr 12.1.7.70493 Faction sha256 f08f101374887c4c7a3013b60d6aff03bca89bcf6146b2221ce7fd70d3e89713
+# ptr 12.1.7.70493 FriendshipRepReaction sha256 d71ea9f410f53d1a78d3dd6a2af4915162a3c9ca736934d0c84462ff0b259021
+# ptr 12.1.7.70493 FriendshipReputation sha256 832ba18b4074d39a674b0440e8eb0b1fa689edecabd4582377acc92864a5d98a
+# ptr 12.1.7.70493 PlayerCompanionInfo sha256 3aac74f0f90cd0864cb47285c25494f4ebd6a1ee1d8ded385194039af2062801
+friend	949	666623	0	62000	Test Faction 1		7.0 Champions Test - Chen Stormstout - Uses Test Faction (949)
+rank	0	0	State 0 - Follower
+rank	21000	0	State 2 - Chapter 2
+rank	45000	0	State 1 - Chapter 1
+rank	50000	0	State 4 - Chapter 5
+rank	60000	0	State 3 - Chapter 3
+friend	1273	604882	0	42000	Jogu the Drunk	Jogu's easy to find - gazing into the bottom of a bottle of the cheapest Stormstout Brewery has to offer.	Jogu the Drunk considers you a %s. Jogu likes Lovely Apples and Sauteed Carrots.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1275	604882	0	42000	Ella	Ella aspires to be a great brewer, but she has a long road ahead of her!	Ella considers you a %s. Ella likes Jade Cats and Shrimp Dumplings.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1276	604882	0	42000	Old Hillpaw	Old Hillpaw is the canniest chicken raiser around.	Old Hillpaw considers you a %s. Old Hillpaw likes Blue Feathers and Braised Turtle.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1277	604882	0	42000	Chee Chee	If you've ever had a question about sheep, Chee Chee will know the answer.	Chee Chee considers you a %s. Chee Chee likes Blue Feathers and Valley Stir Fry.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1278	604882	0	42000	Sho	A stout, proud defender of the farmlands, Sho is always there when you need a strong fist.	Sho considers you a %s. Sho likes Lovely Apples and Eternal Blossom Fish.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1279	604882	0	42000	Haohan Mudclaw	The respected leader of the Tillers, Haohan Mudclaw is swamped with responsibilities.	Haohan Mudclaw considers you a %s. Haohan likes Ruby Shards and Charbroiled Tiger Steak.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1280	604882	0	42000	Tina Mudclaw	Tina Mudclaw is fond of the delicate things in life.	Tina Mudclaw considers you a %s. Tina likes Ruby Shards and Fire Spirit Salmon.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1281	604882	0	42000	Gina Mudclaw	Managing the Halfhill Market makes Gina Mudclaw one stressed lady!	Gina Mudclaw considers you a %s. Gina likes Marsh Lilies and Swirling Mist Soup.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1282	604882	0	42000	Fish Fellreed	Fish Fellreed's found out more about the history of this land than the rest of the town's forgotten.	Fish Fellreed considers you a %s. Fish likes Jade Cats and Twin Fish Platters.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1283	604882	0	42000	Farmer Fung	Farmer Fung grows the biggest vegetables in the Heartland!	Farmer Fung considers you a %s. Farmer Fung likes Marsh Lilies and Wildfowl Roast.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1357	604882	0	42000	Nomi	5.0 Cooking - This is a hidden faction used to level up Nomi.	Nomi is a very bright %s Cook. With each lesson you give him, he becomes increasingly skilled!
+rank	0	0	Apprentice
+rank	8400	0	Apprentice
+rank	16800	0	Journeyman
+rank	25200	0	Journeyman
+rank	33600	0	Journeyman
+rank	42000	0	Expert
+friend	1358	604882	0	42000	Nat Pagle	The consummate fisherman and lover of fine alcohol from across the land, Nat's irascible exterior belies a love of teaching.	Nat considers you a %s.  Nat likes to drink.  Maybe if you find him some more rare fish, he'll share!
+rank	0	0	Stranger
+rank	8400	0	Pal
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1374	666624	0	9000	Brawl'gar Arena (Season 1)	The first season of the Horde Brawler's Guild occurred during the Pandaria campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Rank 8
+rank	8000	0	Rank 9
+rank	9000	0	Max Rank
+friend	1419	666623	0	9000	Bizmo's Brawlpub (Season 1)	The first season of the LFG Brawler's Guild occurred during the Pandaria campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Rank 8
+rank	8000	0	Rank 9
+rank	9000	0	Max Rank
+friend	1440	666624	0	10000	Darkspear Rebellion	Vol'jin has declared open rebellion against Garrosh Hellscream. With the aid of both Horde and Alliance forces, he gathers resources in preparation for an attack on Orgrimmar itself.	The Darkspear Rebellion is %s.
+rank	0	0	Not Supplied
+rank	10000	0	Supplied
+friend	1690	666624	0	7000	Brawl'gar Arena (Season 2)	The second season of the Horde Brawler's Guild occurred during the Draenor campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Rank 8
+rank	8000	0	Rank 9
+rank	9000	0	Max Rank
+friend	1691	666624	0	7000	Bizmo's Brawlpub (Season 2)	The second season of the Alliance Brawler's Guild occurred during the Draenor campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Rank 8
+rank	8000	0	Rank 9
+rank	9000	0	Max Rank
+friend	1733	666623	0	20000	Delvar Ironfist	Your personal bodyguard, stationed at your barracks. You can build friendship with Delvar by inviting him to fight alongside you.	Delvar Ironfist is currently your %s.
+rank	0	0	Bodyguard
+rank	10000	0	Trusted Bodyguard
+rank	20000	0	Personal Wingman
+friend	1736	666623	0	20000	Tormmok	Your personal bodyguard, stationed at your barracks. You can build friendship with Tormmok by inviting him to fight alongside you.	Tormmok is currently your %s.
+rank	0	0	Bodyguard
+rank	10000	0	Trusted Bodyguard
+rank	20000	0	Personal Wingman
+friend	1737	666623	0	20000	Talonpriest Ishaal	Your personal bodyguard, stationed at your barracks. You can build friendship with Ishaal by inviting him to fight alongside you.	Talonpriest Ishaal is currently your %s.
+rank	0	0	Bodyguard
+rank	10000	0	Trusted Bodyguard
+rank	20000	0	Personal Wingman
+friend	1738	666623	0	20000	Defender Illona	Your personal bodyguard, stationed at your barracks. You can build friendship with Illona by inviting her to fight alongside you.	Defender Illona is currently your %s.
+rank	0	0	Bodyguard
+rank	10000	0	Trusted Bodyguard
+rank	20000	0	Personal Wingman
+friend	1739	666623	0	20000	Vivianne	Your personal bodyguard, stationed at your barracks. You can build friendship with Vivianne by inviting her to fight alongside you.	Vivianne is currently your %s.
+rank	0	0	Bodyguard
+rank	10000	0	Trusted Bodyguard
+rank	20000	0	Personal Wingman
+friend	1740	666623	0	20000	Aeda Brightdawn	Your personal bodyguard, stationed at your barracks. You can build friendship with Aeda by inviting him to fight alongside you.	Aeda Brightdawn is currently your %s.
+rank	0	0	Bodyguard
+rank	10000	0	Trusted Bodyguard
+rank	20000	0	Personal Wingman
+friend	1741	666623	0	20000	Leorajh	Your personal bodyguard, stationed at your barracks. You can build friendship with Leorajh by inviting him to fight alongside you.	Leorajh is currently your %s.
+rank	0	0	Bodyguard
+rank	10000	0	Trusted Bodyguard
+rank	20000	0	Personal Wingman
+friend	1860	1391545	0	200	Arcane Thirst (Thalyssra)	First Arcanist Thalyssra	First Arcanist Thalyssra is %s.\n\nThe nightborne have an insatiable thirst for |cFF66BBFFAncient Mana|r, which can be found all over Suramar.
+rank	0	0	Withering
+rank	100	0	Stable
+rank	200	0	Sated
+friend	1861	1391545	0	42000	Arcane Thirst (Silgryn) DEPRECATED	DEPRECATED	Silgryn is %s.\n\nThe Nightfallen have an unquenchable thirst for |cFF66BBFFAncient Mana|r. There are many natural sources in Suramar, though none as potent as the Nightwell.
+rank	0	0	Withering
+rank	100	0	Stable
+rank	150	0	Empowered
+friend	1862	1391545	0	200	Arcane Thirst (Oculeth)	Chief Telemancer Oculeth	Chief Telemancer Oculeth is %s.\n\nThe nightborne have an insatiable thirst for |cFF66BBFFAncient Mana|r, which can be found all over Suramar.
+rank	0	0	Withering
+rank	100	0	Stable
+rank	200	0	Sated
+friend	1919	1391545	0	200	Arcane Thirst (Valtrois)	Arcanist Valtrois	Arcanist Valtrois is %s.\n\nThe nightborne have an insatiable thirst for |cFF66BBFFAncient Mana|r, which can be found all over Suramar.
+rank	0	0	Withering
+rank	100	0	Stable
+rank	200	0	Sated
+friend	1975	604882	0	42000	Conjurer Margoss	Once a student of the Kirin Tor, Margoss has turned to fishing to ease his stressful life.	Conjurer Margoss considers you a %s.  He was not a fan of the magical arts.  Fishing is his true passion!
+rank	0	0	Stranger
+rank	8400	0	Pal
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	1984	604882	0	0	The First Responders	High in their floating home city of Dalaran, Olisarra and Angelique treat the injured, the sick and the quite nearly, fatally wounded. They also sell wares to travelers who are in need of medical supplies.	Olissara and Angelique consider you |5%s. They want to help out where they can by providing the necessary medical suppliles to those in need.
+rank	0	0	Intern
+rank	1000	0	Junior Resident
+rank	2000	0	Senior Resident
+rank	3000	0	First Responder
+friend	2010	666624	0	7000	Brawl'gar Arena (Season 3)	The third season of the Horde Brawler's Guild occurred during the Broken Isles campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Rank 8
+rank	8000	0	Rank 9
+rank	9000	0	Max Rank
+friend	2011	666624	0	7000	Bizmo's Brawlpub (Season 3)	The third season of the Alliance Brawler's Guild occurred during the Broken Isles campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Rank 8
+rank	8000	0	Rank 9
+rank	9000	0	Max Rank
+friend	2097	604882	0	42000	Ilyssia of the Waters	The ancient keeper of the Royal Pond in Azsuna.	Illysia of the Waters considers you a %s. Fish with her in Azsuna.
+rank	0	0	Stranger
+rank	8400	0	Pal
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2098	604882	0	42000	Keeper Raynae	The watcher of fish in Val'sharah.	Keeper Raynae considers you a %s. Fish with her in Val'sharah.
+rank	0	0	Stranger
+rank	8400	0	Pal
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2099	604882	0	42000	Akule Riverhorn	A master of the river and the fish within.	Akule considers you a %s. Fish with him in Highmountain.
+rank	0	0	Stranger
+rank	8400	0	Pal
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2100	604882	0	42000	Corbyn	A raven with bright, intelligent eyes and a love of fish.	Corbyn regards you as a %s. Fish with him in Stormheim.
+rank	0	0	Stranger
+rank	8400	0	Curiosity
+rank	16800	0	Non-Threat
+rank	25200	0	Friend
+rank	33600	0	Helpful Friend
+rank	42000	0	Best Friend
+friend	2101	604882	0	42000	Sha'leth	A mysterious withered who makes her home by the waterfalls.	Sha'leth considers you a %s. Fish with her in Suramar.
+rank	0	0	Stranger
+rank	8400	0	Pal
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2102	604882	0	42000	Impus	Summoned from far away, Impus collects shells in hopes of creating a "magic gateway" to return home.	Impus considers you a %s. Fish with him in the Broken Shore.
+rank	0	0	Stranger
+rank	8400	0	Pal
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2135	4191562	0	15100	Chromie	Chronormu (Chromie for short) has always been one of the more active, approachable bronze dragons. Strengthening your bond with her will increase her power in the Deaths of Chromie scenario.	Chromie considers you |5 %s.
+rank	0	0	Whelpling
+rank	1000	0	Temporal Trainee
+rank	2500	0	Timehopper
+rank	4500	0	Chrono-Friend
+rank	7000	0	Bronze Ally
+rank	10000	0	Epoch-Mender
+rank	15000	0	Timelord
+friend	2233	1391545	0	42000	Dino Training - Pterrodax		Pterrodax has grown into a %s.
+rank	0	0	Hatchling
+rank	5000	0	Juvenile
+rank	15000	0	Sub-Adult
+rank	30000	0	Adult
+friend	2370	604882	0	42000	Dino Training - Direhorn		Direhorn has grown into a %s.
+rank	0	0	Hatchling
+rank	4000	0	Juvenile
+rank	8000	0	Maturity
+friend	2371	666623	0	7000	Bizmo's Brawlpub (Season 4)	The fourth season of the Alliance Brawler's Guild occurred during the Kul Tiras campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Max Rank
+friend	2372	666624	0	7000	Brawl'gar Arena (Season 4)	The fourth season of the Horde Brawler's Guild occurred during the Kul Tiras campaign.	%s
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Max Rank
+friend	2375	604882	25	42000	Hunter Akana	Hunter Akana is an experienced hunter with excellent survival skills.	Hunter Akana  is %s.
+rank	0	0	Rank 1
+rank	300	0	Rank 2
+rank	600	0	Rank 3
+rank	900	0	Rank 4
+rank	1200	0	Rank 5
+rank	1500	0	Rank 6
+rank	1800	0	Rank 7
+rank	2100	0	Rank 8
+rank	2400	0	Rank 9
+rank	2700	0	Rank 10
+rank	3000	0	Rank 11
+rank	3300	0	Rank 12
+rank	3600	0	Rank 13
+rank	3900	0	Rank 14
+rank	4200	0	Rank 15
+rank	4500	0	Rank 16
+rank	4800	0	Rank 17
+rank	5100	0	Rank 18
+rank	5400	0	Rank 19
+rank	5700	0	Rank 20
+rank	6000	0	Rank 21
+rank	6300	0	Rank 22
+rank	6600	0	Rank 23
+rank	6900	0	Rank 24
+rank	7200	0	Rank 25
+rank	7500	0	Rank 26
+rank	7800	0	Rank 27
+rank	8100	0	Rank 28
+rank	8400	0	Rank 29
+rank	8700	0	Rank 30
+friend	2376	604882	25	42000	Farseer Ori	Farseer Ori is a wise and formidable shaman with the power to command the elements.	Farseer Ori  is %s.
+rank	0	0	Rank 1
+rank	300	0	Rank 2
+rank	600	0	Rank 3
+rank	900	0	Rank 4
+rank	1200	0	Rank 5
+rank	1500	0	Rank 6
+rank	1800	0	Rank 7
+rank	2100	0	Rank 8
+rank	2400	0	Rank 9
+rank	2700	0	Rank 10
+rank	3000	0	Rank 11
+rank	3300	0	Rank 12
+rank	3600	0	Rank 13
+rank	3900	0	Rank 14
+rank	4200	0	Rank 15
+rank	4500	0	Rank 16
+rank	4800	0	Rank 17
+rank	5100	0	Rank 18
+rank	5400	0	Rank 19
+rank	5700	0	Rank 20
+rank	6000	0	Rank 21
+rank	6300	0	Rank 22
+rank	6600	0	Rank 23
+rank	6900	0	Rank 24
+rank	7200	0	Rank 25
+rank	7500	0	Rank 26
+rank	7800	0	Rank 27
+rank	8100	0	Rank 28
+rank	8400	0	Rank 29
+rank	8700	0	Rank 30
+friend	2377	604882	25	42000	Bladesman Inowari	Bladesman Inowari is a veteran warrior who commands the respect of the Ankoan people.	Bladesman Inowari is %s.
+rank	0	0	Rank 1
+rank	300	0	Rank 2
+rank	600	0	Rank 3
+rank	900	0	Rank 4
+rank	1200	0	Rank 5
+rank	1500	0	Rank 6
+rank	1800	0	Rank 7
+rank	2100	0	Rank 8
+rank	2400	0	Rank 9
+rank	2700	0	Rank 10
+rank	3000	0	Rank 11
+rank	3300	0	Rank 12
+rank	3600	0	Rank 13
+rank	3900	0	Rank 14
+rank	4200	0	Rank 15
+rank	4500	0	Rank 16
+rank	4800	0	Rank 17
+rank	5100	0	Rank 18
+rank	5400	0	Rank 19
+rank	5700	0	Rank 20
+rank	6000	0	Rank 21
+rank	6300	0	Rank 22
+rank	6600	0	Rank 23
+rank	6900	0	Rank 24
+rank	7200	0	Rank 25
+rank	7500	0	Rank 26
+rank	7800	0	Rank 27
+rank	8100	0	Rank 28
+rank	8400	0	Rank 29
+rank	8700	0	Rank 30
+friend	2388	666624	25	42000	Poen Gillbrack	Horde Faction 1	Poen Gillbrack  is %s.
+rank	0	0	Rank 1
+rank	300	0	Rank 2
+rank	600	0	Rank 3
+rank	900	0	Rank 4
+rank	1200	0	Rank 5
+rank	1500	0	Rank 6
+rank	1800	0	Rank 7
+rank	2100	0	Rank 8
+rank	2400	0	Rank 9
+rank	2700	0	Rank 10
+rank	3000	0	Rank 11
+rank	3300	0	Rank 12
+rank	3600	0	Rank 13
+rank	3900	0	Rank 14
+rank	4200	0	Rank 15
+rank	4500	0	Rank 16
+rank	4800	0	Rank 17
+rank	5100	0	Rank 18
+rank	5400	0	Rank 19
+rank	5700	0	Rank 20
+rank	6000	0	Rank 21
+rank	6300	0	Rank 22
+rank	6600	0	Rank 23
+rank	6900	0	Rank 24
+rank	7200	0	Rank 25
+rank	7500	0	Rank 26
+rank	7800	0	Rank 27
+rank	8100	0	Rank 28
+rank	8400	0	Rank 29
+rank	8700	0	Rank 30
+friend	2389	604882	25	42000	Neri Sharpfin	Horde Faction 2	Neri Sharpfin  is %s.
+rank	0	0	Rank 1
+rank	300	0	Rank 2
+rank	600	0	Rank 3
+rank	900	0	Rank 4
+rank	1200	0	Rank 5
+rank	1500	0	Rank 6
+rank	1800	0	Rank 7
+rank	2100	0	Rank 8
+rank	2400	0	Rank 9
+rank	2700	0	Rank 10
+rank	3000	0	Rank 11
+rank	3300	0	Rank 12
+rank	3600	0	Rank 13
+rank	3900	0	Rank 14
+rank	4200	0	Rank 15
+rank	4500	0	Rank 16
+rank	4800	0	Rank 17
+rank	5100	0	Rank 18
+rank	5400	0	Rank 19
+rank	5700	0	Rank 20
+rank	6000	0	Rank 21
+rank	6300	0	Rank 22
+rank	6600	0	Rank 23
+rank	6900	0	Rank 24
+rank	7200	0	Rank 25
+rank	7500	0	Rank 26
+rank	7800	0	Rank 27
+rank	8100	0	Rank 28
+rank	8400	0	Rank 29
+rank	8700	0	Rank 30
+friend	2390	604882	25	42000	Vim Brineheart	Horde Faction 3	Vim Brineheart is %s.
+rank	0	0	Rank 1
+rank	300	0	Rank 2
+rank	600	0	Rank 3
+rank	900	0	Rank 4
+rank	1200	0	Rank 5
+rank	1500	0	Rank 6
+rank	1800	0	Rank 7
+rank	2100	0	Rank 8
+rank	2400	0	Rank 9
+rank	2700	0	Rank 10
+rank	3000	0	Rank 11
+rank	3300	0	Rank 12
+rank	3600	0	Rank 13
+rank	3900	0	Rank 14
+rank	4200	0	Rank 15
+rank	4500	0	Rank 16
+rank	4800	0	Rank 17
+rank	5100	0	Rank 18
+rank	5400	0	Rank 19
+rank	5700	0	Rank 20
+rank	6000	0	Rank 21
+rank	6300	0	Rank 22
+rank	6600	0	Rank 23
+rank	6900	0	Rank 24
+rank	7200	0	Rank 25
+rank	7500	0	Rank 26
+rank	7800	0	Rank 27
+rank	8100	0	Rank 28
+rank	8400	0	Rank 29
+rank	8700	0	Rank 30
+friend	2396	604882	0	42000	Honeyback Drone		A %s Honeyback Drone.
+rank	0	0	Nascent
+rank	7000	0	Juvenile
+rank	21000	0	Mature
+friend	2397	604882	0	42000	Honeyback Hivemother		A %s Honeyback Hivemother.
+rank	0	0	Nascent
+rank	14000	0	Juvenile
+rank	42000	0	Mature
+friend	2398	604882	0	42000	Honeyback Harvester		A %s Honeyback Harvester.
+rank	0	0	Nascent
+rank	3500	0	Juvenile
+rank	10500	0	Mature
+friend	2427	604882	0	42000	Aqir Hatchling		Aqir Hatchling has grown into a %s.
+rank	0	0	Hatching...
+rank	5000	0	Larva
+rank	10000	0	Hatchling
+rank	15000	0	Adult
+friend	2432	4216713	8	42000	Ve'nari	Ve'nari knows more about the Maw than anyone, and she might share a fraction of that information with you if you earn her regard.	Ve'nari's gaze feels %s.
+rank	0	0	Dubious
+rank	1000	0	Apprehensive
+rank	7000	0	Tentative
+rank	14000	0	Ambivalent
+rank	21000	0	Cordial
+rank	42000	0	Appreciative
+friend	2446	604882	0	42000	Baroness Vashj	This restless leader of the naga is watching and judging.	Baroness Vashj considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2447	604882	0	42000	Lady Moonberry	A mercurial member of the Court of Night, Lady Moonberry is known for her tricks as well as her influence.	Lady Moonberry considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2448	604882	0	42000	Mikanikos	As Forgelite Prime of Bastion, Mikanikos is always tinkering with new inventions.	Mikanikos considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2449	604882	0	42000	The Countess	As Revendreth's premier party host and socialite, the Countess has an outsized influence on public perception.	The Countess considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2450	604882	0	42000	Alexandros Mograine	The Ashbringer has spent lifetimes in war, never allowed his final rest.	Alexandros Mograine considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2451	604882	0	42000	Hunt-Captain Korayn	A fearsome fighter, Hunt-Captain Korayn has no patience for ceremony.	Hunt-Captain Korayn considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2452	604882	0	42000	Polemarch Adrestes	Always on duty, this stoic ascended must be ordered to have a good time, even at a party.	Polemarch Adrestes considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2453	604882	0	42000	Rendle and Cudgelface	Hard workers deserve appreciation. And few work harder for Sinfall than Rendle and Cudgelface.	Rendle and Cudgelface consider you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2454	604882	0	42000	Choofa	Choofa and his friends are party animals, in every meaning of the phrase.	Choofa considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2455	604882	0	42000	Cryptkeeper Kassir	Stubborn and principled, Cryptkeeper Kassir will always fight for what he believes in.	Cryptkeeper Kassir considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2456	604882	0	42000	Droman Aliothe	The great bear Aliothe is a wild god, but she is not primitive.	Droman Aliothe considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2457	604882	0	42000	Grandmaster Vole	Vole's dedication to overseeing the Theater of Pain is undeniable.	Grandmaster Vole considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2458	604882	0	42000	Kleia and Pelagos	These soulbinds are strongest together, and their friends amongst the venthyr will be pleased to see them again.	Kleia and Pelagos consider you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2459	604882	0	42000	Sika	This single remarkable steward keeps all of Bastion operational.	Sika considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2460	604882	0	42000	Stonehead	Our simple-minded friend to the south controls access to the Ember Ward.	Stonehead considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2461	604882	0	42000	Plague Deviser Marileth	His experiments may be messy, but Maldraxxus's master slime scientist always finds a solution.	Plague Deviser Marileth considers you a %s.
+rank	0	0	Stranger
+rank	8400	0	Acquaintance
+rank	16800	0	Buddy
+rank	25200	0	Friend
+rank	33600	0	Good Friend
+rank	42000	0	Best Friend
+friend	2462	604882	8	42000	Stitchmasters	The Stitchmasters are renowned for their ability to fuse flesh, bone, and anima into constructs that make them a powerful ally in Maldraxxus, and they have taken up residence in Butchers Block after seceding from the treacherous House of Constructs.	You are %s with the Stitchmasters.
+rank	0	0	Neutral
+rank	3000	0	Friendly
+rank	9000	0	Honored
+rank	21000	0	Revered
+rank	42000	0	Exalted
+friend	2463	604882	8	42000	Marasmius	An impossibly ancient mushroom-like denizen of Ardenweald, Marasmius is an integral part of the realm's ecosystem. Your willingness to help has softened whatever part of him most resembles a heart, and there's always plenty of work to be done.	You are %s with Marasmius.
+rank	0	0	Neutral
+rank	3000	0	Friendly
+rank	9000	0	Honored
+rank	21000	0	Revered
+rank	42000	0	Exalted
+friend	2464	604882	8	42000	Court of Night	The anima drought and Drust invasion consume the Winter Queen and Wild Hunt's attention, leaving the droman of the Court of Night to protect the wildseeds and defend their groves.	Your Warband is %s with the Court of Night.
+rank	0	0	Neutral
+rank	3000	0	Friendly
+rank	9000	0	Honored
+rank	21000	0	Revered
+rank	42000	0	Exalted
+friend	2469	3762255	24	15000	Fractal Lore	Unleash the secrets of creation.	Rank %s
+rank	0	0	Zero
+rank	1000	0	One
+rank	2000	0	Two
+rank	3000	0	Three
+rank	4000	0	Four
+rank	5000	0	Five
+rank	6000	0	Six
+rank	7000	0	Seven
+rank	8000	0	Eight
+rank	9000	0	Nine
+rank	10000	0	Ten
+rank	11000	0	Eleven
+rank	12000	0	Twelve
+rank	13000	0	Thirteen
+rank	14000	0	Fourteen
+rank	15000	0	Fifteen
+friend	2472	4191562	16	41000	The Archivists' Codex	Korthian attendants have committed their existence to researching relics from across the Shadowlands. Led by their Archivist, they are dedicated to recovering the relics scattered across Korthia in the wake of the mawsworn invasion.	%s Research
+rank	0	0	Tier 1
+rank	3000	0	Tier 2
+rank	7500	0	Tier 3
+rank	14000	0	Tier 4
+rank	25000	0	Tier 5
+rank	41000	0	Tier 6
+friend	2517	604882	0	42000	Wrathion	Long focused on protecting Azeroth, Wrathion's gaze has now turned to the future of the black dragonflight... and his destiny.	Wrathion considers your Warband |5%s.
+rank	0	0	Acquaintance
+rank	8400	0	Cohort
+rank	16800	0	Ally
+rank	25200	0	Fang
+rank	33600	0	Friend
+rank	42000	0	True Friend
+friend	2518	604882	0	42000	Sabellian	Sabellian has established a new generation of uncorrupt black dragons, and works to protect it at all costs.	Sabellian considers your Warband |5%s.
+rank	0	0	Acquaintance
+rank	8400	0	Cohort
+rank	16800	0	Ally
+rank	25200	0	Fang
+rank	33600	0	Friend
+rank	42000	0	True Friend
+friend	2544	604882	0	42000	Artisan's Consortium - Dragon Isles Branch		%s with the Artisan's Consortium in the Dragon Isles.
+rank	0	0	Neutral
+rank	500	0	Preferred
+rank	2500	0	Respected
+rank	5500	0	Valued
+rank	12500	0	Esteemed
+friend	2550	4191562	0	42000	Cobalt Assembly	The Cobalt Assembly was once a place where blue dragons would conjure marvelous creations with arcane magic. Now it has fallen into the hands of the Sundered Flame who intend to use its magic for war.	The Cobalt Assembly's arcane power level is: %s
+rank	0	0	Empty
+rank	300	0	Low
+rank	1200	0	Medium
+rank	3600	0	High
+rank	10000	0	Maximum
+friend	2553	604882	0	42000	Soridormi	Soridormi's timewalkers travel the timeways and defend our world against limitless alternatives. When our timeline is under temporal assault or falling apart, Soridormi is the commander who holds everything together.	Soridormi considers your Warband |5%s.
+rank	0	0	Anomaly
+rank	7000	0	Future Friend
+rank	14000	0	Rift-Mender
+rank	24000	0	Timewalker
+rank	42000	0	Legend
+friend	2568	604882	0	2800	Glimmerogg Racer	Briggul won't let Slick go with just anybody. Can you prove your worth as a snail trainer?	Briggul considers you a %s snail trainer.
+rank	0	0	Aspirational
+rank	700	0	Amateur
+rank	1400	0	Competent
+rank	2100	0	Skilled
+rank	2800	0	Professional
+friend	2601	5862764	0	20000	The Weaver	Once the Royal Weaver, the Widow Arak'nai now carefully watches her former home with a critical eye. With a network of weave-rats and spies at her disposal, there is little that escapes her notice.	Once the Royal Weaver, the Widow Arak'nai now carefully watches her former home with a critical eye. With a network of weave-rats and spies at her disposal, there is little that escapes her notice.
+rank	0	0	Stranger
+rank	2500	0	Acquaintance
+rank	5000	0	Crony
+rank	7500	0	Accomplice
+rank	10000	0	Collaborator
+rank	12500	0	Accessory
+rank	15000	0	Abettor
+rank	17500	0	Conspirator
+rank	20000	0	Mastermind
+friend	2605	5862762	0	20000	The General	Once the most renowned military leader in Azj-Kahet, Anub'azal has been passed over in favor of one of Ansurek's beloved Ascended. This simply will not stand.	Once the most renowned military leader in Azj-Kahet, Anub'azal has been passed over in favor of one of Ansurek's beloved Ascended. This simply will not stand.
+rank	0	0	Stranger
+rank	2500	0	Acquaintance
+rank	5000	0	Crony
+rank	7500	0	Accomplice
+rank	10000	0	Collaborator
+rank	12500	0	Accessory
+rank	15000	0	Abettor
+rank	17500	0	Conspirator
+rank	20000	0	Mastermind
+friend	2607	5862763	4	20000	The Vizier	Perched in the most dangerous position of all, Executor Nizrek spends his days as Queen Ansurek's most loyal advisor. Fortunately, Ansurek has yet to discover that the rest of his time is spent trying to end her reign.	Perched in the most dangerous position of all, Executor Nizrek spends his days as Queen Ansurek's most loyal advisor. Fortunately, Ansurek has yet to discover that the rest of his time is spent trying to end her reign.
+rank	0	0	Stranger
+rank	2500	0	Acquaintance
+rank	5000	0	Crony
+rank	7500	0	Accomplice
+rank	10000	0	Collaborator
+rank	12500	0	Accessory
+rank	15000	0	Abettor
+rank	17500	0	Conspirator
+rank	20000	0	Mastermind
+friend	2615	1391545	0	42000	Azerothian Archives	A charter group of scholars from the Dragonscale Expedition dedicated to the preservation of the antiquities for future generations.	You've earned the rank of Archivist, %s class.
+rank	0	0	Graduate
+rank	10500	0	Assistant
+rank	21000	0	Contract
+rank	32500	0	Resident
+rank	42000	0	Tenured
+friend	2640	604882	1	9335900	Brann Bronzebeard	Trusty Delve Companion	Brann Bronzebeard reached %s.
+rank	0	0	Level 1
+rank	1500	0	Level 2
+rank	3500	0	Level 3
+rank	6100	0	Level 4
+rank	9400	0	Level 5
+rank	13500	0	Level 6
+rank	18500	0	Level 7
+rank	24500	0	Level 8
+rank	31600	0	Level 9
+rank	39900	0	Level 10
+rank	48200	0	Level 11
+rank	56500	0	Level 12
+rank	64800	0	Level 13
+rank	73100	0	Level 14
+rank	81400	0	Level 15
+rank	98000	0	Level 16
+rank	114600	0	Level 17
+rank	131200	0	Level 18
+rank	147800	0	Level 19
+rank	164400	0	Level 20
+rank	181000	0	Level 21
+rank	197600	0	Level 22
+rank	214200	0	Level 23
+rank	230800	0	Level 24
+rank	247400	0	Level 25
+rank	280600	0	Level 26
+rank	313800	0	Level 27
+rank	347000	0	Level 28
+rank	380200	0	Level 29
+rank	413400	0	Level 30
+rank	446600	0	Level 31
+rank	479800	0	Level 32
+rank	513000	0	Level 33
+rank	546200	0	Level 34
+rank	579400	0	Level 35
+rank	645800	0	Level 36
+rank	712200	0	Level 37
+rank	778600	0	Level 38
+rank	845000	0	Level 39
+rank	911400	0	Level 40
+rank	977800	0	Level 41
+rank	1044200	0	Level 42
+rank	1110600	0	Level 43
+rank	1177000	0	Level 44
+rank	1243400	0	Level 45
+rank	1326400	0	Level 46
+rank	1409400	0	Level 47
+rank	1492400	0	Level 48
+rank	1575400	0	Level 49
+rank	1658400	0	Level 50
+rank	1741400	0	Level 51
+rank	1824400	0	Level 52
+rank	1907400	0	Level 53
+rank	1990400	0	Level 54
+rank	2073400	0	Level 55
+rank	2197900	0	Level 56
+rank	2322400	0	Level 57
+rank	2446900	0	Level 58
+rank	2571400	0	Level 59
+rank	2695900	0	Level 60
+rank	2820400	0	Level 61
+rank	2944900	0	Level 62
+rank	3069400	0	Level 63
+rank	3193900	0	Level 64
+rank	3318400	0	Level 65
+rank	3467800	0	Level 66
+rank	3617200	0	Level 67
+rank	3766600	0	Level 68
+rank	3916000	0	Level 69
+rank	4065400	0	Level 70
+rank	4214800	0	Level 71
+rank	4364200	0	Level 72
+rank	4513600	0	Level 73
+rank	4663000	0	Level 74
+rank	4812400	0	Level 75
+rank	4978400	0	Level 76
+rank	5144400	0	Level 77
+rank	5310400	0	Level 78
+rank	5476400	0	Level 79
+rank	5642400	0	Level 80
+rank	5808400	0	Level 81
+rank	5974400	0	Level 82
+rank	6140400	0	Level 83
+rank	6306400	0	Level 84
+rank	6472400	0	Level 85
+rank	6655000	0	Level 86
+rank	6837600	0	Level 87
+rank	7020200	0	Level 88
+rank	7202800	0	Level 89
+rank	7385400	0	Level 90
+rank	7568000	0	Level 91
+rank	7750600	0	Level 92
+rank	7933200	0	Level 93
+rank	8115800	0	Level 94
+rank	8298400	0	Level 95
+rank	8505900	0	Level 96
+rank	8713400	0	Level 97
+rank	8920900	0	Level 98
+rank	9128400	0	Level 99
+rank	9335900	0	Level 100
+friend	2663	604882	0	42000	Meerah	Far away from her home of Vol'dun, Meerah has decided to travel the world as a merchant alongside her best friends, the alpacas Dolly and Dot.	Meerah considers you her %s.
+rank	0	0	Acquaintance
+rank	1000	0	Buddy
+rank	2000	0	Friend
+rank	3000	0	Good Friend
+rank	4000	0	Best Friend
+friend	2664	604882	0	42000	Flynn Fairwind	Flynn once made his living as a pirate captain off the coasts of Kul Tiras, though he has since promised to serve the Alliance (so long as he gets paid).	Flynn considers you his %s.
+rank	0	0	Acquaintance
+rank	1000	0	Buddy
+rank	2000	0	Friend
+rank	3000	0	Good Friend
+rank	4000	0	Best Friend
+friend	2665	604882	0	42000	Lillistrasza	Lillistrasza lives at the Ruby Lifeshrine within the Dragon Isles, but is known for wandering off to visit interesting places every so often.	Lillistrasza considers you her %s.
+rank	0	0	Acquaintance
+rank	1000	0	Buddy
+rank	2000	0	Friend
+rank	3000	0	Good Friend
+rank	4000	0	Best Friend
+friend	2666	1005027	0	42000	Roasts and Boasts	The local coffee shop of Borogrove.	Roasts & Boasts is at upgrade %s.
+rank	0	0	Level 1
+rank	1000	0	Level 2
+rank	3000	0	Level 3
+rank	7000	0	Level 4
+rank	15000	0	Level 5
+friend	2711	604882	0	42000	Magisters	Silvermoon's premier magic wielders. The magisters are brilliant sin'dorei that hold utmost mastery over the arcane arts, with intellects sharpened by hundreds of years of study.	The Magisters of Silvermoon Court consider your Warband |5%s.
+rank	0	0	Interloper
+rank	500	0	Guest
+rank	1000	0	Socialite
+rank	1500	0	Trendsetter
+rank	2000	0	Host
+rank	2500	0	Luminary
+friend	2712	604882	0	42000	Blood Knights	Silvermoon City's contingent of paladins. Stalwart heroes and chosen champions of the sun, they follow Lady Liadrin into battle to smite the foes of the sin'dorei.	The Blood Knights of Silvermoon Court consider your Warband |5%s.
+rank	0	0	Interloper
+rank	500	0	Guest
+rank	1000	0	Socialite
+rank	1500	0	Trendsetter
+rank	2000	0	Host
+rank	2500	0	Luminary
+friend	2713	604882	0	42000	Farstriders	Elite rangers of the sin'dorei, formally tasked with guarding the forests, borders, and wildlands of the Eversong Woods.	The Farstriders of Silvermoon Court consider your Warband |5%s.
+rank	0	0	Interloper
+rank	500	0	Guest
+rank	1000	0	Socialite
+rank	1500	0	Trendsetter
+rank	2000	0	Host
+rank	2500	0	Luminary
+friend	2714	604882	0	42000	Shades of the Row	Underhanded. Greedy. But incredibly useful in sticky situations. You won't hear many refer to the Shades of the Row, but you can be certain nearly everyone in Silvermoon has dealt with them.	The Shades of the Row of Silvermoon Court consider your Warband |5%s.
+rank	0	0	Interloper
+rank	500	0	Guest
+rank	1000	0	Socialite
+rank	1500	0	Trendsetter
+rank	2000	0	Host
+rank	2500	0	Luminary
+friend	2744	604882	1	8989497	Valeera Sanguinar	Trusty Delve Companion	Valeera Sanguinar reached %s.
+rank	0	0	Level 1
+rank	2500	0	Level 2
+rank	5500	0	Level 3
+rank	9100	0	Level 4
+rank	13420	0	Level 5
+rank	18604	0	Level 6
+rank	24824	0	Level 7
+rank	32290	0	Level 8
+rank	41248	0	Level 9
+rank	51997	0	Level 10
+rank	64497	0	Level 11
+rank	76997	0	Level 12
+rank	89497	0	Level 13
+rank	101997	0	Level 14
+rank	114497	0	Level 15
+rank	133247	0	Level 16
+rank	151997	0	Level 17
+rank	170747	0	Level 18
+rank	189497	0	Level 19
+rank	208247	0	Level 20
+rank	226997	0	Level 21
+rank	245747	0	Level 22
+rank	264497	0	Level 23
+rank	283247	0	Level 24
+rank	301997	0	Level 25
+rank	351997	0	Level 26
+rank	401997	0	Level 27
+rank	451997	0	Level 28
+rank	501997	0	Level 29
+rank	551997	0	Level 30
+rank	601997	0	Level 31
+rank	651997	0	Level 32
+rank	701997	0	Level 33
+rank	751997	0	Level 34
+rank	801997	0	Level 35
+rank	901997	0	Level 36
+rank	1001997	0	Level 37
+rank	1101997	0	Level 38
+rank	1201997	0	Level 39
+rank	1301997	0	Level 40
+rank	1401997	0	Level 41
+rank	1501997	0	Level 42
+rank	1601997	0	Level 43
+rank	1701997	0	Level 44
+rank	1801997	0	Level 45
+rank	1926997	0	Level 46
+rank	2051997	0	Level 47
+rank	2176997	0	Level 48
+rank	2301997	0	Level 49
+rank	2426997	0	Level 50
+rank	2551997	0	Level 51
+rank	2676997	0	Level 52
+rank	2801997	0	Level 53
+rank	2926997	0	Level 54
+rank	3051997	0	Level 55
+rank	3239497	0	Level 56
+rank	3426997	0	Level 57
+rank	3614497	0	Level 58
+rank	3801997	0	Level 59
+rank	3989497	0	Level 60
+rank	4176997	0	Level 61
+rank	4364497	0	Level 62
+rank	4551997	0	Level 63
+rank	4739497	0	Level 64
+rank	4926997	0	Level 65
+rank	5176997	0	Level 66
+rank	5426997	0	Level 67
+rank	5676997	0	Level 68
+rank	5926997	0	Level 69
+rank	6176997	0	Level 70
+rank	6426997	0	Level 71
+rank	6676997	0	Level 72
+rank	6926997	0	Level 73
+rank	7176997	0	Level 74
+rank	7426997	0	Level 75
+rank	7739497	0	Level 76
+rank	8051997	0	Level 77
+rank	8364497	0	Level 78
+rank	8676997	0	Level 79
+rank	8989497	0	Level 80
+friend	2766	666624	0	7000	Brawl'gar Arena	Creatures have been gathered from far and wide to participate in bloody arena deathmatches with heroes of the Horde.	You are currently %s in the Brawl'gar Arena.
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Max Rank
+friend	2767	666623	0	7000	Bizmo's Brawlpub	A group of battle-hungry fighters has gathered creatures from far and wide to participate in bloody arena deathmatches with heroes of the Alliance.	You are currently %s in Bizmo's Brawlpub.
+rank	0	0	Rank 1
+rank	1000	0	Rank 2
+rank	2000	0	Rank 3
+rank	3000	0	Rank 4
+rank	4000	0	Rank 5
+rank	5000	0	Rank 6
+rank	6000	0	Rank 7
+rank	7000	0	Max Rank
+friend	2773	604882	0	42000	Captain Tokka	Captain Tokka's ship was devoured by the Great White Serpent and his crew corrupted by Ula'tek's Curse. He'll share the secrets of venom fishing, if you help him get his revenge.	Captain Tokka considers your Warband |5%s.
+rank	0	0	Stranger
+rank	100	0	Doomed Sailor
+rank	2700	0	Cursed Angler
+rank	5300	0	Venom Trawler
+rank	8400	0	Bloodsworn Crew
+friend	2775	604882	0	0	[DEPRECATED] Ofi the Sly	DEPRECATED	Ofi the Sly considers your Warband |5%s.
+rank	0	0	Neutral
+rank	3000	0	Friendly
+rank	6000	0	Honored
+rank	12000	0	Revered
+rank	21000	0	Exalted
+friend	2776	604882	0	0	[DEPRECATED] Untrustworthy Ghost	DEPRECATED	Zul'jek the Trustworthy considers your Warband |5%s.
+rank	0	0	Suspicious
+rank	3000	0	Friendly
+rank	6000	0	Honored
+rank	12000	0	Revered
+rank	21000	0	Good Pals
+friend	2838	604882	0	42000	Aqir Research Enclave	Bound by oath to Silvermoon, these paladins dedicate their studies towards the Aqir threat, seeking to understand the enemy's nature so their city may never be caught unprepared.	The Aqir Research Enclave of Silvermoon Court considers your Warband |5%s.
+rank	0	0	Neutral
+rank	500	0	Friendly
+rank	1500	0	Honored
+rank	3000	0	Revered
+rank	5000	0	Exalted
+companion	1	1	874	2640	115505	898	395	99855	99854	29	30	81	0		Unlocks with the quest "Delve into the Earth" in the Isle of Dorn campaign.
+companion	9	2	1060	2640	115505	898	395	104031	104036	84	83	82	0		Unlocks with the quest "Delve into the Earth" in the Isle of Dorn campaign.
+companion	10	3	1151	2640	115505	898	395	107570	107571	100	98	99	0		Unlocks with the quest "Delve into the Earth" in the Isle of Dorn campaign.
+companion	11	4	1168	2744	67214	1135	396	109951	109950	108	109	110	0		Unlocks with the quest "Void Walk With Me" in the Eversong Woods campaign.
+companion	12	5	1223	2744	67214	1135	396	110786	110785	141	142	140	110784	Poisons	Unlocks with the quest "Void Walk With Me" in the Eversong Woods campaign.

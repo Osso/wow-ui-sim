@@ -21,8 +21,9 @@ use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::friendships::{Friendship, friendship};
 
-const GOSSIP_FRIENDSHIP_HASH_FIELDS: usize = 5;
+const GOSSIP_FRIENDSHIP_HASH_FIELDS: usize = 11;
 const GOSSIP_FRIENDSHIP_RANKS_HASH_FIELDS: usize = 2;
 const GOSSIP_OPTION_HASH_FIELDS: usize = 11;
 const GOSSIP_QUEST_HASH_FIELDS: usize = 12;
@@ -166,21 +167,101 @@ fn quest_id_arg(state: &mut LuaState) -> LuaResult<Option<u32>> {
         .map(|id| id as u32))
 }
 
+/// GossipInfoDocumentation.lua, `FriendshipReputationInfo`. INFERRED from the stock consumers: a faction
+/// without a friendship has the ID 0, and the last rank has no next threshold.
 fn c_gossip_info_get_friendship_reputation(state: &mut LuaState) -> LuaResult<u32> {
+    let faction = i32::from_stack(state, 1)?;
     let table = create_table_with_capacity(state, GOSSIP_FRIENDSHIP_HASH_FIELDS);
-    table_set(state, table, "friendshipFactionID", Val::Num(0.0));
-    table_set(state, table, "reaction", Val::Num(0.0));
-    table_set(state, table, "currentReactionThreshold", Val::Num(0.0));
-    table_set(state, table, "nextReactionThreshold", Val::Num(0.0));
-    table_set(state, table, "currentStanding", Val::Num(0.0));
+    match friendship(faction) {
+        Some(friend) => set_friendship_fields(state, table, faction, friend)?,
+        None => set_no_friendship_fields(state, table),
+    }
     state.push(table);
     Ok(1)
 }
 
+fn set_no_friendship_fields(state: &mut LuaState, table: Val) {
+    for field in [
+        "friendshipFactionID",
+        "standing",
+        "maxRep",
+        "texture",
+        "reactionThreshold",
+    ] {
+        table_set(state, table, field, Val::Num(0.0));
+    }
+    for field in ["text", "reaction"] {
+        let empty = create_string(state, "");
+        table_set(state, table, field, empty);
+    }
+    table_set(state, table, "reversedColor", Val::Bool(false));
+}
+
+fn set_friendship_fields(
+    state: &mut LuaState,
+    table: Val,
+    faction: i32,
+    friend: &Friendship,
+) -> LuaResult<()> {
+    let standing = friendship_standing(state, faction)?;
+    let index = friend.rank_index(standing);
+    let rank = &friend.ranks[index];
+    let numbers = [
+        ("friendshipFactionID", faction),
+        ("standing", standing),
+        ("maxRep", friend.maximum),
+        ("reactionThreshold", rank.threshold),
+    ];
+    for (field, value) in numbers {
+        table_set(state, table, field, Val::Num(f64::from(value)));
+    }
+    table_set(state, table, "texture", Val::Num(f64::from(friend.texture)));
+    let text = friend.text.replace("%s", rank.name);
+    for (field, value) in [
+        ("name", friend.name),
+        ("text", &text),
+        ("reaction", rank.name),
+    ] {
+        let value = create_string(state, value);
+        table_set(state, table, field, value);
+    }
+    table_set(state, table, "reversedColor", Val::Bool(false));
+    if let Some(next) = friend.ranks.get(index + 1) {
+        table_set(
+            state,
+            table,
+            "nextThreshold",
+            Val::Num(f64::from(next.threshold)),
+        );
+    }
+    if rank.color != 0 {
+        table_set(
+            state,
+            table,
+            "overrideColor",
+            Val::Num(f64::from(rank.color)),
+        );
+    }
+    Ok(())
+}
+
+fn friendship_standing(state: &LuaState, faction: i32) -> LuaResult<i32> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .reputation
+        .faction(faction)
+        .map_or(0, |row| row.standing))
+}
+
 fn c_gossip_info_get_friendship_reputation_ranks(state: &mut LuaState) -> LuaResult<u32> {
+    let faction = i32::from_stack(state, 1)?;
+    let standing = friendship_standing(state, faction)?;
+    let (current, maximum) = friendship(faction).map_or((0, 0), |friend| {
+        (friend.rank_index(standing) + 1, friend.ranks.len())
+    });
     let table = create_table_with_capacity(state, GOSSIP_FRIENDSHIP_RANKS_HASH_FIELDS);
-    table_set(state, table, "currentLevel", Val::Num(0.0));
-    table_set(state, table, "maxLevel", Val::Num(0.0));
+    table_set(state, table, "currentLevel", Val::Num(current as f64));
+    table_set(state, table, "maxLevel", Val::Num(maximum as f64));
     state.push(table);
     Ok(1)
 }

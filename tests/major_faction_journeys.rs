@@ -130,3 +130,32 @@ fn shipped_journeys_show_delve_and_prey_encounter_cards() {
     )
     .unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn the_companion_button_of_the_delves_journey_opens_its_window(env: &WowLuaEnv) {
+    let errors = env.state().borrow().lua_errors.len();
+    env.exec(
+        r#"
+        C_AddOns.LoadAddOn('Blizzard_EncounterJournal')
+        C_AddOns.LoadAddOn('Blizzard_DelvesCompanionConfiguration')
+        ToggleEncounterJournal()
+        EncounterJournal.JourneysTab:Click()
+        local journeys = EncounterJournal.JourneysFrame
+        journeys:ResetView(nil, 2796)
+        local button = journeys.JourneyProgress.DelvesCompanionConfigurationFrame.CompanionConfigBtn
+        assert(button:IsVisible() and button:IsEnabled(), 'companion button')
+        assert(button.CompanionName:GetText() == 'Valeera Sanguinar', button.CompanionName:GetText())
+        button:Click()
+        local window = DelvesCompanionConfigurationFrame
+        assert(window:IsVisible(), 'companion window')
+        assert(window.CompanionInfoFrame.CompanionName:GetText() == 'Valeera Sanguinar')
+        assert(window.companionLevel == 20, window.companionLevel)
+        assert(window.CompanionSlots.CompanionFlavorSlot:IsShown(), 'poison slot of season 5')
+    "#,
+    )
+    .unwrap();
+    let state = env.state().borrow();
+    assert!(state.lua_errors[errors..].is_empty(), "{:?}", &state.lua_errors[errors..]);
+}
+}

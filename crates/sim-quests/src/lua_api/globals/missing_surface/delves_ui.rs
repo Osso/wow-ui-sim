@@ -5,6 +5,7 @@ use crate::lua_api::methods::{create_string, create_table, registry_get, registr
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::friendships::{Companion, companion};
 
 const ACTIVE_TIER_REGISTRY_KEY: &str = "__wow_C_DelvesUI_active_tier";
 const DEFAULT_ACTIVE_TIER: i32 = 4;
@@ -27,16 +28,8 @@ const DEFAULT_ITEM_CREATION_CONTEXT: i32 = 0;
 
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const COMPANION_ID: f64 = 4401.0;
-const COMPANION_PDE_ID: f64 = 9101.0;
-const COMPANION_TRAIT_TREE_ID: f64 = 9201.0;
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const COMPANION_FACTION_ID: f64 = 2507.0;
-const COMPANION_DISPLAY_ID: f64 = 111999.0;
-const ROLE_NODE_ID: f64 = 9301.0;
-const UTILITY_CURIO_NODE_ID: f64 = 9302.0;
-const COMBAT_CURIO_NODE_ID: f64 = 9303.0;
-const FLAVOR_NODE_ID: f64 = 9304.0;
-const FLAVOR_NODE_NAME: &str = "Brann's Favorite";
 
 pub fn register_delves_ui_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_DelvesUI")?;
@@ -142,9 +135,29 @@ fn get_companion_info_for_active_player(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
+/// The companion of the argument, or the present one without it.
+fn companion_argument(state: &LuaState, index: i32) -> LuaResult<Option<&'static Companion>> {
+    let id = Option::<u32>::from_stack(state, index)?;
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    let catalog = &sim.scenario_observations.interaction_catalog;
+    Ok(id.or(catalog.current_companion_id).and_then(companion))
+}
+
+/// The only node of a companion tree that selects a subtree.
+fn role_node(row: &Companion) -> u32 {
+    const SUBTREE_SELECTION: u32 = 3;
+    let tree = crate::traits::TRAIT_TREE_DB.get(&row.trait_tree);
+    let nodes = tree.map_or(&[][..], |tree| tree.node_ids);
+    let selects = |id: &&u32| {
+        let node = crate::traits::TRAIT_NODE_DB.get(*id);
+        node.is_some_and(|node| node.node_type as u32 == SUBTREE_SELECTION)
+    };
+    nodes.iter().find(selects).copied().unwrap_or_default()
+}
+
 fn get_creature_display_info_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let _companion_id = f64::from_stack(state, 1).ok();
-    state.push(Val::Num(COMPANION_DISPLAY_ID));
+    let row = companion_argument(state, 1)?;
+    state.push(Val::Num(row.map_or(0.0, |row| f64::from(row.display))));
     Ok(1)
 }
 
@@ -191,13 +204,10 @@ fn get_curio_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_curio_node_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let curio_type = i32::from_stack(state, 1).unwrap_or_default();
-    let node_id = match curio_type {
-        1 => UTILITY_CURIO_NODE_ID,
-        2 => COMBAT_CURIO_NODE_ID,
-        _ => UTILITY_CURIO_NODE_ID,
-    };
-    state.push(Val::Num(node_id));
+    let kind = usize::from_stack(state, 1)?;
+    let row = companion_argument(state, 2)?;
+    let id = row.and_then(|row| row.curio_nodes.get(kind));
+    state.push(Val::Num(id.map_or(0.0, |&id| f64::from(id))));
     Ok(1)
 }
 
@@ -271,39 +281,37 @@ fn get_faction_for_companion(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_flavor_node_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let _companion_id = f64::from_stack(state, 1).ok();
-    state.push(Val::Num(FLAVOR_NODE_ID));
+    let row = companion_argument(state, 1)?;
+    state.push(Val::Num(row.map_or(0.0, |row| f64::from(row.flavor_node))));
     Ok(1)
 }
 
 fn get_flavor_node_name_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let _companion_id = f64::from_stack(state, 1).ok();
-    let name = create_string(state, FLAVOR_NODE_NAME);
+    let row = companion_argument(state, 1)?;
+    let name = create_string(state, row.map_or("", |row| row.flavor_name));
     state.push(name);
     Ok(1)
 }
 
 fn get_player_companion_pde_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(COMPANION_PDE_ID));
+    let Some(row) = companion_argument(state, 1)? else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(row.data_element)));
     Ok(1)
 }
 
 fn get_role_node_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let _companion_id = f64::from_stack(state, 1).ok();
-    state.push(Val::Num(ROLE_NODE_ID));
+    let row = companion_argument(state, 1)?;
+    state.push(Val::Num(row.map_or(0.0, |row| f64::from(role_node(row)))));
     Ok(1)
 }
 
 fn get_role_subtree_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let role_type = i32::from_stack(state, 1).unwrap_or_default();
-    let _companion_id = f64::from_stack(state, 2).ok();
-    let subtree_id = match role_type {
-        0 => 9401.0,
-        1 => 9402.0,
-        2 => 9403.0,
-        _ => 9401.0,
-    };
-    state.push(Val::Num(subtree_id));
+    let kind = usize::from_stack(state, 1)?;
+    let row = companion_argument(state, 2)?;
+    let id = row.and_then(|row| row.role_subtrees.get(kind));
+    state.push(Val::Num(id.map_or(0.0, |&id| f64::from(id))));
     Ok(1)
 }
 
@@ -314,8 +322,8 @@ fn get_tiered_entrance_pde_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_trait_tree_for_companion(state: &mut LuaState) -> LuaResult<u32> {
-    let _companion_id = f64::from_stack(state, 1).ok();
-    state.push(Val::Num(COMPANION_TRAIT_TREE_ID));
+    let row = companion_argument(state, 1)?;
+    state.push(Val::Num(row.map_or(0.0, |row| f64::from(row.trait_tree))));
     Ok(1)
 }
 

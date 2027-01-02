@@ -471,14 +471,10 @@ fn c_traits_get_tree_nodes(state: &mut LuaState) -> LuaResult<u32> {
             _ => 0,
         },
     };
-    let nodes = if tree_id == DELVES_COMPANION_TRAIT_TREE_ID {
-        push_u32_array(state, DELVES_COMPANION_NODE_IDS)
-    } else {
-        TRAIT_TREE_DB
-            .get(&tree_id)
-            .map(|tree| push_u32_array(state, tree.node_ids.iter().copied()))
-            .unwrap_or_else(|| create_table(state))
-    };
+    let nodes = TRAIT_TREE_DB
+        .get(&tree_id)
+        .map(|tree| push_u32_array(state, tree.node_ids.iter().copied()))
+        .unwrap_or_else(|| create_table(state));
     state.push(nodes);
     Ok(1)
 }

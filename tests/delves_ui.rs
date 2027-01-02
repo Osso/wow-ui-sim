@@ -45,18 +45,21 @@ const DELVES_UI_SCRIPT: &str = r#"
     end
 
     local companionTreeID = C_DelvesUI.GetTraitTreeForCompanion(C_DelvesUI.GetCompanionInfoForActivePlayer())
-    if companionTreeID ~= 9201 then
-        return "wrong_companion_tree"
+    if companionTreeID ~= 1223 then
+        return "wrong_companion_tree:" .. tostring(companionTreeID)
     end
-
-    local companionConfigID = C_Traits.GetConfigIDByTreeID(companionTreeID)
-    if companionConfigID ~= 9201 then
-        return "wrong_companion_config"
+    if not C_Traits.GetConfigIDByTreeID(companionTreeID) then
+        return "no_companion_config"
     end
-
-    local companionNodes = C_Traits.GetTreeNodes(companionTreeID)
-    if #companionNodes ~= 3 then
-        return "wrong_companion_node_count:" .. tostring(#companionNodes)
+    if C_DelvesUI.GetRoleNodeForCompanion() ~= 110817 or C_DelvesUI.GetRoleNodeForCompanion(1) ~= 99809 then
+        return "wrong_role_node"
+    end
+    if C_DelvesUI.GetCurioNodeForCompanion(Enum.CurioType.Combat) ~= 110786
+        or C_DelvesUI.GetCurioNodeForCompanion(Enum.CurioType.Utility, 1) ~= 99854 then
+        return "wrong_curio_node"
+    end
+    if C_DelvesUI.GetRoleSubtreeForCompanion(Enum.CompanionRoleType.Tank) ~= 140 then
+        return "wrong_role_subtree"
     end
 
     local activeTier = C_DelvesUI.GetActiveDelveTier()

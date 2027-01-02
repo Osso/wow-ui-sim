@@ -317,10 +317,10 @@ const COMPANION_TRAIT_ROUTE: &str = r#"
         local panel=DelvesCompanionConfigurationFrame
         local otherTree
         TraitUtil.RegisterTraitFrameCallbackByPredicate(function() return true end,function(id) otherTree=id end)
-        A_Admin.SetReputationFactions({{factionID=2507,name='Brann',description='Explorer',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500},
-            {factionID=2900,name='Valeera',description='Scout',reaction=6,currentReactionThreshold=9000,nextReactionThreshold=21000,currentStanding=12000}})
-        for _, row in ipairs({{4401,2507,9001,'Brann','Explorer'},{4402,2900,9002,'Valeera','Scout'}}) do
-            A_Admin.SetInteractionCatalog(string.format([[{"currentCompanionId":%d,"companionFactions":{"4401":2507,"4402":2900},"companionTraitTrees":[%d]}]],row[1],row[3]))
+        A_Admin.SetReputationFactions({{factionID=2640,name='Brann',description='Explorer',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500},
+            {factionID=2744,name='Valeera',description='Scout',reaction=6,currentReactionThreshold=9000,nextReactionThreshold=21000,currentStanding=12000}})
+        for _, row in ipairs({{10,2640,1151,'Brann','Explorer'},{12,2744,1223,'Valeera','Scout'}}) do
+            A_Admin.SetInteractionCatalog(string.format([[{"currentCompanionId":%d,"companionFactions":{"10":2640,"12":2744},"companionTraitTrees":[%d]}]],row[1],row[3]))
             TraitUtil.OpenTraitFrame(9999)
             assert(otherTree==9999 and not panel:IsShown())
             TraitUtil.OpenTraitFrame(row[3])

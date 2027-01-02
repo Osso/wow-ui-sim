@@ -18,6 +18,29 @@ pub struct InteractionCatalog {
     pub profession_root_paths: BTreeMap<u32, u32>,
 }
 
+impl InteractionCatalog {
+    /// The Delves companions of the client table. INFERRED: the player has the one of the newest season.
+    pub fn with_client_companions() -> Self {
+        use crate::friendships::{companion, companions, newest_companion};
+        let current = newest_companion();
+        let row = current.and_then(companion);
+        Self {
+            current_companion_id: current,
+            current_companion_scene: row.map_or(0, |row| row.scene),
+            current_companion_locked_text: row.map_or("", |row| row.locked_text).into(),
+            companion_scenes: companions().map(|(id, row)| (id, row.scene)).collect(),
+            companion_locked_text: companions()
+                .map(|(id, row)| (id, row.locked_text.into()))
+                .collect(),
+            companion_trait_trees: companions().map(|(_, row)| row.trait_tree).collect(),
+            companion_factions: companions()
+                .map(|(id, row)| (id, row.faction as u32))
+                .collect(),
+            ..Self::default()
+        }
+    }
+}
+
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GossipWidget {

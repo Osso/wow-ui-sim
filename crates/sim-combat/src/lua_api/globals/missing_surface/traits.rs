@@ -51,8 +51,6 @@ use configs::{GENERIC_CONFIG_ID, GENERIC_TRAIT_TREE_ID, VIEW_CONFIG_ID};
 use ranks::{ConfigRanks, entry_max_ranks};
 
 pub type LuaTableRef = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
-const DELVES_COMPANION_TRAIT_TREE_ID: u32 = 9201;
-const DELVES_COMPANION_NODE_IDS: [u32; 3] = [9301, 9302, 9303];
 const ACTIVE_ENTRY_HASH_FIELDS: usize = 2;
 const VISIBLE_EDGE_HASH_FIELDS: usize = 4;
 const NODE_INFO_HASH_FIELDS: usize = 29;
@@ -575,7 +573,12 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
         return Some(config_id as u32);
     }
     if config_id == DELVES_COMPANION_CONFIG_ID {
-        return Some(DELVES_COMPANION_TRAIT_TREE_ID);
+        let sim = borrow_state(state).ok()?;
+        let catalog = &sim.scenario_observations.interaction_catalog;
+        let row = catalog
+            .current_companion_id
+            .and_then(sim_base::friendships::companion);
+        return row.map(|row| row.trait_tree);
     }
 
     if config_id == GENERIC_CONFIG_ID {
