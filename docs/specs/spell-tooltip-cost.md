@@ -78,7 +78,12 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   on PTR, clean room answer 400). The other clients have only entries with a text.
 - [ ] An entry without a text has no row: `NumLines()` does not count it
   ([row rule](tooltip-layout-timing.md)). VERIFIED (answer 400).
-- [ ] A spell for the next swing and a spell with bit 30 of attribute group 3 have no range text.
+- [ ] A spell for the next swing and a spell with bit 30 of attribute group 3 have no range text. `$r` of a text has
+  their number.
+- [ ] Retail, PTR and Forever: the range modifiers of the talents, the passive spells and the buffs of the player change
+  the largest range, first the yards, then the percentages; the row rounds the result and `$r` cuts it. A melee range
+  with a modifier is a number of yards (VERIFIED, clean room answers 321, F and 501, 2). INFERRED: the smallest
+  range and `Unlimited range` do not change.
 
 ### Buttons
 
@@ -103,7 +108,8 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   button shows.
 - `crates/sim-combat/src/c_api/spell_affordability.rs`: the costs that apply and their amounts.
 - `src/spell_power.rs`: `SpellPower` and `PowerType` of each client (`tools/gen_spell_recovery.py`).
-- `src/spell_ranges.rs`: the ranges and the attribute rules (`tools/gen_spell_ranges.py`).
+- `src/spell_ranges.rs`: the ranges, the attribute rules (`tools/gen_spell_ranges.py`) and the
+  modifiers of the player (`tools/gen_range_modifiers.py`).
 - `crates/sim-base/src/spell_description_resolver/amount_text.rs`: the digit groups.
 - `src/lua_api/state{,/sim_state}.rs`: supplied per-spell cost context.
 
@@ -113,6 +119,7 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   negative gate controls for a host text and a table cost, the empty host text, the
   Forever classes without combo points, the costs with their own name, and the percentage of the health.
 - `tests/tooltip_spell_r81.rs`: the entry without texts, and that it has no row.
+- `crates/sim-combat/src/spell_description_resolver/talent_tests.rs`: the range modifiers of a talent.
 - `tests/spell_cost_range_rows.rs`: the costs, the ranges, the CVar and `GetSpellPowerCost`.
 - `tests/tooltip_spell_cooldown_lines.rs`: the rows before and after the cast row.
 - `tools/test_gen_spell_ranges.py`, `tools/test_gen_spell_recovery.py`: the tables.
@@ -129,8 +136,8 @@ client tables. The points without a tick have no run yet.
 - [ ] PTR native evidence is build 70668, not pinned simulator UI 70493.
 - [ ] The amounts are those of `C_Spell.GetSpellPowerCost`; their gaps are in
   [spell-recovery](spell-recovery.md#known-gaps).
-- [ ] The simulator has no modifiers of costs and ranges from talents, auras and equipment, no reach of
-  the units and no range factor of a ranged weapon. A range is the number of the table.
+- [ ] The simulator has no modifiers of costs, no reach of the units and no range factor of a ranged weapon.
+  The other clients have no range modifiers. `C_Spell.GetSpellInfo` has the ranges 0.
 - [ ] UNKNOWN: the number in the bar text `%d Chi` of Mists (97818). The client supplies only the amount, so
   its text starts with `40 `. The simulator shows `40 Chi`.
 - [ ] No Forever spell of the table has a cost with a part of the maximum health (1454 has none there), so

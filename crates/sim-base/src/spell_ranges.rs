@@ -5,6 +5,8 @@ pub enum SpellRangeRule {
     Melee = 1,
     HidesCost = 2,
     UsesAllPower = 4,
+    /// The range has no text of its own.
+    HidesRange = 8,
 }
 
 /// Whole yards. A range with a maximum of 0 has no text.

@@ -519,11 +519,14 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
             sim, spell_id,
         )?),
         // VERIFIED on Retail, PTR, Forever and Mists (answer 501, 2): both letters have the maximum for a hostile target.
-        // GAP: the range modifiers of the player.
-        'r' | 'R' => crate::spell_ranges::spell_range(spell_id)
-            .hostile
-            .maximum
-            .into(),
+        // The text has no fraction.
+        'r' | 'R' => {
+            let yards = crate::spell_ranges::spell_range(spell_id).hostile.maximum;
+            let change = crate::spell_ranges::range_change(sim, spell_id);
+            change.map_or(yards.into(), |change| {
+                f64::from(change.apply(yards).trunc())
+            })
+        }
         'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' | 'v' | 'V' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
