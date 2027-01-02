@@ -13,6 +13,8 @@ use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_base::c_api::player_conditions::{ASSISTED_COMBAT, player_condition_set};
+use sim_base::c_api::spell_overrides::ASSISTED_COMBAT_SPELL;
+use sim_base::lua_api::globals::spellbook_data::player_knows_spell;
 use std::collections::BTreeSet;
 
 const TABLE: &str = include_str!("../../../../data/assisted_combat.tsv");
@@ -24,8 +26,14 @@ pub const METHODS: &[(&str, rilua::RustFn)] = &[
     ("IsAvailable", is_available),
 ];
 
+/// The supplied spell, or the one-button rotation of a player who knows it (INFERRED).
+pub(super) fn action_spell(sim: &SimState) -> Option<u32> {
+    let known = player_knows_spell(sim, ASSISTED_COMBAT_SPELL).then_some(ASSISTED_COMBAT_SPELL);
+    sim.assisted_combat.action_spell_id.or(known)
+}
+
 fn query_action_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = borrow_state(state)?.assisted_combat.action_spell_id;
+    let spell_id = action_spell(&*borrow_state(state)?);
     push_spell(state, spell_id)
 }
 

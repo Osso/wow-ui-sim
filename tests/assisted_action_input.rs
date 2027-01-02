@@ -4,11 +4,13 @@
 
 #![cfg(not(feature = "client-wrath"))]
 
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const ACTION_SPELL: u32 = 7001;
 const OTHER_ACTION_SPELL: u32 = 7002;
 const NEXT_CAST_SPELL: u32 = 9001;
+const ROTATION_SPELL: u32 = 1_229_376;
 
 fn fixture_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create explicit assisted-input environment");
@@ -49,11 +51,10 @@ fn assisted_action_input_get_action_spell_reads_live_optional_identity() {
     let env = fixture_env();
     assert_eq!(env.state().borrow().assisted_combat.action_spell_id, None);
     env.state().borrow_mut().assisted_combat.next_cast_spell_id = Some(NEXT_CAST_SPELL);
-    env.exec("assert(C_AssistedCombat.GetActionSpell() == nil)")
-        .expect("unconfigured action identity is absent even with a recommendation");
+    env.state().borrow_mut().known_spells.insert(ROTATION_SPELL);
     for spell_id in [Some(ACTION_SPELL), Some(OTHER_ACTION_SPELL), None] {
         env.state().borrow_mut().assisted_combat.action_spell_id = spell_id;
-        let expected = spell_id.map_or_else(|| "nil".to_owned(), |id| id.to_string());
+        let expected = spell_id.unwrap_or(ROTATION_SPELL);
         env.exec(&format!(
             "assert(C_AssistedCombat.GetActionSpell() == {expected}, 'live action identity')"
         ))
@@ -80,7 +81,7 @@ fn assisted_action_input_identity_and_slot_queries_are_environment_local() {
         .exec("assert(C_AssistedCombat.GetActionSpell() == 7001); AssertAssistedSlots({5})")
         .expect("first environment sees its explicit identity and slots");
     second
-        .exec("assert(C_AssistedCombat.GetActionSpell() == nil); AssertAssistedSlots(nil)")
+        .exec("assert(C_AssistedCombat.GetActionSpell() ~= 7001); AssertAssistedSlots(nil)")
         .expect("second environment does not inherit first environment inputs");
     {
         let mut state = second.state().borrow_mut();
@@ -255,7 +256,10 @@ fn only_the_rotation_spell_marks_a_slot() {
     env.state().borrow_mut().action_bars.insert(4, 35395);
     env.exec("assert(C_ActionBar.HasAssistedCombatActionButtons() == false)")
         .unwrap();
-    env.state().borrow_mut().action_bars.insert(5, 1_229_376);
+    env.state()
+        .borrow_mut()
+        .action_bars
+        .insert(5, ROTATION_SPELL);
     env.exec(
         r#"
         assert(C_ActionBar.HasAssistedCombatActionButtons() == true)
@@ -264,4 +268,48 @@ fn only_the_rotation_spell_marks_a_slot() {
         "#,
     )
     .unwrap();
+}
+
+/// The slot of the one-button rotation shows the recommended spell.
+#[test]
+fn the_rotation_slot_has_its_own_subtype() {
+    let env = fixture_env();
+    env.state()
+        .borrow_mut()
+        .action_bars
+        .insert(5, ROTATION_SPELL);
+    let info = |env: &WowLuaEnv| -> (String, u32, Option<String>) {
+        env.eval("return GetActionInfo(5)").unwrap()
+    };
+    let subtype = ACTIVE
+        .shares_retail_12_api()
+        .then(|| "assistedcombat".to_owned());
+    assert_eq!(
+        info(&env),
+        ("spell".to_owned(), ROTATION_SPELL, subtype.clone())
+    );
+
+    env.state().borrow_mut().assisted_combat.next_cast_spell_id = Some(NEXT_CAST_SPELL);
+    assert_eq!(info(&env), ("spell".to_owned(), NEXT_CAST_SPELL, subtype));
+    env.exec("assert(C_ActionBar.IsAssistedCombatAction(5) == true)")
+        .unwrap();
+}
+
+#[test]
+fn only_a_player_who_knows_the_rotation_takes_it_from_the_slot() {
+    let env = fixture_env();
+    env.state()
+        .borrow_mut()
+        .action_bars
+        .insert(5, ROTATION_SPELL);
+    // The books of Retail and PTR have the spell for each class.
+    if ACTIVE == ClientProfile::WowForever {
+        env.exec("PickupAction(5); assert(GetCursorInfo() == nil and HasAction(5))")
+            .unwrap();
+        env.exec("assert(C_AssistedCombat.GetActionSpell() == nil)")
+            .unwrap();
+    }
+    env.state().borrow_mut().known_spells.insert(ROTATION_SPELL);
+    env.exec("PickupAction(5); assert(GetCursorInfo() == 'spell' and not HasAction(5))")
+        .unwrap();
 }

@@ -4,7 +4,7 @@ Explicit optional assisted action identity is independent of the next-cast recom
 
 ## What it must do
 
-- [ ] Supplied `action_spell_id: Option<u32>` defaults to `None`. No identity inferred from recommendations or populated bars.
+- [ ] Supplied `action_spell_id: Option<u32>` defaults to `None`. Without it, [the one-button rotation](assisted-combat-rotation.md) of a player who knows it. No identity inferred from recommendations or populated bars.
 - [ ] Zero-argument `C_AssistedCombat.GetActionSpell()` returns the current numeric identity or nil, live and environment-local, without changing `next_cast_spell_id` or `GetNextCastSpell()`.
 - [ ] Zero-argument `C_ActionBar.FindAssistedCombatActionButtons()` matches semantic spellID assignments against action identity, never next-cast recommendation.
 - [ ] **Simulator policy:** matching sparse positive slots form a dense ascending list; absent identity or no matches returns nil. Native ordering and exact miss arity are unverified.

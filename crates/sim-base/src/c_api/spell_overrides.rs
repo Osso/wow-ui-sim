@@ -117,9 +117,23 @@ pub fn overridden_spell(sim: &SimState, spell_id: u32) -> Option<u32> {
         .map(|(base, _)| base)
 }
 
+/// The spell of the one-button rotation.
+pub const ASSISTED_COMBAT_SPELL: u32 = 1_229_376;
+
+/// The spell that an action with `base` shows and casts. INFERRED from `ActionButton.lua:1880`, which reads the
+/// slot again at a fixed rate: the one-button rotation gives the recommended spell.
+pub fn action_spell(sim: &SimState, base: u32) -> u32 {
+    let recommended = sim.assisted_combat.next_cast_spell_id;
+    let base = match recommended {
+        Some(spell) if base == ASSISTED_COMBAT_SPELL => spell,
+        _ => base,
+    };
+    replacement(sim, base)
+}
+
 /// The spell of an action slot. The slot keeps the base spell; each reader gets its replacement
 /// (VERIFIED on Retail, PTR and Forever, answer 364, and on Mists, answer 638).
 pub fn slot_spell(sim: &SimState, slot: u32) -> Option<u32> {
     let base = sim.action_bars.get(&slot).copied()?;
-    Some(replacement(sim, base))
+    Some(action_spell(sim, base))
 }

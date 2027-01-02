@@ -1,4 +1,3 @@
-use crate::c_api::spell_overrides::replacement;
 use crate::c_api::{cursor_hold, cursor_return};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::font_strings_collection::mount_journal::displayed_mount_ids;
@@ -11,12 +10,14 @@ use crate::lua_api::state_types::{CollectionAction, CursorInfo, CursorItemOrigin
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::c_api::spell_overrides::{ASSISTED_COMBAT_SPELL, action_spell};
 pub(crate) use sim_base::lua_api::globals::inventory_verbs::action_cursor;
 pub(crate) use sim_base::lua_api::globals::inventory_verbs::cancel_cursor_payload;
 pub(crate) use sim_base::lua_api::globals::inventory_verbs::classify_item_id_action;
 pub(crate) use sim_base::lua_api::globals::inventory_verbs::clear_cursor_payload;
 pub(crate) use sim_base::lua_api::globals::inventory_verbs::fire_actionbar_slot_changed;
 pub(crate) use sim_base::lua_api::globals::inventory_verbs::queue_actionbar_update_cooldown;
+use sim_base::lua_api::globals::spellbook_data::player_knows_spell;
 
 pub fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -79,6 +80,12 @@ fn pickup_action_slot(state: &mut LuaState, slot: u32, ignore_removal: bool) -> 
     let Some(cursor) = action_cursor(&st, slot) else {
         return Ok(0);
     };
+    // VERIFIED on Retail, PTR and Forever (clean room 353): a player without the one-button
+    // rotation cannot take it. INFERRED: it stays in the slot.
+    let is_assisted = st.action_bars.get(&slot) == Some(&ASSISTED_COMBAT_SPELL);
+    if is_assisted && !player_knows_spell(&st, ASSISTED_COMBAT_SPELL) {
+        return Ok(0);
+    }
     if !cursor_return::can_return(&st) {
         return Ok(0);
     }
@@ -115,7 +122,6 @@ pub fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> Lua
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
         }
         Some(CursorInfo::Action { spell_id, .. }) => {
-            let spell_id = replacement(&*borrow_state(state)?, spell_id);
             return push_spell_action_info(state, spell_id);
         }
         Some(CursorInfo::ActionBar { item_id }) => push_cursor_kind_id(state, "item", item_id)?,
@@ -138,16 +144,22 @@ pub fn push_action_info(state: &mut LuaState, action: Option<CursorInfo>) -> Lua
 }
 
 /// VERIFIED on Retail and Mists (clean room answer 315, B): the spell of a companion has its own
-/// kind.
-fn push_spell_action_info(state: &mut LuaState, spell_id: u32) -> LuaResult<u32> {
-    let companion = companion_of_spell(&*borrow_state(state)?, spell_id);
+/// kind. The one-button rotation has its own subtype (`RestrictedEnvironment.lua:163`).
+fn push_spell_action_info(state: &mut LuaState, base: u32) -> LuaResult<u32> {
+    let (spell_id, companion) = {
+        let sim = borrow_state(state)?;
+        let spell_id = action_spell(&sim, base);
+        (spell_id, companion_of_spell(&sim, spell_id))
+    };
     let kind = companion.map_or("spell", |_| "companion");
     push_cursor_kind_id(state, kind, spell_id)?;
-    let companion_type = match companion {
-        Some((companion_type, _)) => create_string(state, companion_type),
+    let is_assisted = base == ASSISTED_COMBAT_SPELL && ACTIVE.shares_retail_12_api();
+    let companion_type = companion.map(|(companion_type, _)| companion_type);
+    let subtype = match companion_type.or(is_assisted.then_some("assistedcombat")) {
+        Some(subtype) => create_string(state, subtype),
         None => Val::Nil,
     };
-    state.push(companion_type);
+    state.push(subtype);
     Ok(3)
 }
 

@@ -8,6 +8,8 @@ use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+#[cfg(not(feature = "client-wrath"))]
+use sim_base::c_api::spell_overrides::ASSISTED_COMBAT_SPELL;
 
 /// VERIFIED: `ActionBarFrameDocumentation.lua` declares the queries for Retail (12.0.5), Forever
 /// (74-88), Mists and Era (48, 471, 696). Wrath has no documentation of this namespace.
@@ -40,10 +42,6 @@ pub fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> 
         is_on_bar_or_special_bar,
     )
 }
-
-/// The spell of the one-button rotation.
-#[cfg(not(feature = "client-wrath"))]
-const ASSISTED_COMBAT_SPELL: u32 = 1_229_376;
 
 /// VERIFIED on Retail, PTR and Forever (clean room answer 656, Q2): a slot holds the spell itself;
 /// the other spells of the rotation do not count. PTR and Forever take the set to search.
@@ -184,8 +182,7 @@ fn collect_sorted_spell_slots(sim: &SimState, spell_id: u32) -> Vec<u32> {
 fn find_assisted_combat_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
     let slots = {
         let sim = borrow_state(state)?;
-        sim.assisted_combat
-            .action_spell_id
+        super::c_assisted_combat_action::action_spell(&sim)
             .map(|id| collect_sorted_spell_slots(&sim, id))
     };
     let Some(slots) = slots.filter(|slots| !slots.is_empty()) else {
