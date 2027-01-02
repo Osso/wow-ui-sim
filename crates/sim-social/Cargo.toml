@@ -16,7 +16,7 @@ sim-inventory = { path = "../sim-inventory", default-features = false }
 sim-lua-bridge = { path = "../sim-lua-bridge" }
 sim-data = { path = "../sim-data" }
 sim-data-profile = { path = "../sim-data-profile" }
-rilua = { git = "https://github.com/Osso/rilua.git", rev = "d463c955152e57a5844ba2df491df334cd6eebe6" }
+rilua = { git = "https://github.com/Osso/rilua.git", rev = "b8295b7cd7bccc135529bfd64f3fea2267e9658e" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 
