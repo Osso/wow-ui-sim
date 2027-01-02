@@ -16,7 +16,7 @@ use iced::{Point, Rectangle, Size};
 const WIDTH: u32 = 48;
 const HEIGHT: u32 = 8;
 const GLYPH_ATLAS_SIZE: u32 = 2048;
-const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
+const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn request_colour_test_device() -> (wgpu::Device, wgpu::Queue) {
     let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
@@ -45,8 +45,8 @@ fn upload_colour_swatches(pipeline: &mut WowUiPipeline, queue: &wgpu::Queue) -> 
     let texels = [51, 102, 153, 255].repeat(4 * 4);
     let entry = pipeline
         .texture_atlas_mut()
-        .upload(queue, "colour-regression-srgb", 4, 4, &texels)
-        .expect("constant sRGB texture upload");
+        .upload(queue, "colour-regression", 4, 4, &texels)
+        .expect("constant texture upload");
     upload_glyph_colour_pixels(pipeline, queue);
     let mut batch = QuadBatch::new();
     batch.push_solid(swatch_bounds(0), [0.2, 0.4, 0.6, 1.0]);
@@ -118,15 +118,14 @@ fn colour_readback_uses_display_byte_rgb_values() {
     let image = read_back_pixels(&device, &queue, encoder, &target, WIDTH, HEIGHT)
         .expect("colour readback");
 
-    // UI and image RGB values are display bytes. Half-alpha blending still occurs
-    // in linear space before the sRGB attachment encodes the result.
+    // UI and image RGB values are display bytes, and blending works on them.
     let cases = [
         ("solid-display-bytes", 4, [51, 102, 153, 255]),
-        ("texture-srgb-roundtrip", 12, [51, 102, 153, 255]),
-        ("solid-half-alpha-over-black", 20, [35, 73, 111, 255]),
+        ("texture-display-bytes", 12, [51, 102, 153, 255]),
+        ("solid-half-alpha-over-black", 20, [26, 51, 77, 255]),
         ("additive-display-bytes", 28, [51, 102, 153, 255]),
         ("glyph-unorm-display-bytes", 36, [51, 102, 153, 255]),
-        ("glyph-unorm-tint-and-alpha", 44, [16, 73, 111, 255]),
+        ("glyph-unorm-tint-and-alpha", 44, [13, 51, 77, 255]),
     ];
     for (name, x, expected) in &cases {
         eprintln!(

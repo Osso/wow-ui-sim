@@ -5,7 +5,7 @@ edition = "2024"
 license = "GPL-3.0-only"
 
 [dependencies]
-iced = { version = "0.14.0", features = ["advanced", "canvas", "image-without-codecs", "tokio", "wgpu"] }
+iced = { version = "0.14.0", features = ["advanced", "canvas", "image-without-codecs", "tokio", "web-colors", "wgpu"] }
 
 [lib]
 crate-type = ["dylib"]

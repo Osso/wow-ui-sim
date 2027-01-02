@@ -63,7 +63,6 @@ The tests of this spec were written without a build and have not run, so no item
 - [ ] Nine-slice kit textures do not apply the sampling state.
 - [ ] A crop or atlas member does not sample its neighbour texels outside 0..1.
 - [ ] One quad takes one border colour: `hWrapMode` first (INFERRED).
-- [ ] Filtering is in linear light: a 50% blend of black and white shows byte 188.
 - [ ] A tiled or sliced `TRILINEAR` texture draws level 0: its pieces are cut from level 0.
 - [ ] Button state slots draw from the parent's `normal_texture`/`pushed_texture`, without wrap modes or filter.
 - [ ] Lua `CreateTexture(..., template)` applies no template wrap modes.

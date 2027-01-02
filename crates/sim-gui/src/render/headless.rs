@@ -357,7 +357,7 @@ fn create_headless_pipeline_and_target(
     wgpu::Texture,
     wgpu::TextureView,
 ) {
-    let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+    let format = wgpu::TextureFormat::Rgba8Unorm;
     let pipeline = super::shader::WowUiPipeline::new(device, queue, format);
     let (render_texture, render_view) = create_render_target(device, width, height, format);
     (pipeline, render_texture, render_view)
@@ -393,7 +393,7 @@ fn clear_headless_render_target(
         &mut encoder,
         render_view,
         &clip_bounds,
-        [0.05, 0.05, 0.08, 1.0],
+        [0.25, 0.25, 0.31, 1.0],
     );
     encoder
 }

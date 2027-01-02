@@ -286,7 +286,7 @@ fn resolved_tab_crop_insets_atlas_slot_edges_by_half_texel() {
             .expect("device")
     });
 
-    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8UnormSrgb);
+    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let path = r"Interface\FrameGeneral\UIFrameTabs@crop:0.015625,0.593750,0.324219,0.488281";
     let entry = pipeline
         .texture_atlas_mut()
@@ -349,7 +349,7 @@ fn unresolved_pending_textures_become_transparent() {
             .expect("device")
     });
 
-    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8UnormSrgb);
+    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let mut batch = QuadBatch::default();
     batch.push_textured_path(
         Rectangle::new(Point::ORIGIN, Size::new(16.0, 16.0)),
@@ -388,7 +388,7 @@ fn prepare_bc_upload_failure_keeps_path_unready_and_requests_rgba_retry() {
             .expect("device")
     });
 
-    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8UnormSrgb);
+    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     if crate::render::shader::atlas::is_bc_supported() {
         let bc_blocks = vec![
             0u8;
@@ -477,7 +477,7 @@ fn resolved_textures_remap_quad_uvs_into_atlas_slot() {
             .expect("device")
     });
 
-    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8UnormSrgb);
+    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let path = r"Interface\Foo\Resolved";
     let entry = pipeline
         .texture_atlas_mut()
@@ -643,7 +643,7 @@ fn pending_transition_reuploads_strata_vertices_with_resolved_tex_indices_after_
             .expect("device")
     });
 
-    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8UnormSrgb);
+    let mut pipeline = WowUiPipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
     let path = r"Interface\WorldMap\Test\TileReady".to_string();
     let mut batch = QuadBatch::default();
     batch.push_textured_path(

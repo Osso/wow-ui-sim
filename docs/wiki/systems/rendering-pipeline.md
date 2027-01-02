@@ -41,7 +41,7 @@ Fragment shader samples the five-tier RGBA atlas, glyph atlas, or BC1/BC3 compre
 | 3 | 512×512 | 8×8 | 64 | 10 (down to 1×1) |
 | 4 | 2048×2048 | 2×2 | 4 | 12 (down to 1×1) |
 
-All RGBA tiers back a 4096×4096 `Rgba8UnormSrgb` texture with one level. The first file that arrives with smaller levels adds a mip chain to its tier (`crates/sim-gui/src/render/shader/atlas_mipmaps.rs`), down to 1×1 per cell. All levels hold straight RGB. Glyph, BC1, and BC3 atlases are separate bindings. Deferred mask requests check the RGBA map first, then the BC map; resolved UVs are remapped into the selected slot. Tier selection: smallest tier that fits; falls back to largest with scaling if oversized.
+All RGBA tiers back a 4096×4096 `Rgba8Unorm` texture with one level. The first file that arrives with smaller levels adds a mip chain to its tier (`crates/sim-gui/src/render/shader/atlas_mipmaps.rs`), down to 1×1 per cell. All levels hold straight RGB. Glyph, BC1, and BC3 atlases are separate bindings. Deferred mask requests check the RGBA map first, then the BC map; resolved UVs are remapped into the selected slot. Tier selection: smallest tier that fits; falls back to largest with scaling if oversized.
 
 ## Strata and Draw Layer Sorting
 
@@ -172,7 +172,7 @@ The [font-source contract](../../specs/font-sources.md) separates simulator file
 
 ## Headless GPU Rendering
 
-The headless path is implemented in `crates/sim-gui/src/render/headless.rs` and uses the same WGPU pipeline without a window: it creates an `Rgba8UnormSrgb` target, prepares atlas bindings, clears, renders, and reads pixels back with `copy_texture_to_buffer()` and `map_async()`.
+The headless path is implemented in `crates/sim-gui/src/render/headless.rs` and uses the same WGPU pipeline without a window: it creates an `Rgba8Unorm` target, prepares atlas bindings, clears, renders, and reads pixels back with `copy_texture_to_buffer()` and `map_async()`.
 
 `render_to_image()` creates a fresh context for one batch. Related before/after images should use `render_batches_to_images(&[&QuadBatch], ...)`, which preloads the union of primary, mask, and glyph textures and renders all batches through one device, pipeline, target, and GPU atlas. That matches the live renderer's persistent atlas; separate calls can repack slots and create bilinear/UV edge differences unrelated to the changed geometry.
 

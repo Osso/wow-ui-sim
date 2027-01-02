@@ -198,7 +198,7 @@ pub fn build_quad_batch_for_registry(registry, screen_size, ...) -> QuadBatch {
 Headless rendering uses the same WGPU pipeline without a window or swapchain:
 
 1. Create a headless wgpu device + queue.
-2. Create an `Rgba8UnormSrgb` render target (`RENDER_ATTACHMENT | COPY_SRC`).
+2. Create an `Rgba8Unorm` render target (`RENDER_ATTACHMENT | COPY_SRC`).
 3. Create `WowUiPipeline` (the same pipeline used by the GUI).
 4. Load the textures. This comes after step 3, which finds out whether the device takes BC data: so the first picture of a process has the texture formats of the window and of each later picture.
 5. Prepare batches: upload textures and resolve atlas indices.

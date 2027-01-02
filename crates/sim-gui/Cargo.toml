@@ -39,7 +39,7 @@ image = { version = "0.25", default-features = false, features = ["bmp", "jpeg",
 rilua = { git = "https://github.com/Osso/rilua.git", rev = "d463c955152e57a5844ba2df491df334cd6eebe6" }
 rustc-hash = "2.1.2"
 tokio = { version = "1", features = ["sync"] }
-iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image-without-codecs", "tokio", "wgpu"] }
+iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image-without-codecs", "tokio", "web-colors", "wgpu"] }
 iced-dynamic = { path = "../../iced-dynamic", optional = true }
 iced_runtime = { version = "0.14", optional = true }
 iced_winit = { version = "0.14", optional = true }

@@ -10,7 +10,6 @@
 // Uniforms (group 0)
 struct Uniforms {
     projection: mat4x4<f32>,
-    color_space: vec4<u32>,
 }
 
 @group(0) @binding(0)
@@ -116,45 +115,10 @@ const MAX_ATLAS_UV: f32 = 4095.5 / 4096.0;
 const DISPLAY_RGB_MAX_BYTE: f32 = 255.0;
 const DISPLAY_RGB_ROUNDING_HALF: f32 = 0.5;
 
-fn srgb_to_linear(color: vec3<f32>) -> vec3<f32> {
-    let low = color / 12.92;
-    let high = pow(max((color + 0.055) / 1.055, vec3<f32>(0.0)), vec3<f32>(2.4));
-    return select(high, low, color <= vec3<f32>(0.04045));
-}
-
+// The display byte of a colour: a value between two bytes, such as 0.5, goes up on every GPU.
 fn quantize_display_rgb(color: vec3<f32>) -> vec3<f32> {
-    // Keep UI float values aligned with the 8-bit display-byte screenshot.
     return floor(color * DISPLAY_RGB_MAX_BYTE + DISPLAY_RGB_ROUNDING_HALF)
         / DISPLAY_RGB_MAX_BYTE;
-}
-
-fn linear_to_srgb(color: vec3<f32>) -> vec3<f32> {
-    let low = color * 12.92;
-    let high = 1.055 * pow(max(color, vec3<f32>(0.0)), vec3<f32>(1.0 / 2.4)) - 0.055;
-    return select(high, low, color <= vec3<f32>(0.0031308));
-}
-
-fn modulate_texture(
-    tex_color: vec4<f32>,
-    tint: vec4<f32>,
-    sample_rgb_is_linear: bool,
-) -> vec4<f32> {
-    if uniforms.color_space.x != 0u {
-        var display_color = tex_color.rgb;
-        if sample_rgb_is_linear {
-            display_color = linear_to_srgb(display_color);
-        }
-        display_color = quantize_display_rgb(display_color * tint.rgb);
-        return vec4<f32>(srgb_to_linear(display_color), tex_color.a * tint.a);
-    }
-    return tex_color * tint;
-}
-
-fn prepare_solid_color(color: vec4<f32>) -> vec4<f32> {
-    if uniforms.color_space.x != 0u {
-        return vec4<f32>(srgb_to_linear(quantize_display_rgb(color.rgb)), color.a);
-    }
-    return color;
 }
 
 fn clamp_cell_uv_for_mip(
@@ -265,7 +229,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
 
     if in.tex_index < 0 {
         // Solid color or pending texture (-1 = solid, -2 = pending)
-        color = prepare_solid_color(in.color);
+        color = in.color;
     } else {
         // Textured quad - sample from the appropriate tier atlas
         var tex_color: vec4<f32>;
@@ -275,12 +239,9 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
             let lod = quad_lod(tex_ddx, tex_ddy, (in.flags >> MAX_LEVEL_SHIFT) & 15u);
             tex_color = sample_tiered_texture(in.tex_index, in.tex_coords, lod);
         }
-        color = modulate_texture(
-            apply_wrap_border(tex_color, in.flags, in.local_uv),
-            in.color,
-            in.tex_index != TEX_INDEX_GLYPH,
-        );
+        color = apply_wrap_border(tex_color, in.flags, in.local_uv) * in.color;
     }
+    color = vec4<f32>(quantize_display_rgb(color.rgb), color.a);
 
     let blend_mode = in.flags & 0xFFu;
 

@@ -32,7 +32,7 @@ This change fixes texture colours, gradients and slice rendering in the renderer
 
 ## Implementation inventory
 
-- `crates/sim-gui/src/render/shader/quad.wgsl` — applies UI display RGB and image tint in the sRGB-target path, including unorm glyph samples.
+- `crates/sim-gui/src/render/shader/quad.wgsl` — applies UI display RGB and image tint as display values, including unorm glyph samples.
 - `crates/sim-gui/src/render/shader/pipeline.rs` — selects color transfer from the output texture format.
 - `crates/sim-gui/src/render/headless_colour_tests.rs` — checks production GPU byte readback.
 - `src/iced_app/quad_builders_textures.rs` — applies image gradients and emits manual nine-slice quads.

@@ -164,7 +164,7 @@ impl App {
             strata_batches: dirty_strata,
             overlay,
             scene_size: self.fixed_canvas_size(),
-            clear_color: [0.10, 0.11, 0.14, 1.0],
+            clear_color: [0.35, 0.37, 0.41, 1.0],
             textures,
             bc_textures,
             glyph_atlas_data: None,

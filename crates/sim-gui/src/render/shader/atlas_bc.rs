@@ -46,8 +46,8 @@ impl BcFormat {
 
     pub(super) fn wgpu_format(self) -> wgpu::TextureFormat {
         match self {
-            BcFormat::Bc1 => wgpu::TextureFormat::Bc1RgbaUnormSrgb,
-            BcFormat::Bc3 => wgpu::TextureFormat::Bc3RgbaUnormSrgb,
+            BcFormat::Bc1 => wgpu::TextureFormat::Bc1RgbaUnorm,
+            BcFormat::Bc3 => wgpu::TextureFormat::Bc3RgbaUnorm,
         }
     }
 

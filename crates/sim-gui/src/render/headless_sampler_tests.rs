@@ -111,8 +111,7 @@ fn assert_checker_row(image: &image::RgbaImage, y: u32) {
     let expected = |x: u32| {
         let u = (x as f32 + 0.5) / 32.0;
         let v = (y as f32 + 0.5) / 16.0;
-        let linear = u * (1.0 - v) + (1.0 - u) * v;
-        ((1.055 * linear.powf(1.0 / 2.4) - 0.055) * 255.0).round() as u8
+        ((u * (1.0 - v) + (1.0 - u) * v) * 255.0).round() as u8
     };
     let endpoints = [expected(7), expected(24)];
     let row: Vec<u8> = (7..=24).map(|x| image.get_pixel(x, y).0[0]).collect();

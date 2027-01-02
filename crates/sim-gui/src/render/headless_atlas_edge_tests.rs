@@ -33,22 +33,16 @@ fn adjacent_full_atlas_slots_preserve_edges_for_opaque_and_translucent_texels() 
             .expect("headless GPU")
             .render(&mut primitive)
             .expect("read back");
-        // The texture is sRGB, and alpha blending occurs in linear space over
-        // the headless clear color before the sRGB target encodes the result.
+        // Alpha blending works on display values, over the headless clear color.
         for (edge, rgb) in [(127, [255u8, 0, 0]), (128, [0u8, 255, 0])] {
             let edge_pixel = image.get_pixel(edge, 64).0;
             let opacity = f32::from(alpha) / 255.0;
             let mut expected = [0u8; 4];
             for channel in 0..3 {
                 let source = f32::from(rgb[channel]) / 255.0;
-                let background = [0.05, 0.05, 0.08][channel];
-                let linear = source * opacity + background * (1.0 - opacity);
-                let encoded = if linear <= 0.0031308 {
-                    12.92 * linear
-                } else {
-                    1.055 * linear.powf(1.0 / 2.4) - 0.055
-                };
-                expected[channel] = (encoded * 255.0).round() as u8;
+                let background = [0.25, 0.25, 0.31][channel];
+                let blended = source * opacity + background * (1.0 - opacity);
+                expected[channel] = (blended * 255.0).round() as u8;
             }
             expected[3] = 255;
             for channel in 0..4 {
