@@ -1,11 +1,7 @@
 pub use sim_base::lua_api::tooltip::ShownItem;
-pub use sim_base::lua_api::tooltip::TOOLTIP_TEXTURE_ANCHOR_ALL;
-pub use sim_base::lua_api::tooltip::TOOLTIP_TEXTURE_REGION_RIGHT;
 pub use sim_base::lua_api::tooltip::TooltipAttachment;
 pub use sim_base::lua_api::tooltip::TooltipData;
 pub use sim_base::lua_api::tooltip::TooltipLine;
 pub use sim_base::lua_api::tooltip::TooltipRow;
 pub use sim_base::lua_api::tooltip::TooltipRowReservation;
-pub use sim_base::lua_api::tooltip::attachment_overflow;
-pub use sim_base::lua_api::tooltip::attachment_width_groups;
 pub use sim_base::lua_api::tooltip::rows_have_geometry;
