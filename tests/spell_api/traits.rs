@@ -508,6 +508,43 @@ fn test_traits_staged_changes_are_visible_after_purchase() {
     assert_eq!(result, "ok");
 }
 
+/// Client table `TraitCost`: node 104811 costs 500 for a rank, 104813 costs 1000, 81597 costs 1.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_rank_costs_the_price_of_its_node() {
+    let env = env();
+    let cost = |node: u32| -> (u32, u32) {
+        env.eval(&format!(
+            "local costs = C_Traits.GetNodeCost({CONFIG}, {node})
+             assert(#costs == 1)
+             return costs[1].ID, costs[1].amount"
+        ))
+        .unwrap()
+    };
+    let (currency, price) = cost(104811);
+    assert_eq!(
+        (price, cost(104813), cost(81597).1),
+        (500, (currency, 1000), 1)
+    );
+
+    let spent = |node: u32, rank: u32| {
+        let mut state = env.state().borrow_mut();
+        state.talents.set_node_rank(node, rank);
+        state.talents.spent_for_currency(currency)
+    };
+    assert_eq!(spent(104811, 3), 1500);
+    assert_eq!(spent(104813, 1), 2500);
+    assert_eq!(spent(104811, 1), 1500);
+    let staged: i32 = env
+        .eval(&format!(
+            "for _, cost in ipairs(C_Traits.GetStagedChangesCost({CONFIG})) do
+                 if cost.ID == {currency} then return cost.amount end
+             end"
+        ))
+        .unwrap();
+    assert_eq!(staged, 1500);
+}
+
 #[test]
 fn test_traits_get_loadout_serialization_version() {
     let env = env();

@@ -354,7 +354,10 @@ fn set_spent_in_tree(
         tree.node_ids
             .iter()
             .filter(|id| sim.talents.node_currency_map.get(id) == Some(&currency_id))
-            .filter_map(|id| sim.talents.node_ranks.get(id))
+            .filter_map(|id| {
+                let rank = sim.talents.node_ranks.get(id)?;
+                Some(rank * hero_talents::node_price(*id))
+            })
             .sum::<u32>()
     };
     table_set(state, info, "spentInTree", Val::Num(spent as f64));
@@ -660,7 +663,8 @@ fn c_traits_get_node_cost(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(currency_id) = currency_id {
         let cost = create_table(state);
         table_set(state, cost, "ID", Val::Num(currency_id as f64));
-        table_set(state, cost, "amount", Val::Num(1.0));
+        let price = hero_talents::node_price(node_id);
+        table_set(state, cost, "amount", Val::Num(price.into()));
         set_table_array(state, costs, 1, cost);
     }
     state.push(costs);

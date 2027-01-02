@@ -10,6 +10,7 @@ use sim_base::lua_api::globals::hero_talents::hero_selection_node;
 pub(crate) use sim_base::lua_api::globals::hero_talents::hero_tree_currency;
 #[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::hero_talents::hero_tree_entries;
+pub(crate) use sim_base::lua_api::globals::hero_talents::node_price;
 #[cfg(modern_retail_api)]
 use sim_base::lua_api::globals::hero_talents::visible_conditions;
 use std::collections::HashSet;

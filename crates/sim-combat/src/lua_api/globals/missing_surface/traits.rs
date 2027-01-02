@@ -150,12 +150,12 @@ fn check_has_currency(node_id: u32, state: &crate::lua_api::SimState) -> bool {
     let Some(&currency_id) = state.talents.node_currency_map.get(&node_id) else {
         return true;
     };
-    let spent = state.talents.spent_for_currency(currency_id);
+    let needed = state.talents.spent_for_currency(currency_id) + hero_talents::node_price(node_id);
     if let Some(budget) = currency_budget(state, currency_id) {
-        return spent < budget;
+        return needed <= budget;
     }
     let max_points = max_points_for_currency(currency_id);
-    max_points == 0 || spent < max_points
+    max_points == 0 || needed <= max_points
 }
 
 /// The rank counts of `GetNodeInfo`.

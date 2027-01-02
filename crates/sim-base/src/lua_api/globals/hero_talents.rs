@@ -26,7 +26,7 @@ pub fn class_tree_for_class(class_id: u32) -> Option<u32> {
 }
 
 /// The cost of one rank of a node.
-pub(crate) fn node_price(node: u32) -> u32 {
+pub fn node_price(node: u32) -> u32 {
     value_for_key(NODE_PRICES, node).unwrap_or(1)
 }
 

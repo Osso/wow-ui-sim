@@ -1,5 +1,6 @@
 //! Talent tree interactive state (ranks purchased, selections, currency mappings).
 
+use crate::lua_api::globals::hero_talents::node_price;
 use crate::lua_api::globals::missing_surface::traits::DELVES_COMPANION_CONFIG_ID;
 use std::collections::{BTreeSet, HashMap};
 
@@ -150,7 +151,7 @@ pub fn tally_currency_spent(
     let mut spent = HashMap::new();
     for (&node_id, &ranks) in node_ranks {
         if let Some(&currency_id) = node_currency_map.get(&node_id) {
-            *spent.entry(currency_id).or_insert(0) += ranks;
+            *spent.entry(currency_id).or_insert(0) += ranks * node_price(node_id);
         }
     }
     spent
@@ -334,12 +335,9 @@ impl TalentState {
         }
 
         if let Some(&currency_id) = self.node_currency_map.get(&node_id) {
+            let price = node_price(node_id);
             let entry = self.currency_spent.entry(currency_id).or_insert(0);
-            if new_rank >= old_rank {
-                *entry += new_rank - old_rank;
-            } else {
-                *entry -= old_rank - new_rank;
-            }
+            *entry = *entry + new_rank * price - old_rank * price;
             if *entry == 0 {
                 self.currency_spent.remove(&currency_id);
             }
