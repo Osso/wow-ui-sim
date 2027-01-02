@@ -18,6 +18,7 @@ The tests of this spec were written without a build and have not run, so no item
 
 ### XML
 
+- [ ] `<TexCoords>` with a `<Rect>` child: the eight corner values go to `SetTexCoord`. Without it: `left`, `right`, `top`, `bottom`, with the full picture as default. This is the same for a texture, a button texture and a slider thumb.
 - [ ] Precedence on one axis: `TexCoords` outside 0..1 (`REPEAT`), then `hWrapMode`/`vWrapMode`, then `horizTile`/`vertTile`, then `CLAMP`.
 - [ ] `horizTile`/`vertTile` tile only an axis whose wrap mode is `REPEAT`. With another stated mode, `GetHorizTile`/`GetVertTile` return `false` (INFERRED).
 - [ ] The tiling and the wrap modes of an atlas entry end when a file, a colour or no image replaces it (no image: the wrap modes stay). A file name or file ID on a button slot or a slider thumb takes the file step of `SetTexture` (clean-room answers 449 and 453). `SetAtlas` does not change `GetHorizTile`/`GetVertTile` (VERIFIED on Retail, PTR, Forever and Mists, answer 450).

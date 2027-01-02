@@ -59,15 +59,9 @@ fn emit_atlas_code(texture: &crate::xml::TextureXml, is_mask: bool) -> String {
 
 fn emit_tex_coords_code(texture: &crate::xml::TextureXml) -> String {
     if let Some(tc) = &texture.tex_coords {
-        let left = tc.left.unwrap_or(0.0);
-        let right = tc.right.unwrap_or(1.0);
-        let top = tc.top.unwrap_or(0.0);
-        let bottom = tc.bottom.unwrap_or(1.0);
         return format!(
-            r#"
-        tex:SetTexCoord({}, {}, {}, {})
-        "#,
-            left, right, top, bottom
+            "\n        tex:SetTexCoord({})\n        ",
+            tc.set_tex_coord_arguments()
         );
     }
     String::new()

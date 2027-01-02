@@ -5,11 +5,10 @@ pub fn generate_texture_tex_coords_snippet(texture: &crate::xml::TextureXml) -> 
         return String::new();
     };
 
-    let left = tex_coords.left.unwrap_or(0.0);
-    let right = tex_coords.right.unwrap_or(1.0);
-    let top = tex_coords.top.unwrap_or(0.0);
-    let bottom = tex_coords.bottom.unwrap_or(1.0);
-    format!("        tex:SetTexCoord({left}, {right}, {top}, {bottom})\n")
+    format!(
+        "        tex:SetTexCoord({})\n",
+        tex_coords.set_tex_coord_arguments()
+    )
 }
 
 pub type SlotAccessor = fn(&crate::xml::FrameXml) -> Option<&crate::xml::TextureXml>;
