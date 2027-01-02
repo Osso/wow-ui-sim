@@ -307,6 +307,40 @@ fn a_gem_shows_the_description_that_its_enchantment_names() {
         "#);
 }
 
+/// VERIFIED on Retail (clean room answer 681-6), INFERRED on PTR.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_gem_shows_its_enchantment_and_what_it_needs() {
+    run(r#"
+        -- Sphere: needs item level 10. Eye: needs Kul Tiran Jewelcrafting. Relic: has rows of its own.
+        local SPHERE, EYE, RELIC, JEWELCRAFTING = 34142, 36766, 132300, 755
+        local function find(item, text)
+            for index, line in ipairs(C_TooltipInfo.GetItemByID(item).lines) do
+                if line.leftText:find(text, 1, true) then return index, line end
+            end
+        end
+        local function check_color(line, color)
+            check(line.leftColor:GenerateHexColor(), color:GenerateHexColor())
+        end
+
+        local first, level = find(SPHERE, SOCKETING_ITEM_MIN_LEVEL_I:format(10))
+        check_color(level, HIGHLIGHT_FONT_COLOR)
+        local second, text = find(SPHERE, "All Stats")
+        check(second, first + 1)
+        check(text.type, 0)
+        check(text.wrapText, true)
+        check(text.gemItemID, nil)
+        check_color(text, HIGHLIGHT_FONT_COLOR)
+
+        A_Admin.UnlearnProfession(JEWELCRAFTING)
+        check_color(select(2, find(EYE, "Agility")), ERROR_COLOR)
+        A_Admin.RelearnProfession(JEWELCRAFTING)
+        check_color(select(2, find(EYE, "Agility")), HIGHLIGHT_FONT_COLOR)
+        check(find(EYE, SOCKETING_ITEM_MIN_LEVEL_I:format(0)), nil)
+        check(find(RELIC, "Package"), nil)
+        "#);
+}
+
 /// Answer 660, d: `$i` is 0 in a socket bonus; `$n` and `$f` without a digit show nothing and take one character.
 #[cfg(any(feature = "client-mists", feature = "client-wrath"))]
 #[test]

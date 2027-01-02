@@ -3,11 +3,12 @@
 
 Usage: gen_socket_texts.py CACHE_DIR [CLIENT...]
 
-Each client has four files, sorted by ID. The `.tsv` files have the columns of `item_effect_texts.rs`:
+Each client has four files and Retail has a fifth one, sorted by ID. The `.tsv` files have the columns of `item_effect_texts.rs`:
 
 - `CLIENT-texts.tsv`: enchantment, scale, text. `{1}` to `{3}` in the text are the amounts. The scale has the curve of
   `item_effect_texts/CLIENT-curves.tsv`, the lowest and the highest level, and the three factors of the curve;
 - `CLIENT-gems.tsv`: gem item, `GemProperties.Type` (a mask of socket colors), enchantment;
+- `retail-levels.tsv`: enchantment of a gem, an empty column, the lowest level of the item that takes it;
 - `CLIENT-bonuses.tsv`: item, an empty column, enchantment of the socket bonus;
 - `CLIENT-conditions.rs`: the clauses of each enchantment with conditions, as `Condition` of `socket_texts.rs`.
 
@@ -48,6 +49,12 @@ def gem_rows(tables):
         gem = properties.get(int(row["Gem_properties"]))
         if gem and int(gem["Enchant_ID"]):
             yield int(row["ID"]), int(gem["Type"]), gem["Enchant_ID"]
+
+
+def level_rows(enchantments):
+    for key, row in sorted(enchantments.items()):
+        if int(row["ItemLevelMin"]) > 0:
+            yield key, "", row["ItemLevelMin"]
 
 
 def bonus_rows(tables):
@@ -137,7 +144,10 @@ def read_client(client, cache):
     shown = [(key, *found) for key, found in texts.items() if found and found[1]]
     check_curves(client, shown)
     conditions = condition_rows(tables, {key: rows[key] for key in sorted(wanted)})
-    return {"texts": shown, "gems": gems, "bonuses": bonuses, "conditions": conditions}, left_out, tables
+    files = {"texts": shown, "gems": gems, "bonuses": bonuses, "conditions": conditions}
+    if client in MODERN_CLIENTS and gems:
+        files["levels"] = list(level_rows({key: rows[key] for key in in_gems & rows.keys()}))
+    return files, left_out, tables
 
 
 def absent_spells(tables, texts):

@@ -15,12 +15,15 @@ Each socket of an item has a line of type 3 (`GemSocket`) after the stats and re
 - [ ] A number in front of a token is the spell of its amount, and the number behind `@spelldesc` selects the description. `$spell` is a token only on Retail, PTR and Forever. A token without a spell in front, or with one that the client does not have, stays as it is; a description of a spell that the client does not have is empty (VERIFIED on Retail, Forever and Mists, answer 660). `data/socket_texts/provenance.json` names these spells: 252 on Retail and PTR, none on the other clients. INFERRED: an amount by level reads the level of the player.
 - [ ] A meta gem with conditions has a row for each one after its text: a line break, two spaces and `ENCHANT_CONDITION_REQUIRES` with the comparison. A met condition is `HIGHLIGHT_FONT_COLOR`, another one `DISABLED_FONT_COLOR`. With an unmet condition the text of the gem is `DISABLED_FONT_COLOR` too. INFERRED: the worn gems count, and each stored clause shows.
 - [ ] An item with sockets and a bonus has the line `ITEM_SOCKET_BONUS` after its sockets, without wrap. It is `FRIENDLY_STATUS_COLOR` when each socket has a gem with a color of the socket, else `DISABLED_FONT_COLOR`, which gives it the type `DisabledLine` on Retail and PTR. Conditions of meta gems do not count.
+- [ ] Retail and PTR: an item that is a gem, and no artifact relic, has its own rows behind its sockets, all of type 0. First `SOCKETING_ITEM_MIN_LEVEL_I` in `HIGHLIGHT_FONT_COLOR`, if its enchantment has a lowest item level; then the text of the enchantment, wrapped, in `HIGHLIGHT_FONT_COLOR`, or in `ERROR_COLOR` if the player does not have the skill that the enchantment needs (VERIFIED, answer 681-6). INFERRED: the level is `SpellItemEnchantment.ItemLevelMin`.
 - [ ] Mists, Wrath, Era and Anniversary draw the picture without the stock UI: the gem icon, or `UI-EmptySocket-<TYPE>`. It takes the next of the ten textures `<tooltip>Texture1` to `10`, stands left of the text of its row and moves that text to the right. There is no picture in the first row or after ten. The other clients draw it in `TooltipDataRules.lua`.
 - [ ] INFERRED: when the rows go, the pictures hide and the moved text goes back.
 
 ## Known gaps
 
-- Retail: a second test of the filled sockets can make the bonus inactive; its rule is UNKNOWN (answer 550, 3). No text is `ERROR_COLOR` for a missing skill or level.
+- Forever: the same rows, without data: its build has no readable table `GemProperties`.
+- A gem that is not in a socket: the late hint `ITEM_SOCKETABLE`, and the gray text of a disabled gem.
+- Retail: a second test of the filled sockets can make the bonus inactive; its rule is UNKNOWN (answer 550, 3). No text in a socket is `ERROR_COLOR` for a missing skill or level.
 - Mists, Wrath, Era and Anniversary: the number of `$i` outside a socket bonus is UNKNOWN (answer 660). `data/socket_texts/provenance.json` has these enchantments: 32 on Mists, 29 on Wrath, 15 on Era and Anniversary. No gem has one of them.
 - Mists and Wrath: sockets that an enchantment added.
 - Wrath: a gem field with an unknown enchantment ID reads as an empty socket ([item-attachments](item-attachments.md)).

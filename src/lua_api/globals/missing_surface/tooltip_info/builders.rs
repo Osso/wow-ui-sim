@@ -8,7 +8,7 @@ use super::item_effect_lines::{
 use super::item_level_line::append_item_level_line;
 use super::item_set_lines::append_item_set_lines;
 use super::item_stat_lines::{push_equip_stats, push_stats_and_resistances};
-use super::socket_lines::append_socket_lines;
+use super::socket_lines::{append_own_gem_lines, append_socket_lines};
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_spell::item_link_for_parsed;
 use crate::items;
@@ -192,12 +192,7 @@ fn populate_item_tooltip_lines(
     state.push(tooltip);
     let lines = table_get(state, tooltip, "lines");
     push_item_name_line(state, lines, item);
-    let leading = append_item_level_line(state, tooltip, item)
-        .and_then(|()| append_heirloom_upgrade(state, tooltip, item_id, source.bonus_lists()))
-        .and_then(|()| append_cosmetic_mark(state, tooltip, item_id))
-        .and_then(|()| append_possession_lines(state, tooltip, item_id, item, owned))
-        .and_then(|()| append_toy_lines(state, tooltip, item_id));
-    report_line_error(state, leading);
+    append_leading_rows(state, tooltip, item_id, item, source);
 
     let mut next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_item_equip_slot_line(state, tooltip, item_id, item, &mut next_index);
@@ -206,7 +201,7 @@ fn populate_item_tooltip_lines(
     let is_bound = source.owned().is_some_and(|owned| owned.is_bound);
     push_stats_and_resistances(state, tooltip, item_id, item, is_bound, &mut next_index);
     append_enchantments(state, tooltip, source);
-    append_socket_lines(state, tooltip, item_id, &source.sockets(item));
+    append_gem_rows(state, tooltip, item_id, item, source);
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
     append_closing_lines(state, tooltip, item_id, item);
     append_collection_lines(state, tooltip, item_id, owned.is_some());
@@ -215,6 +210,35 @@ fn populate_item_tooltip_lines(
     let feedback = append_appearance_feedback(state, tooltip, item_id);
     report_line_error(state, feedback);
     state.top = saved_top;
+}
+
+/// The rows between the name and the equipment slot.
+fn append_leading_rows(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    item: &items::ItemInfo,
+    source: ItemSource<'_>,
+) {
+    let leading = append_item_level_line(state, tooltip, item)
+        .and_then(|()| append_heirloom_upgrade(state, tooltip, item_id, source.bonus_lists()))
+        .and_then(|()| append_cosmetic_mark(state, tooltip, item_id))
+        .and_then(|()| append_possession_lines(state, tooltip, item_id, item, source.owned()))
+        .and_then(|()| append_toy_lines(state, tooltip, item_id));
+    report_line_error(state, leading);
+}
+
+/// The gems in the sockets of the item, then the rows of an item that is a gem.
+fn append_gem_rows(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    item: &items::ItemInfo,
+    source: ItemSource<'_>,
+) {
+    append_socket_lines(state, tooltip, item_id, &source.sockets(item));
+    let own_gem = append_own_gem_lines(state, tooltip, item_id, item);
+    report_line_error(state, own_gem);
 }
 
 /// The rows between the open hint and the sell price.

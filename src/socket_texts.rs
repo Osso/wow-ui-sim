@@ -15,6 +15,7 @@ pub(crate) use sim_items::socket_texts::bonus;
 pub(crate) use sim_items::socket_texts::conditions;
 pub(crate) use sim_items::socket_texts::gem;
 pub(crate) use sim_items::socket_texts::is_met;
+pub(crate) use sim_items::socket_texts::lowest_item_level;
 use sim_items::socket_texts::with_scaled_amounts;
 
 /// The text for the player. None: there is no text, or an amount of it is not known.
