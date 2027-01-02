@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from unittest.mock import patch
 
 
 RUNNER = Path(__file__).with_name("full_suite.py")
+SCRIPTS = RUNNER.parent.parent / "scripts"
 SCOPES = ("integration", "prefork_full_ui", "lib")
 PROFILES = ("retail", "ptr", "wrath", "mists", "wowforever", "era", "anniversary")
 
@@ -43,7 +45,7 @@ class IntegrationMetricsTests(unittest.TestCase):
                 "sys.exit(1 if 'bad' in names else 0)\n")
             result = root / 'result.json'
             process = self.run_worker({'binary': str(binary), 'names': ['good', 'bad', 'ignored'],
-                                       'result': str(result), 'measure_memory': False})
+                                       'result': str(result)})
             self.assertEqual(process.returncode, 1, process.stderr)
             records = {record['name']: record for record in json.loads(result.read_text())['records']}
             self.assertEqual(records['good']['status'], 'passed')
@@ -72,7 +74,7 @@ class IntegrationMetricsTests(unittest.TestCase):
             result = root / 'result.json'
             path = root / 'manifest.json'
             path.write_text(json.dumps({'binary': str(binary), 'names': ['noisy', 'skipped', 'plain'],
-                                        'result': str(result), 'measure_memory': False}))
+                                        'result': str(result)}))
             process = subprocess.run([sys.executable, str(RUNNER.with_name('full_suite_worker.py')),
                                        str(path)], capture_output=True, text=True, timeout=20)
             self.assertEqual(process.returncode, 0, process.stderr)
@@ -80,7 +82,7 @@ class IntegrationMetricsTests(unittest.TestCase):
                        for record in json.loads(result.read_text())['records']}
             self.assertEqual(records, {'noisy': 'passed', 'skipped': 'ignored', 'plain': 'passed'})
 
-    def test_isolated_name_records_its_own_cpu_and_memory_peak(self):
+    def test_isolated_name_records_its_own_cpu_and_memory(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             binary = root / 'native'
@@ -90,13 +92,13 @@ class IntegrationMetricsTests(unittest.TestCase):
                 "print('test solo ... ok')\n")
             result = root / 'result.json'
             process = self.run_worker({'binary': str(binary), 'names': ['solo'],
-                                       'result': str(result), 'measure_memory': True,
+                                       'result': str(result),
                                        'isolate': True})
             self.assertEqual(process.returncode, 0, process.stderr)
             record = json.loads(result.read_text())['records'][0]
             self.assertEqual(record['cpu_source'], 'isolated')
             self.assertGreater(record['cpu_seconds'], 0)
-            self.assertGreater(record['memory_peak_bytes'], 0)
+            self.assertIn('max_rss_kib', record)
 
     def test_success_without_selected_case_output_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,7 +107,7 @@ class IntegrationMetricsTests(unittest.TestCase):
             write_executable(binary, "print('test result: ok. 0 passed')\n")
             result = root / 'result.json'
             process = self.run_worker({'binary': str(binary), 'names': ['missing'],
-                                       'result': str(result), 'measure_memory': False})
+                                       'result': str(result)})
             self.assertNotEqual(process.returncode, 0)
             self.assertEqual(json.loads(result.read_text())['records'][0]['status'], 'invalid')
 
@@ -161,13 +163,6 @@ class TestBudgetTests(unittest.TestCase):
             with self.subTest(cpus=cpus, memory=memory), self.assertRaises(ValueError):
                 self.runner.TestBudget(cpus, memory)
 
-    def test_measured_peak_caps_include_headroom_floor_and_unknown_cases(self):
-        gib = 1024 ** 3
-        peaks = {'peak_bytes': {'small::case': gib, 'large::case': 4 * gib}, 'headroom_percent': 50}
-        self.assertEqual(self.runner.shard_memory_bytes(['small::case'], peaks), 5 * gib)
-        self.assertEqual(self.runner.shard_memory_bytes(['large::case'], peaks), 6 * gib)
-        self.assertEqual(self.runner.shard_memory_bytes(['new::case'], peaks), 6 * gib)
-
 
 def selection_script(names, body):
     """A fake native test binary that runs every selected name in one process."""
@@ -191,14 +186,6 @@ class IntegrationShardingTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.launcher = self.root / 'systemd-run'
-        write_executable(self.launcher,
-            "import os, subprocess, sys\n"
-            "for arg in sys.argv[1:sys.argv.index('--')]:\n"
-            "    if arg.startswith('CPUAffinity='):\n"
-            "        os.sched_setaffinity(0, set(map(int, arg.split('=', 1)[1].split())))\n"
-            "sys.exit(subprocess.call(sys.argv[sys.argv.index('--') + 1:]))\n")
-        self.runner.confirm_terminated = lambda *args: None
 
     def run_suite(self, body, costs=None, budget=None, guards=(), tail=(), timings=None,
                   memory_costs=None):
@@ -206,13 +193,13 @@ class IntegrationShardingTests(unittest.TestCase):
         binary = self.root / 'test-binary'
         write_executable(binary, body)
         return self.runner.run_dynamic_suite(
-            [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', str(binary)],
+            [str(binary)],
             self.root, io.StringIO(), dict(os.environ), costs or {},
             budget or self.runner.TestBudget(2, 24), guards,
             memory_costs or self.memory_costs, tail, timings)
 
     def tail_plan(self, binary, threads=16):
-        return {'name': 'lib', 'command': [str(self.launcher), '--unit=tail', '--', str(binary)],
+        return {'name': 'lib', 'command': [str(binary)],
                 'env': dict(os.environ, RUST_TEST_THREADS=str(threads))}
 
     def test_profile_grouping_uses_only_measured_forever_families(self):
@@ -240,7 +227,7 @@ class IntegrationShardingTests(unittest.TestCase):
                 "with (root / 'ran').open('a') as log:\n"
                 "    log.write(pathlib.Path(__file__).name + ' ' + name + '\\n')"))
             binaries.append(str(binary))
-        command = [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', *binaries]
+        command = [*binaries]
         step, _, _ = self.runner.run_dynamic_suite(
             command, self.root, io.StringIO(), dict(os.environ), {},
             self.runner.TestBudget(2, 24), (), self.memory_costs)
@@ -300,7 +287,7 @@ class IntegrationShardingTests(unittest.TestCase):
         write_executable(binary, body)
         import io
         step, _, _ = self.runner.run_dynamic_suite(
-            [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', str(binary)],
+            [str(binary)],
             self.root, io.StringIO(), dict(os.environ), {}, self.runner.TestBudget(2, 24), (),
             self.memory_costs)
         self.assertEqual(step['exit'], 0)
@@ -335,35 +322,6 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertGreaterEqual(peak, 2, 'guarded work ran fully serialized')
         self.assertLessEqual(peak, 2, 'guarded work exceeded its permit-derived lane cap')
 
-    def test_each_batch_receives_its_measured_memory_cap(self):
-        gib = 1024 ** 3
-        launcher = self.root / 'systemd-run'
-        write_executable(launcher,
-            "import os, subprocess, sys\n"
-            "args = sys.argv[1:]\n"
-            "value = next(arg.split('=', 1)[1] for arg in args if arg.startswith('MemoryMax='))\n"
-            "limit = int(value[:-1]) * 1024 ** 3 if value.endswith('G') else int(value)\n"
-            "env = dict(os.environ, TEST_UNIT_MEMORY_BYTES=str(limit))\n"
-            "sys.exit(subprocess.call(args[args.index('--') + 1:], env=env))\n")
-        names = ['large::case', 'small::case']
-        body = selection_script(names,
-            "limit = int(os.environ['TEST_UNIT_MEMORY_BYTES'])\n"
-            "required = 6 * 1024 ** 3 if name.startswith('large') else 2 * 1024 ** 3\n"
-            "assert limit >= required, 'batch unit exceeded its memory budget'\n"
-            "(root / (name.split('::')[0] + '-cap')).write_text(str(limit))")
-        body = "import os\n" + body
-        peaks = {'peak_bytes': {'large::case': 4 * gib, 'small::case': gib}, 'headroom_percent': 50}
-        binary = self.root / 'test-binary'
-        write_executable(binary, body)
-        import io
-        step, _, _ = self.runner.run_dynamic_suite(
-            [str(launcher), '--unit=fixture', '-p', 'MemoryMax=3G', '--', str(binary)],
-            self.root, io.StringIO(), dict(os.environ), {'large::case': 30},
-            self.runner.TestBudget(2, 24), (), peaks)
-        self.assertEqual(step['exit'], 0)
-        self.assertEqual((self.root / 'large-cap').read_text(), str(6 * gib))
-        self.assertEqual((self.root / 'small-cap').read_text(), str(5 * gib))
-
     def test_nonretail_profile_integration_writes_per_name_timings(self):
         names = ['alpha::case']
         binary = self.root / 'test-binary'
@@ -376,8 +334,7 @@ class IntegrationShardingTests(unittest.TestCase):
         timings = self.root / 'forever-timings.json'
         import io
         step, output = self.runner.run_profile_integration(
-            'wowforever', {'command': [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G',
-                                      '--', str(binary)]}, self.root, io.StringIO(), dict(os.environ),
+            'wowforever', {'command': [str(binary)]}, self.root, self.root, io.StringIO(), dict(os.environ),
             self.runner.TestBudget(2, 24), (), self.memory_costs, timings, [])
         self.assertEqual(step['exit'], 0, output)
         records = json.loads(timings.read_text())
@@ -396,7 +353,7 @@ class IntegrationShardingTests(unittest.TestCase):
         write_executable(binary, body)
         import io
         step, _, output = self.runner.run_dynamic_suite(
-            [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', str(binary)],
+            [str(binary)],
             self.root, io.StringIO(), dict(os.environ), {}, self.runner.TestBudget(2, 24), (),
             self.memory_costs, (), timings)
         self.assertEqual(step['exit'], 1)
@@ -420,7 +377,7 @@ class IntegrationShardingTests(unittest.TestCase):
             "    time.sleep(.01)"))
         with open(self.root / 'log', 'w') as log:
             step, _, _ = self.runner.run_dynamic_suite(
-                [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', str(binary)],
+                [str(binary)],
                 self.root, log, dict(os.environ), {}, self.runner.TestBudget(2, 24),
                 ('guarded::bad',), self.memory_costs)
         text = (self.root / 'log').read_text()
@@ -474,21 +431,11 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertGreaterEqual(max(len(line.split(',')) for line in lines), 30)
 
     def run_grouped_suite(self, body, costs, grouped):
-        """Run through a launcher that, like systemd-run, forwards only --setenv names."""
         import io
-        launcher = self.root / 'filtering-systemd-run'
-        write_executable(launcher,
-            "import os, subprocess, sys\n"
-            "args = sys.argv[1:]\n"
-            "names = [arg.split('=', 1)[1] for arg in args[:args.index('--')]\n"
-            "         if arg.startswith('--setenv=')]\n"
-            "env = {name: os.environ[name] for name in names if name in os.environ}\n"
-            "sys.exit(subprocess.call(args[args.index('--') + 1:], env=env))\n")
         binary = self.root / 'test-binary'
         write_executable(binary, body)
         return self.runner.run_dynamic_suite(
-            [str(launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--setenv=PATH', '--',
-             str(binary)],
+            [str(binary)],
             self.root, io.StringIO(), dict(os.environ), costs, self.runner.TestBudget(2, 24), (),
             self.memory_costs, (), None, grouped)
 
@@ -532,7 +479,6 @@ class IntegrationShardingTests(unittest.TestCase):
         write_executable(tail_binary,
             "import os, pathlib, sys, time\n"
             "root = pathlib.Path(__file__).parent\n"
-            "(root / 'tail-cpus').write_text(repr(sorted(os.sched_getaffinity(0))))\n"
             "deadline = time.monotonic() + 5\n"
             "while not (root / 'integration-started').exists():\n"
             "    assert time.monotonic() < deadline, 'tail started after integration'\n"
@@ -540,10 +486,7 @@ class IntegrationShardingTests(unittest.TestCase):
             "(root / 'tail-ran').touch()\n"
             "print('test tail::one ... ok')\n")
         names = ['ordinary::a']
-        body = "import subprocess\n" + selection_script(names,
-            "child_mask = subprocess.check_output([sys.executable, '-c',\n"
-            "    'import os; print(sorted(os.sched_getaffinity(0)))'], text=True)\n"
-            "(root / 'child-cpus').write_text(child_mask)\n"
+        body = selection_script(names,
             "(root / 'integration-started').touch()\n"
             "deadline = time.monotonic() + 5\n"
             "while not (root / 'tail-ran').exists():\n"
@@ -554,11 +497,6 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertEqual(step['exit'], 0)
         self.assertEqual(tail_steps['lib'][0]['exit'], 0)
         self.assertGreater(step['tail_threads'], 0)
-        child_cpus = set(json.loads((self.root / 'child-cpus').read_text()))
-        tail_cpus = set(json.loads((self.root / 'tail-cpus').read_text()))
-        self.assertEqual(len(child_cpus), 1)
-        self.assertEqual(len(tail_cpus), 1)
-        self.assertFalse(child_cpus & tail_cpus, 'reexec child competes with tail CPU')
 
     def test_tail_worker_preserves_planned_thread_cap(self):
         binary = self.root / 'bounded-tail'
@@ -641,6 +579,13 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.repo.mkdir(parents=True)
         tools = self.repo / 'tools'
         tools.mkdir()
+        (self.repo / 'scripts').mkdir()
+        self.runner = tools / 'full_suite.py'
+        for source in (RUNNER, RUNNER.with_name('full_suite_worker.py')):
+            shutil.copy(source, tools)
+        for name in ('capacity.py', 'places.py', 'units.py'):
+            shutil.copyfile(SCRIPTS / name, self.repo / 'scripts' / name)
+        (self.home / '.cache/wow-ui-sim-srcmount/slot-3').mkdir(parents=True)
         (tools / 'integration-costs.json').write_text('{}')
         (tools / 'grouped-fixture-families.json').write_text('{"families": []}')
         (tools / 'integration-timeout-tests.json').write_text('[]')
@@ -648,9 +593,6 @@ class CertifiedSuiteTests(unittest.TestCase):
             '{"peak_bytes": {"fixture": 1}, "headroom_percent": 0}')
         self.slot = self.home / '.cache/wow-ui-sim-targets/slot-3'
         self.slot.mkdir(parents=True)
-        capacity = self.home / '.worktrees/logs/capacity.sh'
-        capacity.parent.mkdir(parents=True)
-        write_executable(capacity, "print('agents | ADD: available')\n")
         cvars = self.home / '.local/share/wow-sim/cvars.json'
         cvars.parent.mkdir(parents=True)
         cvars.write_text('{}')
@@ -682,7 +624,6 @@ class CertifiedSuiteTests(unittest.TestCase):
         git('remote', 'add', 'origin', str(self.repo))
         write_executable(self.bin / 'cargo',
                          "import sys\nsys.exit('unexpected cargo invocation')\n")
-        write_executable(self.bin / 'systemctl', "print('LoadState=not-found')\n")
         self.write_launcher("import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "(root / 'slot-argv.json').write_text(json.dumps(sys.argv[1:]))\n"
@@ -696,7 +637,7 @@ class CertifiedSuiteTests(unittest.TestCase):
                          f"import sys\nif '--status' in sys.argv:\n    {status}\n    sys.exit()\n{body}")
 
     def load_runner(self):
-        spec = importlib.util.spec_from_file_location('full_suite', RUNNER)
+        spec = importlib.util.spec_from_file_location('full_suite', self.runner)
         runner = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runner)
         return runner
@@ -803,7 +744,7 @@ class CertifiedSuiteTests(unittest.TestCase):
 
     def test_optional_feature_is_forwarded_to_build(self):
         process = subprocess.run(
-            [sys.executable, str(RUNNER), 'run', self.sha, '--profile', 'ptr',
+            [sys.executable, str(self.runner), 'run', self.sha, '--profile', 'ptr',
              '--target-dir', str(self.slot), '--optional'],
             env=self.env, capture_output=True, text=True, timeout=10,
         )
@@ -815,14 +756,14 @@ class CertifiedSuiteTests(unittest.TestCase):
 
     def test_prefork_feature_reaches_only_the_builds_with_that_target(self):
         for profile, expected in (('retail', True), ('mists', True), ('ptr', False)):
-            subprocess.run([sys.executable, str(RUNNER), 'run', self.sha, '--profile', profile,
+            subprocess.run([sys.executable, str(self.runner), 'run', self.sha, '--profile', profile,
                             '--target-dir', str(self.slot)],
                            env=self.env, capture_output=True, text=True, timeout=10)
             argv = json.loads((self.home / 'slot-argv.json').read_text())
             self.assertEqual('prefork-full-ui' in argv, expected, profile)
 
     def status_output(self, ref=None):
-        command = [sys.executable, str(RUNNER), 'status']
+        command = [sys.executable, str(self.runner), 'status']
         if ref:
             command.append(ref)
         return subprocess.run(command, env=self.env, capture_output=True,
@@ -891,7 +832,7 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.write_launcher("import json, os, pathlib, sys\n"
                             "(pathlib.Path(os.environ['HOME']) / 'slot-argv.json').write_text(json.dumps(sys.argv[1:]))\n"
                             "sys.exit(1)\n", status="sys.exit('unreadable state')")
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        process = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0)
@@ -902,29 +843,9 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.assertEqual(record['status'], 'FAILED')
         self.assertIn(f'slot 3 retained: unit {unit}', record['error'])
 
-    def test_failed_test_launcher_with_unknown_unit_retains_owner(self):
-        self.write_launcher("import json, os, pathlib, sys\n"
-                         "root = pathlib.Path(os.environ['HOME'])\n"
-                         "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
-                         "p = root / '.cache/wow-ui-sim-targets/slot-3/receipts' / (unit + '.json')\n"
-                         "p.parent.mkdir(exist_ok=True)\n"
-                         "p.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': [{'executable': '/unused', 'profile': {'test': True}, 'target': {'name': 'integration_00', 'kind': ['test']}}, {'filenames': ['/lib/libwow_ui_sim_dylib.so'], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}}]}))\n")
-        write_executable(self.bin / 'systemd-run', "import sys\nsys.exit(1)\n")
-        write_executable(self.bin / 'systemctl',
-                         "import sys\n"
-                         "sys.exit(1) if 'full-suite-test-' in ' '.join(sys.argv) else print('ActiveState=inactive\\nResult=success')\n")
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
-                                  '--profile', 'ptr', '--target-dir', str(self.slot)],
-                                 env=self.env, capture_output=True, text=True, timeout=10)
-        self.assertNotEqual(process.returncode, 0)
-        self.assertTrue((self.slot / '.owner').exists())
-        record = json.loads(self.latest_attempt().read_text())
-        self.assertEqual(record['status'], 'FAILED')
-        self.assertIn('slot 3 retained: unit full-suite-test-', record['error'])
-
     def test_failed_launcher_with_running_build_retains_owner(self):
         self.write_launcher("import sys\nsys.exit(1)\n", status="print('SubState=running\\nResult=success')")
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        process = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0, process.stderr)
@@ -933,7 +854,7 @@ class CertifiedSuiteTests(unittest.TestCase):
 
     def run_with_real_launcher(self, worker):
         """The real launcher functions start worker, which gets the path of its receipt, and report its state."""
-        launcher = RUNNER.parent.parent / 'scripts/slot-build.py'
+        launcher = SCRIPTS / 'slot-build.py'
         write_executable(self.bin / 'slot-build.py',
                          "import importlib.util, sys\n"
                          f"sys.path.insert(0, {str(launcher.parent)!r})\n"
@@ -943,8 +864,8 @@ class CertifiedSuiteTests(unittest.TestCase):
                          "if '--status' in sys.argv: sys.exit(module.main(sys.argv[1:]))\n"
                          "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
                          "slot = module.TARGET_ROOT / 'slot-3'\n"
-                         f"module.launch_unit(slot, unit, [sys.executable, '-c', {worker!r}, str(slot / 'receipts' / (unit + '.json'))])\n")
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+                         f"module.units.launch(slot / 'receipts', unit, [sys.executable, '-c', {worker!r}, str(slot / 'receipts' / (unit + '.json'))])\n")
+        process = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=20)
         self.assertNotEqual(process.returncode, 0)
@@ -963,8 +884,7 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.assertFalse((self.slot / '.owner').exists())
 
     def test_guard_failure_receipt_contains_all_phase_records(self):
-        write_executable(self.bin / 'systemctl', "print('LoadState=not-found')\n")
-        subprocess.run([sys.executable, str(RUNNER), 'run', self.sha, '--profile', 'ptr',
+        subprocess.run([sys.executable, str(self.runner), 'run', self.sha, '--profile', 'ptr',
                         '--target-dir', str(self.slot)], env=self.env, capture_output=True, text=True, timeout=10)
         record = json.loads(self.latest_attempt().read_text())
         self.assertEqual(record['steps']['build']['status'], 'FAILED')
@@ -974,14 +894,13 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.assertEqual(record['failures'], {'integration': [], 'lib': []})
 
     def test_failed_master_run_preserves_baseline_and_linked_passed_result(self):
-        write_executable(self.bin / 'systemctl', "print('LoadState=not-found')\n")
         results = self.home / 'Projects/wow/full-suite-results'
         results.mkdir(parents=True)
         prior = results / ('a' * 40 + '-ptr.json')
         content = json.dumps({'sha': 'a' * 40, 'profile': 'ptr', 'status': 'PASSED', 'failures': {'integration': ['old']}})
         prior.write_text(content)
         (results / 'master-latest-ptr.json').symlink_to(prior.name)
-        subprocess.run([sys.executable, str(RUNNER), 'run', 'master', '--profile', 'ptr',
+        subprocess.run([sys.executable, str(self.runner), 'run', 'master', '--profile', 'ptr',
                         '--target-dir', str(self.slot)], env=self.env, capture_output=True, text=True, timeout=10)
         self.assertEqual(prior.read_text(), content)
         self.assertEqual((results / 'master-latest-ptr.json').read_text(), content)
@@ -996,7 +915,7 @@ class CertifiedSuiteTests(unittest.TestCase):
         prior.write_text(content)
         previous_log = results / f'{self.sha}-ptr.log'
         previous_log.write_text('passed log\n')
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha, '--profile', 'ptr',
+        process = subprocess.run([sys.executable, str(self.runner), 'run', self.sha, '--profile', 'ptr',
                                   '--target-dir', str(self.slot)], env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0, process.stderr)
         self.assertEqual(prior.read_text(), content)
@@ -1037,11 +956,11 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 ''')
         for failure in ('write', 'flush'):
             with self.subTest(failure=failure):
-                process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot), failure],
+                process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot), failure],
                                          env=self.env, capture_output=True, text=True, timeout=10)
                 self.assertNotEqual(process.returncode, 0, process.stderr)
                 self.assertFalse((self.slot / '.owner').exists())
-        process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot), 'write'],
+        process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot), 'write'],
                                  env=dict(self.env, UNKNOWN_UNIT='1'), capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0)
         self.assertTrue((self.slot / '.owner').exists())
@@ -1071,7 +990,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 ''')
         for failure in ('open', 'close'):
             with self.subTest(failure=failure):
-                process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot), failure],
+                process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot), failure],
                                          env=self.env, capture_output=True, text=True, timeout=10)
                 record = json.loads(self.latest_attempt().read_text())
                 self.assertEqual(record['status'], 'FAILED')
@@ -1107,7 +1026,7 @@ def injected(path, target):
 runner.Path.replace = injected
 sys.exit(runner.run("master", 1, sys.argv[3], "ptr"))
 ''')
-        process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot), fault],
+        process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot), fault],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         attempts = list(results.glob(f'{self.sha}-ptr-attempt-*.json'))
         return process, canonical, baseline, before, attempts
@@ -1116,7 +1035,7 @@ sys.exit(runner.run("master", 1, sys.argv[3], "ptr"))
         results = self.home / 'Projects/wow/full-suite-results'
         results.mkdir(parents=True)
         (results / f'{self.sha}-ptr.json').write_text(json.dumps({'status': 'PASSED', 'failures': {}}))
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha, '--profile', 'ptr',
+        process = subprocess.run([sys.executable, str(self.runner), 'run', self.sha, '--profile', 'ptr',
                                   '--target-dir', str(self.slot)], env=self.env, capture_output=True, text=True, timeout=10)
         attempts = list(results.glob(f'{self.sha}-ptr-attempt-*.json'))
         self.assertEqual(len(attempts), 1, process.stderr)
@@ -1163,7 +1082,7 @@ def fail(*args): raise OSError("injected release failure")
 runner.release_slot = fail
 sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 ''')
-        process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot)],
+        process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertEqual(canonical.read_text(), passed, process.stderr)
         attempts = list(results.glob(f'{self.sha}-ptr-attempt-*.json'))
@@ -1192,7 +1111,7 @@ def injected(path, *args, **kwargs):
 builtins.open = injected
 sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 ''')
-        process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot)],
+        process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         record = json.loads(self.latest_attempt().read_text())
         self.assertEqual(record['status'], 'FAILED')
@@ -1219,7 +1138,7 @@ def injected(path, *args, **kwargs):
 builtins.open = injected
 sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 ''')
-        process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot)],
+        process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0, process.stderr)
         results = self.home / 'Projects/wow/full-suite-results'
@@ -1232,44 +1151,6 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertIn('persistent log failure', record['log_error'])
         self.assertFalse((self.slot / '.owner').exists())
 
-    def test_cvar_log_failure_does_not_mask_unknown_unit(self):
-        self.write_launcher("import json, os, pathlib, sys\n"
-                         "root = pathlib.Path(os.environ['HOME'])\n"
-                         "unit = sys.argv[sys.argv.index('--unit') + 1]\n"
-                         "p = root / '.cache/wow-ui-sim-targets/slot-3/receipts' / (unit + '.json')\n"
-                         "p.parent.mkdir(exist_ok=True)\n"
-                         "p.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': [{'executable': '/unused', 'profile': {'test': True}, 'target': {'name': 'integration_00', 'kind': ['test']}}, {'filenames': ['/lib/libwow_ui_sim_dylib.so'], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}}]}))\n")
-        write_executable(self.bin / 'systemd-run', "import sys\nsys.exit(1)\n")
-        write_executable(self.bin / 'systemctl',
-                         "import sys\nsys.exit(1) if 'full-suite-test-' in ' '.join(sys.argv) else print('ActiveState=inactive\\nResult=success')\n")
-        script = self.home / 'cvar-log.py'
-        script.write_text('''import builtins, importlib.util, sys
-spec = importlib.util.spec_from_file_location("runner", sys.argv[1])
-runner = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(runner)
-original = builtins.open
-class Log:
-    def __init__(self, stream): self.stream = stream
-    def __enter__(self): return self
-    def __exit__(self, *args): return self.stream.__exit__(*args)
-    def write(self, value):
-        if value.startswith("cvar-after"): raise OSError("cvar log failure")
-        return self.stream.write(value)
-    def flush(self): return self.stream.flush()
-def injected(path, *args, **kwargs):
-    stream = original(path, *args, **kwargs)
-    return Log(stream) if str(path).endswith(".log") else stream
-builtins.open = injected
-sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
-''')
-        process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot)],
-                                 env=self.env, capture_output=True, text=True, timeout=10)
-        self.assertNotEqual(process.returncode, 0)
-        self.assertTrue((self.slot / '.owner').exists())
-        record = json.loads(self.latest_attempt().read_text())
-        self.assertIn('state unknown', record['error'])
-        self.assertIn('cvar log failure', record['cleanup_error'])
-
     def test_receipt_failure_retains_owner(self):
         script = self.home / 'receipt-failure.py'
         script.write_text('''import importlib.util, sys
@@ -1280,14 +1161,14 @@ def fail(*args): raise OSError("receipt write failure")
 runner.write_result = fail
 sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
 ''')
-        process = subprocess.run([sys.executable, str(script), str(RUNNER), self.sha, str(self.slot)],
+        process = subprocess.run([sys.executable, str(script), str(self.runner), self.sha, str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0)
         self.assertIn('receipt write failure', process.stderr)
         self.assertTrue((self.slot / '.owner').exists())
 
     def test_guard_rejection_records_failure_without_running_tests(self):
-        result = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        result = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                  '--profile', 'ptr', '--target-dir', str(self.slot)],
                                 env=self.env, capture_output=True, text=True, timeout=10)
         receipt = json.loads(self.latest_attempt().read_text())
@@ -1310,14 +1191,14 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertFalse((self.slot / '.owner').exists())
         released = self.home / f'.local/state/wow-ui-sim/handoff/full-suite/{self.sha[:12]}-ptr/slot-3.owner.released'
         self.assertEqual(released.read_text(), f'full-suite {self.sha[:12]} ptr')
-        again = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        again = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                 '--profile', 'ptr', '--target-dir', str(self.slot)],
                                env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(again.returncode, 0, again.stderr)
         second = json.loads((self.home / 'slot-argv.json').read_text())
         self.assertEqual(second[second.index('--worktree') + 1], str(worktree))
 
-    def test_cli_budget_reaches_native_tests_and_private_slice(self):
+    def test_cli_budget_reaches_native_tests(self):
         binary = self.slot / 'budget-test'
         write_executable(binary,
             "import os, sys\n"
@@ -1335,27 +1216,14 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
             "'target': {'name': name, 'kind': [kind]}} for name, kind in [('integration_00', 'test'), ('wow_ui_sim_core', 'lib')]]\n"
             "records.append({'filenames': [str(slot / 'libwow_ui_sim_dylib.so')], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}})\n"
             "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': records}))\n")
-        write_executable(self.bin / 'systemctl',
-            "import json, os, pathlib, sys\n"
-            "with (pathlib.Path(os.environ['HOME']) / 'control-argv').open('a') as log: log.write(json.dumps(sys.argv[1:]) + '\\n')\n"
-            "print('ActiveState=inactive\\nResult=success\\nCPUUsageNSec=0\\nMemoryPeak=0')\n")
-        write_executable(self.bin / 'systemd-run',
-            "import subprocess, sys\nsys.exit(subprocess.call(sys.argv[sys.argv.index('--') + 1:]))\n")
         process = subprocess.run(
-            [sys.executable, str(RUNNER), 'run', self.sha, '--profile', 'ptr', '--target-dir', str(self.slot),
+            [sys.executable, str(self.runner), 'run', self.sha, '--profile', 'ptr', '--target-dir', str(self.slot),
              '--test-cpus', '4', '--test-mem-gib', '12'],
             env=self.env, capture_output=True, text=True, timeout=10)
         self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
         record = json.loads(self.latest_attempt().read_text())
         self.assertEqual(record['test_budget'], {'cpus': 4, 'mem_gib': 12,
             'integration_shards': 4, 'timeout_child_slots': 2})
-        controls = [json.loads(line) for line in (self.home / 'control-argv').read_text().splitlines()]
-        settings = next(args for args in controls if 'set-property' in args)
-        self.assertIn('CPUQuota=400%', settings)
-        self.assertIn('MemoryMax=12G', settings)
-        self.assertIn('MemorySwapMax=0', settings)
-        self.assertTrue(record['test_slice'].startswith('agents-fullsuite-'))
-        self.assertIn(['--user', 'stop', record['test_slice']], controls)
 
     def test_wow_sim_bin_target_fits_the_measured_thread_budget(self):
         for name in ('integration-tests', 'lib-tests', 'wow-sim-tests'):
@@ -1379,11 +1247,8 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
             "[('integration_00', 'test', 'integration-tests'), ('wow_ui_sim_core', 'lib', 'lib-tests'), ('wow-sim', 'bin', 'wow-sim-tests')]]\n"
             "records.append({'filenames': [str(slot / 'libwow_ui_sim_dylib.so')], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}})\n"
             "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': records}))\n")
-        write_executable(self.bin / 'systemctl', "print('ActiveState=inactive\\nResult=success')\n")
-        write_executable(self.bin / 'systemd-run',
-            "import subprocess, sys\nsys.exit(subprocess.call(sys.argv[sys.argv.index('--') + 1:]))\n")
         process = subprocess.run(
-            [sys.executable, str(RUNNER), 'run', self.sha, '--profile', 'ptr', '--target-dir', str(self.slot)],
+            [sys.executable, str(self.runner), 'run', self.sha, '--profile', 'ptr', '--target-dir', str(self.slot)],
             env=dict(self.env, FULL_SUITE_JOBS='16'), capture_output=True, text=True, timeout=10)
         self.assertEqual(process.returncode, 0, process.stdout + process.stderr)
         self.assertEqual((self.home / 'wow-sim-tests-threads').read_text(), '3')
@@ -1397,6 +1262,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "    print('sample::case: test')\n"
                          "    sys.exit(0)\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
+                         "(root / 'test-folder').write_text(os.getcwd())\n"
                          "(root / 'test-started').touch()\n"
                          "(root / 'test-ld-path').write_text(os.environ.get('LD_LIBRARY_PATH', ''))\n"
                          "with (root / 'test-thread-counts').open('a') as log: log.write(os.environ['RUST_TEST_THREADS'] + '\\n')\n"
@@ -1419,13 +1285,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}, 'profile': {'test': False}})\n"
                          "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, "
                          "'reported_artifacts': records}))\n")
-        write_executable(self.bin / 'systemctl',
-                         "print('ActiveState=inactive\\nSubState=exited\\nResult=success')\n")
-        write_executable(self.bin / 'systemd-run',
-                         "import json, os, pathlib, subprocess, sys\n"
-                         "(pathlib.Path(os.environ['HOME']) / 'test-unit.json').write_text(json.dumps(sys.argv[1:]))\n"
-                         "sys.exit(subprocess.call(sys.argv[sys.argv.index('--') + 1:]))\n")
-        process = subprocess.Popen([sys.executable, str(RUNNER), 'run', self.sha,
+        process = subprocess.Popen([sys.executable, str(self.runner), 'run', self.sha,
                                     '--profile', 'ptr', '--target-dir', str(self.slot)],
                                    env=self.env, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True, start_new_session=True)
@@ -1446,14 +1306,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertIn('cvar-before', log)
         self.assertIn('cvar-after', log)
         self.assertEqual((self.home / '.local/share/wow-sim/cvars.json').read_text(), '{}')
-        unit = json.loads((self.home / 'test-unit.json').read_text())
-        self.assertIn('MemoryMax=9G', unit)
-        self.assertIn('MemorySwapMax=0', unit)
-        argv = json.loads((self.home / 'slot-argv.json').read_text())
-        worktree = Path(argv[argv.index('--worktree') + 1])
-        mount = self.home / '.cache/wow-ui-sim-srcmount/slot-3'
-        self.assertIn(f'BindPaths={worktree}:{mount}', unit)
-        self.assertIn(f'--working-directory={mount}', unit)
+        self.assertEqual((self.home / 'test-folder').read_text(), str(self.home / '.cache/wow-ui-sim-srcmount/slot-3'))
         self.assertEqual((self.home / 'test-ld-path').read_text(), str(self.slot / 'debug'))
         self.assertEqual((self.home / 'test-thread-counts').read_text().splitlines(),
                          ['1',
@@ -1487,10 +1340,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "[('integration_00', 'test'), ('wow_ui_sim_core', 'lib')]]\n"
                          "records.append({'filenames': [str(slot / 'libwow_ui_sim_dylib.so')], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}})\n"
                          "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': records}))\n")
-        write_executable(self.bin / 'systemctl', "print('ActiveState=inactive\\nSubState=exited\\nResult=success')\n")
-        write_executable(self.bin / 'systemd-run',
-                         "import subprocess, sys\nsys.exit(subprocess.call(sys.argv[sys.argv.index('--') + 1:]))\n")
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        process = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0, process.stderr)
@@ -1507,7 +1357,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         canonical = results / f'{self.sha}-ptr.json'
         passed = json.dumps({'sha': self.sha, 'profile': 'ptr', 'status': 'PASSED', 'failures': {}})
         canonical.write_text(passed)
-        rerun = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        rerun = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                 '--profile', 'ptr', '--target-dir', str(self.slot)],
                                env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(rerun.returncode, 0, rerun.stderr)
@@ -1525,7 +1375,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                          "receipt.parent.mkdir(exist_ok=True)\n"
                          "receipt.write_text(json.dumps({'result': 'stale-artifacts', 'returncode': 0, 'dep_info_errors': ['bad input']}))\n",
                          status="print('SubState=exited\\nResult=exit-code')")
-        result = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        result = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                  '--profile', 'ptr', '--target-dir', str(self.slot)],
                                 env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(result.returncode, 0, result.stderr)
@@ -1540,7 +1390,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.write_launcher("import json, os, pathlib, sys\n"
                          "(pathlib.Path(os.environ['HOME']) / 'slot-argv.json').write_text(json.dumps(sys.argv[1:]))\n",
                          status="sys.exit('unreadable state')")
-        process = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        process = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                   '--profile', 'ptr', '--target-dir', str(self.slot)],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(process.returncode, 0)
@@ -1554,7 +1404,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
     def test_owned_slot_is_never_stolen(self):
         owner = self.slot / '.owner'
         owner.write_text('another owner')
-        result = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        result = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                  '--target-dir', str(self.slot)], env=self.env,
                                 capture_output=True, text=True, timeout=10)
         self.assertEqual(owner.read_text(), 'another owner')
@@ -1589,21 +1439,22 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                 self.assertIn('waiting: capacity refused: busy', log.getvalue())
 
     def test_capacity_refusal_does_not_claim_slot(self):
-        write_executable(self.home / '.worktrees/logs/capacity.sh',
-                         "print('agents | HOLD: busy')\n")
-        result = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha,
+        permits = self.home / '.config/wow-ui-sim/build-permits'
+        permits.parent.mkdir(parents=True)
+        permits.write_text('another-*\n')
+        result = subprocess.run([sys.executable, str(self.runner), 'run', self.sha,
                                  '--target-dir', str(self.slot)], env=self.env,
                                 capture_output=True, text=True, timeout=10)
         self.assertFalse((self.slot / '.owner').exists())
         self.assertFalse((self.home / 'slot-argv.json').exists())
-        self.assertIn('HOLD: busy', result.stdout + result.stderr)
+        self.assertIn('build-permits has no line for full-suite-', result.stdout + result.stderr)
 
     def test_suite_lock_blocks_the_worker_before_checkout(self):
         results = self.home / 'Projects/wow/full-suite-results'
         results.mkdir(parents=True)
         with (results / '.lock').open('w') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            process = subprocess.Popen([sys.executable, str(RUNNER), 'run', self.sha,
+            process = subprocess.Popen([sys.executable, str(self.runner), 'run', self.sha,
                                         '--target-dir', str(self.slot)], env=self.env,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                        text=True, start_new_session=True)
@@ -1621,7 +1472,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                         ['--target-dir', str(self.slot), '--profile', 'unknown'],
                         ['--target-dir', str(self.slot), '--build-jobs', '0']):
             with self.subTest(options=options):
-                result = subprocess.run([sys.executable, str(RUNNER), 'run', self.sha, *options],
+                result = subprocess.run([sys.executable, str(self.runner), 'run', self.sha, *options],
                                         env=self.env, capture_output=True, text=True, timeout=10)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse((self.home / 'slot-argv.json').exists())
@@ -1633,7 +1484,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         legacy = {'sha': self.sha, 'steps': {'lib': {'exit': 0}}}
         (results / f'{self.sha}-ptr.json').write_text(json.dumps(profile))
         (results / f'{self.sha}.json').write_text(json.dumps(legacy))
-        process = subprocess.run([sys.executable, str(RUNNER), 'status', self.sha],
+        process = subprocess.run([sys.executable, str(self.runner), 'status', self.sha],
                                  env=self.env, capture_output=True, text=True, timeout=10)
         self.assertEqual(process.returncode, 0, process.stderr)
         output = json.loads(process.stdout)
@@ -1641,17 +1492,45 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertIsNone(output['profiles']['retail'])
         self.assertEqual(output['legacy_retail'], legacy)
 
-    def test_submit_sets_memory_limits(self):
-        write_executable(self.bin / 'systemd-run',
-                         "import json, os, pathlib, sys\n"
-                         "(pathlib.Path(os.environ['HOME']) / 'unit.json').write_text(json.dumps(sys.argv[1:]))\n")
-        result = subprocess.run([sys.executable, str(RUNNER), 'submit', self.sha,
-                                 '--target-dir', str(self.slot)], env=self.env,
-                                capture_output=True, text=True, timeout=10)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        argv = json.loads((self.home / 'unit.json').read_text())
-        self.assertIn('MemoryMax=9G', argv)
-        self.assertIn('MemorySwapMax=0', argv)
+    def test_stop_ends_a_submitted_suite_and_releases_its_slot(self):
+        """submit, stop while a test runs: no process is left, the slot is free, and the result says why."""
+        test_binary = self.slot / 'integration-test'
+        write_executable(test_binary,
+                         "import os, pathlib, sys, time\n"
+                         "if '--list' in sys.argv:\n"
+                         "    print('sample::case: test\\nsample::other: test')\n"
+                         "    sys.exit(0)\n"
+                         "with (pathlib.Path(os.environ['HOME']) / 'test-pids').open('a') as log: log.write(f'{os.getpid()}\\n')\n"
+                         "time.sleep(60)\n")
+        self.write_launcher("import json, os, pathlib, sys\n"
+                         "slot = pathlib.Path(os.environ['HOME']) / '.cache/wow-ui-sim-targets/slot-3'\n"
+                         "receipt = slot / 'receipts' / (sys.argv[sys.argv.index('--unit') + 1] + '.json')\n"
+                         "receipt.parent.mkdir(exist_ok=True)\n"
+                         "records = [{'executable': str(slot / 'integration-test'), 'profile': {'test': True}, "
+                         "'target': {'name': n, 'kind': [k]}} for n, k in [('integration_00', 'test'), ('wow_ui_sim_core', 'lib')]]\n"
+                         "records.append({'filenames': [str(slot / 'libwow_ui_sim_dylib.so')], 'target': {'name': 'wow_ui_sim_dylib', 'kind': ['dylib']}})\n"
+                         "receipt.write_text(json.dumps({'result': 'success', 'returncode': 0, 'reported_artifacts': records}))\n")
+        def suite(*args):
+            process = subprocess.run([sys.executable, str(self.runner), *args], env=self.env,
+                                     capture_output=True, text=True, timeout=30)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            return process.stdout.strip()
+        unit = suite('submit', self.sha, '--profile', 'ptr', '--target-dir', str(self.slot))
+        pids = self.home / 'test-pids'
+        deadline = time.monotonic() + 15
+        while not pids.exists():
+            self.assertLess(time.monotonic(), deadline, 'no test started')
+            time.sleep(.02)
+        self.assertEqual(suite('stop', unit), f'{unit} stopped')
+        started = pids.read_text().split()
+        for pid in started:
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid), 0)
+        self.assertLess(len(started), 3, 'a test started after the stop')
+        self.assertFalse((self.slot / '.owner').exists())
+        record = json.loads(self.latest_attempt().read_text())
+        self.assertEqual((record['status'], record['error']), ('FAILED', 'the suite was stopped'))
+        self.assertEqual(suite('stop', unit), f'{unit} did not run')
 
 
 class CvarIsolationTests(unittest.TestCase):
@@ -1706,9 +1585,6 @@ class SlotLeaseLockTests(unittest.TestCase):
         self.home = Path(self.temp.name)
         self.slot = self.home / '.cache/wow-ui-sim-targets/slot-3'
         self.slot.mkdir(parents=True)
-        capacity = self.home / '.worktrees/logs/capacity.sh'
-        capacity.parent.mkdir(parents=True)
-        write_executable(capacity, "print('agents | ADD: available')\n")
         self.env = patch.dict(os.environ, {'HOME': str(self.home)})
         self.env.start()
         self.addCleanup(self.env.stop)

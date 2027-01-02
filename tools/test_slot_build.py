@@ -1,6 +1,7 @@
 """Test the stable-path launcher without launching Cargo."""
 import contextlib
 import importlib.util
+import fcntl
 import io
 import hashlib
 import json
@@ -35,6 +36,15 @@ def full_identity(slot):
     """Receipts are summaries; the latest attempt's full identity stays beside the slot."""
     return json.loads((slot / ".source-identity.json").read_text())
 
+
+def process_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
 class SlotBuildTests(unittest.TestCase):
     def setUp(self):
         self.assertTrue(SCRIPT.is_file(), "stable-path helper is not implemented")
@@ -47,6 +57,10 @@ class SlotBuildTests(unittest.TestCase):
         self.slot = Path(directory.name)
         self.module.FASTBUILD_RUSTC = Path(compiler.name) / "sim-rustc"
         self.module.FASTBUILD_RUSTC.touch()
+        snapshot = patch.object(self.module, "snapshot_commit", return_value="commit")
+        original = self.module.snapshot_commit
+        snapshot.start().real = original
+        self.addCleanup(snapshot.stop)
 
     def test_change_matching_preserves_empty_direct_and_directory_inputs(self):
         tree = self.slot / "worktree"
@@ -123,24 +137,16 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(self.module.find_stale_artifacts(current, previous, artifacts),
                          ["debug/integration", "debug/prefork"])
 
-    def test_launch_argv_keeps_source_and_target_paths_stable(self):
-        with patch.object(self.module, "TARGET_ROOT", Path("/home/p/.cache/wow-ui-sim-targets")), \
-                patch.object(self.module, "SOURCE_ROOT", Path("/home/p/.cache/wow-ui-sim-srcmount")):
-            argv = self.module.build_argv(3, Path("/home/p/.worktrees/lane"), ["cargo", "test", "--no-run"])
-        self.assertEqual(
-            argv,
-            ["/usr/bin/bwrap", "--dev-bind", "/", "/",
-             "--bind", "/home/p/.worktrees/lane", "/home/p/.cache/wow-ui-sim-srcmount/slot-3",
-             "--chdir", "/home/p/.cache/wow-ui-sim-srcmount/slot-3",
-             "--setenv", "CARGO_INCREMENTAL", "0", "--setenv", "RUSTC_WRAPPER", "",
-             "--setenv", "CARGO_TARGET_DIR", "/home/p/.cache/wow-ui-sim-targets/slot-3",
-             "--", "cargo", "test", "--no-run"],
-        )
+    def test_launch_argv_sets_the_target_folder_and_no_compiler_wrapper(self):
+        with patch.object(self.module, "TARGET_ROOT", Path("/home/p/.cache/wow-ui-sim-targets")):
+            argv = self.module.build_argv(3, ["worker"])
+        self.assertEqual(argv, ["/usr/bin/env", "CARGO_INCREMENTAL=0", "RUSTC_WRAPPER=",
+                                "CARGO_TARGET_DIR=/home/p/.cache/wow-ui-sim-targets/slot-3", "worker"])
 
     def run_unit(self, unit, code):
         target = self.slot / "slot-0"
         with patch.object(self.module, "TARGET_ROOT", self.slot):
-            self.module.launch_unit(target, unit, [sys.executable, "-c", code])
+            self.module.units.launch(target / "receipts", unit, [sys.executable, "-c", code])
             state = target / "receipts" / f"{unit}.unit.json"
             deadline = time.monotonic() + 30
             while "end_ns" not in json.loads(state.read_text()):
@@ -161,7 +167,48 @@ class SlotBuildTests(unittest.TestCase):
     def test_unit_name_is_used_once(self):
         self.run_unit("once", "pass")
         with self.assertRaises(FileExistsError):
-            self.module.launch_unit(self.slot / "slot-0", "once", [sys.executable, "-c", "pass"])
+            self.module.units.launch(self.slot / "slot-0/receipts", "once", [sys.executable, "-c", "pass"])
+
+    def test_stop_ends_the_whole_build_and_releases_the_slot(self):
+        target = self.slot / "slot-0"
+        receipts = target / "receipts"
+        receipts.mkdir(parents=True)
+        (target / ".owner").write_text("lane")
+        pid_file = self.slot / "compiler-pid"
+        source = self.slot / "source"
+        source.mkdir()
+        subprocess.run(["git", "init", "-q", str(source)], check=True)
+        subprocess.run(["git", "-C", str(source), "-c", "user.name=T", "-c", "user.email=t@example.com",
+                        "commit", "-q", "--allow-empty", "-m", "empty"], check=True)
+        (source / "Cargo.toml").write_text('[package]\nname="probe"\nversion="0.1.0"\n')
+        request = receipts / "stopped.request.json"
+        request.write_text(json.dumps({
+            "slot": str(target), "worktree": str(source), "owner": "lane", "unit": "stopped",
+            "receipt": str(receipts / "stopped.json"),
+            "cargo": ["sh", "-c", f"sleep 60 & echo $! > {pid_file}.tmp; mv {pid_file}.tmp {pid_file}; wait"]}))
+        self.module.units.launch(receipts, "stopped", [sys.executable, str(SCRIPT), "--execute", str(request)])
+        deadline = time.monotonic() + 30
+        while not pid_file.exists():
+            self.assertLess(time.monotonic(), deadline, (receipts / "stopped.unit.log").read_text())
+            time.sleep(0.02)
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                contextlib.redirect_stdout(io.StringIO()) as stdout:
+            self.module.main(["--stop", "stopped"])
+        self.assertIn("SubState=exited\nResult=exit-code\n", stdout.getvalue())
+        self.assertFalse(process_alive(int(pid_file.read_text())))
+        self.assertFalse((target / ".owner").exists())
+
+    def test_stop_leaves_a_later_process_with_the_same_number_alone(self):
+        receipts = self.slot / "slot-0/receipts"
+        receipts.mkdir(parents=True)
+        later = subprocess.Popen(["sleep", "60"], start_new_session=True)
+        self.addCleanup(later.wait)
+        self.addCleanup(later.kill)
+        state = receipts / "old.unit.json"
+        state.write_text(json.dumps({"start_ns": 1, "pid": later.pid}))
+        (receipts / "old.unit.lock").touch()
+        self.assertFalse(self.module.units.stop(state))
+        self.assertIsNone(later.poll())
 
     def test_dead_supervisor_reports_failed(self):
         receipts = self.slot / "slot-0/receipts"
@@ -253,9 +300,8 @@ class SlotBuildTests(unittest.TestCase):
                 "--message-format=json", "--", "--exact", "probe", "--jobs=8"]
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
              patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-             patch.object(self.module, "check_host_memory"), \
-             patch.object(self.module, "check_capacity"), \
-             patch.object(self.module, "launch_unit"):
+             patch.object(self.module.capacity, "check"), \
+             patch.object(self.module.units, "launch"):
             self.module.main(["--slot", "3", "--worktree", str(self.slot), "--unit", "probe",
                               "--owner", "lane", "--capacity-id", "lane", "--",
                               "/usr/bin/cargo", "test", *args])
@@ -351,21 +397,14 @@ class SlotBuildTests(unittest.TestCase):
         return unit, report, receipt
 
     def test_incremental_opt_in_sets_env_and_default_stays_disabled(self):
-        cargo = ["cargo", "check", "--message-format=json"]
-        default = self.module.build_argv(0, self.slot, cargo)
-        enabled = self.module.build_argv(0, self.slot, cargo, incremental=True)
-        def incremental_value(argv):
-            index = argv.index("CARGO_INCREMENTAL")
-            return argv[index + 1]
-        self.assertEqual(incremental_value(default), "0")
-        self.assertEqual(incremental_value(enabled), "1")
+        self.assertIn("CARGO_INCREMENTAL=0", self.module.build_argv(0, ["worker"]))
+        self.assertIn("CARGO_INCREMENTAL=1", self.module.build_argv(0, ["worker"], incremental=True))
 
     def test_incremental_launch_request_forwards_flag_and_cap(self):
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity"), \
-                patch.object(self.module, "launch_unit") as launch, \
+                patch.object(self.module.capacity, "check"), \
+                patch.object(self.module.units, "launch") as launch, \
                 contextlib.redirect_stdout(io.StringIO()):
             self.module.main(["--slot", "3", "--worktree", str(self.slot),
                               "--unit", "incremental", "--owner", "owner",
@@ -376,26 +415,25 @@ class SlotBuildTests(unittest.TestCase):
         self.assertTrue(request["incremental"])
         self.assertEqual(request["incremental_cap_bytes"], int(1.5 * 1024 ** 3))
         argv = launch.call_args.args[2]
-        self.assertEqual(argv[argv.index("CARGO_INCREMENTAL") + 1], "1")
+        self.assertIn("CARGO_INCREMENTAL=1", argv)
 
     def launch_compiler_fixture(self, *options):
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity"), \
-                patch.object(self.module, "launch_unit") as launch, \
+                patch.object(self.module.capacity, "check"), \
+                patch.object(self.module.units, "launch") as launch, \
                 contextlib.redirect_stdout(io.StringIO()):
             self.module.main(["--slot", "3", "--worktree", str(self.slot),
                               "--unit", "compiler", "--owner", "owner",
                               "--capacity-id", "capacity", *options,
                               "--", "cargo", "check", "--message-format=json"])
-        argv = launch.call_args.args[2]
-        return argv[:argv.index("--")]
+        return launch.call_args.args[2]
 
     def test_launch_uses_fastbuild_and_stock_goes_back(self):
         flags = self.launch_compiler_fixture("--retain-lease")
-        self.assertEqual(flags[flags.index("RUSTC") + 1], str(self.module.FASTBUILD_RUSTC))
-        self.assertNotIn("RUSTC", self.launch_compiler_fixture("--retain-lease", "--stock"))
+        self.assertIn(f"RUSTC={self.module.FASTBUILD_RUSTC}", flags)
+        flags = self.launch_compiler_fixture("--retain-lease", "--stock")
+        self.assertFalse([flag for flag in flags if flag.startswith("RUSTC=")])
 
     def test_missing_fastbuild_compiler_stops_before_the_claim(self):
         self.module.FASTBUILD_RUSTC.unlink()
@@ -692,12 +730,6 @@ class SlotBuildTests(unittest.TestCase):
             self.assertEqual(exit_info.exception.code, 2)
             self.assertIn("--message-format=json", stderr.getvalue())
 
-    def test_launch_disables_configured_rustc_wrapper(self):
-        argv = self.module.build_argv(0, self.slot, ["cargo", "build"])
-        flags = argv[:argv.index("--")]
-        self.assertIn(["--setenv", "RUSTC_WRAPPER", ""],
-                      [flags[i:i + 3] for i in range(len(flags) - 2)])
-
     def test_matching_owner_is_accepted(self):
         (self.slot / ".owner").write_text("lane-owner")
         self.module.check_owner(self.slot, "lane-owner")
@@ -722,9 +754,8 @@ class SlotBuildTests(unittest.TestCase):
         args += ["--", "/usr/bin/cargo", "test", "--no-run", "--message-format=json"]
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity"), \
-                patch.object(self.module, "launch_unit") as launch, \
+                patch.object(self.module.capacity, "check"), \
+                patch.object(self.module.units, "launch") as launch, \
                 contextlib.redirect_stdout(io.StringIO()) as stdout:
             self.module.main(args)
         return stdout.getvalue(), launch
@@ -740,47 +771,27 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual((self.slot / "slot-3/.owner").read_text(), "lane-auto")
         self.assertFalse((self.slot / "slot-4/.owner").exists())
         self.assertEqual(output.splitlines(), ["slot=3", "auto-unit"])
-        self.assertEqual(launch.call_args.args[0], self.slot / "slot-3")
+        self.assertEqual(launch.call_args.args[0], self.slot / "slot-3/receipts")
         request = json.loads((self.slot / "slot-3/receipts/auto-unit.request.json").read_text())
         self.assertTrue(request["release_lease"])
         output, launch = self.launch_auto(None, "lane-omit", "omit-unit")
         self.assertEqual((self.slot / "slot-4/.owner").read_text(), "lane-omit")
         self.assertEqual(output.splitlines(), ["slot=4", "omit-unit"])
-        self.assertEqual(launch.call_args.args[0], self.slot / "slot-4")
-
-    def test_auto_launch_removes_dangling_links_only_from_leased_source_mount(self):
-        mounts = self.slot / "mounts"
-        selected = mounts / "slot-1"
-        occupied = mounts / "slot-0"
-        for mount in (selected, occupied):
-            mount.mkdir(parents=True)
-            (mount / "src").symlink_to(self.slot / "removed/src")
-        (selected / "live").symlink_to(self.slot)
-        target = self.slot / "slot-0"
-        target.mkdir()
-        (target / ".owner").write_text("foreign")
-
-        output, _ = self.launch_auto("auto", "probe", "mount-cleanup")
-
-        self.assertEqual(output.splitlines(), ["slot=1", "mount-cleanup"])
-        self.assertFalse((selected / "src").is_symlink())
-        self.assertTrue((selected / "live").is_symlink())
-        self.assertTrue((occupied / "src").is_symlink())
+        self.assertEqual(launch.call_args.args[0], self.slot / "slot-4/receipts")
 
     def test_explicit_free_slot_is_claimed_and_foreign_owner_is_rejected(self):
         output, launch = self.launch_auto("3", "lane-claim", "claim-unit")
         self.assertEqual((self.slot / "slot-3/.owner").read_text(), "lane-claim")
         self.assertEqual(output.splitlines(), ["slot=3", "claim-unit"])
-        self.assertEqual(launch.call_args.args[0], self.slot / "slot-3")
+        self.assertEqual(launch.call_args.args[0], self.slot / "slot-3/receipts")
         target = self.slot / "slot-1"
         target.mkdir(parents=True)
         (target / ".owner").write_text("foreign")
         with self.assertRaisesRegex(ValueError, "owner mismatch"), \
                 patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_capacity"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "launch_unit") as launch:
+                patch.object(self.module.capacity, "check"), \
+                patch.object(self.module.units, "launch") as launch:
             self.module.main(["--slot", "1", "--worktree", str(self.slot),
                               "--unit", "foreign-unit", "--owner", "lane-claim",
                               "--capacity-id", "cap", "--", "/usr/bin/cargo", "test",
@@ -873,8 +884,7 @@ class SlotBuildTests(unittest.TestCase):
         argv = [sys.executable, "-c", "import sys; sys.exit(7)"]
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module.capacity, "check"), \
                 patch.object(self.module, "build_argv", return_value=argv):
             with self.assertRaisesRegex(ValueError, "failed before worker entry"):
                 self.module.main(["--slot", "3", "--worktree", str(worktree),
@@ -894,8 +904,7 @@ class SlotBuildTests(unittest.TestCase):
         argv = [sys.executable, "-c", "import sys; sys.exit(7)"]
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module.capacity, "check"), \
                 patch.object(self.module, "build_argv", return_value=argv):
             with self.assertRaisesRegex(ValueError, "failed before worker entry"):
                 self.module.main(["--slot", "3", "--worktree", str(worktree),
@@ -940,8 +949,7 @@ class SlotBuildTests(unittest.TestCase):
             try:
                 with patch.object(self.module, "TARGET_ROOT", self.slot), \
                         patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                        patch.object(self.module, "check_host_memory"), \
-                        patch.object(self.module, "check_capacity"), \
+                        patch.object(self.module.capacity, "check"), \
                         patch.object(self.module, "build_argv", return_value=child_argv):
                     self.module.main(["--slot", "3", "--worktree", str(worktree),
                                       "--unit", "supervisor-lost", "--owner", "lane-owner",
@@ -975,13 +983,13 @@ class SlotBuildTests(unittest.TestCase):
             launcher.join(10)
             self.assertFalse(launcher.is_alive())
             self.assertEqual(len(errors), 1)
-            self.assertIsInstance(errors[0], self.module.SupervisorLost)
+            self.assertIsInstance(errors[0], self.module.units.SupervisorLost)
             self.assertRegex(str(errors[0]), r"lost")
             self.assertEqual((target / ".owner").read_text(), "lane-owner")
             self.assertFalse((target / ".owner.released.lane-owner").exists())
             with self.assertRaisesRegex(ValueError, "owner mismatch"):
                 self.module.claim_slot(target, "lane-owner-b")
-            self.assertTrue(self.module.process_alive(child_pid))
+            self.assertTrue(process_alive(child_pid))
             self.assertFalse(marker.exists())
             child_go.write_text("")
             deadline = time.monotonic() + 10
@@ -996,7 +1004,7 @@ class SlotBuildTests(unittest.TestCase):
         finally:
             child_go.write_text("")
             launcher.join(5)
-            if child_pid is not None and self.module.process_alive(child_pid):
+            if child_pid is not None and process_alive(child_pid):
                 try:
                     os.kill(child_pid, signal.SIGKILL)
                 except ProcessLookupError:
@@ -1008,12 +1016,11 @@ class SlotBuildTests(unittest.TestCase):
         target = self.slot / "slot-3"
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity"), \
-                patch.object(self.module, "prepare_source_mount",
-                             side_effect=ValueError("mount refused")), \
-                patch.object(self.module, "launch_unit") as launch:
-            with self.assertRaisesRegex(ValueError, "mount refused"):
+                patch.object(self.module.capacity, "check"), \
+                patch.object(self.module, "snapshot_commit",
+                             side_effect=ValueError("snapshot refused")), \
+                patch.object(self.module.units, "launch") as launch:
+            with self.assertRaisesRegex(ValueError, "snapshot refused"):
                 self.module.main(["--slot", "3", "--worktree", str(worktree),
                                   "--unit", "mount-fail", "--owner", "lane-owner",
                                   "--capacity-id", "cap", "--",
@@ -1029,10 +1036,9 @@ class SlotBuildTests(unittest.TestCase):
         target = self.slot / "slot-3"
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
-                patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity",
+                patch.object(self.module.capacity, "check",
                              side_effect=ValueError("capacity refused")), \
-                patch.object(self.module, "launch_unit") as launch:
+                patch.object(self.module.units, "launch") as launch:
             with self.assertRaisesRegex(ValueError, "capacity refused"):
                 self.module.main(["--slot", "3", "--worktree", str(worktree),
                                   "--unit", "capacity-fail", "--owner", "lane-owner",
@@ -1075,24 +1081,6 @@ class SlotBuildTests(unittest.TestCase):
             self.module.main(["--release", "--slot", "3", "--owner", "lane-run"])
             self.assertFalse(unit.parent.exists())
 
-    def test_capacity_requires_literal_add_verdict(self):
-        for output in ["agents 1/32 | ADD: available\n", "ADD\n"]:
-            with self.subTest(output=output), patch.object(
-                self.module.subprocess, "run",
-                return_value=subprocess.CompletedProcess([], 0, output, ""),
-            ) as run:
-                self.module.check_capacity("lane-capacity")
-                self.assertEqual(run.call_args.kwargs["env"]["CAPACITY_ID"],
-                                 "lane-capacity")
-                self.assertNotIn("CAPACITY_PEEK", run.call_args.kwargs["env"])
-        for output in ["agents 1/32 | HOLD: ADD later", "NOT_ADD", "SHED"]:
-            with self.subTest(output=output), patch.object(
-                self.module.subprocess, "run",
-                return_value=subprocess.CompletedProcess([], 0, output, ""),
-            ):
-                with self.assertRaisesRegex(ValueError, "capacity refused"):
-                    self.module.check_capacity("lane-capacity")
-
     def test_status_reports_finished_wall_time(self):
         receipts = self.slot / "slot-0/receipts"
         receipts.mkdir(parents=True)
@@ -1120,8 +1108,10 @@ class SlotBuildTests(unittest.TestCase):
         receipts = self.slot / "slot-0/receipts"
         receipts.mkdir(parents=True)
         (receipts / "lane-build.unit.json").write_text(json.dumps({"start_ns": 1, "pid": os.getpid()}))
-        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+        with open(receipts / "lane-build.unit.lock", "w") as lock, \
+                patch.object(self.module, "TARGET_ROOT", self.slot), \
                 contextlib.redirect_stdout(io.StringIO()) as stdout:
+            fcntl.flock(lock, fcntl.LOCK_EX)
             self.module.print_status("lane-build")
         self.assertIn("SubState=running\n", stdout.getvalue())
         self.assertIn("CargoOutput=none\n"
@@ -3357,6 +3347,7 @@ class SharedSlotCargoTests(unittest.TestCase):
 
     def setUp(self):
         SlotBuildTests.setUp(self)
+        self.snapshot = self.module.snapshot_commit.real
         self.first = self.slot / "first"
         self.write(self.first, {
             "Cargo.toml": '[workspace]\nmembers=["same","app"]\nresolver="2"\n',
@@ -3397,20 +3388,18 @@ class SharedSlotCargoTests(unittest.TestCase):
         return tree
 
     def start(self, tree, slot, cargo):
-        """Start the launcher's worker with the tree at one fixed path, as the launcher does."""
-        mount = self.slot / "mount"
-        mount.mkdir(exist_ok=True)
+        """Start the launcher's worker with the files of the tree in the source folder of the slot."""
         slot.mkdir(exist_ok=True)
         (slot / ".owner").write_text("test-owner")
         request = slot / "request.json"
         request.write_text(json.dumps({
-            "slot": str(slot), "worktree": str(mount), "owner": "test-owner",
+            "slot": str(slot), "worktree": str(self.slot / f"source-{slot.name}"), "owner": "test-owner",
+            "repository": str(tree), "commit": self.snapshot(tree),
             "unit": "step", "receipt": str(slot / "receipt.json"), "cargo": cargo,
             "release_lease": False}))
         return subprocess.Popen(
-            ["bwrap", "--dev-bind", "/", "/", "--bind", str(tree), str(mount), "--chdir", str(mount),
-             "--setenv", "CARGO_TARGET_DIR", str(slot), "--setenv", "RUSTC_WRAPPER", "",
-             sys.executable, "-B", str(SCRIPT), "--execute", str(request)],
+            [sys.executable, "-B", str(SCRIPT), "--execute", str(request)],
+            env=dict(os.environ, CARGO_TARGET_DIR=str(slot), RUSTC_WRAPPER=""),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def build(self, tree, *features, works=True):
@@ -3451,7 +3440,7 @@ class SharedSlotCargoTests(unittest.TestCase):
         self.assertEqual(self.build(third, "--features", "other"),
                          (set(), ["same", "second", "2", "true"]))
 
-    def test_two_slots_build_one_worktree_one_after_the_other(self):
+    def test_two_slots_build_one_worktree_at_the_same_time(self):
         text = self.first / "app/src/text.txt"
         slots = [self.slot / "slot-a", self.slot / "slot-b"]
         # Slot B records "second" before slot A compiles "first": its time is older than that output.
@@ -3484,6 +3473,29 @@ class SharedSlotCargoTests(unittest.TestCase):
             _, errors = worker.communicate()
             self.assertEqual(worker.returncode, 0, errors.decode())
         self.assertEqual(log.read_text().split(), ["start", "end"] * 2)
+
+    def test_a_snapshot_has_changed_new_and_deleted_files_and_leaves_the_worktree_alone(self):
+        tree = self.worktree("lane", {"app/src/text.txt": "changed", "app/lists/three": "3"}, gone=["app/lists/two"])
+        status = lambda: subprocess.check_output(["git", "-C", str(tree), "status", "--porcelain"], text=True)
+        before = status()
+        commit = self.snapshot(tree)
+        self.assertEqual(status(), before)
+        source = self.slot / "source"
+        self.module.check_out_source(tree, source, commit)
+        self.assertEqual((source / "app/src/text.txt").read_text(), "changed")
+        self.assertEqual(sorted(path.name for path in (source / "app/lists").iterdir()), ["one", "three"])
+        (source / "left").write_text("from an earlier build")
+        head = subprocess.check_output(["git", "-C", str(tree), "rev-parse", "HEAD"], text=True).strip()
+        self.module.check_out_source(tree, source, head)
+        self.assertFalse((source / "left").exists())
+        self.assertEqual((source / "app/src/text.txt").read_text(), "first")
+
+    def test_a_source_folder_of_another_repository_is_refused(self):
+        other = self.slot / "other"
+        other.mkdir()
+        self.git(other, "init", "-q")
+        with self.assertRaisesRegex(ValueError, "another repository"):
+            self.module.check_out_source(self.first, other, "HEAD")
 
     def test_crate_compiled_by_a_failed_build_stays_and_is_accepted(self):
         self.build(self.first)

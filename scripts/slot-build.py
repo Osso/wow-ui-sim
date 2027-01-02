@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch an admitted Cargo build through a stable per-slot source mount."""
+"""Start a Cargo build in the source tree and the target folder of a slot."""
 import argparse
 from contextlib import contextmanager, ExitStack, redirect_stdout, suppress
 import ctypes
@@ -12,6 +12,7 @@ import os
 import pickle
 import re
 import shutil
+import signal
 import math
 import stat
 from pathlib import Path
@@ -22,8 +23,10 @@ import time
 import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import capacity  # noqa: E402
 import named_tests  # noqa: E402
 import places  # noqa: E402
+import units  # noqa: E402
 
 
 TARGET_ROOT = Path.home() / ".cache/wow-ui-sim-targets"
@@ -32,9 +35,6 @@ SOURCE_ROOT = Path.home() / ".cache/wow-ui-sim-srcmount"
 SLOTS = (0, 1, 3, 4)
 # Rust Fastbuild, the default compiler of slot builds; --stock goes back (docs/remote-builds.md).
 FASTBUILD_RUSTC = Path.home() / ".cache/wow-ui-sim-compilers/fastbuild-a61aa020/bin/sim-rustc"
-CAPACITY = str(Path.home() / ".worktrees/logs/capacity.sh")
-# A launched build records its lifetime, exit status and CPU here (no user systemd manager).
-UNIT_STATE_SUFFIX = ".unit.json"
 LIBRARY_SUFFIXES = {".rlib", ".rmeta", ".so", ".a", ".dll", ".dylib"}
 # Cargo stdout/stderr is the warning-proof record; journald cannot preserve it.
 OUTPUT_FILE_SETS_KEPT = 20
@@ -42,10 +42,6 @@ CARGO_STDOUT_SUFFIX = ".cargo.jsonl"
 CARGO_STDERR_SUFFIX = ".cargo.stderr"
 INCREMENTAL_STATE = ".incremental-state.json"
 DEFAULT_INCREMENTAL_CAP_GIB = 6.0
-
-
-class SupervisorLost(ValueError):
-    """The supervisor exited without recording the child's exit or a start marker."""
 
 
 class CargoLockBusy(ValueError):
@@ -676,128 +672,68 @@ def with_lane_jobs(cargo, own_jobs=None):
     return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 
 
-def check_host_memory():
-    if not places.enough_memory():
-        raise ValueError(f"capacity refused: MemAvailable below {places.MIN_MEM_AVAILABLE_GIB} GiB")
-
-
-def check_capacity(capacity_id):
-    # Starvation floor: capacity.sh admits one slot build past the CPU cap while none is compiling.
-    env = dict(os.environ, CAPACITY_ID=capacity_id,
-               CAPACITY_GUARANTEE=f"{TARGET_ROOT}/slot-")
-    env.pop("CAPACITY_PEEK", None)
-    result = subprocess.run([CAPACITY], env=env, check=True,
-                            capture_output=True, text=True)
-    verdict = result.stdout.strip().rsplit("|", 1)[-1].strip()
-    if verdict != "ADD" and not verdict.startswith("ADD:"):
-        raise ValueError(f"capacity refused: {result.stdout.strip()}")
-
-
 def source_mount(target):
     return SOURCE_ROOT / Path(target).name
 
 
-def prepare_source_mount(mount):
-    if mount.is_symlink():
-        raise ValueError(f"source mount must be a directory, not a symlink: {mount}")
-    mount.mkdir(parents=True, exist_ok=True)
-    # Old host-side links are not part of the private bind mount.
-    for child in mount.iterdir():
-        if child.is_symlink() and not child.exists():
-            child.unlink()
+def snapshot_commit(worktree):
+    """HEAD, or a commit of the worktree with its changed and new files. Its index and branch do not change."""
+    head = git(worktree, "rev-parse", "HEAD").decode().strip()
+    if not git(worktree, "status", "--porcelain", "--untracked-files=all"):
+        return head
+    index = Path(os.fsdecode(git(worktree, "rev-parse", "--path-format=absolute", "--git-path", "index")).strip())
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "index"
+        shutil.copyfile(index, copy)
+        env = dict(os.environ, GIT_INDEX_FILE=str(copy))
+        git(worktree, "add", "-A", env=env)
+        tree = git(worktree, "write-tree", env=env).decode().strip()
+    name = {"GIT_AUTHOR_NAME": "slot-build", "GIT_AUTHOR_EMAIL": "slot-build@localhost",
+            "GIT_COMMITTER_NAME": "slot-build", "GIT_COMMITTER_EMAIL": "slot-build@localhost"}
+    return git(worktree, "commit-tree", tree, "-p", head, "-m", f"Uncommitted work of {worktree}",
+               env=dict(os.environ, **name)).decode().strip()
 
 
-def build_argv(slot, worktree, cargo, incremental=False, rustc=None):
-    target = TARGET_ROOT / f"slot-{slot}"
-    # Keep a fixed path for Cargo fingerprints. The private namespace binds the worktree there.
-    mount = source_mount(target)
-    enabled = "1" if incremental else "0"
-    return [
-        "/usr/bin/bwrap", "--dev-bind", "/", "/", "--bind", str(worktree), str(mount),
-        "--chdir", str(mount),
-        "--setenv", "CARGO_INCREMENTAL", enabled, "--setenv", "RUSTC_WRAPPER", "",
-        *(("--setenv", "RUSTC", str(rustc)) if rustc else ()),
-        "--setenv", "CARGO_TARGET_DIR", str(target), "--", *cargo,
-    ]
+def common_folder(worktree):
+    return git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+
+
+def check_out_source(repository, mount, commit):
+    """Put the commit into the worktree of the slot. Its path is fixed, because Cargo fingerprints contain it.
+
+    The slot owns this tree: local changes in it are lost. Git leaves the files that do not differ.
+    """
+    if (mount / ".git").exists():
+        if common_folder(mount) != common_folder(repository):
+            raise ValueError(f"{mount} is a worktree of another repository; remove it with git worktree remove")
+        git(mount, "checkout", "--quiet", "--detach", "--force", commit)
+        git(mount, "clean", "-ffdq")
+        return
+    mount.parent.mkdir(parents=True, exist_ok=True)
+    git(repository, "worktree", "prune")
+    git(repository, "worktree", "add", "--quiet", "--detach", str(mount), commit)
+
+
+def build_argv(slot, worker, incremental=False, rustc=None):
+    return ["/usr/bin/env", f"CARGO_INCREMENTAL={int(incremental)}", "RUSTC_WRAPPER=",
+            *([f"RUSTC={rustc}"] if rustc else ()),
+            f"CARGO_TARGET_DIR={TARGET_ROOT / f'slot-{slot}'}", *worker]
 
 
 def started_path(target, unit):
     return target / "receipts" / f"{unit}.started"
 
 
-def read_unit_state(state):
-    try:
-        return json.loads(state.read_text())
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
-
-
-def launch_unit(target, unit, argv, started=None):
-    """Start argv detached from the caller; --supervise records it in the unit state file."""
-    receipts = target / "receipts"
-    receipts.mkdir(parents=True, exist_ok=True)
-    state = receipts / (unit + UNIT_STATE_SUFFIX)
-    with open(state, "x") as file:  # A unit name is used once, as with systemd units.
-        json.dump({"start_ns": time.time_ns()}, file)
-    with open(receipts / f"{unit}.unit.log", "ab") as log:
-        supervisor = subprocess.Popen(
-            [sys.executable, str(Path(__file__).resolve()), "--supervise", str(state),
-             "--", *argv], stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-            start_new_session=True)
-    if started is None:
-        return
-    started = Path(started)
-    while not started.exists():
-        state_data = read_unit_state(state)
-        if "end_ns" in state_data:
-            raise ValueError(f"unit {unit} failed before worker entry: "
-                             f"exit code {state_data.get('returncode')}")
-        if supervisor.poll() is not None:
-            state_data = read_unit_state(state)
-            if "end_ns" in state_data:
-                raise ValueError(f"unit {unit} failed before worker entry: "
-                                 f"exit code {state_data.get('returncode')}")
-            raise SupervisorLost(
-                f"unit {unit} lost: supervisor exit code {supervisor.returncode} "
-                "without a child exit record; lease kept. Verify the worker and "
-                "Cargo stopped, then run scripts/slot-build.py --release --slot N "
-                "--owner OWNER")
-        time.sleep(0.05)
-
-
-def supervise(state, argv):
-    started = json.loads(state.read_text())["start_ns"]
-    child = subprocess.Popen(argv)
-    write_json(state, {"start_ns": started, "pid": os.getpid()})
-    # wait4 counts the CPU of every descendant Cargo waited for, like the unit's CPUUsageNSec.
-    _, status, usage = os.wait4(child.pid, 0)
-    child.returncode = os.waitstatus_to_exitcode(status)
-    write_json(state, {"start_ns": started, "pid": os.getpid(), "end_ns": time.time_ns(),
-                       "returncode": child.returncode,
-                       "cpu_ns": round((usage.ru_utime + usage.ru_stime) * 1e9)})
-    return child.returncode
-
-
-def find_unit_state(unit):
+def find_unit(unit):
     for slot in SLOTS:
-        path = TARGET_ROOT / f"slot-{slot}" / "receipts" / (unit + UNIT_STATE_SUFFIX)
+        path = TARGET_ROOT / f"slot-{slot}" / "receipts" / (unit + units.STATE_SUFFIX)
         if path.exists():
-            return json.loads(path.read_text())
+            return path
     raise ValueError(f"unknown unit {unit}")
 
 
-def process_alive(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        pass
-    return True
-
-
-def git(worktree, *args):
-    return subprocess.check_output(["git", "-C", str(worktree), *args])
+def git(worktree, *args, env=None):
+    return subprocess.check_output(["git", "-C", str(worktree), *args], env=env)
 
 
 def source_identity(worktree):
@@ -1841,7 +1777,7 @@ def find_unit_cargo_output(unit):
     return max(candidates)[1] if candidates else None
 
 
-def run_build_command(command, stdout_path=None, stderr_path=None):
+def run_build_command(command, stdout_path=None, stderr_path=None, folder=None):
     """Run Cargo, recording its complete stdout/stderr and the records it prints."""
     for path in (stdout_path, stderr_path):
         if path is not None:
@@ -1853,7 +1789,7 @@ def run_build_command(command, stdout_path=None, stderr_path=None):
         stderr_file = (streams.enter_context(open(stderr_path, "wb"))
                        if stderr_path is not None else None)
         with subprocess.Popen(command, stdout=subprocess.PIPE,
-                              stderr=stderr_file) as child:
+                              stderr=stderr_file, cwd=folder) as child:
             for line in child.stdout:
                 if stdout_file is not None:
                     stdout_file.write(line)
@@ -1882,8 +1818,14 @@ def name_late_rlibs(records):
         record["filenames"] = [*files, *(name for name in rlibs if name not in files and Path(name).is_file())]
 
 
+def end_by_signal(number, _frame):
+    """A stop ends the worker through its clean-up, which releases the slot."""
+    raise SystemExit(128 + number)
+
+
 def execute_build(request_path, cap_gib=28, recent_hours=2):
     request = json.loads(request_path.read_text())
+    signal.signal(signal.SIGTERM, end_by_signal)
     try:
         marker = started_path(Path(request["slot"]), request["unit"])
         marker.parent.mkdir(parents=True, exist_ok=True)
@@ -1936,20 +1878,20 @@ def finish_request(request, prepared, begun, cap_gib, recent_hours):
 
 
 @contextmanager
-def only_build_of(path):
-    """Wait for the other build of this worktree or slot: both keep file times and records per build."""
-    folder = os.open(path, os.O_RDONLY)
-    try:
-        fcntl.flock(folder, fcntl.LOCK_EX)
+def only_build_of(slot):
+    """Wait for the other build of this slot: its tree and its records are of one build."""
+    with open(Path(slot) / ".build.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
         yield
-    finally:
-        os.close(folder)
 
 
 def execute_request(request, cap_gib, recent_hours):
-    # In this order a build that waits for a folder does not keep a build place.
-    with only_build_of(request["worktree"]), only_build_of(request["slot"]), places.place("build"):
-        return execute_locked_request(request, cap_gib, recent_hours)
+    # In this order a build that waits for its slot does not keep a build place.
+    with only_build_of(request["slot"]):
+        if "commit" in request:
+            check_out_source(Path(request["repository"]), Path(request["worktree"]), request["commit"])
+        with places.place("build"):
+            return execute_locked_request(request, cap_gib, recent_hours)
 
 
 def execute_locked_request(request, cap_gib, recent_hours):
@@ -2000,7 +1942,7 @@ def run_verified_build(slot, worktree, receipt, current, previous, request):
     current["cargo_stdout_file"] = str(stdout_file)
     current["cargo_stderr_file"] = str(stderr_file)
     with state_on_disk(slot, current, previous, before, source_before, STAT_CACHE, LOADED_STAT_CACHE):
-        returncode, records = run_build_command(request["cargo"], stdout_file, stderr_file)
+        returncode, records = run_build_command(request["cargo"], stdout_file, stderr_file, worktree)
     current["source_times"] = sources_unchanged_since(
         worktree, current["source_times"], current["sources_dated_ns"])
     guard_cpu = time.process_time()
@@ -2024,15 +1966,11 @@ def run_verified_build(slot, worktree, receipt, current, previous, request):
 
 
 def print_status(unit):
-    state = find_unit_state(unit)
-    if "end_ns" in state:
-        substate, cpu = "exited", state["cpu_ns"]
-        result = "success" if state["returncode"] == 0 else "exit-code"
-    elif "pid" in state and not process_alive(state["pid"]):
-        # The supervisor died without recording an exit (e.g. its Pi session ended).
-        substate, cpu, result = "failed", "unavailable", "killed"
-    else:
-        substate, cpu, result = "running", "unavailable", "success"
+    path = find_unit(unit)
+    substate, state = units.sub_state(path), units.read_state(path)
+    result = {"failed": "killed", "running": "success"}.get(substate) or (
+        "success" if state["returncode"] == 0 else "exit-code")
+    cpu = state.get("cpu_ns", "unavailable")
     print(f"SubState={substate}")
     print(f"Result={result}")
     print(f"CPUUsageNSec={cpu}")
@@ -2062,8 +2000,8 @@ def requests_json_messages(cargo):
 def slot_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--supervise", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--status", metavar="UNIT")
+    parser.add_argument("--stop", metavar="UNIT", help="end this build with all its processes and release its slot")
     parser.add_argument("--slot", choices=("auto", *(str(slot) for slot in SLOTS)))
     parser.add_argument("--worktree", type=Path)
     parser.add_argument("--unit")
@@ -2112,12 +2050,14 @@ def validate_numeric_options(args, parser):
         parser.error("--incremental-cap-gib must be positive and finite")
 
 
-def show_slot_status(args, parser):
+def show_or_stop_unit(args, parser):
     if any([args.slot is not None, args.worktree, args.unit, args.owner,
             args.capacity_id, args.cargo, args.release, args.run, args.retain_lease,
             args.incremental]):
-        parser.error("--status cannot be combined with launch arguments")
-    print_status(args.status)
+        parser.error("--status and --stop take only the name of a unit")
+    if args.stop:
+        units.stop(find_unit(args.stop))
+    print_status(args.stop or args.status)
 
 
 def release_slot_command(args, parser):
@@ -2169,11 +2109,11 @@ def start_slot_worker(args, parser, cargo, selected_slot, target):
     worktree = args.worktree.resolve()
     cargo = with_lane_jobs(cargo, args.jobs)
     check_owner(target, args.owner)
-    prepare_source_mount(source_mount(target))
     if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
         parser.error("--unit must be a unit name, not a path")
     request = target / "receipts" / f"{args.unit}.request.json"
-    write_json(request, {"slot": str(target), "worktree": str(worktree),
+    write_json(request, {"slot": str(target), "worktree": str(source_mount(target)),
+                         "repository": str(worktree), "commit": snapshot_commit(worktree),
                          "owner": args.owner, "unit": args.unit, "cargo": cargo,
                          "release_lease": not args.retain_lease,
                          "incremental": args.incremental,
@@ -2182,15 +2122,18 @@ def start_slot_worker(args, parser, cargo, selected_slot, target):
     worker = [sys.executable, str(Path(__file__).resolve()), "--execute", str(request),
               "--slot-cap-gib", str(args.slot_cap_gib),
               "--prune-recent-hours", str(args.prune_recent_hours)]
-    argv = build_argv(selected_slot, worktree, worker, incremental=args.incremental,
+    argv = build_argv(selected_slot, worker, incremental=args.incremental,
                       rustc=None if args.stock else FASTBUILD_RUSTC)
-    launch_unit(target, args.unit, argv, started=started_path(target, args.unit))
+    try:
+        units.launch(target / "receipts", args.unit, argv, started=started_path(target, args.unit))
+    except units.SupervisorLost as error:
+        raise units.SupervisorLost(f"{error}; lease kept. Verify the worker and Cargo stopped, then run "
+                                   "scripts/slot-build.py --release --slot N --owner OWNER") from error
 
 
 def launch_slot_build(args, parser, cargo):
     validate_launch(args, parser, cargo)
-    check_host_memory()
-    check_capacity(args.capacity_id)
+    capacity.check(args.capacity_id)
     if args.slot in (None, "auto"):
         selected_slot = claim_auto_slot(args.owner)
         claimed_here = True
@@ -2200,7 +2143,7 @@ def launch_slot_build(args, parser, cargo):
     target = TARGET_ROOT / f"slot-{selected_slot}"
     try:
         start_slot_worker(args, parser, cargo, selected_slot, target)
-    except SupervisorLost:
+    except units.SupervisorLost:
         raise
     except BaseException:
         if claimed_here and not args.retain_lease:
@@ -2214,15 +2157,13 @@ def main(argv=None):
     parser = slot_parser()
     args = parser.parse_args(argv)
     command = args.cargo[1:] if args.cargo[:1] == ["--"] else args.cargo
-    if args.supervise:
-        return supervise(args.supervise, command)
     if args.execute:
         return execute_build(args.execute, args.slot_cap_gib, args.prune_recent_hours)
     if args.prune_dry_run:
         return dry_run_prune(args, parser)
     validate_numeric_options(args, parser)
-    if args.status:
-        return show_slot_status(args, parser)
+    if args.status or args.stop:
+        return show_or_stop_unit(args, parser)
     if args.release:
         return release_slot_command(args, parser)
     if command and Path(command[0]).name == "cargo" and (refusal := named_tests.refusal(command)):

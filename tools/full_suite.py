@@ -5,6 +5,8 @@ from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 import heapq
 import io
+import resource
+import signal
 from itertools import islice
 import fcntl
 import hashlib
@@ -22,13 +24,18 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path.home() / "Projects/wow"
-REPO = ROOT / "wow-ui-sim"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import capacity  # noqa: E402
+import units  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[1]
+ROOT = REPO.parent
 RESULTS = ROOT / "full-suite-results"
 LOCK = RESULTS / ".lock"
+UNITS = RESULTS / "units"
 JOBS = os.environ.get("FULL_SUITE_JOBS", "16")
-# Integration runs many full Blizzard-UI tests (~1.1-1.5 GiB each) in one process; 16 threads exceed
-# the 9G unit (cgroup oom-kill, 2026-11-03). User decision: fewer threads for this target.
+# Integration runs many full Blizzard-UI tests (~1.1-1.5 GiB each) in one process; 16 threads need more
+# than 9 GiB (2026-11-03). User decision: fewer threads for this target.
 INTEGRATION_JOBS = os.environ.get("FULL_SUITE_INTEGRATION_JOBS", "3")
 MAX_TEST_CPUS = 16
 MAX_TEST_MEM_GIB = 24
@@ -47,7 +54,7 @@ BATCH_MAX_NAMES = 60
 # Exact per-name CPU and memory is only worth a dedicated process where it pays:
 # measured expensive cases and cases with a reserved memory envelope.
 ISOLATE_SECONDS = 5.0
-WORKER = Path(__file__).with_name("full_suite_worker.py")
+WORKER = Path(__file__).resolve().with_name("full_suite_worker.py")
 PROFILES = ("retail", "ptr", "wrath", "mists", "wowforever", "era", "anniversary")
 # Slot 2 was retired on 2026-10-27; slot 4 is a lane slot and is not used for full suites.
 SLOTS = (0, 1, 3)
@@ -79,25 +86,6 @@ class TestBudget:
     def record(self):
         return {"cpus": self.cpus, "mem_gib": self.mem_gib,
                 "integration_shards": self.shard_count, "timeout_child_slots": self.timeout_slots}
-
-
-def configure_test_slice(unit, budget):
-    subprocess.run(["systemctl", "--user", "set-property", "--runtime", unit,
-                    f"CPUQuota={budget.cpus * 100}%", f"MemoryMax={budget.mem_gib}G",
-                    "MemorySwapMax=0"], check=True, capture_output=True, text=True)
-
-
-def finish_test_slice(unit):
-    try:
-        result = subprocess.run(["systemctl", "--user", "show", unit, "-p", "CPUUsageNSec", "-p", "MemoryPeak"],
-                                check=True, capture_output=True, text=True)
-        fields = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
-        cpu = fields.get("CPUUsageNSec", "")
-        peak = fields.get("MemoryPeak", "")
-        return {"cpu_seconds": int(cpu) / 1e9 if cpu.isdecimal() else None,
-                "memory_peak_bytes": int(peak) if peak.isdecimal() else None}
-    finally:
-        subprocess.run(["systemctl", "--user", "stop", unit], check=True, capture_output=True, text=True)
 
 
 def git(*args, cwd=REPO):
@@ -140,12 +128,7 @@ def positive_build_jobs(value):
 
 
 def require_capacity(sha, profile):
-    capacity = Path.home() / ".worktrees/logs/capacity.sh"
-    env = dict(os.environ, CAPACITY_ID=f"full-suite-{sha[:12]}-{profile}")
-    env.pop("CAPACITY_PEEK", None)
-    result = subprocess.run([str(capacity)], env=env, capture_output=True, text=True)
-    if result.returncode or "| ADD:" not in result.stdout:
-        raise ValueError(f"capacity refused: {result.stdout.strip()} {result.stderr.strip()}")
+    capacity.check(f"full-suite-{sha[:12]}-{profile}")
 
 
 def wait_for_capacity(sha, profile, log):
@@ -199,43 +182,14 @@ class SlotStateUnknown(Exception):
     pass
 
 
-def show_unit(unit, slot):
-    for attempt in range(3):
-        try:
-            state = subprocess.run(["systemctl", "--user", "show", unit, "-p", "LoadState", "-p", "ActiveState", "-p", "SubState", "-p", "Result"], capture_output=True, text=True)
-        except OSError:
-            state = None
-        if state is not None and state.returncode == 0:
-            fields = dict(line.split("=", 1) for line in state.stdout.splitlines() if "=" in line)
-            if fields.get("ActiveState") or fields.get("LoadState") == "not-found":
-                return fields
-        if attempt < 2:
-            time.sleep((0.1 * 2 ** attempt) + random.uniform(0, 0.05))
-    raise SlotStateUnknown(f"slot {slot} retained: unit {unit} state unknown")
-
-
-def confirm_terminated(unit, slot):
-    fields = show_unit(unit, slot)
-    if fields.get("ActiveState") in ("inactive", "failed") or fields.get("LoadState") == "not-found":
-        return fields
-    try:
-        stopped = subprocess.run(["systemctl", "--user", "stop", unit], capture_output=True, text=True)
-    except OSError as error:
-        raise SlotStateUnknown(f"slot {slot} retained: unit {unit} state unknown") from error
-    if stopped.returncode:
-        raise SlotStateUnknown(f"slot {slot} retained: unit {unit} state unknown")
-    fields = show_unit(unit, slot)
-    if fields.get("ActiveState") not in ("inactive", "failed") and fields.get("LoadState") != "not-found":
-        raise SlotStateUnknown(f"slot {slot} retained: unit {unit} state unknown")
-    return fields
-
-
 def build(checkout, target, sha, profile, jobs, owner, log, optional=False):
     slot = target.name.removeprefix("slot-")
     unit = f"full-suite-build-{sha[:12]}-{profile}-{time.time_ns()}"
     try:
         return build_unit(checkout, target, profile, jobs, owner, log, unit, slot, optional)
     finally:
+        if (build_state(unit, slot) or {}).get("SubState") == "running":
+            subprocess.run(["slot-build.py", "--stop", unit], env=launcher_env(), capture_output=True)
         if (build_state(unit, slot) or {}).get("SubState") == "running":
             raise SlotStateUnknown(f"slot {slot} retained: build unit {unit} still runs")
 
@@ -245,7 +199,7 @@ def launcher_env():
 
 
 def build_state(unit, slot):
-    """The launcher's own record of the build, or None when it never started. It is no systemd unit."""
+    """The launcher's own record of the build, or None when it never started."""
     status = subprocess.run(["slot-build.py", "--status", unit], env=launcher_env(), capture_output=True, text=True)
     if status.returncode and status.stderr.strip() == f"unknown unit {unit}":
         return None
@@ -375,20 +329,6 @@ def run_step(name, cmd, checkout, log, env):
             "command": cmd, "environment": {"WOW_SIM_TIMEOUT_FIXTURE_CAPACITY": env.get("WOW_SIM_TIMEOUT_FIXTURE_CAPACITY")}}, output
 
 
-def shard_memory_bytes(names, memory_costs):
-    """Per-unit ceiling: measured envelope plus headroom, never below the conservative floor."""
-    peaks = memory_costs["peak_bytes"]
-    if not peaks or min(peaks.values()) <= 0 or memory_costs["headroom_percent"] < 0:
-        raise ValueError("memory costs require positive byte peaks and nonnegative headroom")
-    # Unmeasured cases use the largest observed envelope, not a smaller guess.
-    largest = max(peaks.values())
-    peak = max(peaks.get(name, largest) for name in names)
-    required = (peak * (100 + memory_costs["headroom_percent"]) + 99) // 100
-    # A measured small case can still exceed its own envelope when it bootstraps a
-    # second full environment, so keep the established 5 GiB conservative cap.
-    return max(5 * GIB, ((required + GIB - 1) // GIB) * GIB)
-
-
 def admission_bytes(names, memory_costs):
     """Admit unknown work at the worker share; reserve measured envelopes only when known."""
     peaks = memory_costs["peak_bytes"]
@@ -406,13 +346,6 @@ def lane_plan(budget, has_tail):
         return budget.shard_count, 0
     lanes = min(budget.shard_count, by_memory, budget.cpus - 1)
     return lanes, budget.cpus - lanes
-
-
-def affine_command(command, cpus):
-    """Give each test process tree its lane's CPU allocation."""
-    split = command.index("--")
-    affinity = "CPUAffinity=" + " ".join(map(str, cpus))
-    return [*command[:split], "-p", affinity, *command[split:]]
 
 
 def family_of(name):
@@ -483,12 +416,12 @@ def grouped_families_for_profile(profile, families):
     return [family for family in families if family in WOWFOREVER_GROUPED_FAMILIES]
 
 
-def run_profile_integration(profile, plan, checkout, log, env, budget, timeout_tests,
+def run_profile_integration(profile, plan, checkout, source, log, env, budget, timeout_tests,
                             memory_costs, timing_path, grouped_families):
     costs = json.loads((checkout / "tools/integration-costs.json").read_text())
     grouped_families = grouped_families_for_profile(profile, grouped_families)
     step, _, output = run_dynamic_suite(
-        plan["command"], checkout, log, env, costs, budget, timeout_tests,
+        plan["command"], source, log, env, costs, budget, timeout_tests,
         memory_costs, timing_path=timing_path, grouped_families=grouped_families)
     return step, output
 
@@ -502,16 +435,15 @@ def discover_tests(binary, checkout, env):
     return names
 
 
-def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
+def run_dynamic_suite(test_binaries, checkout, log, env, costs, budget, timeout_tests,
                       memory_costs, tail_jobs=(), timing_path=None, grouped_families=()):
     """One shared queue: lanes pull small batches; tail steps overlap where they fit.
 
-    `command` ends with `--` and the integration binaries. A batch uses one of them.
+    A batch uses one of the integration binaries.
     """
     started = time.monotonic()
-    launcher = command[:command.index("--") + 1]
     binaries = {}
-    for binary in command[len(launcher):]:
+    for binary in test_binaries:
         for name in discover_tests(binary, checkout, env):
             if name in binaries:
                 raise ValueError(f"integration discovery failed: {name} is in two binaries")
@@ -526,16 +458,13 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
     pending = family_queues(ordinary, costs, grouped_families, binaries)
     shared_fixture_families = set(grouped_families)
     guards = family_queues(guarded, costs, binaries=binaries)
-    cpus = sorted(os.sched_getaffinity(0))[:budget.cpus]
-    budget = TestBudget(len(cpus), budget.mem_gib)
+    budget = TestBudget(min(len(os.sched_getaffinity(0)), budget.cpus), budget.mem_gib)
     lanes, tail_threads = lane_plan(budget, bool(tail_jobs))
     # Guarded cases may wait on the global permit semaphore; keep running room
     # for ordinary work, and never exceed the configured permit bound.
     guard_cap = max(2, min(budget.timeout_slots, max(1, lanes - 1)))
     if admission_bytes(names, memory_costs) > budget.memory_bytes:
         raise ValueError("test memory budget cannot fit a measured single-case envelope")
-    base_unit = next(arg for arg in launcher if arg.startswith("--unit="))
-    slot = Path(env.get("CARGO_TARGET_DIR", "integration")).name.removeprefix("slot-")
     workspace = Path(tempfile.mkdtemp(prefix="full-suite-batches-"))
     lock = threading.Condition()
     state = {"admitted": TAIL_MEMORY_BYTES if tail_threads else 0, "guarded": 0}
@@ -543,10 +472,11 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
     steps = []
     tail_results = []
     sequence = [0]
+    stopped = threading.Event()
 
     def next_job():
         with lock:
-            while pending or guards:
+            while (pending or guards) and not stopped.is_set():
                 if guards and state["guarded"] < guard_cap:
                     families, kind = guards, "guarded"
                 elif pending:
@@ -597,32 +527,23 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                           f"tests: {' '.join(names)}\n{output}\n")
                 log.flush()
 
-    def run_batch(kind, batch, admission, cpu):
+    def run_batch(kind, batch, admission):
         with lock:
             sequence[0] += 1
             index = sequence[0]
-        unit = f"{base_unit.removeprefix('--unit=')}-batch-{index}"
-        memory = shard_memory_bytes(batch, memory_costs)
-        batch_command = [f"--unit={unit}" if arg == base_unit else arg for arg in launcher]
-        memory_index = next(i for i, arg in enumerate(batch_command) if arg.startswith("MemoryMax="))
-        batch_command[memory_index] = f"MemoryMax={memory}"
-        batch_command = affine_command(batch_command, [cpu])
         manifest = workspace / f"batch-{index}.json"
         result_path = workspace / f"batch-{index}.result.json"
         manifest.write_text(json.dumps({"binary": binaries[batch[0]], "names": batch,
-                                        "result": str(result_path), "measure_memory": True,
+                                        "result": str(result_path),
                                         "isolate": len(batch) == 1 and kind != "reserved"}))
         try:
             batch_env = dict(env, RUST_TEST_THREADS="1",
                              WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots))
-            launch = list(batch_command)
             if grouped_families:
                 batch_env["WOW_SIM_GROUPED_FIXTURE_FAMILIES"] = ",".join(grouped_families)
-                # systemd-run forwards only the variables that --setenv names.
-                launch.insert(launch.index("--"), "--setenv=WOW_SIM_GROUPED_FIXTURE_FAMILIES")
             step, output = run_step(
                 f"integration:{index}",
-                launch + [sys.executable, str(WORKER), str(manifest)],
+                [sys.executable, str(WORKER), str(manifest)],
                 checkout, io.StringIO(), batch_env)
             record_failure(f"integration:{index}", batch, step, output)
             batch_records = json.loads(result_path.read_text()).get("records", []) if result_path.exists() else []
@@ -630,36 +551,34 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                 records.update({record["name"]: record for record in batch_records if record.get("name")})
             step["tests"] = len(batch)
             step["kind"] = kind
-            step["memory_max_bytes"] = memory
             step["admission_bytes"] = admission
             step["isolated"] = len(batch) == 1
             return step, output
         finally:
             for path in (manifest, result_path):
                 path.unlink(missing_ok=True)
-            confirm_terminated(unit, slot)
 
-    def lane(index):
+    def lane(_):
         while True:
             kind, batch, admission = next_job()
             if batch is None:
                 return
             try:
-                step, output = run_batch(kind, batch, admission, cpus[index])
+                step, output = run_batch(kind, batch, admission)
             finally:
                 settle(kind, admission)
             with lock:
                 steps.append({"step": step, "output": output})
 
     def run_tail():
-        tail_cpus = cpus[lanes:] if tail_threads else cpus
         try:
             for job in tail_jobs:
-                threads = min(int(job["env"]["RUST_TEST_THREADS"]), len(tail_cpus))
+                if stopped.is_set():
+                    return
+                threads = min(int(job["env"]["RUST_TEST_THREADS"]), tail_threads or budget.cpus)
                 job_env = dict(job["env"], RUST_TEST_THREADS=str(threads),
                                WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots))
-                tail_command = affine_command(job["command"], tail_cpus)
-                step, output = run_step(job["name"], tail_command, checkout, io.StringIO(), job_env)
+                step, output = run_step(job["name"], job["command"], checkout, io.StringIO(), job_env)
                 tail_results.append((job["name"], step, output))
                 log.write(output)
                 log.flush()
@@ -670,11 +589,8 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
     def run_reserved():
         for binary in dict.fromkeys(binaries[name] for name in reserved):
             selected = [name for name in reserved if binaries[name] == binary]
-            unit = f"{base_unit.removeprefix('--unit=')}-conformance-{Path(binary).name}"
-            conformance = [f"--unit={unit}" if arg == base_unit else arg for arg in launcher]
-            conformance = affine_command(conformance, cpus)
             step, output = run_step("integration:conformance",
-                                    [*conformance, binary, "--exact", *selected],
+                                    [binary, "--exact", *selected],
                                     checkout, io.StringIO(),
                                     dict(env, RUST_TEST_THREADS="1",
                                          WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots)))
@@ -690,7 +606,11 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
             tail_worker.start()
         try:
             with ThreadPoolExecutor(max_workers=lanes) as executor:
-                list(executor.map(lane, range(lanes)))
+                try:
+                    list(executor.map(lane, range(lanes)))
+                except BaseException:
+                    stopped.set()  # The lanes and the tail start nothing more.
+                    raise
         finally:
             if tail_worker is not None:
                 tail_worker.join()
@@ -820,8 +740,8 @@ def promote_result(canonical, baseline, result):
             path.unlink(missing_ok=True)
 
 
-def build_plan(name, artifact, kind, receipt, env, budget, test_slice, sha, profile, checkout, target_dir):
-    """Resolve one certified test target into a systemd-run test plan."""
+def build_plan(name, artifact, kind, receipt, env, budget, checkout):
+    """The command and the environment of one certified test target."""
     threads = INTEGRATION_JOBS if name == "integration" else JOBS
     step_env = dict(env, RUST_TEST_THREADS=str(min(int(threads), budget.cpus)))
     if artifact == "wow-sim" and kind == "bin":
@@ -831,13 +751,16 @@ def build_plan(name, artifact, kind, receipt, env, budget, test_slice, sha, prof
     artifacts = require_integration_targets(receipt, checkout) if name == "integration" else [artifact]
     binaries = [test_artifact(receipt, artifact, kind) for artifact in artifacts]
     step_env["LD_LIBRARY_PATH"] = dylib_dir(receipt)
-    mount = Path.home() / ".cache/wow-ui-sim-srcmount" / target_dir.name
-    unit = f"full-suite-test-{sha[:12]}-{profile}-{name}-{time.time_ns()}"
-    command = ["systemd-run", "--user", f"--slice={test_slice}", f"--unit={unit}", "--wait", "--pipe", "--collect", "--quiet",
-               "-p", f"MemoryMax={min(9, budget.mem_gib)}G", "-p", "MemorySwapMax=0",
-               "-p", f"BindPaths={checkout}:{mount}", f"--working-directory={mount}",
-               *(f"--setenv={key}" for key in step_env), "--", *binaries]
-    return {"name": name, "command": command, "unit": unit, "env": step_env}
+    return {"name": name, "command": binaries, "env": step_env}
+
+
+class SuiteStopped(Exception):
+    pass
+
+
+def stop_by_signal(number, _frame):
+    signal.signal(number, signal.SIG_IGN)
+    raise SuiteStopped("the suite was stopped")
 
 
 def run(ref, build_jobs, target_dir, profile="retail", optional=False,
@@ -859,8 +782,8 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
         log_path = RESULTS / f"{attempt}.log"
         result["log"] = str(log_path)
         result["test_budget"] = budget.record()
-        test_slice = None
         owner = None
+        signal.signal(signal.SIGTERM, stop_by_signal)
         try:
             with open(log_path, "w") as log:
                 try:
@@ -870,9 +793,8 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                     receipt = build(checkout, target_dir, sha, profile, build_jobs, owner, log, optional)
                     phase = "setup"
                     wait_for_capacity(sha, profile, log)
-                    test_slice = f"agents-fullsuite-{time.time_ns()}.slice"
-                    result["test_slice"] = test_slice
-                    configure_test_slice(test_slice, budget)
+                    # The tests run where they were built: their binaries contain this path.
+                    source = Path.home() / ".cache/wow-ui-sim-srcmount" / target_dir.name
                     env = dict(os.environ, CARGO_TARGET_DIR=str(target_dir), RUST_TEST_THREADS=JOBS,
                                WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots), CARGO_TERM_COLOR="never")
                     library, simulator_names = simulator_library_targets(checkout)
@@ -889,8 +811,7 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                 if name == "prefork" and profile not in PREFORK_PROFILES:
                                     result["steps"][name] = {"status": "not_applicable", "reason": "prefork_full_ui supports only Retail/Mists"}
                                     continue
-                                plans.append(build_plan(name, artifact, kind, receipt, env, budget,
-                                                        test_slice, sha, profile, checkout, target_dir))
+                                plans.append(build_plan(name, artifact, kind, receipt, env, budget, checkout))
                             integration_plan = next(plan for plan in plans if plan["name"] == "integration")
                             tail_plans = [plan for plan in plans if plan is not integration_plan]
                             costs = json.loads((checkout / "tools/integration-costs.json").read_text())
@@ -903,7 +824,7 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                             phase = "integration"
                             (result["steps"]["integration"], tail_results,
                              output) = run_dynamic_suite(
-                                integration_plan["command"], checkout, log, integration_plan["env"],
+                                integration_plan["command"], source, log, integration_plan["env"],
                                 costs, budget, timeout_tests, memory_costs, tail_plans, timings,
                                 grouped)
                             result["timings"] = str(timings)
@@ -916,10 +837,7 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                     {"status": "FAILED", "exit": 1,
                                      "error": "overlapped tail step did not report"}, ""))
                                 require_prefork_cases(name, step, tail_output)
-                                try:
-                                    result["steps"][name] = step
-                                finally:
-                                    confirm_terminated(plan["unit"], target_dir.name.removeprefix("slot-"))
+                                result["steps"][name] = step
                                 result["failures"][name] = sorted(set(FAILED.findall(tail_output)))
                                 if step["exit"]:
                                     result["steps"][name]["status"] = "FAILED"
@@ -932,25 +850,21 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                 if name == "prefork" and profile not in PREFORK_PROFILES:
                                     result["steps"][name] = {"status": "not_applicable", "reason": "prefork_full_ui supports only Retail/Mists"}
                                     continue
-                                plan = build_plan(name, artifact, kind, receipt, env, budget,
-                                                  test_slice, sha, profile, checkout, target_dir)
+                                plan = build_plan(name, artifact, kind, receipt, env, budget, checkout)
                                 phase = name
                                 timings = RESULTS / f"{attempt}-timings.json" if name == "integration" else None
-                                try:
-                                    if name == "integration":
-                                        grouped = json.loads(
-                                            (checkout / "tools/grouped-fixture-families.json").read_text())["families"]
-                                        result["grouped_fixture_families"] = grouped
-                                        result["steps"][name], output = run_profile_integration(
-                                            profile, plan, checkout, log, plan["env"], budget,
-                                            timeout_tests, memory_costs, timings, grouped)
-                                        result["timings"] = str(timings)
-                                    else:
-                                        result["steps"][name], output = run_step(
-                                            name, plan["command"], checkout, log, plan["env"])
-                                        require_prefork_cases(name, result["steps"][name], output)
-                                finally:
-                                    confirm_terminated(plan["unit"], target_dir.name.removeprefix("slot-"))
+                                if name == "integration":
+                                    grouped = json.loads(
+                                        (checkout / "tools/grouped-fixture-families.json").read_text())["families"]
+                                    result["grouped_fixture_families"] = grouped
+                                    result["steps"][name], output = run_profile_integration(
+                                        profile, plan, checkout, source, log, plan["env"], budget,
+                                        timeout_tests, memory_costs, timings, grouped)
+                                    result["timings"] = str(timings)
+                                else:
+                                    result["steps"][name], output = run_step(
+                                        name, plan["command"], source, log, plan["env"])
+                                    require_prefork_cases(name, result["steps"][name], output)
                                 if result["steps"][name]["exit"]:
                                     result["steps"][name]["status"] = "FAILED"
                                 result["failures"][name] = sorted(set(FAILED.findall(output)))
@@ -980,13 +894,8 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
             result["status"] = "FAILED"
             result["log_error"] = str(error)
             result.setdefault("error", str(error))
-        if test_slice is not None and owner is not None:
-            try:
-                result["test_resources"] = finish_test_slice(test_slice)
-            except Exception as error:
-                result["status"] = "FAILED"
-                result["cleanup_error"] = f"test slice cleanup failed: {error}"
-                owner = None  # Retain ownership when cleanup cannot be established.
+        used = resource.getrusage(resource.RUSAGE_CHILDREN)
+        result["test_resources"] = {"cpu_seconds": used.ru_utime + used.ru_stime, "largest_rss_kib": used.ru_maxrss}
         result["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
         attempt_path = RESULTS / f"{attempt}.json"
         try:
@@ -1020,8 +929,18 @@ def submit(ref, build_jobs, target_dir, profile="retail", optional=False,
     TestBudget(test_cpus, test_mem_gib)
     target_dir = validate_target_dir(target_dir)
     unit = f"full-suite-{profile}-{int(time.time())}"
-    subprocess.run(["systemd-run", "--user", f"--unit={unit}", "--collect", "--slice=agents.slice", "-p", "CPUQuota=1200%", "-p", "MemoryMax=9G", "-p", "MemorySwapMax=0", f"--setenv=FULL_SUITE_JOBS={JOBS}", f"--setenv=FULL_SUITE_INTEGRATION_JOBS={INTEGRATION_JOBS}", sys.executable, os.path.abspath(__file__), "run", ref, "--profile", profile, "--build-jobs", str(build_jobs), "--target-dir", str(target_dir), "--test-cpus", str(test_cpus), "--test-mem-gib", str(test_mem_gib), *(["--optional"] if optional else [])], check=True)
+    units.launch(UNITS, unit, [
+        sys.executable, os.path.abspath(__file__), "run", ref, "--profile", profile, "--build-jobs", str(build_jobs),
+        "--target-dir", str(target_dir), "--test-cpus", str(test_cpus), "--test-mem-gib", str(test_mem_gib),
+        *(["--optional"] if optional else [])])
     print(unit)
+
+
+def stop(unit):
+    state = UNITS / (Path(unit).name + units.STATE_SUFFIX)
+    if not state.exists():
+        raise ValueError(f"unknown unit {unit}")
+    print(f"{unit} {'stopped' if units.stop(state) else 'did not run'}")
 
 
 def attempt_phase(attempt):
@@ -1085,12 +1004,16 @@ if __name__ == "__main__":
         command.add_argument("--test-mem-gib", type=int, default=MAX_TEST_MEM_GIB)
     status_parser = actions.add_parser("status")
     status_parser.add_argument("ref", nargs="?")
+    stop_parser = actions.add_parser("stop", help="end a submitted suite with its build and its tests")
+    stop_parser.add_argument("unit", help="the name that submit printed")
     args = parser.parse_args(sys.argv[1:] or ["status"])
     if args.action == "status":
         status(args.ref)
     else:
         try:
-            if args.action == "run":
+            if args.action == "stop":
+                stop(args.unit)
+            elif args.action == "run":
                 raise SystemExit(run(args.ref, args.build_jobs, args.target_dir, args.profile, args.optional,
                                      args.test_cpus, args.test_mem_gib))
             else:

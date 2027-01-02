@@ -2,7 +2,7 @@
 """Run one integration batch and record per-name wall time and resources.
 
 Isolated mode runs one selected name in its own process, so wait4 CPU and the
-kernel memory peak belong to that name. Bulk mode runs the whole batch in one
+largest resident set belong to that name. Bulk mode runs the whole batch in one
 process and derives each name's wall time from its libtest completion line,
 which avoids paying harness startup 11,986 times.
 """
@@ -13,7 +13,6 @@ import resource
 import subprocess
 import sys
 import time
-from contextlib import nullcontext
 
 # A case may print its own text after "...", so the status can arrive on a
 # separate line; both forms are accepted.
@@ -21,27 +20,6 @@ TEST_LINE = re.compile(r"^test (?P<name>[^ ]+?)(?: - [^\n]*)? \.\.\.(?P<rest>.*)
 LEADING_STATUS = re.compile(r"^(ok|ignored|FAILED)\b")
 STATUS_WORD = re.compile(r"^(ok|ignored|FAILED)$")
 SUMMARY = re.compile(r"^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored", re.M)
-
-
-def open_memory_peak():
-    relative = next(line.split(":", 2)[2].strip()
-                    for line in Path("/proc/self/cgroup").read_text().splitlines()
-                    if line.startswith("0:"))
-    return (Path("/sys/fs/cgroup") / relative.lstrip("/") / "memory.peak").open("r+")
-
-
-def reset_peak(peak):
-    if peak is not None:
-        peak.seek(0)
-        peak.write("0")
-        peak.flush()
-
-
-def read_peak(peak):
-    if peak is None:
-        return None
-    peak.seek(0)
-    return int(peak.read())
 
 
 def child_usage():
@@ -53,10 +31,9 @@ def native_command(binary, names):
     return [binary, "--test-threads=1", "--format=pretty", "--color=never", "--exact", *names]
 
 
-def run_isolated(manifest, peak):
+def run_isolated(manifest):
     records = []
     for name in manifest["names"]:
-        reset_peak(peak)
         before = child_usage()
         started = time.monotonic()
         process = subprocess.Popen(native_command(manifest["binary"], [name]),
@@ -70,7 +47,7 @@ def run_isolated(manifest, peak):
         status = "failed" if process.returncode else outcome_from_summary(text, name)
         records.append({"name": name, "status": status, "exit": process.returncode,
                         "seconds": elapsed, "cpu_seconds": after[0] - before[0],
-                        "max_rss_kib": after[1], "memory_peak_bytes": read_peak(peak),
+                        "max_rss_kib": after[1],
                         "cpu_source": "isolated"})
         publish(manifest["result"], records, None)
     return records
@@ -88,9 +65,8 @@ def outcome_from_summary(text, name):
     return "passed" if passed == 1 else "invalid"
 
 
-def run_bulk(manifest, peak):
+def run_bulk(manifest):
     """One process for the whole batch; per-name wall from completion lines."""
-    reset_peak(peak)
     names = manifest["names"]
     wanted = set(names)
     before = child_usage()
@@ -134,8 +110,7 @@ def run_bulk(manifest, peak):
         outcome = {"ok": "passed", "ignored": "ignored"}.get(status.lower(), "failed")
         records.append({"name": name, "status": outcome, "exit": 0,
                         "seconds": duration, "cpu_seconds": None,
-                        "max_rss_kib": after[1], "memory_peak_bytes": None,
-                        "cpu_source": "batch_share"})
+                        "max_rss_kib": after[1], "cpu_source": "batch_share"})
     for record in records:
         if total_wall > 0:
             record["cpu_seconds"] = cpu_total * record["seconds"] / total_wall
@@ -144,8 +119,7 @@ def run_bulk(manifest, peak):
     missing = [name for name in names if name not in {entry[0] for entry in finished}]
     for name in missing:
         records.append({"name": name, "status": "invalid", "exit": 2, "seconds": 0.0,
-                        "cpu_seconds": None, "max_rss_kib": after[1],
-                        "memory_peak_bytes": None, "cpu_source": "batch_share"})
+                        "cpu_seconds": None, "max_rss_kib": after[1], "cpu_source": "batch_share"})
         print(f"Invalid native result: selected case {name} was not reported",
               file=sys.stderr)
     publish(manifest["result"], records, None)
@@ -167,12 +141,10 @@ def publish(path, records, current):
 
 
 def run_batch(manifest):
-    peak_context = open_memory_peak() if manifest.get("measure_memory", False) else nullcontext()
-    with peak_context as peak:
-        if manifest.get("isolate", False):
-            records = run_isolated(manifest, peak)
-            return next((record["exit"] for record in records if record["exit"]), 0)
-        return run_bulk(manifest, peak)
+    if manifest.get("isolate", False):
+        records = run_isolated(manifest)
+        return next((record["exit"] for record in records if record["exit"]), 0)
+    return run_bulk(manifest)
 
 
 if __name__ == "__main__":

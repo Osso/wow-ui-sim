@@ -38,18 +38,19 @@ Use `scripts/slot-build.py` for shared-slot Cargo builds. Slots 0, 1, 3 and 4 ar
 for general use (slot 4 was briefly retired on 2026-12-04 and restored on 2026-12-05). Slot 2 was retired on 2026-10-27; both `slot-build.py --slot` and
 `full-suite --target-dir` reject it. The Cargo command must pass
 `--message-format=json` before any `--`. Without it, artifact certification has no
-compiler-artifact records, so `slot-build.py` rejects the request before launch. It bind-mounts the lane
-worktree at `~/.cache/wow-ui-sim-srcmount/slot-N` with a nested `bwrap` bind
-inside the managed project sandbox, paired with target `~/.cache/wow-ui-sim-targets/slot-N` and
-`CARGO_INCREMENTAL=0` by default. Incremental compilation has been off for slot
+compiler-artifact records, so `slot-build.py` rejects the request before launch. Each slot has its own source
+folder `~/.cache/wow-ui-sim-srcmount/slot-N`, a git worktree of the same repository. The launcher
+puts the files of `--worktree` there: the commit, or a snapshot of it with the changed and new
+files. Ignored files are not in it. So later edits in the lane do not reach a build that runs, and
+local changes in the slot folder are lost. Its target is `~/.cache/wow-ui-sim-targets/slot-N` and
+`CARGO_INCREMENTAL=0` is the default. Incremental compilation has been off for slot
 builds since 2026-12-04 (user decision): lanes deleted `debug/incremental` after
 every compile for disk reasons, so the cache cost about 4 GiB per active slot
 with no reuse. `--incremental` opts into the bounded lifecycle below; it does
 not change the default. Dependencies are never built incrementally, so this
-affects only workspace crates. Keep the fixed bind source path per slot; Cargo
-fingerprints still depend on it. The host directory is only a bind destination.
-After admission and lease validation, the launcher removes dangling top-level
-links from the selected slot's destination before binding the current worktree.
+affects only workspace crates. The path of the source folder is fixed for each slot,
+because Cargo fingerprints contain it. A slot folder of another repository is refused; remove it with
+`git worktree remove`.
 
 Slot builds use the Rust Fastbuild compiler (`rustc 1.102.0-beta.2`) by default
 since 2026-12-29 (user decision). The launcher sets `RUSTC` to
@@ -93,15 +94,10 @@ supervisor exits without a child exit record, the launcher reports the unit as
 lost and keeps the lease because the child may still run. Verify that the worker
 and Cargo have stopped before manually releasing with `--release --slot N
 --owner OWNER`.
-Before it claims a slot, the launcher checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and
-refuses anything except a literal `ADD` verdict. It does not poll for admission.
-For the pre-claim check, use the same `CAPACITY_ID` and
-`CAPACITY_GUARANTEE=$HOME/.cache/wow-ui-sim-targets/slot-` as the launcher.
-The shared helper decides whether the one-lane guarantee applies. It requires
-no active compiler or linker for that target root and no other floor reservation
-in the last minute. It can bypass the ordinary agent CPU, queue, memory-pressure
-and reservation holds, but not `SHED`, the disk floor, task limit or live-run
-window. Do not claim on `HOLD`.
+Before it claims a slot, the launcher asks `scripts/capacity.py` once whether the computer has room: free
+memory (6 GiB, also below the memory limit of a project), a load below the number of processors, and 50 GiB of free
+disk. It does not poll. If `~/.config/wow-ui-sim/build-permits` exists, only a `--capacity-id` that matches one of its
+shell patterns may build; without this file each may. An empty file turns local builds off.
 
 A build takes a build place while it runs and waits when all are taken or when
 `MemAvailable` is below 6 GiB; see `python3 scripts/places.py --help`. The number of build
@@ -115,8 +111,7 @@ Tests and pictures share four run places. Start each program with
 test workload lock takes its run place before that lock. The reverse order can deadlock
 when all places are held by tests waiting for the workload lock.
 
-The launcher refuses a launch while `MemAvailable` is below 6 GiB. Before
-admission, it sets three Cargo jobs for ordinary builds and honors lower job counts for
+The launcher sets three Cargo jobs for ordinary builds and honors lower job counts for
 `optional-tests`. To avoid concurrent Retail links that once hit the former 9 GiB unit limit,
 the launcher forces `-j 1` for `cargo test` with `optional-tests` (including
 `--all-features`) unless `--no-default-features` is present or the command
@@ -128,16 +123,18 @@ The request records the effective job count. Arguments after `--` are unchanged.
 ```sh
 scripts/slot-build.py --slot auto --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test 'integration_*' --no-run --message-format=json
 scripts/slot-build.py --status lane-build
+scripts/slot-build.py --stop lane-build
 scripts/slot-build.py --run --slot 3 --owner lane-owner -- path/to/test-binary
 scripts/slot-build.py --release --slot 3 --owner lane-owner
 ```
 
-Launch prints the unit name without waiting for the build. The build runs
-detached under a `--supervise` process in the project slice, which bounds its
-memory (there is no per-build `MemoryMax`). The supervisor writes
-`slot-N/receipts/UNIT.unit.json` (start, exit code and wait4 CPU of the build
+Launch prints the unit name without waiting for the build. `scripts/units.py` supervises the build in an own
+session, at low priority where the system has priorities. There is no memory limit for one build. The supervisor writes
+`slot-N/receipts/UNIT.unit.json` (start, process, exit code and wait4 CPU of the build
 tree) and appends its output to `slot-N/receipts/UNIT.unit.log`. A unit name
-can be used once.
+can be used once. `--stop UNIT` ends the supervisor's process group and waits until no process of it is left; after
+60 seconds it kills the rest. The slot is released as after a failed build. The supervisor holds a lock on
+`UNIT.unit.lock` while it lives: without that lock, `--stop` leaves the recorded process number alone.
 `RUSTC_WRAPPER` is set to an empty value so Cargo configuration cannot select
 sccache instead of the incremental compiler. Status reads the unit state file and prints
 `SubState` (`running`, `exited`, or `failed` when the supervisor died without
@@ -615,12 +612,6 @@ Desktop source and Cargo targets persist under `~/.cache/native-builds/<key>/` o
 
 Runtime Blizzard caches remain host-local and profile-scoped under `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns`; desktop resolves that home as `osso-test`. Host selection does not populate or migrate those caches. SSH leases control remote cleanup. Source SCP has a 60-second attempt limit and at most three transient attempts; permanent failures fail immediately.
 
-### Local admission CPU scope
-
-Measure CPU usage and capacity over the same cgroup scope. On October16,2026, local `agents.slice/cpu.max` was `max 100000` and main `nproc` reported32 CPUs; a measurement service with `CPUQuota=20%` reported1 from `nproc`, while `nproc --all` reported32. The then-current local capacity helper paired slice-wide CPU counters with a `nproc` denominator when the slice quota was unlimited, so a smaller polling-service quota produced a misleading `agents 9.9/1 CPU` verdict. This is not evidence that the slice has a one-core limit.
-
-Main temporarily removed only its polling unit's quota, preserving its PID, low priority, bounded memory and normal queue/memory/pressure admission; actual build limits and guards stayed separate. The shared helper was subsequently changed by the other main session to use `getconf _NPROCESSORS_ONLN` for an unlimited host-wide slice, retiring the need for that wrapper workaround. Main inspected the changed quota expression and observed `getconf` returning32 in the same20%-quota service boundary. This is bounded source/probe evidence, not a complete shared-helper gate. Receipts: `~/.local/state/wow-ui-sim/handoff/iconbackground-capacity-scope-main-disposition.md` and `~/.local/state/wow-ui-sim/handoff/capacity-getconf-shared-fix-20261016T112030751633Z.json`. No FIFO bypass or host-slice policy change; no Cargo bottleneck or jobs12 speedup claim.
-
 ## Evidence and pending runtime proof
 
 Main-observed evidence on October 3, 2026: actual native desktop GUI binary build passed (4m9s); headless CLI startup `--no-addons --no-saved-vars lua-errors` returned `[]`, exit 0 (`target/native-desktop-lua-errors.log`). These are bounded build/CLI observations, not full parity or warning-free acceptance.
@@ -675,17 +666,17 @@ A separate local temporary-marker discovery/execution/cleanup control passes, an
 
 `python3 tools/full_suite.py submit [REF] --profile PROFILE --target-dir SLOT --build-jobs 1` starts an asynchronous worker. Profiles are `retail` (default), `ptr`, `wrath`, `mists`, `wowforever`, `era`, and `anniversary`. `run` executes the worker synchronously. Both default to `origin/master`; the worker resolves REF after fetching, so pass a full SHA for revision-bound runs.
 
-The suite flock serializes runs. Each SHA uses a detached worktree at `~/.worktrees/wow-ui-sim-fullsuite-<sha12>`. The worker rejects a mismatched or dirty worktree. It admits the explicitly selected slot through `capacity.sh`, then claims `.owner` exclusively. After the run, it moves the claim to `~/.local/state/wow-ui-sim/handoff/full-suite/<sha12>-<profile>/`. If the build unit's state remains unknown after three checks, it retains the claim, records a failure, and exits nonzero for reconciliation.
+The suite flock serializes runs. Each SHA uses a detached worktree at `~/.worktrees/wow-ui-sim-fullsuite-<sha12>`. The worker rejects a mismatched or dirty worktree. It asks `scripts/capacity.py` for room, then claims the selected slot by an exclusive `.owner`. After the run, it moves the claim to `~/.local/state/wow-ui-sim/handoff/full-suite/<sha12>-<profile>/`. If a build still runs after a stop or its state is unknown, it retains the claim, records a failure, and exits nonzero for reconciliation.
 
-The build uses `scripts/slot-build.py` and `cargo test --no-run --all-targets --locked --offline --message-format=json`, with the selected profile features, and `prefork-full-ui` for Retail and Mists. The slot guard supplies the stable source mount, admission, artifact certification, and receipt. Only a successful service and receipt admit test execution. The integration and library binaries run for every profile; `prefork_full_ui` runs for Retail and Mists. Other profiles record it as not applicable. Test services bind the same source mount and use isolated CVar data. Build services use `MemoryMax=9G` and `MemorySwapMax=0`. Each test attempt has a private `agents-fullsuite-<id>.slice` under capacity-accounted `agents.slice`. `--test-cpus` and `--test-mem-gib` request and enforce the aggregate CPU/RAM ceilings, defaulting to 16 CPUs and 24 GiB; only lower positive overrides are supported. Swap is disabled. Capacity must report ADD both before claiming the build slot and before starting the test slice. This gate is not an exclusive host-RAM reservation. Ordinary target services retain a 9 GiB ceiling, limited further by a smaller aggregate budget.
+The build uses `scripts/slot-build.py` and `cargo test --no-run --all-targets --locked --offline --message-format=json`, with the selected profile features, and `prefork-full-ui` for Retail and Mists. The slot guard supplies the source folder, admission, artifact certification, and receipt. Only a successful build and receipt admit test execution. The integration and library binaries run for every profile; `prefork_full_ui` runs for Retail and Mists. Other profiles record it as not applicable. Tests run in the source folder of the slot and use isolated CVar data. `--test-cpus` and `--test-mem-gib` set the budget of the run, 16 CPUs and 24 GiB by default; only lower positive values are supported. The budget sets the number of lanes and which batches may run together. Nothing enforces it: a batch that needs more than its measured memory takes it from the computer. `scripts/capacity.py` must admit the run before the slot is claimed and again before the tests start.
 
-`--build-jobs` defaults to 1. `full_suite.py` passes the number to the launcher as `slot-build.py --jobs N`, which sets exactly N Cargo jobs; a `-j` in the Cargo arguments of a lane build keeps the lane limits. `scripts/release.py --build-jobs N` passes the number on. The build has no memory limit of its own. The suite waits for the build with `slot-build.py --status`. If `capacity.sh` refuses after the build, the suite asks again for 30 minutes. `FULL_SUITE_JOBS` defaults to 16 test threads. The `wow-sim` bin test target is capped at three threads (or a lower requested `FULL_SUITE_JOBS`): its full-UI cases reached the 9G cgroup limit at 16 threads in the measured warm run.
+`--build-jobs` defaults to 1. `full_suite.py` passes the number to the launcher as `slot-build.py --jobs N`, which sets exactly N Cargo jobs; a `-j` in the Cargo arguments of a lane build keeps the lane limits. `scripts/release.py --build-jobs N` passes the number on. The build has no memory limit of its own. The suite waits for the build with `slot-build.py --status`. If `scripts/capacity.py` refuses after the build, the suite asks again for 30 minutes. `FULL_SUITE_JOBS` defaults to 16 test threads. The `wow-sim` bin test target is capped at three threads (or a lower requested `FULL_SUITE_JOBS`): its full-UI cases reached 9 GiB at 16 threads in the measured warm run.
 
 Retail integration uses one shared work queue for the names of all `integration_NN` binaries: the lanes and the memory limit are the total for the eight, a batch uses one binary, and the result has one step `integration`. A test name in two binaries is an error. Stable `--list --format=terse` discovery supplies exact test names; the timeout re-execution conformance module runs first and alone, because its capacity fixtures acquire the exclusive workload gate and competing shared holders caused measured waits of 180–296 seconds. Remaining names are ordered by `tools/integration-costs.json` from the frozen checkout, and new tests have unit weight. Each lane pulls a small cost-bounded batch (target 20 measured seconds, at most 25 names) until the queue is empty, instead of receiving a fixed partition. Lanes therefore reuse capacity freed by a fast batch; measured static partitions left six of sixteen workers idle for hundreds of seconds.
 
-A batch is one `systemd-run` service that executes `tools/full_suite_worker.py`. By default the whole batch runs in one native process with `--test-threads=1 --format=pretty --color=never --exact NAME...` (stable libtest; no unstable flags), and each case's wall time comes from its own completed `test NAME ... ok` line. Per-name CPU is apportioned from the batch's wait4 CPU by wall share and labelled `batch_share`. One native process per case instead costs about 0.3 s of harness startup and linking per case: a measured attempt with 11,986 launches used 2,892 extra CPU-seconds (+33%) and took longer overall, so process isolation is reserved for cases where it pays. Cases whose saved cost is at least 5 seconds, or that have a reserved memory envelope, run alone and record their own wait4 CPU and kernel memory peak (`isolated`).
+A batch is one process of `tools/full_suite_worker.py`. By default the whole batch runs in one native process with `--test-threads=1 --format=pretty --color=never --exact NAME...` (stable libtest; no unstable flags), and each case's wall time comes from its own completed `test NAME ... ok` line. Per-name CPU is apportioned from the batch's wait4 CPU by wall share and labelled `batch_share`. One native process per case instead costs about 0.3 s of harness startup and linking per case: a measured attempt with 11,986 launches used 2,892 extra CPU-seconds (+33%) and took longer overall, so process isolation is reserved for cases where it pays. Cases whose saved cost is at least 5 seconds, or that have a reserved memory envelope, run alone and record their own wait4 CPU and largest resident set (`isolated`).
 
-`tools/grouped-fixture-families.json` lists the families verified for shared-forked fixtures. For those families the Blizzard addon harness builds the fixture once per process and runs each case's unchanged assertions in a forked child, with the bytecode cache read-only in the child. Each fixture is built on its own thread, which also forks its children: the XML template registries are thread-local and libtest runs each test on a new thread. The runner passes the list to every integration batch service as `WOW_SIM_GROUPED_FIXTURE_FAMILIES`, named with `--setenv` because `systemd-run` forwards no other caller variable. A listed family is neither isolated nor split by saved per-name cost, because each saved cost includes a fixture build: up to 60 of its unguarded names share one process. A family that is not listed builds its fixture in-process exactly as before, and `WOW_SIM_GROUPED_FIXTURE_REPORT` records each such fallback by test name. Only families with identical per-name outcomes forward, reversed and ungrouped, and a measured CPU saving, belong in that file.
+`tools/grouped-fixture-families.json` lists the families verified for shared-forked fixtures. For those families the Blizzard addon harness builds the fixture once per process and runs each case's unchanged assertions in a forked child, with the bytecode cache read-only in the child. Each fixture is built on its own thread, which also forks its children: the XML template registries are thread-local and libtest runs each test on a new thread. The runner passes the list to every integration batch as `WOW_SIM_GROUPED_FIXTURE_FAMILIES`. A listed family is neither isolated nor split by saved per-name cost, because each saved cost includes a fixture build: up to 60 of its unguarded names share one process. A family that is not listed builds its fixture in-process exactly as before, and `WOW_SIM_GROUPED_FIXTURE_REPORT` records each such fallback by test name. Only families with identical per-name outcomes forward, reversed and ungrouped, and a measured CPU saving, belong in that file.
 
 `tools/integration-timeout-tests.json` marks known timeout-wrapper consumers. A guarded case may block on the global permit semaphore, so at most `min(timeout child slots, lanes − 1)` guarded batches run at once, leaving lanes for ordinary work. `WOW_SIM_TIMEOUT_CHILD_SLOTS` is set to min(6, floor(6 × CPUs / 16), floor(6 × GiB / 24)), with a minimum of two, and outside the runner the test harness uses the same rule with the processors and the free memory of the machine. The semaphore itself is unchanged and shared by all lanes.
 
@@ -693,22 +684,25 @@ Batch records are written to the attempt's `-timings.json` artifact; `tools/refr
 
 Library, prefork, and the other certified test targets run in one overlapping thread rather than after integration. While tail work is pending, integration lanes are reduced to `min(shards, floor((memory − 9 GiB) / 1.5 GiB), CPUs − 1)` and the tail thread uses the remaining CPUs; otherwise integration runs at the full worker count. Measured integration CPU was about 9.6 of 16 cores, so the reduced lane count still covers its CPU demand while the tail's measured 192 seconds disappear from the critical path.
 
-Memory admission uses the 1.5 GiB worker share for unmeasured names and a measured envelope (plus configured headroom) once a case is recorded; the enforced aggregate slice remains the hard ceiling. Each batch service keeps the previous per-unit `MemoryMax` cap: its largest assigned measured envelope plus headroom, rounded up to GiB, with the conservative 5 GiB floor. Tail services keep the 9 GiB unit cap. The floor is required in practice: an isolated case measured at 632 MB and capped at 1 GiB was OOM-killed because it bootstraps a second full environment. `tools/integration-memory-peaks.json` stores the measured envelopes, including retained same-process context and the two observed 3 GiB OOM limits. Unknown cases therefore admit at the same 16-worker/24 GiB density as before instead of reserving every unit's 5 GiB ceiling. A budget too small for a measured single-case envelope fails explicitly before that phase starts. There is no automatic retry at a lower density: a slice or unit OOM is reported with the recorded per-name and per-batch peaks.
+Memory admission uses the 1.5 GiB worker share for unmeasured names and a measured envelope (plus configured headroom) once a case is recorded. `tools/integration-memory-peaks.json` stores the measured envelopes, including retained same-process context. A budget too small for a measured single-case envelope fails explicitly before that phase starts.
 
-All metadata comes from the frozen checkout and does not add an installed runtime dependency. Result JSON records the requested budget, configured permit/lane counts, private slice, per-batch caps and final slice CPU/memory measurements.
+All metadata comes from the frozen checkout and does not add an installed runtime dependency. Result JSON records the requested budget, configured permit/lane counts, and the CPU and the largest resident set of all its processes.
 
-Other profiles retain `FULL_SUITE_INTEGRATION_JOBS` (default 3): concurrent full Blizzard-UI tests (~1.1–1.5 GiB each) exceeded the 9G unit at 16 and at 6 threads and were cgroup-OOM-killed (2026-11-03). The [runtime contract](specs/necessary-suite-runtime.md) tracks the 600-second proof separately from runner unit tests. Each run records phase commands, exits, durations, failures, and `WOW_SIM_TIMEOUT_FIXTURE_CAPACITY` in an attempt receipt `~/Projects/wow/full-suite-results/<sha>-<profile>-attempt-<timestamp>.json`, with a matching log. A non-PASSED attempt exits nonzero. Pre-claim failures and an unwritable receipt store can prevent a receipt.
+Other profiles retain `FULL_SUITE_INTEGRATION_JOBS` (default 3): concurrent full Blizzard-UI tests (~1.1–1.5 GiB each) needed more than 9 GiB at 16 and at 6 threads (2026-11-03). The [runtime contract](specs/necessary-suite-runtime.md) tracks the 600-second proof separately from runner unit tests. Each run records phase commands, exits, durations, failures, and `WOW_SIM_TIMEOUT_FIXTURE_CAPACITY` in an attempt receipt `full-suite-results/<sha>-<profile>-attempt-<timestamp>.json`, with a matching log. A non-PASSED attempt exits nonzero. Pre-claim failures and an unwritable receipt store can prevent a receipt.
 
-Only a PASSED attempt promotes `~/Projects/wow/full-suite-results/<sha>-<profile>.json`; master runs also promote the matching profile baseline. The worker stages and fsyncs both files, backs up existing files, then renames the baseline before the canonical result. The canonical rename is the commit point. A rename failure triggers rollback; a process or machine crash between the two renames is not covered by rollback. `status [REF]` displays canonical profile results, any legacy Retail result, and the latest attempt for the selected SHA. The attempt includes its status, finish timestamp, and phase inferred from recorded steps. Without REF, status selects the newest attempt, or the newest canonical result when no attempt exists; it also displays the newest PASSED canonical result if it belongs to another SHA.
+Only a PASSED attempt promotes `full-suite-results/<sha>-<profile>.json`; master runs also promote the matching profile baseline. The worker stages and fsyncs both files, backs up existing files, then renames the baseline before the canonical result. The canonical rename is the commit point. A rename failure triggers rollback; a process or machine crash between the two renames is not covered by rollback. `status [REF]` displays canonical profile results, any legacy Retail result, and the latest attempt for the selected SHA. The attempt includes its status, finish timestamp, and phase inferred from recorded steps. Without REF, status selects the newest attempt, or the newest canonical result when no attempt exists; it also displays the newest PASSED canonical result if it belongs to another SHA.
 
 For a source-bound lane inventory, set `WOW_SIM_TIMEOUT_INVENTORY` to a fresh writable file path on the integration test processes. The default is off: no output or inventory file changes. Enabled parent timeout entries append one UTF-8 test name per line, with no arguments or payloads; guarded re-exec children and nested guards do not duplicate entries. File errors fail explicitly. Regeneration intersects the observed names with stable integration discovery, sorts/deduplicates them, and records the run identity in a separate data commit; the source-outline inventory misses Rust macros and is not authoritative.
 
-The Python tests use fake launchers and do not establish real systemd or suite behavior. Submit each profile separately against a coordinated approved slot.
+`full-suite submit` prints the name of its unit; `full-suite stop UNIT` ends the run with its build and its tests and
+releases the slot. The result then says `the suite was stopped`. The results and units are in `full-suite-results/` beside the
+checkout that holds the script.
 
-Main deploys with `./deploy.sh` from the repository root (a Python installer,
-not Bash). It installs only `tools/full_suite.py` as executable
-`~/bin/full-suite`; no simulator build, service restart or suite submission.
-Tracked edits alone do not update the installed entrypoint.
+The Python tests use a fake build launcher and do not establish suite behavior. Submit each profile separately against a coordinated approved slot.
+
+Main runs `./deploy.sh` once from the repository root (a Python script, not Bash). It links
+`~/bin/full-suite` to `tools/full_suite.py` of this checkout; no simulator build, service restart or suite submission.
+The command follows the files of the checkout.
 
 ## Client tests on GitHub
 
