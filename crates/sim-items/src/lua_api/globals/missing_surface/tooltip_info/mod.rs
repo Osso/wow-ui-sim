@@ -10,6 +10,7 @@ pub mod item_effect_lines;
 pub mod item_level_line;
 pub mod item_set_lines;
 pub mod item_stat_lines;
+pub mod item_state_lines;
 #[cfg(feature = "client-mists")]
 mod mists_currency;
 pub mod probes;

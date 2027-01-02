@@ -113,11 +113,11 @@ pub fn append_bonuses(
     let gray = disabled_color(state);
     if set.is_legacy {
         let text = required_text(state, "ITEM_SET_LEGACY_INACTIVE_BONUS")?;
-        append_wrapped(state, tooltip, &text, gray);
+        append_wrapped(state, tooltip, LINE_TYPE_NONE, &text, gray);
     }
     if set.lacks_specialization {
         let text = required_text(state, "ITEM_SET_BONUS_NO_VALID_SPEC")?;
-        append_wrapped(state, tooltip, &text, gray);
+        append_wrapped(state, tooltip, LINE_TYPE_NONE, &text, gray);
     }
     for (text, pieces) in &set.bonuses {
         let is_active = !set.is_legacy && worn >= usize::from(*pieces);
@@ -143,14 +143,20 @@ fn append_bonus(
     let text = create_string(state, text);
     let arguments = [Val::Num(f64::from(pieces)), text];
     let line = format_text(state, &format, &arguments[usize::from(is_active)..])?;
-    append_wrapped(state, tooltip, &line, color);
+    append_wrapped(state, tooltip, LINE_TYPE_NONE, &line, color);
     Ok(())
 }
 
-fn append_wrapped(state: &mut LuaState, tooltip: Val, text: &str, color: Color) {
+pub(super) fn append_wrapped(
+    state: &mut LuaState,
+    tooltip: Val,
+    line_type: f64,
+    text: &str,
+    color: Color,
+) {
     let lines = table_get(state, tooltip, "lines");
     let index = tooltip_line_count(state, lines) + 1;
-    push_tooltip_line(state, lines, index, LINE_TYPE_NONE, text, Some(color), true);
+    push_tooltip_line(state, lines, index, line_type, text, Some(color), true);
 }
 
 fn disabled_color(state: &mut LuaState) -> Color {

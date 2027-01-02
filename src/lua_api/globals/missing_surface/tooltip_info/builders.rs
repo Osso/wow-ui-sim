@@ -59,6 +59,10 @@ use sim_items::lua_api::globals::missing_surface::tooltip_info::item_collection_
     append_appearance_feedback, append_cosmetic_mark, append_cosmetic_use, append_equipment_sets,
     append_toy_lines,
 };
+use sim_items::lua_api::globals::missing_surface::tooltip_info::item_state_lines::{
+    append_applied_transmog, append_crafting_quality, append_creator, append_lock,
+    append_refund_time, append_upgrade_level,
+};
 
 #[cfg(all(test, any(feature = "profile-retail", feature = "client-ptr")))]
 #[path = "builder_contract_tests.rs"]
@@ -201,8 +205,16 @@ fn populate_item_tooltip_lines(
     append_enchantments(state, tooltip, source);
     append_gem_rows(state, tooltip, item_id, item, source);
     append_effects_and_requirements(state, tooltip, item_id, item, owned);
+    let quality = append_crafting_quality(state, tooltip, item_id, source.link());
+    report_line_error(state, quality);
     append_closing_lines(state, tooltip, item_id, item);
+    let creator = append_creator(state, tooltip, source.link());
+    report_line_error(state, creator);
     append_collection_lines(state, tooltip, item_id, owned.is_some());
+    if let Some(seconds) = owned.and_then(|owned| owned.refund_seconds) {
+        let refund = append_refund_time(state, tooltip, seconds);
+        report_line_error(state, refund);
+    }
     next_index = super::spell::tooltip_line_count(state, lines) + 1;
     push_retail_sell_price_line(state, lines, next_index, item_id, item, sell_price_request);
     let feedback = append_appearance_feedback(state, tooltip, item_id);
@@ -218,10 +230,18 @@ fn append_leading_rows(
     item: &items::ItemInfo,
     source: ItemSource<'_>,
 ) {
+    let bonus_lists = source.bonus_lists();
+    let transmog = source.owned().and_then(|owned| owned.applied_transmog);
     let leading = append_item_level_line(state, tooltip, item)
-        .and_then(|()| append_heirloom_upgrade(state, tooltip, item_id, source.bonus_lists()))
+        .and_then(|()| append_upgrade_level(state, tooltip, bonus_lists))
+        .and_then(|()| append_heirloom_upgrade(state, tooltip, item_id, bonus_lists))
         .and_then(|()| append_cosmetic_mark(state, tooltip, item_id))
+        .and_then(|()| match transmog {
+            Some(applied) => append_applied_transmog(state, tooltip, applied),
+            None => Ok(()),
+        })
         .and_then(|()| append_possession_lines(state, tooltip, item_id, item, source.owned()))
+        .and_then(|()| append_lock(state, tooltip, item_id))
         .and_then(|()| append_toy_lines(state, tooltip, item_id));
     report_line_error(state, leading);
 }
