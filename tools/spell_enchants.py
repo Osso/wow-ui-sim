@@ -14,20 +14,24 @@ READ_ENCHANT = r"\$\d*(?:ec|EC)(?:[iI]?[mxMX]|[dD]|[sS]?\d?(?:[sS]\d{0,2})?)"
 CURRENT_ERA = {"retail": 2, "ptr": 2}
 
 
-def default_enchants(tables):
-    """The enchant of each recipe for a text without a quality: the row with Rank 1, else the
-    first row. Rank is a plain number, 13 and 14 for a recipe with two ranks."""
+def recipe_enchants(tables):
+    """The enchants of each recipe by field name. `ec` is for a text without a quality: the row with Rank 1, else the
+    first row. Rank is a plain number, 13 and 14 for a recipe with two ranks. `ec<ItemID>` is for the text at an item
+    that the recipe makes, if its enchant is another one."""
     found = {}
     rows = tables.rows("CraftingDataEnchantQuality")
     for row in sorted(rows, key=lambda row: (row["Rank"] != "1", int(row["ID"]))):
-        found.setdefault(int(row["CraftingDataID"]), int(row["SpellItemEnchantmentID"]))
+        enchant = int(row["SpellItemEnchantmentID"])
+        fields = found.setdefault(int(row["CraftingDataID"]), {"ec": enchant})
+        if enchant != fields["ec"]:
+            fields[f"ec{row['ItemID']}"] = enchant
     return found
 
 
 def enchant_rows(text, spells):
-    """The first effect with a row, in effect index order."""
+    """The rows by field name of the first effect with a row, in effect index order."""
     enchants = text.tables.by_id("SpellItemEnchantment")
-    quality = default_enchants(text.tables) if text.tables.client != "wowforever" else {}
+    recipes = recipe_enchants(text.tables) if text.tables.client != "wowforever" else {}
     kinds = {53, 54, 92, 156, 301}
     if text.tables.client == "wowforever":
         kinds.add(360)
@@ -38,9 +42,10 @@ def enchant_rows(text, spells):
         if kind not in kinds or spell in found:
             continue
         value = int(effect["EffectMiscValue_0"])
-        row = enchants.get(quality.get(value) if kind == 301 else value)
-        if row:
-            found[spell] = row
+        fields = recipes.get(value, {}) if kind == 301 else {"ec": value}
+        rows = {name: enchants[enchant] for name, enchant in fields.items() if enchant in enchants}
+        if rows:
+            found[spell] = rows
     return found
 
 
@@ -67,8 +72,16 @@ def item_levels(client, row):
     return row["ItemLevelMin"], row["ItemLevelMax"]
 
 
+def enchant_values(text, row):
+    values = amounts(text.level_amounts, row)
+    values.extend(row[f"EffectArg_{i}"] for i in range(3))
+    values.extend(row[key] for key in ("MinLevel", "MaxLevel", "Duration"))
+    values.extend(item_levels(text.tables.client, row))
+    return ",".join(map(str, values))
+
+
 def keep_enchants(text, raw):
-    """Store the enchant on effect 0. Add `$ec2s1` as `$s1` of the second argument spell."""
+    """Store the enchants on effect 0. Add `$ec2s1` as `$s1` of the second argument spell."""
     tokens = [(int(m[1] or spell), m) for spell, value in raw for m in ENCHANT.finditer(value)]
     if not tokens:
         return []
@@ -76,14 +89,11 @@ def keep_enchants(text, raw):
     references = []
     for spell, token in tokens:
         if token[2] in {"1", "2", "3"} and token[3] is not None and spell in found:
-            argument = int(found[spell][f"EffectArg_{int(token[2]) - 1}"])
-            references.append((argument, f"$s{token[3]}"))
+            arguments = {int(row[f"EffectArg_{int(token[2]) - 1}"]) for row in found[spell].values()}
+            references.extend((argument, f"$s{token[3]}") for argument in sorted(arguments))
     rows = text.level_amounts.effect_rows
-    for spell, row in found.items():
-        values = amounts(text.level_amounts, row)
-        values.extend(row[f"EffectArg_{i}"] for i in range(3))
-        values.extend(row[key] for key in ("MinLevel", "MaxLevel", "Duration"))
-        values.extend(item_levels(text.tables.client, row))
+    for spell, enchants in found.items():
+        fields = [f"{name}={enchant_values(text, row)}" for name, row in enchants.items()]
         previous = rows.get((spell, 0), "counts\t")
-        rows[spell, 0] = f"{previous} ec={','.join(map(str, values))}".replace("\t ", "\t")
+        rows[spell, 0] = f"{previous} {' '.join(fields)}".replace("\t ", "\t")
     return references

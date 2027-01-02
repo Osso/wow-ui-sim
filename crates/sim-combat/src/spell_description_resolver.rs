@@ -41,7 +41,25 @@ pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
 /// The description for a getter that has no text after a failure: None. VERIFIED (answer 383, a and c): Retail, PTR and
 /// Forever have such getters, and Mists has none. INFERRED: Wrath, Era and Anniversary do as Mists.
 pub fn resolve_complete_description(sim: &SimState, spell_id: u32) -> Option<String> {
-    let description = describe(Reader::new(sim), spell_id);
+    complete_description(Reader::new(sim), spell_id)
+}
+
+/// The same for an item: a recipe has the enchant of this item. VERIFIED on Retail (answer 482); INFERRED: the number
+/// that the client takes from the item is its ID.
+pub fn resolve_description_for_item(
+    sim: &SimState,
+    spell_id: u32,
+    enchant_item: Option<u32>,
+) -> Option<String> {
+    let reader = Reader {
+        enchant_item,
+        ..Reader::new(sim)
+    };
+    complete_description(reader, spell_id)
+}
+
+fn complete_description(reader: Reader, spell_id: u32) -> Option<String> {
+    let description = describe(reader, spell_id);
     let is_shown = !description.has_failed || !ACTIVE.shares_retail_12_api();
     is_shown.then_some(description.text)
 }
@@ -383,7 +401,7 @@ fn unscaled_value(sim: &Reader, current_spell_id: u32, token: &str) -> Option<(f
         return Some((average(low, high), marker.length));
     }
 
-    let effect = parse_effect_token(current_spell_id, token)?;
+    let effect = parse_effect_token(sim, current_spell_id, token)?;
     let value = effect_value(sim, effect.spell_id, effect.index, effect.kind)?;
     Some((value, effect.length))
 }
@@ -403,7 +421,7 @@ fn token_spell(current_spell_id: u32, referenced_id: Option<u32>) -> u32 {
         .unwrap_or(current_spell_id)
 }
 
-fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken> {
+fn parse_effect_token(sim: &Reader, current_spell_id: u32, token: &str) -> Option<EffectToken> {
     let (referenced_id, digits) = parse_number_prefix(token);
     let spell_id = token_spell(current_spell_id, referenced_id);
     let suffix = &token[digits..];
@@ -411,7 +429,7 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
         .strip_prefix("ec")
         .or_else(|| suffix.strip_prefix("EC"))
     {
-        return enchant_token(spell_id, rest, digits + 2);
+        return enchant_token(sim, spell_id, rest, digits + 2);
     }
     let (kind, letters) = split_letter(suffix)?;
     let (named_index, effect_digits) = parse_effect_index(kind, &suffix[letters..]);
@@ -428,7 +446,7 @@ const ENCHANT: char = '⚒';
 const ENCHANT_DURATION: u32 = 8;
 
 /// `$ec1s2` reads `$s2` of argument 1. `$ecs1` reads the first amount (answer 461).
-fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken> {
+fn enchant_token(sim: &Reader, spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken> {
     let field = |index, length| EffectToken {
         spell_id,
         index,
@@ -444,7 +462,8 @@ fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken
     let length = alias + digits;
     let tail = &rest[length..];
     if alias == 0 && tail.starts_with(['s', 'S']) {
-        let argument = crate::spell_amounts::enchant(spell_id)?[3 + index as usize];
+        let argument =
+            crate::spell_amounts::enchant(spell_id, sim.enchant_item)?[3 + index as usize];
         return Some(argument_amount(
             u32::try_from(argument).ok()?,
             &tail[1..],
@@ -488,7 +507,9 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         'w' => server_amount(sim, spell_id, index)?.abs().round(),
         SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
         'W' => server_amount(sim, spell_id, index)?,
-        ENCHANT => f64::from(crate::spell_amounts::enchant(spell_id)?[index as usize]),
+        ENCHANT => {
+            f64::from(crate::spell_amounts::enchant(spell_id, sim.enchant_item)?[index as usize])
+        }
         PROC_COOLDOWN => crate::spell_amounts::proc_cooldown(spell_id)?,
         BONUS_COEFFICIENT => crate::spell_amounts::bonus_coefficient(spell_id, index)?,
         POWER_COST => f64::from(crate::c_api::spell_affordability::table_cost(

@@ -73,10 +73,13 @@ use crate::lua_api::script_helpers::{
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_cast_times::player_cast_time_ms;
-use crate::spell_description_resolver::{client_buffer, resolve_complete_description};
+use crate::spell_description_resolver::{
+    client_buffer, resolve_complete_description, resolve_description_for_item,
+};
 use crate::spell_lookup as spells;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_base::c_api::item_spell::c_item::location_item;
 use sim_data_profile::spell_table::SpellFlag;
 
 pub type SpellScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
@@ -493,7 +496,9 @@ fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u3
     else {
         return Ok(0);
     };
-    let text = resolve_complete_description(&*borrow_state(state)?, spell_id);
+    let location = stack_val(state, 2);
+    let item_id = location_item(state, location).map(|(item_id, _)| item_id);
+    let text = resolve_description_for_item(&*borrow_state(state)?, spell_id, item_id);
     let Some(text) = text else {
         return Ok(0);
     };

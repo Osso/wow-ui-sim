@@ -15843,29 +15843,29 @@
 388903.6	level	low=100 high=100
 388929.1	scaled	coefficient=25.35705184937 curve=DamageSecondaryF level=item
 388929.2	level	low=5 high=5
-388930.0	counts	ec=2,0,0,32,0,0,0,60,0,10,120
+388930.0	counts	ec=2,0,0,32,0,0,0,60,0,10,120 ec199999=2,0,0,32,0,0,0,60,0,10,120 ec200041=3,0,0,32,0,0,0,60,0,10,120
 388933.1	level	low=3 high=3
 388998.1	level	low=75 high=75
 389020.0	counts	u=1
 389020.1	level	low=20 high=20
 389088.1	scaled	coefficient=0.94308543205 curve=SpellScaling.DamageSecondary min=70 max=70
 389114.1	scaled	coefficient=2.8813765049 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
-389135.0	counts	ec=2,0,0,36,0,0,0,60,0,10,120
-389136.0	counts	ec=2,0,0,49,0,0,0,60,0,10,120
+389135.0	counts	ec=2,0,0,36,0,0,0,60,0,10,120 ec200000=2,0,0,36,0,0,0,60,0,10,120 ec200042=3,0,0,36,0,0,0,60,0,10,120
+389136.0	counts	ec=2,0,0,49,0,0,0,60,0,10,120 ec200001=2,0,0,49,0,0,0,60,0,10,120 ec200043=3,0,0,49,0,0,0,60,0,10,120
 389148.1	scaled	coefficient=0.92223352194 curve=DamageSecondaryF level=item t=1
-389151.0	counts	ec=2,0,0,40,0,0,0,60,0,10,120
+389151.0	counts	ec=2,0,0,40,0,0,0,60,0,10,120 ec200002=2,0,0,40,0,0,0,60,0,10,120 ec200044=3,0,0,40,0,0,0,60,0,10,120
 389176.1	scaled	coefficient=0.16031464934 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 389220.1	level	low=15 high=15
-389292.0	counts	ec=3,0,0,32,0,0,0,60,0,10,120
-389293.0	counts	ec=3,0,0,36,0,0,0,60,0,10,120
-389294.0	counts	ec=3,0,0,49,0,0,0,60,0,10,120
-389295.0	counts	ec=3,0,0,40,0,0,0,60,0,10,120
-389297.0	counts	ec=4,0,0,63,0,0,0,60,0,10,120
-389298.0	counts	ec=4,0,0,62,0,0,0,60,0,10,120
-389300.0	counts	ec=4,0,0,61,0,0,0,60,0,10,120
-389301.0	counts	ec=8,0,0,63,0,0,0,60,0,10,120
-389303.0	counts	ec=8,0,0,62,0,0,0,60,0,10,120
-389304.0	counts	ec=8,0,0,61,0,0,0,60,0,10,120
+389292.0	counts	ec=3,0,0,32,0,0,0,60,0,10,120 ec199995=4,0,0,32,0,0,0,60,0,10,120 ec200037=4,0,0,32,0,0,0,60,0,10,120
+389293.0	counts	ec=3,0,0,36,0,0,0,60,0,10,120 ec199996=4,0,0,36,0,0,0,60,0,10,120 ec200038=4,0,0,36,0,0,0,60,0,10,120
+389294.0	counts	ec=3,0,0,49,0,0,0,60,0,10,120 ec199997=4,0,0,49,0,0,0,60,0,10,120 ec200039=4,0,0,49,0,0,0,60,0,10,120
+389295.0	counts	ec=3,0,0,40,0,0,0,60,0,10,120 ec199998=4,0,0,40,0,0,0,60,0,10,120 ec200040=4,0,0,40,0,0,0,60,0,10,120
+389297.0	counts	ec=4,0,0,63,0,0,0,60,0,10,120 ec199982=5,0,0,63,0,0,0,60,0,10,120 ec200024=7,0,0,63,0,0,0,60,0,10,120
+389298.0	counts	ec=4,0,0,62,0,0,0,60,0,10,120 ec199983=5,0,0,62,0,0,0,60,0,10,120 ec200025=7,0,0,62,0,0,0,60,0,10,120
+389300.0	counts	ec=4,0,0,61,0,0,0,60,0,10,120 ec199984=5,0,0,61,0,0,0,60,0,10,120 ec200026=7,0,0,61,0,0,0,60,0,10,120
+389301.0	counts	ec=8,0,0,63,0,0,0,60,0,10,120 ec199979=9,0,0,63,0,0,0,60,0,10,120 ec200021=11,0,0,63,0,0,0,60,0,10,120
+389303.0	counts	ec=8,0,0,62,0,0,0,60,0,10,120 ec199980=9,0,0,62,0,0,0,60,0,10,120 ec200022=11,0,0,62,0,0,0,60,0,10,120
+389304.0	counts	ec=8,0,0,61,0,0,0,60,0,10,120 ec199981=9,0,0,61,0,0,0,60,0,10,120 ec200023=11,0,0,61,0,0,0,60,0,10,120
 389306.1	level	low=5 high=5
 389306.2	level	low=10 high=10
 389308.1	level	low=1 high=1
@@ -15876,40 +15876,40 @@
 389359.3	level	low=10 high=10
 389367.1	level	low=8 high=8
 389367.2	level	low=25 high=25
-389397.0	counts	ec=4,0,0,63,0,0,0,60,0,10,120
-389398.0	counts	ec=4,0,0,62,0,0,0,60,0,10,120
-389400.0	counts	ec=4,0,0,61,0,0,0,60,0,10,120
-389403.0	counts	ec=4,0,0,63,389624,0,0,60,0,10,120
-389404.0	counts	ec=4,0,0,62,389984,0,0,60,0,10,120
-389405.0	counts	ec=4,0,0,61,390001,0,0,60,0,10,120
-389410.0	counts	ec=6,0,0,71,0,0,0,60,0,10,120
-389416.0	counts	ec=4,11,0,3,61,0,0,60,0,10,120
-389417.0	counts	ec=4,0,0,5,390116,0,0,60,0,10,120
-389419.0	counts	ec=4,14,0,4,7,0,0,60,0,10,120
+389397.0	counts	ec=4,0,0,63,0,0,0,60,0,10,120 ec199992=5,0,0,63,0,0,0,60,0,10,120 ec200034=7,0,0,63,0,0,0,60,0,10,120
+389398.0	counts	ec=4,0,0,62,0,0,0,60,0,10,120 ec199993=5,0,0,62,0,0,0,60,0,10,120 ec200035=7,0,0,62,0,0,0,60,0,10,120
+389400.0	counts	ec=4,0,0,61,0,0,0,60,0,10,120 ec199994=5,0,0,61,0,0,0,60,0,10,120 ec200036=7,0,0,61,0,0,0,60,0,10,120
+389403.0	counts	ec=4,0,0,63,389624,0,0,60,0,10,120 ec199989=5,0,0,63,389625,0,0,60,0,10,120 ec200031=7,0,0,63,389626,0,0,60,0,10,120
+389404.0	counts	ec=4,0,0,62,389984,0,0,60,0,10,120 ec199991=5,0,0,62,389995,0,0,60,0,10,120 ec200033=7,0,0,62,389998,0,0,60,0,10,120
+389405.0	counts	ec=4,0,0,61,390001,0,0,60,0,10,120 ec199990=5,0,0,61,390002,0,0,60,0,10,120 ec200032=7,0,0,61,390004,0,0,60,0,10,120
+389410.0	counts	ec=6,0,0,71,0,0,0,60,0,10,120 ec199988=7,0,0,71,0,0,0,60,0,10,120 ec200030=8,0,0,71,0,0,0,60,0,10,120
+389416.0	counts	ec=4,11,0,3,61,0,0,60,0,10,120 ec199985=5,12,0,3,61,0,0,60,0,10,120 ec200027=6,13,0,3,61,0,0,60,0,10,120
+389417.0	counts	ec=4,0,0,5,390116,0,0,60,0,10,120 ec199986=5,0,0,5,390117,0,0,60,0,10,120 ec200028=6,0,0,5,390119,0,0,60,0,10,120
+389419.0	counts	ec=4,14,0,4,7,0,0,60,0,10,120 ec199987=5,17,0,4,7,0,0,60,0,10,120 ec200029=6,20,0,4,7,0,0,60,0,10,120
 389448.2	level	low=8 high=8
 389449.1	level	low=-50 high=-50
 389449.2	level	low=3000 high=3000
-389479.0	counts	ec=4,0,0,61,0,0,0,60,0,10,120
-389480.0	counts	ec=0,0,0,390102,0,0,0,60,0,10,120
-389484.0	counts	ec=5,0,0,7,0,0,0,60,0,10,120
-389508.0	counts	ec=23,0,0,78,0,0,1,1,0,50,80
-389513.0	counts	ec=23,0,0,77,0,0,1,1,0,50,80
-389519.0	counts	ec=23,0,0,82,0,0,1,1,0,50,80
-389525.0	counts	ec=23,0,0,79,0,0,1,1,0,50,80
-389530.0	counts	ec=23,0,0,76,0,0,1,1,0,50,80
-389537.0	counts	ec=0,0,0,390164,0,0,0,60,0,10,120
+389479.0	counts	ec=4,0,0,61,0,0,0,60,0,10,120 ec199976=5,0,0,61,0,0,0,60,0,10,120 ec200018=7,0,0,61,0,0,0,60,0,10,120
+389480.0	counts	ec=0,0,0,390102,0,0,0,60,0,10,120 ec199977=0,0,0,390103,0,0,0,60,0,10,120 ec200019=0,0,0,390104,0,0,0,60,0,10,120
+389484.0	counts	ec=5,0,0,7,0,0,0,60,0,10,120 ec199978=6,0,0,7,0,0,0,60,0,10,120 ec200020=7,0,0,7,0,0,0,60,0,10,120
+389508.0	counts	ec=23,0,0,78,0,0,1,1,0,50,80 ec200003=30,0,0,78,0,0,1,1,0,50,80 ec200045=38,0,0,78,0,0,1,1,0,50,80
+389513.0	counts	ec=23,0,0,77,0,0,1,1,0,50,80 ec200004=30,0,0,77,0,0,1,1,0,50,80 ec200046=38,0,0,77,0,0,1,1,0,50,80
+389519.0	counts	ec=23,0,0,82,0,0,1,1,0,50,80 ec200005=30,0,0,82,0,0,1,1,0,50,80 ec200047=38,0,0,82,0,0,1,1,0,50,80
+389525.0	counts	ec=23,0,0,79,0,0,1,1,0,50,80 ec200006=30,0,0,79,0,0,1,1,0,50,80 ec200048=38,0,0,79,0,0,1,1,0,50,80
+389530.0	counts	ec=23,0,0,76,0,0,1,1,0,50,80 ec200007=30,0,0,76,0,0,1,1,0,50,80 ec200049=38,0,0,76,0,0,1,1,0,50,80
+389537.0	counts	ec=0,0,0,390164,0,0,0,60,0,10,120 ec200009=0,0,0,390167,0,0,0,60,0,10,120 ec200051=0,0,0,390168,0,0,0,60,0,10,120
 389539.1	level	low=10 high=10
 389539.11	level	low=1 high=1
 389539.12	level	low=-2 high=-2
-389540.0	counts	ec=0,0,0,390172,0,0,0,60,0,10,120
-389542.0	counts	ec=0,0,0,390215,0,0,0,60,0,10,120
-389543.0	counts	ec=0,0,0,390243,0,0,0,60,0,10,120
-389546.0	counts	ec=0,0,0,390248,0,0,0,60,0,10,120
-389547.0	counts	ec=0,0,0,390340,0,0,0,60,0,10,120
-389549.0	counts	ec=0,0,0,390346,0,0,0,60,0,10,120
-389550.0	counts	ec=0,0,0,390222,0,0,0,60,0,10,120
-389551.0	counts	ec=0,0,0,390351,0,0,0,60,0,10,120
-389558.0	counts	ec=0,0,0,390358,0,0,0,60,0,10,120
+389540.0	counts	ec=0,0,0,390172,0,0,0,60,0,10,120 ec200011=0,0,0,390183,0,0,0,60,0,10,120 ec200053=0,0,0,390190,0,0,0,60,0,10,120
+389542.0	counts	ec=0,0,0,390215,0,0,0,60,0,10,120 ec200013=0,0,0,390217,0,0,0,60,0,10,120 ec200055=0,0,0,390219,0,0,0,60,0,10,120
+389543.0	counts	ec=0,0,0,390243,0,0,0,60,0,10,120 ec200015=0,0,0,390244,0,0,0,60,0,10,120 ec200057=0,0,0,390246,0,0,0,60,0,10,120
+389546.0	counts	ec=0,0,0,390248,0,0,0,60,0,10,120 ec200017=0,0,0,390249,0,0,0,60,0,10,120 ec200059=0,0,0,390251,0,0,0,60,0,10,120
+389547.0	counts	ec=0,0,0,390340,0,0,0,60,0,10,120 ec200008=0,0,0,390341,0,0,0,60,0,10,120 ec200050=0,0,0,390342,0,0,0,60,0,10,120
+389549.0	counts	ec=0,0,0,390346,0,0,0,60,0,10,120 ec200010=0,0,0,390347,0,0,0,60,0,10,120 ec200052=0,0,0,390348,0,0,0,60,0,10,120
+389550.0	counts	ec=0,0,0,390222,0,0,0,60,0,10,120 ec200012=0,0,0,390227,0,0,0,60,0,10,120 ec200054=0,0,0,390229,0,0,0,60,0,10,120
+389551.0	counts	ec=0,0,0,390351,0,0,0,60,0,10,120 ec200014=0,0,0,390352,0,0,0,60,0,10,120 ec200056=0,0,0,390353,0,0,0,60,0,10,120
+389558.0	counts	ec=0,0,0,390358,0,0,0,60,0,10,120 ec200016=0,0,0,390359,0,0,0,60,0,10,120 ec200058=0,0,0,390360,0,0,0,60,0,10,120
 389574.1	level	low=2 high=2
 389574.2	level	low=10 high=10
 389575.1	level	low=5 high=5
@@ -15930,6 +15930,8 @@
 389623.1	level	low=40 high=40
 389623.2	level	low=80 high=80
 389624.1	level	low=-10 high=-10
+389625.1	level	low=-15 high=-15
+389626.1	level	low=-20 high=-20
 389627.1	level	low=-5000 high=-5000
 389630.1	level	low=-8000 high=-8000
 389660.1	level	low=75 high=75
@@ -15985,9 +15987,17 @@
 389984.1	scaled	coefficient=0.05000000075 curve=SpellScaling.Health multiplier=StaminaMultByILvl max=70
 389987.1	scaled	coefficient=0.5 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 389992.1	level	low=50 high=50
+389995.1	scaled	coefficient=0.05999999866 curve=SpellScaling.Health multiplier=StaminaMultByILvl max=70
+389998.1	scaled	coefficient=0.0700000003 curve=SpellScaling.Health multiplier=StaminaMultByILvl max=70
 390001.1	level	low=-180000 high=-180000
+390002.1	level	low=-240000 high=-240000
+390004.1	level	low=-300000 high=-300000
 390102.1	level	low=3 high=3
+390103.1	level	low=4 high=4
+390104.1	level	low=5 high=5
 390116.1	level	low=3 high=3
+390117.1	level	low=4 high=4
+390119.1	level	low=5 high=5
 390123.1	level	low=8000 high=8000
 390137.1	level	ap=2.13000011 defense=1 always=1
 390138.1	level	low=8000 high=8000
@@ -16004,16 +16014,24 @@
 390163.3	level	low=3 high=3
 390164.1	scaled	coefficient=1.74260437489 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390166.1	level	low=25 high=25
+390167.1	scaled	coefficient=1.8960723877 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390168.1	scaled	coefficient=2.04954051971 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390172.1	scaled	coefficient=1.74260449409 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390175.1	level	low=-50 high=-50
 390178.0	lasts	d=10
 390178.1	level	low=-50 high=-50
 390181.0	lasts	d=6
+390183.1	scaled	coefficient=1.8960723877 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390190.1	scaled	coefficient=2.0495402813 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390196.1	level	low=15000 high=15000
 390213.1	level	low=8 high=8
 390215.1	scaled	coefficient=1.39792025089 curve=SpellScaling.Item max=70
+390217.1	scaled	coefficient=1.52044725418 curve=SpellScaling.Item max=70
+390219.1	scaled	coefficient=1.64483046532 curve=SpellScaling.Item max=70
 390220.1	level	ap=1.39420998 defense=1 always=1
 390222.1	scaled	coefficient=1.72651493549 curve=SpellScaling.Item max=70
+390227.1	scaled	coefficient=1.88988411427 curve=SpellScaling.Item max=70
+390229.1	scaled	coefficient=2.05510997772 curve=SpellScaling.Item max=70
 390231.1	level	low=2 high=2
 390232.0	lasts	d=3
 390232.1	level	ap=0.400000006 defense=3 always=1 wider=0.0500000007
@@ -16021,8 +16039,12 @@
 390239.0	lasts	d=4
 390239.1	level	low=-10 high=-10
 390243.1	scaled	coefficient=1.74260437489 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390244.1	scaled	coefficient=1.8960723877 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390246.1	scaled	coefficient=2.04954051971 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390248.1	scaled	coefficient=1.74260437489 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390249.1	scaled	coefficient=1.8960723877 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390250.1	level	
+390251.1	scaled	coefficient=2.04954051971 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390259.2	level	low=25 high=25
 390264.0	lasts	d=30
 390264.1	level	
@@ -16033,11 +16055,21 @@
 390283.2	level	low=75 high=75
 390288.1	level	low=100 high=100
 390340.1	scaled	coefficient=99.50666809082 curve=SpellScaling.DamageReplaceStat max=70
+390341.1	scaled	coefficient=108.98477935791 curve=SpellScaling.DamageReplaceStat max=70
+390342.1	scaled	coefficient=118.46288299561 curve=SpellScaling.DamageReplaceStat max=70
 390346.1	scaled	coefficient=2.79955339432 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390347.1	scaled	coefficient=3.06317186356 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390348.1	scaled	coefficient=3.33050322533 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390351.1	scaled	coefficient=60.81293487549 curve=SpellScaling.DamageReplaceStat max=70
+390352.1	scaled	coefficient=60.54559707642 curve=SpellScaling.DamageReplaceStat max=70
+390353.1	scaled	coefficient=65.81121826172 curve=SpellScaling.DamageReplaceStat max=70
 390354.1	level	low=5 high=5
 390358.1	scaled	coefficient=2.15350246429 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390358.2	scaled	coefficient=0.68565541506 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390359.1	scaled	coefficient=2.35647654533 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390359.2	scaled	coefficient=0.75125068426 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390360.1	scaled	coefficient=2.56192564964 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+390360.2	scaled	coefficient=0.81684577465 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 390370.1	level	low=2000 high=2000
 390386.1	level	low=30 high=30
 390420.1	scaled	coefficient=187.41738891602 curve=DamageSecondaryF level=item
@@ -16090,7 +16122,7 @@
 390919.1	level	low=25 high=25
 390947.1	level	low=1 high=1
 390947.2	level	low=-3000 high=-3000
-390951.0	counts	ec=0,0,0,389782,0,0,0,0,1200,0,0
+390951.0	counts	ec=0,0,0,389782,0,0,0,0,1200,0,0 ec200615=0,0,0,389782,0,0,0,0,2400,0,0 ec200616=0,0,0,389782,0,0,0,0,3600,0,0
 390954.1	level	low=15 high=15
 390967.1	level	low=5 high=5
 390967.2	level	low=13 high=13
@@ -16213,10 +16245,10 @@
 391785.1	level	low=4 high=4
 391785.2	level	low=50 high=50
 391785.4	level	low=6 high=6
-391809.0	counts	ec=0,0,0,393410,0,0,0,0,1200,0,0
-391810.0	counts	ec=0,0,0,393415,0,0,0,0,1200,0,0
-391811.0	counts	ec=0,0,0,393422,0,0,0,0,1200,0,0
-391812.0	counts	ec=0,0,0,393440,0,0,0,0,1200,0,0
+391809.0	counts	ec=0,0,0,393410,0,0,0,0,1200,0,0 ec201311=0,0,0,393410,0,0,0,0,2400,0,0 ec201310=0,0,0,393410,0,0,0,0,3600,0,0
+391810.0	counts	ec=0,0,0,393415,0,0,0,0,1200,0,0 ec201317=0,0,0,393415,0,0,0,0,2400,0,0 ec201316=0,0,0,393415,0,0,0,0,3600,0,0
+391811.0	counts	ec=0,0,0,393422,0,0,0,0,1200,0,0 ec201314=0,0,0,393422,0,0,0,0,2400,0,0 ec201313=0,0,0,393422,0,0,0,0,3600,0,0
+391812.0	counts	ec=0,0,0,393440,0,0,0,0,1200,0,0 ec201320=0,0,0,393440,0,0,0,0,2400,0,0 ec201319=0,0,0,393440,0,0,0,0,3600,0,0
 391872.3	level	low=10 high=10
 391873.0	counts	n=3
 391874.1	level	low=1 high=1
@@ -16701,14 +16733,14 @@
 404542.2	level	low=15 high=15
 404550.1	scaled	coefficient=0.00100000005 curve=SpellScaling.Consumable max=90
 404551.1	scaled	coefficient=0.00099999993 curve=SpellScaling.Consumable max=100
-404859.0	counts	ec=0,0,0,405727,0,0,0,60,0,10,120
+404859.0	counts	ec=0,0,0,405727,0,0,0,60,0,10,120 ec204614=0,0,0,405728,0,0,0,60,0,10,120 ec204615=0,0,0,405729,0,0,0,60,0,10,120
 404977.0	lasts	d=2
 404977.1	level	low=1000 high=1000
 404996.0	lasts	d=30
 404996.1	level	low=5 high=5
 405068.0	lasts	d=2.5
 405068.1	level	t=0.5
-405076.0	counts	ec=0,0,0,405764,0,0,0,60,0,10,120
+405076.0	counts	ec=0,0,0,405764,0,0,0,60,0,10,120 ec204622=0,0,0,405765,0,0,0,60,0,10,120 ec204623=0,0,0,405766,0,0,0,60,0,10,120
 405109.1	level	
 405189.0	counts	u=3
 405278.1	level	low=50 high=50
@@ -16744,13 +16776,17 @@
 405563.2	level	low=4 high=4
 405607.2	level	low=3 high=3
 405607.3	level	low=80 high=80
-405650.0	counts	ec=0,0,0,405658,0,0,0,0,1200,0,0
+405650.0	counts	ec=0,0,0,405658,0,0,0,0,1200,0,0 ec204565=0,0,0,405658,0,0,0,0,2400,0,0 ec204567=0,0,0,405658,0,0,0,0,3600,0,0
 405659.1	level	low=25 high=25
 405659.2	level	low=20 high=20
 405727.1	scaled	coefficient=0.51146197319 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+405728.1	scaled	coefficient=0.55996268988 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
+405729.1	scaled	coefficient=0.60846340656 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 405757.1	level	low=300 high=300
 405757.2	level	low=-33 high=-33
 405764.1	scaled	coefficient=13.14516162872 curve=SpellScaling.DamageReplaceStat max=70
+405765.1	scaled	coefficient=14.39148235321 curve=SpellScaling.DamageReplaceStat max=70
+405766.1	scaled	coefficient=3.91092038155 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=70
 405768.1	level	low=10 high=10
 405768.2	level	low=20 high=20
 405798.1	level	low=100 high=100
@@ -16964,7 +17000,7 @@
 414720.1	level	low=-40 high=-40
 414872.1	scaled	coefficient=21.15372085571 curve=DamageSecondaryF level=item
 414875.0	lasts	d=8
-414946.0	counts	ec=0,0,0,414947,0,0,0,0,1200,0,0
+414946.0	counts	ec=0,0,0,414947,0,0,0,0,1200,0,0 ec206968=0,0,0,414947,0,0,0,0,2400,0,0 ec206969=0,0,0,414947,0,0,0,0,3600,0,0
 414969.1	level	low=3 high=3
 414969.2	level	low=1 high=1
 414969.4	level	low=35 high=35
@@ -16975,11 +17011,13 @@
 415416.1	level	low=3 high=3
 415569.2	scaled	coefficient=37.23180007935 curve=DamageReplaceStatF level=item t=1
 415571.1	level	
-416047.0	counts	ec=0,0,0,416120,0,0,0,60,0,10,120
+416047.0	counts	ec=0,0,0,416120,0,0,0,60,0,10,120 ec207086=0,0,0,416122,0,0,0,60,0,10,120 ec207087=0,0,0,416123,0,0,0,60,0,10,120
 416094.1	level	low=100 high=100
 416094.2	level	low=5 high=5
 416094.3	level	low=5 high=5
 416120.1	scaled	coefficient=83.09494018555 curve=SpellScaling.DamageSecondary max=70
+416122.1	scaled	coefficient=91.00907897949 curve=SpellScaling.DamageSecondary max=70
+416123.1	scaled	coefficient=98.92263793945 curve=SpellScaling.DamageSecondary max=70
 416154.1	level	low=10 high=10
 416183.1	level	low=25 high=25
 416230.1	level	low=15 high=15
@@ -18071,55 +18109,55 @@
 445134.0	lasts	d=4
 445200.1	level	low=15 high=15
 445206.1	level	low=50 high=50
-445317.0	counts	ec=0,0,0,449095,0,0,0,70,0,70,170
-445320.0	counts	ec=15,0,0,36,0,0,0,70,0,70,170
-445321.0	counts	ec=24,12,0,4,7,0,0,70,0,70,170
-445322.0	counts	ec=24,0,0,5,449436,0,0,70,0,70,170
-445325.0	counts	ec=38,0,0,62,0,0,0,70,0,70,170
-445327.0	counts	ec=0,0,0,463679,0,0,0,0,1200,0,0
-445328.0	counts	ec=69,0,0,77,0,0,1,1,0,80,170
-445330.0	counts	ec=46,0,0,61,0,0,0,70,0,70,170
-445331.0	counts	ec=0,0,0,448830,0,0,0,70,0,70,170
-445333.0	counts	ec=34,0,0,71,0,0,0,70,0,70,170
-445334.0	counts	ec=50,0,0,63,0,0,0,70,0,70,170
-445335.0	counts	ec=0,0,0,449433,0,0,0,70,0,70,170
-445336.0	counts	ec=0,0,0,449018,0,0,0,70,0,70,170
-445337.0	counts	ec=0,0,0,463678,0,0,0,0,1200,0,0
-445339.0	counts	ec=0,0,0,448710,0,0,0,70,0,70,170
-445340.0	counts	ec=9,0,0,40,0,0,0,70,0,70,170
-445341.0	counts	ec=0,0,0,449221,0,0,0,70,0,70,170
-445344.0	counts	ec=13,0,0,63,0,0,0,70,0,70,170
-445348.0	counts	ec=10,0,0,62,0,0,0,70,0,70,170
-445349.0	counts	ec=15,0,0,40,0,0,0,70,0,70,170
-445351.0	counts	ec=0,0,0,449120,0,0,0,70,0,70,170
-445353.0	counts	ec=24,12,0,3,61,0,0,70,0,70,170
-445358.0	counts	ec=9,0,0,32,0,0,0,70,0,70,170
-445359.0	counts	ec=0,0,0,448331,0,0,0,70,0,70,170
-445360.0	counts	ec=0,0,0,463677,0,0,0,0,1200,0,0
-445364.0	counts	ec=69,0,0,78,0,0,1,1,0,80,170
-445368.0	counts	ec=12,0,0,61,0,0,0,70,0,70,170
-445373.0	counts	ec=6,0,0,61,0,0,0,70,0,70,170
-445374.0	counts	ec=30,0,0,62,0,0,0,70,0,70,170
-445375.0	counts	ec=15,0,0,49,0,0,0,70,0,70,170
-445376.0	counts	ec=23,0,0,61,0,0,0,70,0,70,170
-445378.0	counts	ec=69,0,0,82,0,0,1,1,0,80,170
-445379.0	counts	ec=0,0,0,449055,0,0,0,70,0,70,170
-445380.0	counts	ec=69,0,0,79,0,0,1,1,0,80,170
-445381.0	counts	ec=9,0,0,49,0,0,0,70,0,70,170
-445383.0	counts	ec=0,0,0,448326,0,0,0,70,0,70,170
-445384.0	counts	ec=9,0,0,36,0,0,0,70,0,70,170
-445385.0	counts	ec=0,0,0,449112,0,0,0,70,0,70,170
-445386.0	counts	ec=25,0,0,63,449735,0,0,70,0,70,170
-445387.0	counts	ec=15,0,0,32,0,0,0,70,0,70,170
-445388.0	counts	ec=0,0,0,448335,0,0,0,70,0,70,170
-445389.0	counts	ec=12,0,0,61,449752,0,0,70,0,70,170
-445392.0	counts	ec=25,0,0,63,0,0,0,70,0,70,170
-445393.0	counts	ec=18,0,0,62,449739,0,0,70,0,70,170
-445394.0	counts	ec=0,0,0,448337,0,0,0,70,0,70,170
-445396.0	counts	ec=41,0,0,7,0,0,0,70,0,70,170
-445398.0	counts	ec=69,0,0,76,0,0,1,1,0,80,170
-445401.0	counts	ec=0,0,0,463680,0,0,0,0,1200,0,0
-445403.0	counts	ec=0,0,0,449213,0,0,0,70,0,70,170
+445317.0	counts	ec=0,0,0,449095,0,0,0,70,0,70,170 ec223761=0,0,0,449096,0,0,0,70,0,70,170 ec223762=0,0,0,449097,0,0,0,70,0,70,170
+445320.0	counts	ec=15,0,0,36,0,0,0,70,0,70,170 ec223673=18,0,0,36,0,0,0,70,0,70,170 ec223674=21,0,0,36,0,0,0,70,0,70,170
+445321.0	counts	ec=24,12,0,4,7,0,0,70,0,70,170 ec223688=29,15,0,4,7,0,0,70,0,70,170 ec223689=34,18,0,4,7,0,0,70,0,70,170
+445322.0	counts	ec=24,0,0,5,449436,0,0,70,0,70,170 ec223685=29,0,0,5,449437,0,0,70,0,70,170 ec223686=34,0,0,5,449438,0,0,70,0,70,170
+445325.0	counts	ec=38,0,0,62,0,0,0,70,0,70,170 ec223718=40,0,0,62,0,0,0,70,0,70,170 ec223719=43,0,0,62,0,0,0,70,0,70,170
+445327.0	counts	ec=0,0,0,463679,0,0,0,0,1200,0,0 ec223745=0,0,0,463679,0,0,0,0,2400,0,0 ec223747=0,0,0,463679,0,0,0,0,3600,0,0
+445328.0	counts	ec=69,0,0,77,0,0,1,1,0,80,170 ec223697=91,0,0,77,0,0,1,1,0,80,170 ec223698=115,0,0,77,0,0,1,1,0,80,170
+445330.0	counts	ec=46,0,0,61,0,0,0,70,0,70,170 ec223724=56,0,0,61,0,0,0,70,0,70,170 ec223725=66,0,0,61,0,0,0,70,0,70,170
+445331.0	counts	ec=0,0,0,448830,0,0,0,70,0,70,170 ec223774=0,0,0,448831,0,0,0,70,0,70,170 ec223775=0,0,0,448832,0,0,0,70,0,70,170
+445333.0	counts	ec=34,0,0,71,0,0,0,70,0,70,170 ec223691=42,0,0,71,0,0,0,70,0,70,170 ec223692=49,0,0,71,0,0,0,70,0,70,170
+445334.0	counts	ec=50,0,0,63,0,0,0,70,0,70,170 ec223712=61,0,0,63,0,0,0,70,0,70,170 ec223713=72,0,0,63,0,0,0,70,0,70,170
+445335.0	counts	ec=0,0,0,449433,0,0,0,70,0,70,170 ec223649=0,0,0,449434,0,0,0,70,0,70,170 ec223650=0,0,0,449435,0,0,0,70,0,70,170
+445336.0	counts	ec=0,0,0,449018,0,0,0,70,0,70,170 ec223771=0,0,0,449019,0,0,0,70,0,70,170 ec223772=0,0,0,449020,0,0,0,70,0,70,170
+445337.0	counts	ec=0,0,0,463678,0,0,0,0,1200,0,0 ec223755=0,0,0,463678,0,0,0,0,2400,0,0 ec223756=0,0,0,463678,0,0,0,0,3600,0,0
+445339.0	counts	ec=0,0,0,448710,0,0,0,70,0,70,170 ec223780=0,0,0,448714,0,0,0,70,0,70,170 ec223781=0,0,0,448716,0,0,0,70,0,70,170
+445340.0	counts	ec=9,0,0,40,0,0,0,70,0,70,170 ec223670=11,0,0,40,0,0,0,70,0,70,170 ec223671=13,0,0,40,0,0,0,70,0,70,170
+445341.0	counts	ec=0,0,0,449221,0,0,0,70,0,70,170 ec223783=0,0,0,449223,0,0,0,70,0,70,170 ec223784=0,0,0,449222,0,0,0,70,0,70,170
+445344.0	counts	ec=13,0,0,63,0,0,0,70,0,70,170 ec223727=18,0,0,63,0,0,0,70,0,70,170 ec223728=23,0,0,63,0,0,0,70,0,70,170
+445348.0	counts	ec=10,0,0,62,0,0,0,70,0,70,170 ec223733=13,0,0,62,0,0,0,70,0,70,170 ec223734=15,0,0,62,0,0,0,70,0,70,170
+445349.0	counts	ec=15,0,0,40,0,0,0,70,0,70,170 ec223679=18,0,0,40,0,0,0,70,0,70,170 ec223680=21,0,0,40,0,0,0,70,0,70,170
+445351.0	counts	ec=0,0,0,449120,0,0,0,70,0,70,170 ec223767=0,0,0,449118,0,0,0,70,0,70,170 ec223768=0,0,0,449117,0,0,0,70,0,70,170
+445353.0	counts	ec=24,12,0,3,61,0,0,70,0,70,170 ec223682=29,14,0,3,61,0,0,70,0,70,170 ec223683=34,17,0,3,61,0,0,70,0,70,170
+445358.0	counts	ec=9,0,0,32,0,0,0,70,0,70,170 ec223658=11,0,0,32,0,0,0,70,0,70,170 ec223659=13,0,0,32,0,0,0,70,0,70,170
+445359.0	counts	ec=0,0,0,448331,0,0,0,70,0,70,170 ec223792=0,0,0,448332,0,0,0,70,0,70,170 ec223793=0,0,0,448333,0,0,0,70,0,70,170
+445360.0	counts	ec=0,0,0,463677,0,0,0,0,1200,0,0 ec223752=0,0,0,463677,0,0,0,0,2400,0,0 ec223753=0,0,0,463677,0,0,0,0,3600,0,0
+445364.0	counts	ec=69,0,0,78,0,0,1,1,0,80,170 ec223694=91,0,0,78,0,0,1,1,0,80,170 ec223695=115,0,0,78,0,0,1,1,0,80,170
+445368.0	counts	ec=12,0,0,61,0,0,0,70,0,70,170 ec223652=14,0,0,61,0,0,0,70,0,70,170 ec223653=17,0,0,61,0,0,0,70,0,70,170
+445373.0	counts	ec=6,0,0,61,0,0,0,70,0,70,170 ec223739=8,0,0,61,0,0,0,70,0,70,170 ec223740=11,0,0,61,0,0,0,70,0,70,170
+445374.0	counts	ec=30,0,0,62,0,0,0,70,0,70,170 ec223715=33,0,0,62,0,0,0,70,0,70,170 ec223716=35,0,0,62,0,0,0,70,0,70,170
+445375.0	counts	ec=15,0,0,49,0,0,0,70,0,70,170 ec223676=18,0,0,49,0,0,0,70,0,70,170 ec223677=21,0,0,49,0,0,0,70,0,70,170
+445376.0	counts	ec=23,0,0,61,0,0,0,70,0,70,170 ec223721=33,0,0,61,0,0,0,70,0,70,170 ec223722=43,0,0,61,0,0,0,70,0,70,170
+445378.0	counts	ec=69,0,0,82,0,0,1,1,0,80,170 ec223700=91,0,0,82,0,0,1,1,0,80,170 ec223701=115,0,0,82,0,0,1,1,0,80,170
+445379.0	counts	ec=0,0,0,449055,0,0,0,70,0,70,170 ec223758=0,0,0,449056,0,0,0,70,0,70,170 ec223759=0,0,0,449059,0,0,0,70,0,70,170
+445380.0	counts	ec=69,0,0,79,0,0,1,1,0,80,170 ec223703=91,0,0,79,0,0,1,1,0,80,170 ec223704=115,0,0,79,0,0,1,1,0,80,170
+445381.0	counts	ec=9,0,0,49,0,0,0,70,0,70,170 ec223667=11,0,0,49,0,0,0,70,0,70,170 ec223668=13,0,0,49,0,0,0,70,0,70,170
+445383.0	counts	ec=0,0,0,448326,0,0,0,70,0,70,170 ec223795=0,0,0,448327,0,0,0,70,0,70,170 ec223796=0,0,0,448328,0,0,0,70,0,70,170
+445384.0	counts	ec=9,0,0,36,0,0,0,70,0,70,170 ec223664=11,0,0,36,0,0,0,70,0,70,170 ec223665=13,0,0,36,0,0,0,70,0,70,170
+445385.0	counts	ec=0,0,0,449112,0,0,0,70,0,70,170 ec223764=0,0,0,449113,0,0,0,70,0,70,170 ec223765=0,0,0,449114,0,0,0,70,0,70,170
+445386.0	counts	ec=25,0,0,63,449735,0,0,70,0,70,170 ec223730=31,0,0,63,449736,0,0,70,0,70,170 ec223731=36,0,0,63,449737,0,0,70,0,70,170
+445387.0	counts	ec=15,0,0,32,0,0,0,70,0,70,170 ec223661=18,0,0,32,0,0,0,70,0,70,170 ec223662=21,0,0,32,0,0,0,70,0,70,170
+445388.0	counts	ec=0,0,0,448335,0,0,0,70,0,70,170 ec223789=0,0,0,448336,0,0,0,70,0,70,170 ec223790=0,0,0,448334,0,0,0,70,0,70,170
+445389.0	counts	ec=12,0,0,61,449752,0,0,70,0,70,170 ec223799=14,0,0,61,449743,0,0,70,0,70,170 ec223800=17,0,0,61,449744,0,0,70,0,70,170
+445392.0	counts	ec=25,0,0,63,0,0,0,70,0,70,170 ec223709=36,0,0,63,0,0,0,70,0,70,170 ec223710=47,0,0,63,0,0,0,70,0,70,170
+445393.0	counts	ec=18,0,0,62,449739,0,0,70,0,70,170 ec223736=20,0,0,62,449740,0,0,70,0,70,170 ec223737=23,0,0,62,449741,0,0,70,0,70,170
+445394.0	counts	ec=0,0,0,448337,0,0,0,70,0,70,170 ec223786=0,0,0,448338,0,0,0,70,0,70,170 ec223787=0,0,0,448339,0,0,0,70,0,70,170
+445396.0	counts	ec=41,0,0,7,0,0,0,70,0,70,170 ec223655=50,0,0,7,0,0,0,70,0,70,170 ec223656=59,0,0,7,0,0,0,70,0,70,170
+445398.0	counts	ec=69,0,0,76,0,0,1,1,0,80,170 ec223706=91,0,0,76,0,0,1,1,0,80,170 ec223707=115,0,0,76,0,0,1,1,0,80,170
+445401.0	counts	ec=0,0,0,463680,0,0,0,0,1200,0,0 ec223749=0,0,0,463680,0,0,0,0,2400,0,0 ec223750=0,0,0,463680,0,0,0,0,3600,0,0
+445403.0	counts	ec=0,0,0,449213,0,0,0,70,0,70,170 ec223777=0,0,0,449212,0,0,0,70,0,70,170 ec223778=0,0,0,449211,0,0,0,70,0,70,170
 445468.1	level	sp=0.247969002 schools=36 always=1 wider=0.0500000007
 445468.2	level	low=50 high=50
 445474.0	lasts	d=18
@@ -18180,26 +18218,58 @@
 448287.1	level	low=5 high=5
 448326.1	scaled	coefficient=-0.0792908296 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448326.2	scaled	coefficient=0.35680875182 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448327.1	scaled	coefficient=-0.11893626302 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448327.2	scaled	coefficient=0.43609958887 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448328.1	scaled	coefficient=-0.1585816741 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448328.2	scaled	coefficient=0.51539039612 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448331.1	scaled	coefficient=-0.0792908296 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448331.2	scaled	coefficient=0.35680875182 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448332.1	scaled	coefficient=-0.11893624812 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448332.2	scaled	coefficient=0.43609958887 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448333.1	scaled	coefficient=-0.1585816741 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448333.2	scaled	coefficient=0.51539039612 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448334.1	scaled	coefficient=-0.1585816741 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448334.2	scaled	coefficient=0.51539039612 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448335.1	scaled	coefficient=-0.0792908296 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448335.2	scaled	coefficient=0.35680875182 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448336.1	scaled	coefficient=-0.11893624812 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448336.2	scaled	coefficient=0.43609958887 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448337.1	scaled	coefficient=-0.0792908296 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448337.2	scaled	coefficient=0.35680875182 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448338.1	scaled	coefficient=-0.11893624812 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448338.2	scaled	coefficient=0.43609958887 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448339.1	scaled	coefficient=-0.1585816741 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+448339.2	scaled	coefficient=0.51539039612 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 448403.3	level	low=20 high=20
 448403.4	level	low=10 high=10
 448405.1	level	sp=4.4000001 schools=32 always=1 a=15.0
 448508.0	lasts	d=8
 448710.1	scaled	coefficient=66.64029693604 curve=SpellScaling.DamageReplaceStat max=80
 448710.2	scaled	coefficient=0.4074203372 curve=SpellScaling.Item max=80
+448714.1	scaled	coefficient=80.92040252686 curve=SpellScaling.DamageReplaceStat max=80
+448714.2	scaled	coefficient=0.49491122365 curve=SpellScaling.Item max=80
+448716.1	scaled	coefficient=95.20050048828 curve=SpellScaling.DamageReplaceStat max=80
+448716.2	scaled	coefficient=0.5824020505 curve=SpellScaling.Item max=80
 448830.1	scaled	coefficient=79.81240081787 curve=SpellScaling.DamageReplaceStat max=80
+448831.1	scaled	coefficient=96.91500091553 curve=SpellScaling.DamageReplaceStat max=80
+448832.1	scaled	coefficient=114.01808166504 curve=SpellScaling.DamageReplaceStat max=80
 448856.2	level	low=125 high=125
 448862.1	level	t=2
 449001.1	level	low=300 high=300
 449018.1	scaled	coefficient=79.82939910889 curve=SpellScaling.DamageReplaceStat max=80
+449019.1	scaled	coefficient=96.93569946289 curve=SpellScaling.DamageReplaceStat max=80
+449020.1	scaled	coefficient=114.04199981689 curve=SpellScaling.DamageReplaceStat max=80
 449055.1	scaled	coefficient=0.4761942625 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
+449056.1	scaled	coefficient=0.57891988754 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
+449059.1	scaled	coefficient=0.68077492714 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 449095.1	scaled	coefficient=0.4761942625 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
+449096.1	scaled	coefficient=0.57891988754 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
+449097.1	scaled	coefficient=0.68077492714 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
 449112.1	scaled	coefficient=0.4761942625 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
+449113.1	scaled	coefficient=0.57891988754 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
+449114.1	scaled	coefficient=0.68077492714 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=80
+449117.1	scaled	coefficient=0.68077492714 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
+449118.1	scaled	coefficient=0.57891988754 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
 449120.1	scaled	coefficient=0.4761942625 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl min=70 max=80
 449178.1	level	low=-50 high=-50
 449182.1	level	low=4 high=4
@@ -18207,8 +18277,12 @@
 449184.1	level	low=8 high=8
 449185.1	level	low=10 high=10
 449191.1	level	low=-10 high=-10
+449211.1	scaled	coefficient=49.58359909058 curve=SpellScaling.DamageSecondary max=80
+449212.1	scaled	coefficient=42.14599990845 curve=SpellScaling.DamageSecondary max=80
 449213.1	scaled	coefficient=34.70840072632 curve=SpellScaling.DamageSecondary max=80
 449221.1	scaled	coefficient=9.57952976227 curve=SpellScaling.DamageReplaceStat max=80
+449222.1	scaled	coefficient=13.68500041962 curve=SpellScaling.DamageReplaceStat max=80
+449223.1	scaled	coefficient=11.63230037689 curve=SpellScaling.DamageReplaceStat max=80
 449257.2	scaled	coefficient=1.40531003475 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 449275.1	scaled	coefficient=1.15159761906 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 449314.2	level	low=5 high=5
@@ -18230,7 +18304,11 @@
 449412.1	level	low=800 high=800
 449412.2	level	low=2400 high=2400
 449433.1	level	low=6 high=6
+449434.1	level	low=8 high=8
+449435.1	level	low=10 high=10
 449436.1	level	low=3 high=3
+449437.1	level	low=4 high=4
+449438.1	level	low=5 high=5
 449538.1	level	low=10 high=10
 449558.2	level	low=15 high=15
 449582.1	level	low=2000 high=2000
@@ -18260,7 +18338,13 @@
 449707.1	level	low=-90000 high=-90000
 449710.1	level	
 449735.1	level	low=-10 high=-10
+449736.1	level	low=-15 high=-15
+449737.1	level	low=-20 high=-20
 449739.1	scaled	coefficient=0.05000000075 curve=SpellScaling.Health multiplier=StaminaMultByILvl max=80
+449740.1	scaled	coefficient=0.05999999866 curve=SpellScaling.Health multiplier=StaminaMultByILvl max=80
+449741.1	scaled	coefficient=0.0700000003 curve=SpellScaling.Health multiplier=StaminaMultByILvl max=80
+449743.1	level	low=20 high=20
+449744.1	level	low=25 high=25
 449752.1	level	low=15 high=15
 449792.1	scaled	coefficient=0.04817947 curve=SuperiorF_0 multiplier=CombatRatingsMultByILvl level=item
 449801.1	level	sp=3.53236008 schools=32 always=1 a=10.0
@@ -18760,7 +18844,7 @@
 455482.2	scaled	coefficient=0.99986165762 curve=SuperiorF_0 level=item
 455483.1	level	low=10 high=10
 455486.1	scaled	coefficient=92.1053314209 curve=DamageSecondaryF level=item
-455488.0	counts	ec=9,0,0,36,0,0,0,70,0,70,170
+455488.0	counts	ec=9,0,0,36,0,0,0,70,0,70,170 ec223664=11,0,0,36,0,0,0,70,0,70,170 ec223665=13,0,0,36,0,0,0,70,0,70,170
 455490.1	level	low=15 high=15
 455501.1	level	low=10 high=10
 455514.1	level	low=100 high=100
@@ -20074,49 +20158,49 @@
 1235985.1	level	low=5 high=5
 1235987.1	level	low=10 high=10
 1235988.1	level	low=15 high=15
-1236054.0	counts	ec=32,93,0,4,7,0,0,80,0,120,0
-1236055.0	counts	ec=22,0,0,62,0,0,0,80,0,120,0
-1236056.0	counts	ec=44,0,0,62,1242751,0,0,80,0,120,0
-1236057.0	counts	ec=15,186,0,63,7,0,0,80,0,120,0
-1236058.0	counts	ec=22,0,0,49,0,0,0,80,0,120,0
-1236059.0	counts	ec=0,0,0,1236700,0,0,0,80,0,120,0
-1236060.0	counts	ec=27,0,0,49,0,0,0,80,0,120,0
-1236061.0	counts	ec=26,0,0,61,0,0,0,80,0,120,0
-1236062.0	counts	ec=52,0,0,61,0,0,0,80,0,120,0
-1236063.0	counts	ec=15,0,0,79,0,0,1,1,0,175,367
-1236064.0	counts	ec=15,0,0,76,0,0,1,1,0,175,367
-1236065.0	counts	ec=0,0,0,1236733,0,0,0,80,0,120,0
-1236066.0	counts	ec=0,0,0,1236724,0,0,0,80,0,120,0
-1236067.0	counts	ec=0,0,0,1236727,0,0,0,80,0,120,0
-1236068.0	counts	ec=32,12,0,3,61,0,0,80,0,120,0
-1236069.0	counts	ec=36,0,0,71,0,0,0,80,0,120,0
-1236070.0	counts	ec=9,0,0,61,0,0,0,80,0,120,0
-1236071.0	counts	ec=17,0,0,61,1242799,0,0,80,0,120,0
-1236072.0	counts	ec=22,186,0,62,7,0,0,80,0,120,0
-1236073.0	counts	ec=22,0,0,32,0,0,0,80,0,120,0
-1236074.0	counts	ec=27,0,0,32,0,0,0,80,0,120,0
-1236075.0	counts	ec=44,0,0,63,0,0,0,80,0,120,0
-1236076.0	counts	ec=89,0,0,63,0,0,0,80,0,120,0
-1236077.0	counts	ec=15,0,0,77,0,0,1,1,0,175,367
-1236078.0	counts	ec=15,0,0,81,0,0,1,1,0,175,367
-1236079.0	counts	ec=0,0,0,1236735,0,0,0,80,0,120,0
-1236080.0	counts	ec=0,0,0,1236737,0,0,0,80,0,120,0
-1236081.0	counts	ec=0,0,0,1236729,0,0,0,80,0,120,0
-1236082.0	counts	ec=32,0,0,5,1236707,0,0,80,0,120,0
-1236083.0	counts	ec=15,0,0,63,0,0,0,80,0,120,0
-1236084.0	counts	ec=30,0,0,63,1242772,0,0,80,0,120,0
-1236085.0	counts	ec=9,186,0,61,7,0,0,80,0,120,0
-1236086.0	counts	ec=22,0,0,36,0,0,0,80,0,120,0
-1236087.0	counts	ec=22,0,0,40,0,0,0,80,0,120,0
-1236088.0	counts	ec=27,0,0,36,0,0,0,80,0,120,0
-1236089.0	counts	ec=27,0,0,40,0,0,0,80,0,120,0
-1236090.0	counts	ec=66,0,0,62,0,0,0,80,0,120,0
-1236091.0	counts	ec=132,0,0,62,0,0,0,80,0,120,0
-1236092.0	counts	ec=15,0,0,78,0,0,1,1,0,175,367
-1236093.0	counts	ec=15,0,0,82,0,0,1,1,0,175,367
-1236094.0	counts	ec=0,0,0,1236739,0,0,0,80,0,120,0
-1236095.0	counts	ec=0,0,0,1236741,0,0,0,80,0,120,0
-1236097.0	counts	ec=0,0,0,1236712,0,0,0,80,0,120,0
+1236054.0	counts	ec=32,93,0,4,7,0,0,80,0,120,0 ec243947=40,116,0,4,7,0,0,80,0,120,0
+1236055.0	counts	ec=22,0,0,62,0,0,0,80,0,120,0 ec243949=33,0,0,62,0,0,0,80,0,120,0
+1236056.0	counts	ec=44,0,0,62,1242751,0,0,80,0,120,0 ec243951=55,0,0,62,1242755,0,0,80,0,120,0
+1236057.0	counts	ec=15,186,0,63,7,0,0,80,0,120,0 ec243953=19,232,0,63,7,0,0,80,0,120,0
+1236058.0	counts	ec=22,0,0,49,0,0,0,80,0,120,0 ec243955=24,0,0,49,0,0,0,80,0,120,0
+1236059.0	counts	ec=0,0,0,1236700,0,0,0,80,0,120,0 ec243957=0,0,0,1236701,0,0,0,80,0,120,0
+1236060.0	counts	ec=27,0,0,49,0,0,0,80,0,120,0 ec243959=29,0,0,49,0,0,0,80,0,120,0
+1236061.0	counts	ec=26,0,0,61,0,0,0,80,0,120,0 ec243961=39,0,0,61,0,0,0,80,0,120,0
+1236062.0	counts	ec=52,0,0,61,0,0,0,80,0,120,0 ec243963=65,0,0,61,0,0,0,80,0,120,0
+1236063.0	counts	ec=15,0,0,79,0,0,1,1,0,175,367 ec243965=30,0,0,79,0,0,1,1,0,175,367
+1236064.0	counts	ec=15,0,0,76,0,0,1,1,0,175,367 ec243967=30,0,0,76,0,0,1,1,0,175,367
+1236065.0	counts	ec=0,0,0,1236733,0,0,0,80,0,120,0 ec243969=0,0,0,1236734,0,0,0,80,0,120,0
+1236066.0	counts	ec=0,0,0,1236724,0,0,0,80,0,120,0 ec243971=0,0,0,1236725,0,0,0,80,0,120,0
+1236067.0	counts	ec=0,0,0,1236727,0,0,0,80,0,120,0 ec243973=0,0,0,1236728,0,0,0,80,0,120,0
+1236068.0	counts	ec=32,12,0,3,61,0,0,80,0,120,0 ec243975=40,15,0,3,61,0,0,80,0,120,0
+1236069.0	counts	ec=36,0,0,71,0,0,0,80,0,120,0 ec243977=50,0,0,71,0,0,0,80,0,120,0
+1236070.0	counts	ec=9,0,0,61,0,0,0,80,0,120,0 ec243979=13,0,0,61,0,0,0,80,0,120,0
+1236071.0	counts	ec=17,0,0,61,1242799,0,0,80,0,120,0 ec243981=22,0,0,61,1242800,0,0,80,0,120,0
+1236072.0	counts	ec=22,186,0,62,7,0,0,80,0,120,0 ec243983=28,232,0,62,7,0,0,80,0,120,0
+1236073.0	counts	ec=22,0,0,32,0,0,0,80,0,120,0 ec243985=24,0,0,32,0,0,0,80,0,120,0
+1236074.0	counts	ec=27,0,0,32,0,0,0,80,0,120,0 ec243987=29,0,0,32,0,0,0,80,0,120,0
+1236075.0	counts	ec=44,0,0,63,0,0,0,80,0,120,0 ec243989=67,0,0,63,0,0,0,80,0,120,0
+1236076.0	counts	ec=89,0,0,63,0,0,0,80,0,120,0 ec243991=111,0,0,63,0,0,0,80,0,120,0
+1236077.0	counts	ec=15,0,0,77,0,0,1,1,0,175,367 ec243993=30,0,0,77,0,0,1,1,0,175,367
+1236078.0	counts	ec=15,0,0,81,0,0,1,1,0,175,367 ec243995=30,0,0,81,0,0,1,1,0,175,367
+1236079.0	counts	ec=0,0,0,1236735,0,0,0,80,0,120,0 ec243997=0,0,0,1236736,0,0,0,80,0,120,0
+1236080.0	counts	ec=0,0,0,1236737,0,0,0,80,0,120,0 ec243999=0,0,0,1236738,0,0,0,80,0,120,0
+1236081.0	counts	ec=0,0,0,1236729,0,0,0,80,0,120,0 ec244001=0,0,0,1236730,0,0,0,80,0,120,0
+1236082.0	counts	ec=32,0,0,5,1236707,0,0,80,0,120,0 ec244003=40,0,0,5,1236708,0,0,80,0,120,0
+1236083.0	counts	ec=15,0,0,63,0,0,0,80,0,120,0 ec244005=22,0,0,63,0,0,0,80,0,120,0
+1236084.0	counts	ec=30,0,0,63,1242772,0,0,80,0,120,0 ec244007=37,0,0,63,1242773,0,0,80,0,120,0
+1236085.0	counts	ec=9,186,0,61,7,0,0,80,0,120,0 ec244009=11,232,0,61,7,0,0,80,0,120,0
+1236086.0	counts	ec=22,0,0,36,0,0,0,80,0,120,0 ec244011=24,0,0,36,0,0,0,80,0,120,0
+1236087.0	counts	ec=22,0,0,40,0,0,0,80,0,120,0 ec244013=24,0,0,40,0,0,0,80,0,120,0
+1236088.0	counts	ec=27,0,0,36,0,0,0,80,0,120,0 ec244015=29,0,0,36,0,0,0,80,0,120,0
+1236089.0	counts	ec=27,0,0,40,0,0,0,80,0,120,0 ec244017=29,0,0,40,0,0,0,80,0,120,0
+1236090.0	counts	ec=66,0,0,62,0,0,0,80,0,120,0 ec244019=99,0,0,62,0,0,0,80,0,120,0
+1236091.0	counts	ec=132,0,0,62,0,0,0,80,0,120,0 ec244021=166,0,0,62,0,0,0,80,0,120,0
+1236092.0	counts	ec=15,0,0,78,0,0,1,1,0,175,367 ec244023=30,0,0,78,0,0,1,1,0,175,367
+1236093.0	counts	ec=15,0,0,82,0,0,1,1,0,175,367 ec244025=30,0,0,82,0,0,1,1,0,175,367
+1236094.0	counts	ec=0,0,0,1236739,0,0,0,80,0,120,0 ec244027=0,0,0,1236740,0,0,0,80,0,120,0
+1236095.0	counts	ec=0,0,0,1236741,0,0,0,80,0,120,0 ec244029=0,0,0,1236742,0,0,0,80,0,120,0
+1236097.0	counts	ec=0,0,0,1236712,0,0,0,80,0,120,0 ec244031=0,0,0,1236721,0,0,0,80,0,120,0
 1236360.1	level	low=6 high=6
 1236616.1	scaled	coefficient=2.78763985634 curve=SuperiorF_0 level=item
 1236671.0	lasts	d=5
@@ -20124,21 +20208,34 @@
 1236671.2	level	low=10 high=10
 1236671.3	level	low=30 high=30
 1236700.1	level	low=1 high=1
+1236701.1	level	low=2 high=2
 1236707.1	level	low=2 high=2
+1236708.1	level	low=5 high=5
 1236712.1	scaled	coefficient=0.50604653358 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1236720.0	lasts	d=120
 1236720.1	level	low=-20 high=-20
 1236720.2	level	low=-20 high=-20
+1236721.1	scaled	coefficient=0.63255810738 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1236724.1	scaled	coefficient=0.50604653358 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+1236725.1	scaled	coefficient=0.63255810738 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1236727.1	scaled	coefficient=0.50604653358 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+1236728.1	scaled	coefficient=0.63255810738 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1236729.1	scaled	coefficient=0.50604653358 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+1236730.1	scaled	coefficient=0.63255810738 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1236733.1	scaled	coefficient=11.99199008942 curve=SpellScaling.DamageReplaceStat max=90
+1236734.1	scaled	coefficient=9.62662220001 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1236735.1	scaled	coefficient=78.40039825439 curve=SpellScaling.DamageReplaceStat max=90
+1236736.1	scaled	coefficient=98.00202178955 curve=SpellScaling.DamageReplaceStat max=90
 1236737.1	scaled	coefficient=109.84668731689 curve=SpellScaling.DamageReplaceStat max=90
 1236737.2	scaled	coefficient=17.3744468689 curve=SpellScaling.DamageReplaceStat max=90
+1236738.1	scaled	coefficient=109.84668731689 curve=SpellScaling.DamageSecondary max=90
+1236738.2	scaled	coefficient=21.71805953979 curve=SpellScaling.DamageReplaceStat max=90
 1236739.1	scaled	coefficient=7.68408966064 curve=SpellScaling.DamageSecondary max=90
 1236739.2	scaled	coefficient=32.67298126221 curve=SpellScaling.DamageSecondary max=90
+1236740.1	scaled	coefficient=9.608502388 curve=SpellScaling.DamageSecondary max=90
+1236740.2	scaled	coefficient=40.84395980835 curve=SpellScaling.DamageSecondary max=90
 1236741.1	scaled	coefficient=0.40768840909 curve=SpellScaling.Item max=90
+1236742.1	scaled	coefficient=0.50961059332 curve=SpellScaling.Item max=90
 1236763.1	scaled	coefficient=0.180494681 curve=SuperiorF_0 level=item
 1236763.2	scaled	coefficient=0.05414840207 curve=SuperiorF_0 level=item
 1236767.1	scaled	coefficient=0.180494681 curve=SuperiorF_0 level=item
@@ -20291,12 +20388,17 @@
 1242747.2	level	low=100 high=100
 1242751.1	level	low=2 high=2
 1242751.2	level	low=5 high=5
+1242755.1	level	low=3 high=3
+1242755.2	level	low=5 high=5
 1242759.0	counts	u=2
 1242763.1	level	low=4 high=4
 1242768.1	level	low=2 high=2
 1242772.2	level	low=60 high=60
+1242773.2	level	low=60 high=60
 1242799.1	level	low=1 high=1
 1242799.2	level	low=60 high=60
+1242800.1	level	low=1 high=1
+1242800.2	level	low=30 high=30
 1242862.1	level	low=8 high=8
 1242862.2	level	low=20 high=20
 1242903.1	level	low=40 high=40
@@ -21945,7 +22047,7 @@
 1291636.1	level	sp=11.6999998 heal=1 always=1 a=40.0
 1291636.2	level	low=4 high=4
 1291636.3	level	low=30 high=30
-1291694.0	counts	ec=0,0,0,1297651,0,0,0,80,0,120,0
+1291694.0	counts	ec=0,0,0,1297651,0,0,0,80,0,120,0 ec273072=0,0,0,1297652,0,0,0,80,0,120,0
 1291725.2	level	low=50 high=50
 1291725.3	level	low=50 high=50
 1291791.1	level	low=5 high=5
@@ -22036,6 +22138,7 @@
 1297365.1	level	low=1 high=1
 1297365.2	level	low=2 high=2
 1297651.1	scaled	coefficient=0.60794430971 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
+1297652.1	scaled	coefficient=0.70843094587 curve=SpellScaling.Item multiplier=CombatRatingsMultByILvl max=90
 1297761.1	level	
 1297908.1	level	t=0.5
 1297911.2	scaled	coefficient=566.38830566406 curve=DamageReplaceStatF level=item

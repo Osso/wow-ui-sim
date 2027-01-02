@@ -21,6 +21,8 @@ pub struct Reader<'a> {
     pub sim: &'a SimState,
     /// The item that shows the text.
     pub item: Option<(u32, ItemKind)>,
+    /// The ID of the item that selects the enchant of a recipe.
+    pub enchant_item: Option<u32>,
     /// Whether the spell power and the attack power of the player are in the amounts.
     pub has_modifiers: bool,
     /// The spell power of the pet, for the text of a spell of the pet.
@@ -83,6 +85,7 @@ impl<'a> Reader<'a> {
         Self {
             sim,
             item: None,
+            enchant_item: None,
             has_modifiers: true,
             pet_power: None,
             aura: None,
