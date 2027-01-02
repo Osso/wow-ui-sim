@@ -1,9 +1,11 @@
 use rilua::{LuaApiMut, Val};
 use sim_frames::lua_api::editbox_update::editbox_ids;
-pub(crate) use sim_frames::lua_api::editbox_update::flush_state;
 use sim_frames::lua_api::editbox_update::flush_updates;
 use sim_frames::lua_api::editbox_update::publish_editor_scroll_range;
 use sim_frames::lua_api::editbox_update::take_visible_text_change;
+pub(crate) use sim_frames::lua_api::editbox_update::{
+    boxes_in_walk, flush_box, flush_others, flush_state,
+};
 
 use super::env::{WowLuaAppData, WowLuaEnv};
 

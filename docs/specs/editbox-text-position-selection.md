@@ -67,14 +67,14 @@ The error fixture installs a separate XML intrinsic precall, preserving normal h
 VERIFIED on Retail, PTR, Forever and Mists (clean-room answer 332) and on Wrath ([C10](../wowdecomp-audit/cataclysm-15595.md#c10--editbox-text-notifications-cross-different-mutationupdate-boundaries)); INFERRED on Era and Anniversary.
 
 - [x] A pass prepares the drawn text, sends `OnCursorChanged`, then `OnTextChanged`. It does not loop.
-- [x] The passes are: the frame update of a visible box, after its `OnUpdate`; a key-down on the focused box, before `OnKeyDown`; a mouse-down on the box, after `OnMouseDown`. The pass of a mouse-down sends the text change only; the cursor waits for the next pass.
+- [x] The passes are: the frame update of a visible box, directly after its `OnUpdate` and before the next frame; a key-down on the focused box, before `OnKeyDown`; a mouse-down on the box, after `OnMouseDown`. The pass of a mouse-down sends the text change only; the cursor waits for the next pass.
 - [x] The end of a Lua call, `SetText`, a focus change and `Show` send nothing.
 - [x] A changed text marks both events, also when the cursor index stays. A changed cursor index and a new focus mark the cursor only. `SetFocus` on the focused box marks nothing.
 - [x] The GUI keeps its fast tick while a visible box has an event to send, so typed text is drawn without delay.
 
 ## Known deviations
 
-- The simulator runs the frame-update pass of all boxes after all `OnUpdate` handlers. The client does it box by box, each after the `OnUpdate` of that box.
+- A box without an `OnUpdate` handler gets its frame-update pass after all `OnUpdate` handlers. The client does it at the place of the box in the frame loop.
 - A changed size or font sends the cursor only. The client marks the text change too.
 - A new box has a pending text change on Retail 12.1.5 and Forever only. The client has it on PTR and Mists too.
 - A box without a layout rectangle, or without a font, gets the text change without a cursor event.

@@ -40,11 +40,44 @@ struct EditBoxUpdate {
 
 /// The loader may already be executing inside Lua. Never borrow its owning cell.
 pub fn flush_state(state: &mut LuaState) -> crate::Result<()> {
+    flush_others(state, &[])
+}
+
+/// The pass of every box that is not in `passed`.
+pub fn flush_others(state: &mut LuaState, passed: &[u64]) -> crate::Result<()> {
+    let mut ids = editbox_ids(&flush_inputs(state)?.0);
+    ids.retain(|id| !passed.contains(id));
+    flush_ids(state, ids)
+}
+
+/// The pass of one box, in the layout from before the frame loop.
+pub fn flush_box(state: &mut LuaState, id: u64) -> crate::Result<()> {
+    flush_ids(state, vec![id])
+}
+
+fn flush_ids(state: &mut LuaState, ids: Vec<u64>) -> crate::Result<()> {
     let (sim, fonts) = flush_inputs(state)?;
-    let ids = editbox_ids(&sim);
     flush_updates(&sim, fonts.as_ref(), ids, |id, name, args| {
         fire_update(state, id, name, args)
     })
+}
+
+/// The edit boxes among `frame_ids`. The client resolves the layout before the frame loop.
+pub fn boxes_in_walk(state: &mut LuaState, frame_ids: &[u64]) -> crate::Result<Vec<u64>> {
+    let mut sim = super::methods::borrow_state_mut(state)?;
+    let boxes: Vec<u64> = frame_ids
+        .iter()
+        .copied()
+        .filter(|&id| {
+            sim.widgets
+                .get(id)
+                .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::EditBox)
+        })
+        .collect();
+    if !boxes.is_empty() {
+        sim.ensure_heartbeat_layout_rects();
+    }
+    Ok(boxes)
 }
 
 type FlushInputs = (Rc<RefCell<SimState>>, Option<FontSystem>);
