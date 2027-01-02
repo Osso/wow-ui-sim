@@ -4,7 +4,7 @@ use rilua::vm::closure::Closure;
 use rilua::vm::closure::RustClosure;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult};
 pub use sim_base::lua_api::timer_layout::RiluaPendingTimer;
 pub use sim_base::lua_api::timer_layout::get_timer_callback;
 pub(crate) use sim_base::lua_api::timer_layout::store_timer_callback;
@@ -102,6 +102,7 @@ mod function_container_tests {
     use super::*;
     use crate::lua_api::WowLuaEnv;
     use crate::lua_api::methods::call_function_state_multi;
+    use rilua::Val;
 
     #[test]
     fn native_timer_functions_accept_and_return_containers() {

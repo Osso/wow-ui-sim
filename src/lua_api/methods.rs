@@ -19,6 +19,7 @@ pub use sim_base::lua_api::methods::registry_set;
 pub use sim_base::lua_api::methods::registry_table_or_create;
 pub use sim_base::lua_api::methods::state_handle;
 pub use sim_base::lua_api::methods::table_get;
+#[cfg(test)]
 pub use sim_base::lua_api::methods::table_get_static;
 pub use sim_base::lua_api::methods::table_set;
 pub(crate) use sim_base::lua_api::methods::table_set_num;

@@ -124,7 +124,7 @@ pub(super) fn texture_body_code(
     args: &mut XmlLuaArgs,
 ) -> String {
     let mut code = String::new();
-    append_texture_properties(&mut code, texture, is_mask, is_line, args);
+    append_texture_properties(&mut code, texture, is_mask, is_line);
     code.push_str(&emit_sourceless_wrap_code(texture, args));
     if is_line {
         append_line_anchors(&mut code, texture, subst_parent_name, args);
@@ -140,7 +140,6 @@ fn append_texture_properties(
     texture: &crate::xml::TextureXml,
     is_mask: bool,
     is_line: bool,
-    args: &mut XmlLuaArgs,
 ) {
     code.push_str(&generate_mixin_code(texture));
     let key_values = texture.key_values.as_ref();

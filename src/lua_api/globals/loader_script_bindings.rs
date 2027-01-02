@@ -105,7 +105,6 @@ mod tests {
     use super::*;
     use crate::lua_api::methods::registry_get;
     use crate::lua_api::state::SimState;
-    use rilua::LuaApi;
     use std::cell::RefCell;
     use std::rc::Rc;
 
