@@ -130,10 +130,18 @@ fn write_metadata_addon(root: &Path) -> PathBuf {
 }
 
 /// `X-Probe`, `Title`, the dependencies, the optional dependencies and `X-OnlyVariable`.
-/// PTR ignores a metadata line with a variable; the others replace the variables.
+/// PTR ignores a metadata line with a variable, except `[RegionalTextLocale]`; the others
+/// replace the variables.
 fn expected_metadata() -> [String; 5] {
     if ACTIVE == ClientProfile::Ptr {
-        return ["previous", "Original title", "Stable", "", "<nil>"].map(str::to_owned);
+        return [
+            "previous",
+            "Original title",
+            "Stable",
+            "PhantomenUS",
+            "enUS",
+        ]
+        .map(str::to_owned);
     }
     let (family, game) = metadata_dirs();
     // PTR and Forever alone have this variable.
