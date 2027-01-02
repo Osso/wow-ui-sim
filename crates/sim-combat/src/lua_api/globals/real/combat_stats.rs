@@ -8,6 +8,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(not(feature = "client-wrath"))]
 use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
 use crate::lua_api::methods::borrow_state;
+use crate::lua_api::state_types::CharacterStats;
 use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::Val;
