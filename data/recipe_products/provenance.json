@@ -4,9 +4,20 @@
     "sha256": {
       "CraftingData": "a4211980f9f90b84a25962e45ea5f511480a6744ddb7c664fb89f3edbc3ddc28",
       "CraftingDataItemQuality": "83e88f6580ae4cda374c3d04cfad9f68868973e4df8530961f7ca8a08e8b7128",
+      "CraftingReagentQuality": "b4157082026586b905e460e8daf07ac8388ea48a1f4398eecbb46e7992e9cfb7",
+      "CurrencyTypes": "7844857b0348a8597ef090a42141e94ef3b7d59ddc43b42aaca745aa09b849a0",
       "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc",
+      "MCRSlotXMCRCategory": "c0271c733c6da5ecf0b552d1a5dc6306a1ba58ed158e58ced98765d1aadfef0d",
+      "ModifiedCraftingItem": "e5c71a0c6dbc28d34eb734a80d96aa04c109dc38be0f54d5f28dbdb3ca8fb56c",
+      "ModifiedCraftingReagentSlot": "4a7c96204efb79305f408fe5f65ec81b2a083a5a3545dfaa1acb8ec6d6c5d281",
+      "ModifiedCraftingSpellSlot": "2aa2303652679aae2981cde5f3ca9b22904c218117eb185dc7a30bca37a92dfe",
+      "SkillLineAbility": "731d27032ed8ec2499e6b35d5d66a142d72cad05db480d90bf720a379b0607c7",
+      "SpellCastingRequirements": "8c39a25f1d27fee9cb4c5a63f88143624725ddd8d3bd884c97a0d0e412c72ff5",
       "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
-      "SpellReagents": "96de75eec498f77d4c0a89584a8ffc14db5ccdf563ebb269372abf9ec3266d6c"
+      "SpellFocusObject": "c9c1050457e64e20f73366d083d1e81772061c7c5434a29f62ff4568b1a11b55",
+      "SpellName": "506173317f588e4b0f6adfcd2c84f7267709eb3563c3e84d964563dd3ceff375",
+      "SpellReagents": "96de75eec498f77d4c0a89584a8ffc14db5ccdf563ebb269372abf9ec3266d6c",
+      "SpellReagentsCurrency": "7a617bd245ffca6cd74a6b90f64b9ace0420b7ede01d516d2d2634bf81c66a30"
     }
   },
   "retail": {
@@ -14,9 +25,20 @@
     "sha256": {
       "CraftingData": "112f678283abad87684ff9b94c13bd23cba42853cae81966ed32ec54a542b24c",
       "CraftingDataItemQuality": "83e88f6580ae4cda374c3d04cfad9f68868973e4df8530961f7ca8a08e8b7128",
+      "CraftingReagentQuality": "b4157082026586b905e460e8daf07ac8388ea48a1f4398eecbb46e7992e9cfb7",
+      "CurrencyTypes": "c1e91e4e17b622136d7c9a37c597cd0fe2409a2f5ccb494659014b154a04ef1f",
       "ItemSparse": "f01d63a9a49686df5064042798ee768fdee67a9c42e5ce69299729d9ebbf6ab3",
+      "MCRSlotXMCRCategory": "c0271c733c6da5ecf0b552d1a5dc6306a1ba58ed158e58ced98765d1aadfef0d",
+      "ModifiedCraftingItem": "e5c71a0c6dbc28d34eb734a80d96aa04c109dc38be0f54d5f28dbdb3ca8fb56c",
+      "ModifiedCraftingReagentSlot": "4a7c96204efb79305f408fe5f65ec81b2a083a5a3545dfaa1acb8ec6d6c5d281",
+      "ModifiedCraftingSpellSlot": "2aa2303652679aae2981cde5f3ca9b22904c218117eb185dc7a30bca37a92dfe",
+      "SkillLineAbility": "b5e5b80d71627f8d63cdfb4ba1d96efb93bd74a24ba13c2f97badd944ac8a81b",
+      "SpellCastingRequirements": "035dc7d655f1073522b42e91afe4ce1c66df42165dd232fae47f16bfacd10b00",
       "SpellEffect": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
-      "SpellReagents": "e0da6c6d54dbcb981d9dbc98998f539ca9f7c6116e27fdf141312f610bb21318"
+      "SpellFocusObject": "c9c1050457e64e20f73366d083d1e81772061c7c5434a29f62ff4568b1a11b55",
+      "SpellName": "544b80facfdf08e483255496b70d9d64190e1e3e27a8bd0c6b34b7fd8141d55f",
+      "SpellReagents": "e0da6c6d54dbcb981d9dbc98998f539ca9f7c6116e27fdf141312f610bb21318",
+      "SpellReagentsCurrency": "7a617bd245ffca6cd74a6b90f64b9ace0420b7ede01d516d2d2634bf81c66a30"
     }
   },
   "wowforever": {

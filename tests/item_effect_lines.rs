@@ -269,7 +269,7 @@ fn a_recipe_shows_what_it_teaches_once() {
     run(&env, &format!("check(line.leftColor.r, {red})"));
 }
 
-/// VERIFIED on Retail and Forever (answers 310 and 681-6), INFERRED on PTR: behind what the recipe teaches stand the
+/// VERIFIED on Retail and Forever (answer 699), INFERRED on PTR: behind what the recipe teaches stand the
 /// rows of the item that it makes, then the reagents.
 #[cfg(modern_retail_api)]
 #[test]
@@ -281,13 +281,12 @@ fn a_recipe_shows_the_item_that_it_makes_and_the_reagents() {
         local PATTERN, BOOTS = 2406, 2307
         local data = C_TooltipInfo.GetItemByID(PATTERN)
         local _, index = find(data, "Use:")
-        check(data.lines[index + 1].leftText, " ")
-        index = index + 2
+        index = index + 1
         local boots = C_TooltipInfo.GetItemByID(BOOTS).lines
         check(boots[1].leftText, "Fine Leather Boots")
-        for _, line in ipairs(boots) do
+        for row, line in ipairs(boots) do
             if line.type ~= Enum.TooltipDataLineType.SellPrice then
-                check(data.lines[index].leftText, line.leftText)
+                check(data.lines[index].leftText, (row == 1 and "\n" or "") .. line.leftText)
                 check(data.lines[index].type, line.type)
                 index = index + 1
             end
@@ -296,6 +295,25 @@ fn a_recipe_shows_the_item_that_it_makes_and_the_reagents() {
         check(data.lines[index].wrapText, true)
         check(data.lines[index].leftColor.g, 1)
         check(data.id, PATTERN)
+        "#,
+    );
+}
+
+/// VERIFIED on Retail (answer 699): a required slot shows its name. INFERRED: the flag 4 marks it.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_recipe_shows_the_name_of_a_required_slot() {
+    run(
+        &env(),
+        r#"
+        local lines = C_TooltipInfo.GetItemByID(191545).lines
+        local reagents
+        for _, line in ipairs(lines) do
+            if line.leftText and line.leftText:find(", Spark", 1, true) then
+                reagents = line.leftText
+            end
+        end
+        assert(reagents and reagents:find("%(4%), .*%(6%), .*%(6%), Spark$"), tostring(reagents))
         "#,
     );
 }

@@ -3,9 +3,10 @@
 
 Usage: gen_recipe_products.py CACHE_DIR
 
-A row has the recipe item, the item that its spell creates, and the reagents as `item:count`, sorted by recipe item.
-PTR has the rows of Retail; the program checks this. INFERRED: an item with qualities shows the lowest one. Forever has
-no readable table `CraftingData`, and no spell of it creates an item by that table.
+A row has the recipe item, the item that its spell creates, and the reagents, sorted by recipe item. A reagent is
+`item:count`, or `name:count` for a currency and for a required slot; "|" separates them.
+PTR has the rows of Retail; the program checks this. INFERRED: an item with qualities shows the lowest one, and the
+flag 4 marks a required slot. Forever has no readable crafting tables: only the items of `SpellReagents`.
 """
 
 import argparse
@@ -13,11 +14,12 @@ import json
 
 from gen_item_effect_texts import CREATES_ITEM, LEARN, ROOT, ROW, write_rows
 from gen_item_use import effect_build
+from gen_mainline_recipes import BASIC_REAGENT, Recipes, grouped
 from classic_db2 import Tables
 
 OUTPUT = ROOT / "data/recipe_products"
-CRAFT_ITEM = "288"
-REAGENT_PLACES = range(8)
+MODIFYING_REAGENT = "0"
+REQUIRED_SLOT = 4
 
 
 def taught_spells(client):
@@ -31,38 +33,61 @@ def taught_spells(client):
     return taught
 
 
-def crafted_items(tables):
-    """The item of each `CraftingData` row."""
-    lowest = {}
-    for row in sorted(tables.rows("CraftingDataItemQuality"), key=lambda row: int(row["ID"])):
-        lowest.setdefault(row["CraftingDataID"], int(row["ItemID"]))
-    return {row["ID"]: int(row["CraftedItemID"]) or lowest.get(row["ID"], 0) for row in tables.rows("CraftingData")}
-
-
 def created_items(tables):
-    """The item that each spell creates."""
+    """The item that each spell creates, without the table `CraftingData`."""
     effects = [row for row in tables.rows("SpellEffect") if row["Effect"] in CREATES_ITEM]
-    crafted = crafted_items(tables) if any(row["Effect"] == CRAFT_ITEM for row in effects) else {}
-    created = {}
-    for row in sorted(effects, key=lambda row: int(row["EffectIndex"])):
-        by_table = row["Effect"] == CRAFT_ITEM
-        item = crafted.get(row["EffectMiscValue_0"], 0) if by_table else int(row["EffectItemType"])
-        created.setdefault(int(row["SpellID"]), item)
-    return created
+    effects.sort(key=lambda row: int(row["EffectIndex"]), reverse=True)
+    return {int(row["SpellID"]): int(row["EffectItemType"]) for row in effects}
 
 
-def reagent_list(row):
-    pairs = [(row[f"Reagent_{place}"], row[f"ReagentCount_{place}"]) for place in REAGENT_PLACES]
-    return " ".join(f"{item}:{count}" for item, count in pairs if int(item) > 0 and int(count) > 0)
+class SimpleRecipes:
+    """The recipes of a client without the crafting tables."""
+
+    def __init__(self, tables):
+        self.created = created_items(tables)
+        self.reagents = tables.by_id("SpellReagents", "SpellID")
+
+    def product(self, spell):
+        return self.created.get(spell)
+
+    def entries(self, spell):
+        return Recipes.spell_reagents(self, spell)
 
 
-def product_rows(tables, taught):
-    created = created_items(tables)
-    reagents = {int(row["SpellID"]): reagent_list(row) for row in tables.rows("SpellReagents")}
+class CraftedRecipes(Recipes):
+    """Adds the currencies and the required slots."""
+
+    def __init__(self, tables):
+        super().__init__(tables)
+        self.currency_rows = grouped(tables.rows("SpellReagentsCurrency"), "SpellID")
+        self.currencies = tables.by_id("CurrencyTypes")
+
+    def product(self, spell):
+        created = any(row["Effect"] in CREATES_ITEM for row in self.effects.get(spell, ()))
+        try:
+            return self.output(spell)[0] if created else None
+        except (KeyError, IndexError):  # the crafting row has no item
+            return None
+
+    def entries(self, spell):
+        yield from self.spell_reagents(spell)
+        for row in self.currency_rows.get(spell, ()):
+            if currency := self.currencies.get(int(row["CurrencyTypesID"])):
+                yield currency["Name_lang"], int(row["CurrencyCount"])
+        for row in sorted(self.spell_slots.get(spell, ()), key=lambda row: int(row["Slot"])):
+            slot = self.slots.get(int(row["ModifiedCraftingReagentSlotID"]), {"ReagentType": None})
+            if slot["ReagentType"] == BASIC_REAGENT:
+                yield self.slot_item(int(slot["ID"])), int(row["ReagentCount"])
+            elif slot["ReagentType"] == MODIFYING_REAGENT and int(slot["Flags"]) & REQUIRED_SLOT:
+                yield slot["Name_lang"], int(row["ReagentCount"])
+
+
+def product_rows(tables, recipes, taught):
     items = tables.by_id("ItemSparse")
     for item, spell in sorted(taught.items()):
-        if (product := created.get(spell)) in items:
-            yield item, product, reagents.get(spell, "")
+        if (product := recipes.product(spell)) in items:
+            entries = (f"{name}:{count}" for name, count in recipes.entries(spell) if count)
+            yield item, product, "|".join(entries)
 
 
 def main():
@@ -73,7 +98,8 @@ def main():
     rows, provenance = {}, {}
     for client in ("retail", "ptr", "wowforever"):
         tables = Tables(client, cache, effect_build(client))
-        rows[client] = list(product_rows(tables, taught_spells(client)))
+        recipes = (SimpleRecipes if client == "wowforever" else CraftedRecipes)(tables)
+        rows[client] = list(product_rows(tables, recipes, taught_spells(client)))
         provenance[client] = {"build": tables.build, "sha256": dict(sorted(tables.used.items()))}
         print(client, len(rows[client]))
     if rows["ptr"] != rows["retail"]:
