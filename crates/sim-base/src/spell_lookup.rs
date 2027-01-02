@@ -16,6 +16,12 @@ pub fn get_spell_icon(id: u32) -> Option<u32> {
     (icon != 0).then_some(icon)
 }
 
+/// The size of the effect list of a spell of the client.
+pub fn effect_count(id: u32) -> Option<u32> {
+    let row = spell_table::client_table().row(id)?;
+    Some(row.effect_count.into())
+}
+
 /// Whether the client has the spell.
 pub fn spell_exists(id: u32) -> bool {
     get_spell(id).is_some()
