@@ -379,6 +379,8 @@ const SEEDED_PLAYER_LEVEL: i32 = capped_character_level(70);
 pub struct PlayerState {
     /// Main action bar as last seeded for the class; a bar that differs is the user's.
     pub seeded_action_bars: HashMap<u32, u32>,
+    /// Worn items as last seeded for the class, by slot; an item that differs is the user's.
+    pub seeded_outfit: HashMap<i32, u32>,
     /// Explicit active-player input for the native guild-info permission predicate.
     pub present: bool,
     /// R88h223: supplied state of the PvP quest gate; native meaning UNKNOWN.
@@ -598,6 +600,7 @@ impl PlayerState {
             item_level: 615.0,
             minimum_item_level: 0,
             equipped_items,
+            seeded_outfit: crate::lua_api::state_defaults::default_outfit(),
             stats,
             active_spec_index: if cfg!(feature = "client-wowforever") {
                 1

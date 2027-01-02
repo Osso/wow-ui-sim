@@ -56,3 +56,27 @@ fn the_default_character_can_wear_its_items() {
         assert!(level <= level_cap, "{}: level {level}", item.name);
     }
 }
+
+/// The item tables have no proficiencies; `tests/class_outfits.rs` checks the spells that need a weapon.
+#[test]
+fn each_class_item_fits_its_slot() {
+    use super::super::class_outfits::outfit;
+    use crate::c_api::item_spell::cursor_slot_compatibility::equipment_slots;
+    let mut sim = crate::lua_api::SimState::default();
+    for (class, spec) in (1..=13).flat_map(|class| (1..=4).map(move |spec| (class, spec))) {
+        let items = outfit(class, spec);
+        sim.player.class_index = class;
+        sim.player.active_spec_index = spec;
+        // A Fury Warrior holds a two-hand weapon in each hand.
+        sim.item_equip.offhand_two_hand_marker = (class, spec) == (1, 2);
+        assert!(items.contains_key(&16), "class {class} has no weapon");
+        for (slot, id) in items {
+            let item = get_item(id).unwrap_or_else(|| panic!("item {id} on {ACTIVE:?}"));
+            assert!(
+                equipment_slots(&sim, id, [Some(spec), None]).any(|fitting| fitting == slot),
+                "{} in slot {slot} of class {class}",
+                item.name
+            );
+        }
+    }
+}

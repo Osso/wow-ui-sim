@@ -6,11 +6,14 @@ use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use std::collections::{BTreeSet, HashMap};
 
 /// What a change of the player did to the bars.
 pub struct BarChanges {
     /// The action slots whose content changed.
     pub slots: Vec<u32>,
+    /// Changed slots of the worn items.
+    worn: Vec<i32>,
     /// Whether the list of the stance bar changed.
     forms: bool,
     /// A changed list can also change the active form.
@@ -26,16 +29,10 @@ pub fn change_and_compare_bars<T>(
     let before = sim.action_bars.clone();
     let forms_before: Vec<u32> = sim.form_spells().collect();
     let form_before = sim.form_state();
+    let worn_before = sim.player.seeded_outfit.clone();
     let result = change(&mut sim);
-    let after = &sim.action_bars;
-    let mut slots: Vec<u32> = before
-        .keys()
-        .chain(after.keys())
-        .filter(|&slot| before.get(slot) != after.get(slot))
-        .copied()
-        .collect();
-    slots.sort_unstable();
-    slots.dedup();
+    let worn = changed_keys(&worn_before, &sim.player.seeded_outfit);
+    let slots = changed_keys(&before, &sim.action_bars);
     let forms = !sim.form_spells().eq(forms_before);
     let form = sim.form_change_since(form_before);
     #[cfg(not(modern_retail_api))]
@@ -43,7 +40,46 @@ pub fn change_and_compare_bars<T>(
         drop(sim);
         crate::c_api::classic_tracking::forget_unknown(state)?;
     }
-    Ok((result, BarChanges { slots, forms, form }))
+    Ok((
+        result,
+        BarChanges {
+            slots,
+            worn,
+            forms,
+            form,
+        },
+    ))
+}
+
+/// The slots with another content, in order.
+fn changed_keys<K: Copy + Ord + std::hash::Hash>(
+    before: &HashMap<K, u32>,
+    after: &HashMap<K, u32>,
+) -> Vec<K> {
+    let keys = before.keys().chain(after.keys());
+    let changed = keys.filter(|&key| before.get(key) != after.get(key));
+    let changed: BTreeSet<K> = changed.copied().collect();
+    changed.into_iter().collect()
+}
+
+/// INFERRED: the events of a change of worn items, one for each slot.
+pub fn publish_worn_changes(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()> {
+    for &slot in &bars.worn {
+        let is_empty = !borrow_state(state)?
+            .player
+            .equipped_items
+            .contains_key(&slot);
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "PLAYER_EQUIPMENT_CHANGED",
+            &[Val::Num(f64::from(slot)), Val::Bool(is_empty)],
+        )?;
+    }
+    if !bars.worn.is_empty() {
+        let unit = Val::Str(state.gc.intern_string(b"player"));
+        super::state_backed_queries::dispatch_event_now(state, "UNIT_INVENTORY_CHANGED", &[unit])?;
+    }
+    Ok(())
 }
 
 /// Action buttons read a slot again only for its `ACTIONBAR_SLOT_CHANGED`.
@@ -66,6 +102,7 @@ pub fn change_specialization(state: &mut LuaState, spec_index: i32) -> LuaResult
         sim.player.active_spec_index = spec_index;
         sim.refresh_class_kit();
     })?;
+    publish_worn_changes(state, &bars)?;
     publish_slot_changes(state, &bars.slots)?;
     super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     publish_form_changes(state, &bars)
