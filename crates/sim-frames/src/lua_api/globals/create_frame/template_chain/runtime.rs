@@ -346,7 +346,7 @@ pub fn apply_layout_properties(
     Ok(())
 }
 
-pub fn apply_runtime_child_input_and_layers(
+pub fn apply_runtime_child_input(
     state: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     frame: &crate::xml::FrameXml,
@@ -360,13 +360,23 @@ pub fn apply_runtime_child_input_and_layers(
     direct::apply_xml_motion_scripts_while_disabled(state, frame_id, frame, inherits);
     direct::apply_xml_register_for_clicks(state, frame_id, frame, inherits);
     direct::apply_xml_clips_children(state, frame_id, frame, inherits);
-    direct::apply_xml_frame_level(state, frame_id, frame, inherits);
-    direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
-    normalize_edit_mode_selection_layers(state, frame_id, inherits);
     direct::apply_xml_protected(state, frame_id, frame, inherits);
 }
 
-fn normalize_edit_mode_selection_layers(
+/// Apply the level and the strata of a template child, its own after those of its templates.
+pub fn apply_runtime_child_level(
+    state: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+) {
+    use crate::lua_api::globals::template::direct;
+    direct::apply_xml_frame_level(state, frame_id, frame, inherits);
+    direct::apply_xml_frame_strata(state, frame_id, frame, inherits);
+    normalize_edit_mode_selection_layers(state, frame_id, inherits);
+}
+
+pub fn normalize_edit_mode_selection_layers(
     state: &Rc<RefCell<crate::lua_api::SimState>>,
     frame_id: u64,
     inherits: &str,

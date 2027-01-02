@@ -11,13 +11,15 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 pub(super) use sim_frames::lua_api::globals::create_frame::template_chain::runtime::NodeFrame;
 use sim_frames::lua_api::globals::create_frame::template_chain::runtime::apply_layout_properties;
-use sim_frames::lua_api::globals::create_frame::template_chain::runtime::apply_runtime_child_input_and_layers;
+use sim_frames::lua_api::globals::create_frame::template_chain::runtime::apply_runtime_child_input;
+use sim_frames::lua_api::globals::create_frame::template_chain::runtime::apply_runtime_child_level;
 pub(super) use sim_frames::lua_api::globals::create_frame::template_chain::runtime::apply_template_node_layout;
 use sim_frames::lua_api::globals::create_frame::template_chain::runtime::child_runtime_subst;
 pub(super) use sim_frames::lua_api::globals::create_frame::template_chain::runtime::ensure_runtime_button_texture_slots;
 use sim_frames::lua_api::globals::create_frame::template_chain::runtime::find_child_parent;
 use sim_frames::lua_api::globals::create_frame::template_chain::runtime::instantiate_template_child;
 use sim_frames::lua_api::globals::create_frame::template_chain::runtime::is_runtime_button;
+pub(super) use sim_frames::lua_api::globals::create_frame::template_chain::runtime::normalize_edit_mode_selection_layers;
 use sim_frames::lua_api::globals::create_frame::template_chain::runtime::repair_runtime_direct_layer_parent_keys;
 pub(super) use sim_frames::lua_api::globals::create_frame::template_chain::runtime::repair_runtime_template_chain_layer_parent_keys;
 use std::borrow::Cow;
@@ -303,6 +305,7 @@ fn apply_runtime_child_direct_properties(
         true,
     )?;
     apply_widget_properties(state_rc, frame_id, frame, inherits);
+    apply_runtime_child_level(state_rc, frame_id, frame, inherits);
     Ok(())
 }
 
@@ -319,5 +322,5 @@ fn apply_widget_properties(
     crate::wrath::backdrop::apply_xml_backdrop(state, frame_id, frame, inherits);
     direct::apply_xml_message_frame_attributes(state, frame_id, frame, inherits);
     direct::apply_xml_orientation(state, frame_id, frame, inherits);
-    apply_runtime_child_input_and_layers(state, frame_id, frame, inherits);
+    apply_runtime_child_input(state, frame_id, frame, inherits);
 }

@@ -2,9 +2,10 @@ use crate::client_profile::XML_HAS_LAYOUT_FLAGS;
 use crate::lua_api::SimState;
 use crate::lua_api::frame::inherit_strata;
 use crate::widget::FrameStrata;
-use crate::xml::FrameXml;
+use crate::xml::{FrameXml, TemplateEntry};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// Resolve and apply frame strata from template chain + instance XML.
 pub fn apply_xml_frame_strata(
@@ -17,7 +18,27 @@ pub fn apply_xml_frame_strata(
     if let Some(ref strata) = strata {
         apply_resolved_frame_strata(state, frame_id, strata);
     }
-    if let Some(fixed) = resolve_fixed_strata(frame, inherits).filter(|_| XML_HAS_LAYOUT_FLAGS)
+    apply_fixed_strata(state, frame_id, resolve_fixed_strata(frame, inherits));
+}
+
+/// Apply the level and the strata of the last template of `nodes`, the part of a chain up to it.
+pub fn apply_template_node_level(
+    state: &Rc<RefCell<SimState>>,
+    frame_id: u64,
+    nodes: &[Arc<TemplateEntry>],
+) {
+    let Some(node) = nodes.last() else { return };
+    apply_xml_frame_level(state, frame_id, &node.frame, "");
+    if node.frame.frame_strata.is_some()
+        && let Some(strata) = chain_frame_strata(nodes)
+    {
+        apply_resolved_frame_strata(state, frame_id, &strata);
+    }
+    apply_fixed_strata(state, frame_id, node.frame.fixed_frame_strata);
+}
+
+fn apply_fixed_strata(state: &Rc<RefCell<SimState>>, frame_id: u64, fixed: Option<bool>) {
+    if let Some(fixed) = fixed.filter(|_| XML_HAS_LAYOUT_FLAGS)
         && let Some(widget) = state.borrow_mut().widgets.get_mut(frame_id)
     {
         widget.has_fixed_frame_strata = fixed;
@@ -44,8 +65,12 @@ fn resolve_frame_strata(frame: &FrameXml, inherits: &str) -> Option<String> {
 }
 
 fn inherited_frame_strata(inherits: &str) -> Option<String> {
+    chain_frame_strata(&crate::xml::get_template_chain(inherits))
+}
+
+fn chain_frame_strata(chain: &[Arc<TemplateEntry>]) -> Option<String> {
     let mut resolved = None;
-    for entry in &*crate::xml::get_template_chain(inherits) {
+    for entry in chain {
         let Some(strata) = entry.frame.frame_strata.as_deref() else {
             continue;
         };

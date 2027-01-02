@@ -30,16 +30,16 @@ const COMMENT_ASSERT: &str = r#"
 const STAGES_XML: &str = r#"<Ui>
   <Script>Log = {}</Script>
   <Frame name="ST1" frameStrata="LOW" virtual="true">
-    <Scripts><OnLoad>end, table.insert(Log, "LOW")--</OnLoad></Scripts>
+    <Scripts><OnLoad>end, table.insert(Log, W13StrataFrame:GetFrameStrata())--</OnLoad></Scripts>
   </Frame>
   <Frame name="ST2" frameStrata="MEDIUM" virtual="true">
-    <Scripts><OnLoad>end, table.insert(Log, "MEDIUM")--</OnLoad></Scripts>
+    <Scripts><OnLoad>end, table.insert(Log, W13StrataFrame:GetFrameStrata())--</OnLoad></Scripts>
   </Frame>
   <Frame name="ST3" frameStrata="HIGH" virtual="true" inherits="ST2">
-    <Scripts><OnLoad>end, table.insert(Log, "HIGH")--</OnLoad></Scripts>
+    <Scripts><OnLoad>end, table.insert(Log, W13StrataFrame:GetFrameStrata())--</OnLoad></Scripts>
   </Frame>
   <Frame name="W13StrataFrame" frameStrata="DIALOG" inherits="ST1,ST3">
-    <Scripts><OnLoad>end, table.insert(Log, "DIALOG")--</OnLoad></Scripts>
+    <Scripts><OnLoad>end, table.insert(Log, W13StrataFrame:GetFrameStrata())--</OnLoad></Scripts>
   </Frame>
 </Ui>"#;
 
