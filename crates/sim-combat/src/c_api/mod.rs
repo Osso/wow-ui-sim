@@ -140,6 +140,8 @@ pub mod combat_audio_enabled;
 pub mod combat_audio_spec_setting_enum;
 #[cfg(not(feature = "client-wrath"))]
 pub mod combat_audio_throttle;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub mod companion_config;
 pub mod cooldown_duration;
 pub mod creature_family;
 pub mod cursor_hold;

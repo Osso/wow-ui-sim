@@ -47,6 +47,7 @@ pub(super) fn send_edit(
     state: &mut LuaState,
     nodes: &[u32],
     before: &Dependencies,
+    after: &Dependencies,
 ) -> LuaResult<()> {
     for &node in nodes {
         send_node_with_neighbours(state, node)?;
@@ -54,8 +55,7 @@ pub(super) fn send_edit(
             send(state, "TRAIT_TREE_CURRENCY_INFO_UPDATED", node.tree_id)?;
         }
     }
-    let after = Dependencies::of_tree(&*borrow_state(state)?, before.tree);
-    for node in nodes_behind_changed_tiers(before, &after) {
+    for node in nodes_behind_changed_tiers(before, after) {
         send(state, "TRAIT_NODE_CHANGED", node)?;
     }
     if before.sub_tree != after.sub_tree {

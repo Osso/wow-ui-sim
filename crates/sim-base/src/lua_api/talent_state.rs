@@ -1,11 +1,36 @@
 //! Talent tree interactive state (ranks purchased, selections, currency mappings).
 
+use crate::lua_api::globals::missing_surface::traits::DELVES_COMPANION_CONFIG_ID;
 use std::collections::{BTreeSet, HashMap};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TalentLoadoutState {
     pub node_ranks: HashMap<u32, u32>,
     pub node_selections: HashMap<u32, u32>,
+}
+
+/// A trait config that is no combat config, with the same fields as the active config. It is kept
+/// apart from the combat configs because their number is limited and gives new config numbers.
+#[derive(Clone, Debug, Default)]
+pub struct ParkedConfig {
+    config_id: i32,
+    node_ranks: HashMap<u32, u32>,
+    node_selections: HashMap<u32, u32>,
+    currency_spent: HashMap<u32, u32>,
+    config_states: HashMap<i32, TalentLoadoutState>,
+    committed_config_states: HashMap<i32, TalentLoadoutState>,
+}
+
+impl ParkedConfig {
+    fn without_ranks(config_id: i32) -> Self {
+        let states = HashMap::from([(config_id, TalentLoadoutState::default())]);
+        Self {
+            config_id,
+            config_states: states.clone(),
+            committed_config_states: states,
+            ..Default::default()
+        }
+    }
 }
 
 /// (loadout, specialization) of the saved loadouts of the default character. Forever has
@@ -196,6 +221,8 @@ pub struct TalentState {
     pub is_starter_build_active: bool,
     /// Working loadout state per config ID.
     pub config_states: HashMap<i32, TalentLoadoutState>,
+    /// The config of the Delves companion. During its edit it holds the class talents.
+    pub parked: ParkedConfig,
     /// Committed loadout state per config ID.
     pub committed_config_states: HashMap<i32, TalentLoadoutState>,
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -254,6 +281,7 @@ impl TalentState {
             is_starter_build_active: false,
             config_states: config_states.clone(),
             committed_config_states: config_states,
+            parked: ParkedConfig::without_ranks(DELVES_COMPANION_CONFIG_ID),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
             saved_loadouts: Default::default(),
         }
@@ -347,6 +375,25 @@ impl TalentState {
         };
         self.node_selections.insert(node_id, entry_id);
         self.persist_active_loadout_state();
+    }
+
+    pub fn is_parked_config(&self, config_id: i32) -> bool {
+        config_id == self.parked.config_id
+    }
+
+    /// Exchange the active config and the parked config.
+    pub fn swap_parked_config(&mut self) {
+        use std::mem::swap;
+        let parked = &mut self.parked;
+        swap(&mut self.active_config_id, &mut parked.config_id);
+        swap(&mut self.node_ranks, &mut parked.node_ranks);
+        swap(&mut self.node_selections, &mut parked.node_selections);
+        swap(&mut self.currency_spent, &mut parked.currency_spent);
+        swap(&mut self.config_states, &mut parked.config_states);
+        swap(
+            &mut self.committed_config_states,
+            &mut parked.committed_config_states,
+        );
     }
 
     pub fn is_active_config(&self, config_id: i32) -> bool {
@@ -499,11 +546,15 @@ impl TalentState {
     }
 
     pub fn committed_loadout_state(&self, config_id: i32) -> Option<&TalentLoadoutState> {
-        self.committed_config_states.get(&config_id)
+        let parked = &self.parked.committed_config_states;
+        let states = &self.committed_config_states;
+        states.get(&config_id).or_else(|| parked.get(&config_id))
     }
 
     pub fn working_loadout_state(&self, config_id: i32) -> Option<&TalentLoadoutState> {
-        self.config_states.get(&config_id)
+        let parked = &self.parked.config_states;
+        let states = &self.config_states;
+        states.get(&config_id).or_else(|| parked.get(&config_id))
     }
 
     fn staged_rank_changes(

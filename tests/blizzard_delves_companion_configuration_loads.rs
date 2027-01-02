@@ -343,3 +343,29 @@ fn original_trait_util_routes_supplied_companion_trees(env: &WowLuaEnv) {
     assert!(state.lua_errors[initial_errors..].is_empty(), "refresh errors: {:?}", &state.lua_errors[initial_errors..]);
 }
 }
+
+prefork_full_ui_case! {
+fn the_ability_list_previews_a_role_and_does_not_keep_it(env: &WowLuaEnv) {
+    env.state().borrow_mut().populate_shipped_scenario();
+    let errors = env.state().borrow().lua_errors.len();
+    env.exec(
+        r#"
+        ShowUIPanel(DelvesCompanionConfigurationFrame)
+        local list = DelvesCompanionAbilityListFrame
+        ShowUIPanel(list)
+        assert(list:IsVisible(), 'ability list')
+        assert(#list.buttons > 0, 'abilities of the previewed role')
+        local config, node = list:GetConfigID(), C_DelvesUI.GetRoleNodeForCompanion()
+        for _, button in ipairs(list.buttons) do
+            assert(C_Traits.GetNodeInfo(config, button.nodeID).type ~= Enum.TraitNodeType.SubTreeSelection)
+            assert(button.Name:GetText() ~= '', button.nodeID)
+        end
+        HideUIPanel(list)
+        assert(not C_Traits.GetNodeInfo(config, node).activeEntry, 'the preview is not kept')
+    "#,
+    )
+    .unwrap();
+    let state = env.state().borrow();
+    assert!(state.lua_errors[errors..].is_empty(), "{:?}", &state.lua_errors[errors..]);
+}
+}

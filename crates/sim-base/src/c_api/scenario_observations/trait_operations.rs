@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct TraitOperations {
     pub configs: BTreeMap<i32, Config>,
-    pub ready_for_commit: bool,
+    /// Without input a config is ready: a commit ends inside its call.
+    pub ready_for_commit: Option<bool>,
     pub inspect_strings: BTreeMap<String, String>,
     pub increases: Vec<Increase>,
     #[serde(skip)]

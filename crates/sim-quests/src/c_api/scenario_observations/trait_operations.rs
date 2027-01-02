@@ -41,7 +41,9 @@ pub fn can_edit_config(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn ready_for_commit(state: &mut LuaState) -> LuaResult<u32> {
-    project(state, |o| Val::Bool(o.trait_operations.ready_for_commit))
+    project(state, |o| {
+        Val::Bool(o.trait_operations.ready_for_commit.unwrap_or(true))
+    })
 }
 
 pub fn widget_set(state: &mut LuaState) -> LuaResult<u32> {

@@ -141,3 +141,43 @@ fn companion_functions_read_the_client_table() {
     )
     .unwrap();
 }
+
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn the_companion_has_its_own_trait_config() {
+    let env = env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        local traits, config, role, damage, tank = C_Traits, 9201, 110817, 137778, 137789
+        local class = C_ClassTalents.GetActiveConfigID()
+        local hero = C_ClassTalents.GetActiveHeroTalentSpec()
+        local updated = {}
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('TRAIT_CONFIG_UPDATED')
+        frame:SetScript('OnEvent', function(_, _, id) tinsert(updated, id) end)
+        local function chosen()
+            local entry = traits.GetNodeInfo(config, role).activeEntry
+            return entry and entry.entryID
+        end
+        local function is_active(ability) return traits.GetNodeInfo(config, ability).subTreeActive end
+
+        assert(chosen() == nil and not is_active(110793), 'no role at the start')
+        assert(not traits.CommitConfig(config) and not traits.RollbackConfig(config))
+        assert(traits.SetSelection(config, role, damage), 'select')
+        assert(chosen() == damage and is_active(110793))
+        assert(traits.GetSubTreeInfo(config, 141).isActive and not traits.GetSubTreeInfo(config, 140).isActive)
+        assert(traits.ConfigHasStagedChanges(config) and not traits.ConfigHasStagedChanges(class))
+        assert(traits.RollbackConfig(config) and chosen() == nil, 'rollback')
+
+        assert(traits.SetSelection(config, role, damage) and traits.IsReadyForCommit() and traits.CommitConfig(config))
+        assert(#updated == 1 and updated[1] == config, 'event of the commit')
+        assert(traits.SetSelection(config, role, tank) and chosen() == tank)
+        assert(traits.RollbackConfig(config) and chosen() == damage, 'back to the committed role')
+        assert(C_ClassTalents.GetActiveConfigID() == class, 'active class config')
+        assert(C_ClassTalents.GetActiveHeroTalentSpec() == hero, 'hero talents')
+        assert(not traits.ConfigHasStagedChanges(class), 'class talents')
+    "#,
+    )
+    .unwrap();
+}

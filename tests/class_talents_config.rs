@@ -954,7 +954,7 @@ fn supplied_trait_metadata_is_keyed_by_config_node_and_unit() {
         assert(C_Traits.GetIncreasedTraitData(13,14)[1].numPointsIncreased==1)
         assert(C_Traits.GetIncreasedTraitData(13,15)[1].numPointsIncreased==4)
         assert(C_Traits.IsReadyForCommit())
-        A_Admin.SetTraitOperations('{}')
+        A_Admin.SetTraitOperations('{"readyForCommit":false}')
         assert(not C_Traits.IsReadyForCommit())
     "#).unwrap();
 }

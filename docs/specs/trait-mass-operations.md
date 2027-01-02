@@ -5,6 +5,7 @@ INFERRED: `A_Admin.SetTraitOperations(json)` supplies trait-service observations
 ## What it must do
 
 - [x] `CanEditConfig`, `IsReadyForCommit` and `GetTraitSystemWidgetSetID` project distinct supplied configuration and readiness observations.
+- [x] Without a supplied readiness a config is ready. INFERRED: a commit of the simulator ends inside its call, so none is in progress.
 - [ ] Absent observations deny editing and return no widget ID.
 - [x] `GetIncreasedTraitData` returns matching item contributions, and `GenerateInspectImportString` returns the supplied string for the requested unit token.
 - [ ] Preserve supplied order for multiple contributions; absent inspect input returns an empty string.

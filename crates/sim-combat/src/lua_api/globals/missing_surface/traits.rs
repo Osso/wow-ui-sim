@@ -16,7 +16,6 @@ use crate::traits::{
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_base::lua_api::globals::missing_surface::traits::DELVES_COMPANION_CONFIG_ID;
 use sim_base::lua_api::globals::missing_surface::traits::MUTUALLY_EXCLUSIVE;
 use sim_base::lua_api::globals::missing_surface::traits::REQUIRED_FOR_AVAILABILITY;
 use sim_base::lua_api::globals::missing_surface::traits::SUFFICIENT_FOR_AVAILABILITY;
@@ -32,6 +31,9 @@ use sim_base::lua_api::globals::missing_surface::traits::current_spec_id_from_si
     not(feature = "client-wrath")
 ))]
 pub(crate) use sim_base::lua_api::globals::missing_surface::traits::player_spec_id;
+use sim_base::lua_api::globals::missing_surface::traits::{
+    DELVES_COMPANION_CONFIG_ID, edit_config,
+};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 

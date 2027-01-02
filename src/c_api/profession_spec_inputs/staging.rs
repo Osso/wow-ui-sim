@@ -19,6 +19,10 @@ use rilua::Val;
 #[cfg(modern_retail_api)]
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 #[cfg(modern_retail_api)]
+use sim_base::lua_api::globals::missing_surface::traits::DELVES_COMPANION_CONFIG_ID;
+#[cfg(modern_retail_api)]
+use sim_combat::c_api::companion_config;
+#[cfg(modern_retail_api)]
 use sim_items::c_api::profession_spec_inputs::staging::finish_edit;
 #[cfg(modern_retail_api)]
 use sim_items::c_api::profession_spec_inputs::staging::stage;
@@ -36,6 +40,9 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 }
 #[cfg(modern_retail_api)]
 fn commit(state: &mut LuaState) -> LuaResult<u32> {
+    if i32::from_stack(state, 1)? == DELVES_COMPANION_CONFIG_ID {
+        return companion_config::commit(state);
+    }
     #[cfg(feature = "retail-12-1-5")]
     {
         let config_id = i32::from_stack(state, 1)?;
@@ -52,6 +59,9 @@ fn commit(state: &mut LuaState) -> LuaResult<u32> {
 }
 #[cfg(modern_retail_api)]
 fn rollback(state: &mut LuaState) -> LuaResult<u32> {
+    if i32::from_stack(state, 1)? == DELVES_COMPANION_CONFIG_ID {
+        return companion_config::roll_back(state);
+    }
     #[cfg(feature = "client-wowforever")]
     if let Some(result) = finish_legacy(state, true)? {
         return Ok(result);

@@ -24,6 +24,24 @@ use ranks::ConfigRanks;
 
 pub const DELVES_COMPANION_CONFIG_ID: i32 = 9201;
 
+/// Run an edit on this config. The edit functions change the active config, so the config of the
+/// companion is active during its edit. Send no event in `edit`.
+pub fn edit_config<R>(
+    sim: &mut crate::lua_api::SimState,
+    config: i32,
+    edit: impl FnOnce(&mut crate::lua_api::SimState) -> R,
+) -> R {
+    let is_parked = sim.talents.is_parked_config(config);
+    if is_parked {
+        sim.talents.swap_parked_config();
+    }
+    let result = edit(sim);
+    if is_parked {
+        sim.talents.swap_parked_config();
+    }
+    result
+}
+
 pub fn current_spec_id_from_sim(sim: &crate::lua_api::SimState) -> Option<u32> {
     sim.talents.view_spec_id.or_else(|| player_spec_id(sim))
 }
@@ -198,6 +216,9 @@ pub fn config_loadout(
         return Some(loadout);
     }
     let talents = &sim.talents;
+    if talents.is_parked_config(config) {
+        return talents.working_loadout_state(config);
+    }
     if cfg!(feature = "client-wowforever") && !talents.is_active_config(config) {
         return talents.working_loadout_state(config);
     }

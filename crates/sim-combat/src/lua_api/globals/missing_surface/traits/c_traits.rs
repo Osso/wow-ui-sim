@@ -724,17 +724,20 @@ pub fn change_trait_nodes(
     state: &mut LuaState,
     change: impl FnOnce(&mut crate::lua_api::SimState, u32) -> refund::RankChange,
 ) -> LuaResult<u32> {
-    let _config_id = i32::from_stack(state, 1)?;
+    let config_id = i32::from_stack(state, 1)?;
     let node_id = u32::from_stack(state, 2)?;
-    let (before, change) = {
+    let (before, change, after) = {
         let mut sim = borrow_state_mut(state)?;
-        let before = notices::Dependencies::of_node(&sim, node_id);
-        let change = change(&mut sim, node_id);
+        let edited = edit_config(&mut sim, config_id, |sim| {
+            let before = notices::Dependencies::of_node(sim, node_id);
+            let change = change(sim, node_id);
+            (before, change, notices::Dependencies::of_node(sim, node_id))
+        });
         #[cfg(feature = "client-wowforever")]
-        crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
-        (before, change)
+        crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, config_id);
+        edited
     };
-    notices::send_edit(state, &change.nodes, &before)?;
+    notices::send_edit(state, &change.nodes, &before, &after)?;
     state.push(Val::Bool(change.success));
     Ok(1)
 }
