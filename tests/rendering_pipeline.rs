@@ -637,8 +637,8 @@ fn layer5_gpu_atlas_tier_selection() {
     let small = atlas.upload(&queue, "test/small_16x16", 16, 16, &small_pixels);
     assert!(small.is_some());
     assert_eq!(
-        small.unwrap().tier,
-        0,
+        small.unwrap().cell_size,
+        64,
         "16 by 16 texture should go to tier 0 (64 by 64 cells)"
     );
 
@@ -654,8 +654,8 @@ fn layer5_gpu_atlas_tier_selection() {
     );
     assert!(medium.is_some());
     assert_eq!(
-        medium.unwrap().tier,
-        1,
+        medium.unwrap().cell_size,
+        128,
         "{} by {} texture should go to tier 1 (128 by 128 cells)",
         GPU_ATLAS_MEDIUM_TEXTURE_SIZE,
         GPU_ATLAS_MEDIUM_TEXTURE_SIZE,
@@ -673,8 +673,8 @@ fn layer5_gpu_atlas_tier_selection() {
     );
     assert!(large.is_some());
     assert_eq!(
-        large.unwrap().tier,
-        2,
+        large.unwrap().cell_size,
+        GPU_ATLAS_TIER_2_CELL_SIZE,
         "{} by {} texture should go to tier 2 ({} by {} cells)",
         GPU_ATLAS_LARGE_TEXTURE_SIZE,
         GPU_ATLAS_LARGE_TEXTURE_SIZE,
@@ -694,8 +694,8 @@ fn layer5_gpu_atlas_tier_selection() {
     );
     assert!(xl.is_some());
     assert_eq!(
-        xl.unwrap().tier,
-        3,
+        xl.unwrap().cell_size,
+        512,
         "{} by {} texture should go to tier 3 (512 by 512 cells)",
         GPU_ATLAS_XL_TEXTURE_SIZE,
         GPU_ATLAS_XL_TEXTURE_SIZE,
@@ -726,12 +726,12 @@ fn layer5_gpu_atlas_real_scroll_textures() {
             let entry = entry.unwrap();
             // Scroll bar button textures are small, should fit in tier 0 or 1
             assert!(
-                entry.tier <= 1,
-                "Scroll bar texture {} ({}x{}) should fit in tier 0 or 1, got tier {}",
+                entry.cell_size <= 128,
+                "Scroll bar texture {} ({}x{}) should fit in a cell of 128, got {}",
                 path,
                 data.width,
                 data.height,
-                entry.tier,
+                entry.cell_size,
             );
         } else {
             eprintln!("Warning: Could not load {}", path);

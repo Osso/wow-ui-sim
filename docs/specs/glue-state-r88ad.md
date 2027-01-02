@@ -77,8 +77,13 @@ INFERRED: the names are absent in the game.
   (or nil), the first and second `Cfg_Configs` Booleans, the additional connection
   Boolean, and the realm number of a present connection object (or nil). A row
   miss leaves all three Booleans false.
-- [x] VERIFIED: `IsConnectedToServer` publishes the same flag as one Boolean. It is
-  not `C_Login.GetState`'s `connectedToWoW`.
+- [x] VERIFIED: `IsConnectedToServer` publishes the same flag as one Boolean. In the
+  client it is not `C_Login.GetState`'s `connectedToWoW`.
+- [ ] Choice of this project: the simulator uses `connectedToWoW` for that flag, so
+  it is set on the character screens and clear on the login screen. The realm has
+  the name `SimRealm` and the number 1 if `GlueServerState` has none.
+- [ ] `GetPlayersOnServer` gives false, 0 and 0: the simulator has no server
+  population, so the stock character list does not show the two counts.
 - [x] VERIFIED: `GetMinimumExpansionLevel` publishes the shared state as one number.
   The update routine stores a differing value and then fires
   `MIN_EXPANSION_LEVEL_UPDATED` with no payload; an equal value does nothing
@@ -87,8 +92,7 @@ INFERRED: the names are absent in the game.
   display state 2 (`SimState::screen_first_display_state`). Glue startup sets 2
   before it fires `SCREEN_FIRST_DISPLAYED`.
 
-UNKNOWN host inputs: the connection snapshot (`GlueServerState`, unavailable by
-default), its writers and event order; the minimum-expansion value Lua first
+UNKNOWN host inputs: the writers of the connection flag and their event order; the minimum-expansion value Lua first
 observes (empty input `0`, the zero-filled image storage). INFERRED and not
 modelled: the native initializer value 10 is observable after initialization.
 The simulator does not seed it, because the session's later writer is UNKNOWN.

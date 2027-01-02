@@ -10,12 +10,13 @@ use rilua::{LuaResult, Val};
 use sim_data_profile::item_value_table::client_table;
 
 const ARMOR: i32 = 0;
-const NATURE: i32 = 3;
-const FROST: i32 = 4;
-const SHADOW: i32 = 5;
-const ARCANE: i32 = 6;
+pub(crate) const FIRE: i32 = 2;
+pub(crate) const NATURE: i32 = 3;
+pub(crate) const FROST: i32 = 4;
+pub(crate) const SHADOW: i32 = 5;
+pub(crate) const ARCANE: i32 = 6;
 /// The schools of `ItemValueTable::row_resistances`.
-const ITEM_SCHOOLS: [i32; 5] = [ARCANE, 2, NATURE, FROST, SHADOW];
+const ITEM_SCHOOLS: [i32; 5] = [ARCANE, FIRE, NATURE, FROST, SHADOW];
 
 #[derive(Default)]
 struct Resistance {
@@ -45,6 +46,8 @@ pub(super) fn unit_resistance(state: &mut LuaState) -> LuaResult<u32> {
     let bonus = value.positive + value.negative;
     let total = value.base + bonus;
     let results = if ACTIVE == ClientProfile::WowForever {
+        // VERIFIED (answer 727, c).
+        let total = total.max(0.0);
         [value.base, total, total, bonus]
     } else {
         [value.base, total, value.positive, value.negative]
@@ -53,6 +56,13 @@ pub(super) fn unit_resistance(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(result));
     }
     Ok(4)
+}
+
+/// The resistance of the player with the bonus.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn player_total(sim: &SimState, school: i32) -> f64 {
+    let value = player_resistance(sim, school);
+    (value.base + value.positive + value.negative).max(0.0)
 }
 
 /// INFERRED: the equipped items give the bonus, and the race gives the base.

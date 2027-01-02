@@ -28,7 +28,7 @@ pub struct QuadVertex {
     pub position: [f32; 2],      // Screen pixels, top-left origin
     pub tex_coords: [f32; 2],    // 0.0-1.0 UV space
     pub color: [f32; 4],         // RGBA, premultiplied alpha
-    pub tex_index: i32,          // RGBA tier 0-4, glyph 5, BC1 6, BC3 7, -1 solid, -2 pending
+    pub tex_index: i32,          // RGBA tier 0-3, glyph 5, BC1 6, BC3 7, large 8+, -1 solid, -2 pending
     pub flags: u32,              // Blend mode and effect bits
     pub local_uv: [f32; 2],      // Quad-local UV, preserved across atlas remapping
     pub mask_tex_index: i32,     // Mask binding: -1 none, -2 pending, or atlas binding
@@ -107,7 +107,8 @@ all colors, and additive quads zero their output alpha so the fixed premultiplie
 produces `src + dst`.
 
 **Texture Sampling** (lines 80-103):
-- tex_index 0-4: tiered RGBA atlas (64/128/256/512/2048 cells)
+- tex_index 0-3: tiered RGBA atlas (64/128/256/512 cells)
+- tex_index 8 and above: large atlas; bit 0 of the distance to 8 is the cell size (1024/2048), the other bits are the layer
 - tex_index 5: glyph atlas
 - tex_index 6-7: BC1 and BC3 compressed atlases
 - Sampling: level 0; with `TRILINEAR` a mix of two mip levels of the file ([spec](specs/bc-mip-levels.md)). `NEAREST` and border wrap modes: [spec](specs/texture-filter-wrap-modes.md)
@@ -279,17 +280,17 @@ This is bounded to FontString rendering and measurement. At `4ccf92ee0` and `2c0
 | 1 | 128x128 | 32x32 | 1,024 |
 | 2 | 256x256 | 16x16 | 256 |
 | 3 | 512x512 | 8x8 | 64 |
-| 4 | 2048x2048 | 2x2 | 4 |
+| large | 1024x1024 or 2048x2048, per layer | 4x4 or 2x2 | 16 or 4 per layer; layers are added |
 
 All RGBA tiers use 4096x4096 backing textures. Optional BC1 and BC3 compressed atlases are separate bindings used when compressed uploads are available; masks can resolve through those atlases too. A BC atlas has seven levels and takes only files with all mip levels: [spec](specs/bc-mip-levels.md).
 
-**Tier Selection** (lines 209-220): Find smallest tier that fits. If larger or all tiers full, try largest tier with scaling.
+**Tier Selection**: the smallest tier that fits and has room; above 512 texels the large atlas, which gets one more layer when its cells are in use. A file above 2048 texels is scaled to 2048. See the [spec](specs/large-texture-atlas.md).
 
 **Upload** (lines 223-250): Check cache, select tier, allocate grid slot, copy to GPU, compute UV rectangle.
 
 **Glyph Atlas**: Separate 2048x2048 texture at binding 6.
 
-**Bind Group**: tier_64 (0), tier_128 (1), tier_256 (2), tier_512 (3), tier_2048 (4), sampler (5), glyph_atlas (6), BC1 atlas (7), BC3 atlas (8), glyph sampler (9).
+**Bind Group**: tier_64 (0), tier_128 (1), tier_256 (2), tier_512 (3), large_atlas (4, a texture array), sampler (5), glyph_atlas (6), BC1 atlas (7), BC3 atlas (8), glyph sampler (9).
 
 ---
 

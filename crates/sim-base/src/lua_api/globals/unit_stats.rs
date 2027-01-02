@@ -1,9 +1,11 @@
+use crate::combat_ratings::Rating;
 use crate::lua_api::game_data::PartyMember;
 use crate::lua_api::globals::group_queries::visible_party_member;
 use crate::lua_api::globals::unit_api::canonical_unit;
-use crate::lua_api::state::{PlayerState, SimState};
+use crate::lua_api::state::SimState;
+use crate::weapon_damage::{MAIN_HAND_SLOT, OFF_HAND_SLOT, has_weapon, player_damage};
 use sim_input::TargetInfo;
-#[cfg(not(modern_retail_api))]
+#[cfg(any(not(modern_retail_api), feature = "client-wowforever"))]
 pub mod weapon_skill;
 
 /// Snapshot of the stats we expose for a unit. Every field is derivable
@@ -54,7 +56,8 @@ impl Default for UnitStats {
 /// Main-hand swing time for units with no stat model of their own.
 pub const SYNTHETIC_ATTACK_SPEED: f64 = 2.0;
 
-fn player_stats(player: &PlayerState) -> UnitStats {
+fn player_stats(sim: &SimState) -> UnitStats {
+    let player = &sim.player;
     let ap = crate::player_power::attack_power(player);
     UnitStats {
         level: player.level,
@@ -67,18 +70,29 @@ fn player_stats(player: &PlayerState) -> UnitStats {
         agility: player.stats.agility,
         stamina: player.stats.stamina,
         intellect: player.stats.intellect,
-        attack_speed: player.stats.attack_speed,
-        offhand_attack_speed: player.stats.offhand_attack_speed,
+        attack_speed: swing_time(sim, MAIN_HAND_SLOT),
+        offhand_attack_speed: has_weapon(sim, OFF_HAND_SLOT)
+            .then(|| swing_time(sim, OFF_HAND_SLOT)),
         xp: player.xp,
         xp_max: player.xp_max,
     }
 }
 
-/// The stats of the player at the level that `UnitLevel("pet")` returns.
+/// The seconds between two hits with the weapon in the slot. INFERRED: haste shortens them.
+fn swing_time(sim: &SimState, slot: i32) -> f64 {
+    let haste = sim.player.rating_percent(Rating::Haste);
+    player_damage(sim, slot).delay / (1.0 + haste / 100.0)
+}
+
+/// The stats of the player at the level that `UnitLevel("pet")` returns, without an off hand.
 pub fn pet_stats(sim: &SimState) -> UnitStats {
-    let stats = player_stats(&sim.player);
+    let stats = player_stats(sim);
     let level = super::group_queries::pet_level(sim);
-    UnitStats { level, ..stats }
+    UnitStats {
+        level,
+        offhand_attack_speed: None,
+        ..stats
+    }
 }
 
 fn target_stats(target: &TargetInfo) -> UnitStats {
@@ -125,7 +139,7 @@ fn party_stats(member: &PartyMember) -> UnitStats {
 
 pub fn lookup_unit_stats(sim: &SimState, unit: &str) -> UnitStats {
     match canonical_unit(sim, unit) {
-        "player" => player_stats(&sim.player),
+        "player" => player_stats(sim),
         "pet" => pet_stats(sim),
         "target" => sim
             .current_target

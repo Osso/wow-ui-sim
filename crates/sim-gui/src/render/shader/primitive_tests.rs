@@ -496,7 +496,12 @@ fn resolved_textures_remap_quad_uvs_into_atlas_slot() {
     for vertex in &resolved.vertices {
         let expected_u = remap_entry_uv(
             vertex.local_uv[0],
-            UvRemap::entry_axis(entry.uv_x, entry.uv_width, entry.original_width, entry.tier),
+            UvRemap::entry_axis(
+                entry.uv_x,
+                entry.uv_width,
+                entry.original_width,
+                entry.cell_size,
+            ),
         );
         let expected_v = remap_entry_uv(
             vertex.local_uv[1],
@@ -504,10 +509,10 @@ fn resolved_textures_remap_quad_uvs_into_atlas_slot() {
                 entry.uv_y,
                 entry.uv_height,
                 entry.original_height,
-                entry.tier,
+                entry.cell_size,
             ),
         );
-        assert_eq!(vertex.tex_index, entry.tex_index());
+        assert_eq!(vertex.tex_index, entry.tex_index);
         assert!((vertex.tex_coords[0] - expected_u).abs() < 1e-6);
         assert!((vertex.tex_coords[1] - expected_v).abs() < 1e-6);
     }
@@ -716,7 +721,12 @@ fn pending_transition_reuploads_strata_vertices_with_resolved_tex_indices_after_
     for (resolved, pending) in uploaded_vertices.iter().zip(&pending_vertices) {
         let expected_u = remap_entry_uv(
             resolved.local_uv[0],
-            UvRemap::entry_axis(entry.uv_x, entry.uv_width, entry.original_width, entry.tier),
+            UvRemap::entry_axis(
+                entry.uv_x,
+                entry.uv_width,
+                entry.original_width,
+                entry.cell_size,
+            ),
         );
         let expected_v = remap_entry_uv(
             resolved.local_uv[1],
@@ -724,10 +734,10 @@ fn pending_transition_reuploads_strata_vertices_with_resolved_tex_indices_after_
                 entry.uv_y,
                 entry.uv_height,
                 entry.original_height,
-                entry.tier,
+                entry.cell_size,
             ),
         );
-        assert_eq!(resolved.tex_index, entry.tex_index());
+        assert_eq!(resolved.tex_index, entry.tex_index);
         assert!((resolved.tex_coords[0] - expected_u).abs() < 1e-6);
         assert!((resolved.tex_coords[1] - expected_v).abs() < 1e-6);
         assert!(

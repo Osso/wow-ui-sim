@@ -31,7 +31,7 @@ from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_ro
 from duration_changes import DURATION, PERIOD, DurationChanges
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
-    OTHER_TEXT, aura_texts, book_spells, client_names, glyph_spells, linked_trainer_spells, pet_spells, raw_texts,
+    OTHER_TEXT, aura_texts, book_spells, client_names, flyout_spells, glyph_spells, linked_trainer_spells, pet_spells, raw_texts,
     replaced_texts, seeded_auras, shared_spells, spells_of_trait_texts, talent_spells, trainer_spells,
     unread_texts
 )
@@ -92,9 +92,12 @@ LEVEL_AMOUNT = rf"(?:\$(?:[*/]\d+;)?#\d+[smoSMO]|\$#={CHANGED};)"
 # The damage or the delay of a weapon: `weapon_values.rs` has the value.
 WEAPON = r"(?:[mor]w[bs]?|[MOR]W[BS]?)"
 WEAPON_TOKEN = re.compile(rf"\${WEAPON}(?![A-Za-z0-9])")
+# Only Forever texts: a resistance, the rank of a skill line (`$sk43`), its modifier (`$skm43`), and the share of a
+# glancing blow that stays against a target with more defense (`$sgp43:5`).
+DEFENSES = r"(?:R(?:A|FR?|N|S)|skm?\d+|sgp\d+:\d+)"
 # The attack power, the spell power, the attributes, the maximum health, the level or a value of a weapon in `${...}`;
 # the resolver has the value.
-POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|apm|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{WEAPON})(?![A-Za-z0-9])"
+POWER = rf"\$(?:@versadmg(?!red)|@(?:[ac]dataelem|traitentryrank)\d+|[RO]?AP|[ro]?ap|apm|SP(?:FR|FI|[HNSA])?|sp|AGI|agi|STA|sta|STR|str|INT|int|SPI|spi|MHP|mhp|pctH|mas|mastery|pl|PL|{DEFENSES}|{WEAPON})(?![A-Za-z0-9])"
 # The simulator has the spirit of the player on these clients only.
 SPIRIT = re.compile(r"\$(?:SPI|spi)(?![A-Za-z0-9])")
 SPIRIT_CLIENTS = {"wowforever", "wrath", "era"}
@@ -102,7 +105,7 @@ SPIRIT_CLIENTS = {"wowforever", "wrath", "era"}
 FUNCTION = rf"(?:{'|'.join(FUNCTIONS)})(?=\()"
 CLIENT_FUNCTION = re.compile(rf"\$({FUNCTION})", re.I)
 # The names behind `$@` whose text depends on the player or is a mark: `references.rs` writes it (answer 376).
-NAME = r"\$@(?:(?:spell(?:name|icon|tooltip)|[ac]dataelem)\d+|lootspec|class(?:spec)?|auracaster|versadmg(?!red)|switch(?=<))"
+NAME = r"\$@(?:(?:spell(?:name|icon|tooltip)|[ac]dataelem)\d+|lootspec|class(?:spec)?|auracaster|expandkey(?=\[)|versadmg(?!red)|switch(?=<))"
 # VERIFIED (answers 376, 383): another name fails in the client, and its text stays.
 UNKNOWN_NAME = rf"\$@(?!{'|'.join(client_names())})"
 FAILED = re.compile(rf"{UNKNOWN_NAME}|{UNDEFINED}")
@@ -112,8 +115,9 @@ MAX_DEPTH = 50
 TESTED = r"\$#\?[\w&|!()<>=.,]+"
 # `$ghis:her;`: the resolver knows the sex of the player.
 SEX = r"\$[gG][^:;$(]*:[^;$]*;"
-# The primary stat, and the level limits for the expansion of the player.
-PLAYER_TOKEN = r"\$\d*(?:pri|ctrm(?:in|ax)\d+)(?![A-Za-z0-9])"
+# The primary stat, and the level limits for the expansion of the player. Also the resistances, the weapon skills and
+# the level of the player outside `${...}`.
+PLAYER_TOKEN = rf"\$(?:\d*(?:pri|ctrm(?:in|ax)\d+)|{DEFENSES}|PL)(?![A-Za-z0-9])"
 MARKED = re.compile(
     rf"\$z|{WEAPON_TOKEN.pattern}|\$l[^:;$]*:[^;$]*;|{SEX}|{TESTED}|{NAME}|\$@spelldesc\d+|{FAILED.pattern}|{READ_ENCHANT}|{PLAYER_TOKEN}|{LEVEL_AMOUNT}|\$\{{\d+:\d+\}}"
     rf"|\$\{{(?:[-+*/%^(),.\s\d\[\]]|{FUNCTION}|{LEVEL_AMOUNT}|{POWER}|{READ_ENCHANT}|{TESTED})+\}}(?:\.\d)?"
@@ -810,6 +814,7 @@ def write_client(client, cache):
     replaced = set(replaced_texts(tables))
     spells.update(replaced, text.failing_spells(), unread_texts(), spells_of_trait_texts(tables))
     book = book_spells(client) | trainer_spells(client) | pet_spells(tables) | glyph_spells(client)
+    book |= flyout_spells(client)
     with_helpers = book | linked_trainer_spells(tables)
     spells |= with_helpers - shared_spells()
     spells.update(int(row["SpellID"]) for row in tables.rows("ItemSetSpell"))

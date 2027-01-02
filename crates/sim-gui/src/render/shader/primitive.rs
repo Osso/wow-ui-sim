@@ -478,7 +478,7 @@ fn log_gpu_memory_once(atlas: &crate::render::shader::atlas::GpuTextureAtlas) {
     }
     let stats = atlas.memory_stats();
     eprintln!(
-        "{} [GPU] Atlas memory: {:.0} MB allocated, {:.1} MB used | slots: 64px={} 128px={} 256px={} 512px={} 2048px={}",
+        "{} [GPU] Atlas memory: {:.0} MB allocated, {:.1} MB used | slots: 64px={} 128px={} 256px={} 512px={} larger={}",
         wow_ui_sim::logging::global_elapsed_prefix(),
         stats.allocated_bytes as f64 / (1024.0 * 1024.0),
         stats.used_bytes as f64 / (1024.0 * 1024.0),
@@ -486,7 +486,7 @@ fn log_gpu_memory_once(atlas: &crate::render::shader::atlas::GpuTextureAtlas) {
         stats.used_slots[1],
         stats.used_slots[2],
         stats.used_slots[3],
-        stats.used_slots[4],
+        stats.large_slots,
     );
 }
 
@@ -564,13 +564,13 @@ fn apply_rgba_entry(
     use_uv_inset: bool,
 ) {
     let axis = |base, span, size| {
-        UvRemap::entry_axis(base, span, size, entry.tier).with_inset(use_uv_inset)
+        UvRemap::entry_axis(base, span, size, entry.cell_size).with_inset(use_uv_inset)
     };
     let axes = [
         axis(entry.uv_x, entry.uv_width, entry.original_width),
         axis(entry.uv_y, entry.uv_height, entry.original_height),
     ];
-    remap_pending_vertices(vertices, entry.tex_index(), entry.max_level, axes);
+    remap_pending_vertices(vertices, entry.tex_index, entry.max_level, axes);
 }
 
 fn apply_bc_entry(
@@ -631,7 +631,7 @@ fn apply_resolved_mask_entry(
         }
         (*tex_index, *uv) = match entry {
             ResolvedTextureEntry::Rgba(entry) => (
-                entry.tex_index(),
+                entry.tex_index,
                 remap_rgba_mask_uv(*uv, &entry, request.use_uv_inset),
             ),
             ResolvedTextureEntry::Bc(entry) => (entry.tex_index(), remap_bc_mask_uv(*uv, &entry)),
@@ -645,7 +645,7 @@ fn remap_rgba_mask_uv(
     use_uv_inset: bool,
 ) -> [f32; 2] {
     let axis = |base, span, size| {
-        UvRemap::entry_axis(base, span, size, entry.tier).with_inset(use_uv_inset)
+        UvRemap::entry_axis(base, span, size, entry.cell_size).with_inset(use_uv_inset)
     };
     [
         remap_entry_uv(u, axis(entry.uv_x, entry.uv_width, entry.original_width)),
@@ -674,13 +674,13 @@ struct UvRemap {
 }
 
 impl UvRemap {
-    fn entry_axis(base_uv: f32, span_uv: f32, original_size: u32, tier: u32) -> Self {
+    fn entry_axis(base_uv: f32, span_uv: f32, original_size: u32, cell_size: u32) -> Self {
         Self {
             base_uv,
             span_uv,
             original_size,
             use_uv_inset: true,
-            cell_size: crate::render::shader::atlas::TIER_SIZES[tier as usize],
+            cell_size,
             nearest: false,
         }
     }

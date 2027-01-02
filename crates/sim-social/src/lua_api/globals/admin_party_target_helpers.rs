@@ -97,46 +97,58 @@ pub fn update_selected_unit_power(
 }
 
 pub fn set_target_type(state: &mut LuaState) -> LuaResult<u32> {
-    let changed = update_selected_unit_type(state, |sim| sim.current_target.as_mut())?;
-    let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    // INFERRED (R88h248): publish the supplied change without replacing the target.
-    if forever && changed {
-        let unit = crate::lua_api::methods::create_string(state, "target");
-        super::state_backed_queries::dispatch_event_now(
-            state,
-            "UNIT_CLASSIFICATION_CHANGED",
-            &[unit],
-        )?;
+    set_selected_unit_type(state, "target", |sim| sim.current_target.as_mut())
+}
+
+pub fn set_focus_type(state: &mut LuaState) -> LuaResult<u32> {
+    set_selected_unit_type(state, "focus", |sim| sim.current_focus.as_mut())
+}
+
+/// INFERRED (R88h248 and the stock `TargetFrame.lua`, which colors the unit at `UNIT_FACTION`): each
+/// changed value has its event for the same unit.
+fn set_selected_unit_type(
+    state: &mut LuaState,
+    unit: &str,
+    select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
+) -> LuaResult<u32> {
+    for event in update_selected_unit_type(state, select_unit)? {
+        let unit = crate::lua_api::methods::create_string(state, unit);
+        super::state_backed_queries::dispatch_event_now(state, event, &[unit])?;
     }
     Ok(0)
 }
 
-pub fn set_focus_type(state: &mut LuaState) -> LuaResult<u32> {
-    update_selected_unit_type(state, |sim| sim.current_focus.as_mut())?;
-    Ok(0)
-}
-
+/// Returns the events of the values that changed.
 fn update_selected_unit_type(
     state: &mut LuaState,
     select_unit: impl for<'a> FnOnce(&'a mut SimState) -> Option<&'a mut TargetInfo>,
-) -> LuaResult<bool> {
+) -> LuaResult<Vec<&'static str>> {
     let classification = Option::<String>::from_stack(state, 1)?;
     let creature_type = Option::<String>::from_stack(state, 2)?;
     let reaction = Option::<i32>::from_stack(state, 3)?;
     let mut sim = borrow_state_mut(state)?;
     let Some(unit) = select_unit(&mut sim) else {
-        return Ok(false);
+        return Ok(Vec::new());
     };
+    let before = (unit.reaction, unit.classification.clone());
     if let Some(creature_type) = creature_type {
         unit.creature_type = creature_type;
     }
     if let Some(reaction) = reaction {
         unit.reaction = reaction;
     }
-    Ok(classification.is_some_and(|classification| {
-        let previous = std::mem::replace(&mut unit.classification, classification);
-        previous != unit.classification
-    }))
+    if let Some(classification) = classification {
+        unit.classification = classification;
+    }
+    let changes = [
+        ("UNIT_FACTION", before.0 != unit.reaction),
+        (
+            "UNIT_CLASSIFICATION_CHANGED",
+            before.1 != unit.classification,
+        ),
+    ];
+    let changed = changes.into_iter().filter(|(_, is_changed)| *is_changed);
+    Ok(changed.map(|(event, _)| event).collect())
 }
 
 pub fn set_target_health(state: &mut LuaState) -> LuaResult<u32> {

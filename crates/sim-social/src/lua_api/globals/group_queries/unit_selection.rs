@@ -9,7 +9,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use sim_base::lua_api::globals::group_queries::is_pvp_unit;
 use sim_base::lua_api::globals::targeting_verbs::unit_record;
-use sim_base::lua_api::globals::unit_api::canonical_unit;
 use sim_base::lua_api::globals::unit_reaction::{HOSTILE, NEUTRAL, relation_to_player};
 
 /// The numbers of the client (clean room answer 719).
@@ -24,7 +23,6 @@ enum SelectionType {
     Group = 6,
     GroupPvp = 7,
     Dead = 9,
-    Own = 12,
 }
 
 impl SelectionType {
@@ -40,7 +38,6 @@ impl SelectionType {
             Self::Group => [170, 170, 255],
             Self::GroupPvp => [170, 255, 170],
             Self::Dead => [128, 128, 128],
-            Self::Own => [255, 255, 139],
         }
     }
 }
@@ -54,9 +51,6 @@ fn selection_type(sim: &SimState, unit: &str, is_extended: bool) -> SelectionTyp
     let Some(relation) = relation_to_player(sim, unit) else {
         return player;
     };
-    if canonical_unit(sim, unit) == "player" {
-        return SelectionType::Own;
-    }
     let is_player = unit_record(sim, unit).is_some_and(|record| record.is_player);
     if is_extended && !is_player && is_unit_dead(sim, unit) {
         return SelectionType::Dead;

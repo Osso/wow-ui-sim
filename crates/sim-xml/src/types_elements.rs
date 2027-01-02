@@ -306,6 +306,23 @@ pub struct TexCoordsXml {
     pub rect: Option<TexCoordsRectXml>,
 }
 
+impl TexCoordsXml {
+    /// The arguments of `SetTexCoord`: the eight corner values of `<Rect>`, or the four edges.
+    pub fn set_tex_coord_arguments(&self) -> String {
+        let values = match &self.rect {
+            Some(rect) => rect.corners().to_vec(),
+            None => vec![
+                self.left.unwrap_or(0.0),
+                self.right.unwrap_or(1.0),
+                self.top.unwrap_or(0.0),
+                self.bottom.unwrap_or(1.0),
+            ],
+        };
+        let values: Vec<String> = values.iter().map(f32::to_string).collect();
+        values.join(", ")
+    }
+}
+
 /// Rect child for TexCoords — corner-based UV coordinates.
 #[derive(Debug, Deserialize, Default, Clone)]
 pub struct TexCoordsRectXml {
@@ -325,6 +342,16 @@ pub struct TexCoordsRectXml {
     pub lr_x: Option<f32>,
     #[serde(rename = "@LRy")]
     pub lr_y: Option<f32>,
+}
+
+impl TexCoordsRectXml {
+    /// Upper left, lower left, upper right, lower right: the order of `SetTexCoord`.
+    fn corners(&self) -> [f32; 8] {
+        [
+            self.ul_x, self.ul_y, self.ll_x, self.ll_y, self.ur_x, self.ur_y, self.lr_x, self.lr_y,
+        ]
+        .map(Option::unwrap_or_default)
+    }
 }
 
 /// Container for MaskedTexture entries inside a MaskTexture element.

@@ -202,11 +202,8 @@ pub fn append_texture_tex_coords_property(
     let Some(coords) = &texture.tex_coords else {
         return;
     };
-    if let (Some(left), Some(right), Some(top), Some(bottom)) =
-        (coords.left, coords.right, coords.top, coords.bottom)
-    {
-        code.push_str(&format!(
-            "            {var_name}:SetTexCoord({left}, {right}, {top}, {bottom})\n"
-        ));
-    }
+    code.push_str(&format!(
+        "            {var_name}:SetTexCoord({})\n",
+        coords.set_tex_coord_arguments()
+    ));
 }

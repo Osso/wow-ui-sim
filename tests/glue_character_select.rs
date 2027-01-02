@@ -5251,7 +5251,6 @@ fn original_creation_background_tracks_supplied_model() {
 #[cfg(feature = "client-retail")]
 fn original_character_template_tray_tracks_supplied_catalog() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
-    env.state().borrow_mut().glue_state.server.available = true;
     for available in [true, false] {
         env.state().borrow_mut().character_create_templates = if available {
             vec![("Expedition".into(), "Scenario template".into())]
@@ -5262,7 +5261,8 @@ fn original_character_template_tray_tracks_supplied_catalog() {
             assert(debug.getinfo(CharacterTemplatesFrame_Update, 'S').source:find('CharacterSelect.lua', 1, true))
             assert(IsConnectedToServer())
             CharacterTemplatesFrame_Update()
-            return CharacterTemplatesFrame:IsShown()
+            PlayersOnServer_Update()
+            return CharacterTemplatesFrame:IsShown() and not PlayersOnServer:IsShown()
         "#).unwrap();
         assert_eq!(actual, available);
     }

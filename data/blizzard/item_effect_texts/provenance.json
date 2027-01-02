@@ -333,7 +333,7 @@
     "talent points": 1399
   },
   "wowforever": {
-    "auras": 2648,
+    "auras": 2649,
     "book spells left out": {
       "1278934": "empty",
       "17206": "empty",
@@ -376,6 +376,7 @@
       "19735": "empty",
       "20784": "empty",
       "24394": "empty",
+      "2949": "empty",
       "409365": "empty",
       "412729": "empty",
       "415429": "empty",
@@ -387,7 +388,7 @@
       "8875": "empty"
     },
     "build": "1.60.1.71619",
-    "effects of raw texts": 4995,
+    "effects of raw texts": 4997,
     "game tables": {},
     "learn items": 2959,
     "sha256": {
@@ -424,9 +425,9 @@
       "TraitDefinitionEffectPoints": "c5b0c5ea1330d76551a9e184b1d1fe4e66d977bdda4a3e3b33299bf6ca46b72f"
     },
     "source": "https://wago.tools/db2",
-    "spells": 6499,
+    "spells": 6524,
     "spells left out": {
-      "empty": 381,
+      "empty": 382,
       "no spell row": 369
     },
     "talent points": 677

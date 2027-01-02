@@ -185,9 +185,10 @@ fn set_server(env: &WowLuaEnv, server: GlueServerState) {
 fn server_name_formats_character_select_realm() {
     test_timeout! {
         let env = login_env();
-        assert_eq!(lua(&env, REALM_TEXT), "|nil|0", "unavailable connection");
+        assert_eq!(lua(&env, REALM_TEXT), "|nil|0", "not connected");
+        env.set_screen_mode(ScreenKind::CharacterSelect);
+        assert_eq!(lua(&env, REALM_TEXT), "SimRealm|false|5", "default realm");
         set_server(&env, GlueServerState {
-            available: true,
             name: Some("Alpha".into()),
             config: Some((false, true)),
             additional_connection_flag: false,
@@ -196,11 +197,10 @@ fn server_name_formats_character_select_realm() {
         let rp = lua(&env, "return RP_PARENTHESES");
         assert_eq!(lua(&env, REALM_TEXT), format!("Alpha {rp}|true|5"));
         set_server(&env, GlueServerState {
-            available: true,
             name: Some("Beta".into()),
             ..Default::default()
         });
-        assert_eq!(lua(&env, REALM_TEXT), "Beta|nil|5");
+        assert_eq!(lua(&env, REALM_TEXT), "Beta|false|5");
     }
 }
 
@@ -213,20 +213,14 @@ const POPUP_AFTER_LOGIN_STATE: &str = r#"
     return tostring(TimerunningChoicePopup:IsShown())
 "#;
 
-// R88ad.8: IsConnectedToServer reads the shared connection-availability flag.
+// IsConnectedToServer follows the connection state of C_Login.
 #[test]
 fn connection_flag_keeps_timerunning_choice_popup() {
     test_timeout! {
         let env = login_env();
-        assert_eq!(lua(&env, POPUP_AFTER_LOGIN_STATE), "false", "unavailable");
-        for name in ["Alpha", "Beta"] {
-            set_server(&env, GlueServerState {
-                available: true,
-                name: Some(name.into()),
-                ..Default::default()
-            });
-            assert_eq!(lua(&env, POPUP_AFTER_LOGIN_STATE), "true", "{name}");
-        }
+        assert_eq!(lua(&env, POPUP_AFTER_LOGIN_STATE), "false", "not connected");
+        env.set_screen_mode(ScreenKind::CharacterSelect);
+        assert_eq!(lua(&env, POPUP_AFTER_LOGIN_STATE), "true", "connected");
     }
 }
 
@@ -525,13 +519,13 @@ const SERVER_BOOLEANS: &str = r#"
 fn server_name_publishes_additional_connection_boolean_on_row_hit() {
     test_timeout! {
         let env = login_env();
+        env.set_screen_mode(ScreenKind::CharacterSelect);
         for (config, additional, expected) in [
             (None, true, "false|false|false"),
             (Some((true, false)), true, "true|false|true"),
             (Some((false, true)), false, "false|true|false"),
         ] {
             set_server(&env, GlueServerState {
-                available: true,
                 name: Some("Alpha".into()),
                 config,
                 additional_connection_flag: additional,

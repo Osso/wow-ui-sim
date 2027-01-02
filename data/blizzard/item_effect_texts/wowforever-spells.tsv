@@ -596,6 +596,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 5143		Launches Arcane Missiles at the enemy, causing $#154s Arcane damage each second for $5143d.
 5144		Launches Arcane Missiles at the enemy, causing $#155s Arcane damage each second for $5144d.
 5145		Launches Arcane Missiles at the enemy, causing $#156s Arcane damage each second for $5145d.
+5149		Lets you train your pet with various abilities that you have learned how to teach.
 5161		This dig rat is still struggling, why don't you let it go?
 5166		Digs up silithid eggs.
 5171		Finishing move that increases melee attack speed by 20%.  Lasts longer per combo point:
@@ -2667,6 +2668,7 @@ Unleashing this Seal's energy will judge an enemy for $20185d, granting melee at
 Unleashing this Seal's energy will judge an enemy for $20186d, granting attacks and spells used against the judged enemy a chance to restore 33 mana to the attacker.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time.
 20190		The hunter and all party and raid members within 30 yards take on the aspect of the wild, increasing Nature resistance by 60.  Only one Aspect can be active at a time.
 20217		Places a Blessing on the friendly target, increasing total stats by 10% for $20217d.  Players may only have one Blessing on them per Paladin at any one time.
+20218		Increases Holy damage done by party members within 30 yards by 10%.  Players may only have one Aura on them per Paladin at any one time.
 20230		Instantly counterattack any enemy that strikes you in melee for 15 sec.  Melee attacks made from behind cannot be counterattacked.  A maximum of 30 attacks will cause retaliation.
 20243		Sunder the target's armor causing the Sunder Armor effect.  In addition, causes 120% of weapon damage plus 58 for each application of Sunder Armor on the target.  The Sunder Armor effect can stack up to 5 times.
 20252		Charge an enemy, causing $#63s damage and stunning it for 3 sec.
@@ -2867,6 +2869,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 20776		Returns the spirit to the body, restoring a dead target to life with 400 health and 600 mana.  Cannot be cast when in combat.
 20777		Returns the spirit to the body, restoring a dead target to life with 600 health and 800 mana.  Cannot be cast when in combat.
 20782		Tom - Do NOT use this spell for talents.  Use Passive 1 instead.
+20801		Shoots a bolt of flame at an enemy, inflicting Fire damage.
 20804		Use on Injured, Badly Injured, and Critically Injured Soldiers.
 20814		Fill at the Dire Pool.
 20847		When struck in combat has a 5% chance of increasing all party member's armor by 725 for 30 sec. This chance is doubled in Strongholds and Cities.
@@ -6927,6 +6930,39 @@ Lasts for 2 |4hour:hrs;. You can only have the effect of one flask at a time. Th
 1296202		Summon a faithful rat familiar for 1 |4hour:hrs;. Its presence increases your Intellect by 2.
 1296225		Imbue a dagger with magic for 1 hour, causing it to occasionally chill foes when hit.
 1296564		Stuns target Undead for 6 sec.
+1296596		You have $RA resistance to Arcane, reducing average Arcane damage taken and chance to be hit by Arcane spells by ${$RA*75/($PL*5)}.2%.
+1296597		You have $RF resistance to Fire, reducing average Fire damage taken and chance to be hit by Fire spells by ${$RF*75/($PL*5)}.2%.
+1296598		You have $RFR resistance to Frost, reducing average Frost damage taken and chance to be hit by Frost spells by ${$RFR*75/($PL*5)}.2%.
+1296599		You have $RN resistance to Nature, reducing average Nature damage taken and chance to be hit by Nature spells by ${$RN*75/($PL*5)}.2%.
+1296601		You have $RS resistance to Shadow, reducing average Shadow damage taken and chance to be hit by Shadow spells by ${$RS*75/($PL*5)}.2%.
+1296663		You have $sk43/${($PL*5)} skill in $@spellname1296663.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk43+$skm43)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk43+$skm43)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp43:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk43+$skm43),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk43+$skm43)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk43+$skm43)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp43:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk43+$skm43),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk43+$skm43)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk43+$skm43)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp43:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk43+$skm43),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk43+$skm43)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk43+$skm43)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp43:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk43+$skm43),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
 1296664		Charm target Furbolg for 20 sec. Only works on targets not in combat.
 1296730		Blunderflame the target for ${1:111} Fire damage.
 1297085		Chance on harmful spell cast to reduce target's attack power by 60 for 30 sec.
@@ -7139,7 +7175,378 @@ Attacking or taking damage will cancel this effect.
 1302721		When struck in combat, has a 10% chance to remove a Disarm effect from yourself. Can only occur once every 60 sec.
 1302833		Increases movement speed by 25% for 10 sec. While out of combat in Desert areas, gain an additional 25% movement speed and become invisible.
 1302874		Stuns and heals you for ${1480} over 8 sec. In Forest and Grassland areas, gain 10 Stamina for 10 min.
+1302939		You have $sk55/${($PL*5)} skill in $@spellname1302939.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk55+$skm55)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk55+$skm55)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp55:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk55+$skm55),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk55+$skm55)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk55+$skm55)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp55:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk55+$skm55),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk55+$skm55)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk55+$skm55)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp55:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk55+$skm55),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk55+$skm55)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk55+$skm55)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp55:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk55+$skm55),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
 1302968		Your Well Fed buffs metabolize 50% slower. This effect is increased by an additional 50% in Wasteland areas.
+1302994		You have $sk44/${($PL*5)} skill in $@spellname1302994.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk45+$skm45)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp45:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk45+$skm45),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk45+$skm45)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp45:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk45+$skm45),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk45+$skm45)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp45:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk45+$skm45),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk45+$skm45)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp45:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk45+$skm45),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1302995		You have $sk45/${($PL*5)} skill in $@spellname1302995.
+
+Level $PL target:
+Hit: ${((($sk45+$skm45)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL*5))*0.02)}.1%
+$@expandkey[
+Level ${$PL+1} target:
+Hit: ${((($sk45+$skm45)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL+1)*5)*0.02)}.1%
+
+Level ${$PL+2} target:
+Hit: ${((($sk45+$skm45)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL+2)*5)*0.02)}.1%
+
+Level ${$PL+3} target:
+Hit: ${((($sk45+$skm45)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk45+$skm45)-($PL+3)*5)*0.02)}.1%
+]
+1302996		You have $sk46/${($PL*5)} skill in $@spellname1302996.
+
+Level $PL target:
+Hit: ${((($sk46+$skm46)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk46+$skm46)-($PL*5))*0.02)}.1%
+$@expandkey[
+Level ${$PL+1} target:
+Hit: ${((($sk46+$skm46)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk46+$skm46)-($PL+1)*5)*0.02)}.1%
+
+Level ${$PL+2} target:
+Hit: ${((($sk46+$skm46)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk46+$skm46)-($PL+2)*5)*0.02)}.1%
+
+Level ${$PL+3} target:
+Hit: ${((($sk46+$skm46)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk46+$skm46)-($PL+3)*5)*0.02)}.1%
+]
+1302997		You have $sk54/${($PL*5)} skill in $@spellname1302997.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk54+$skm54)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk54+$skm54)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp54:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk54+$skm54),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk54+$skm54)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk54+$skm54)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp54:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk54+$skm54),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk54+$skm54)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk54+$skm54)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp54:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk54+$skm54),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk54+$skm54)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk54+$skm54)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp54:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk54+$skm54),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1302999		You have $sk136/${($PL*5)} skill in $@spellname1302999.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk136+$skm136)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk136+$skm136)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp136:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk136+$skm136),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk136+$skm136)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk136+$skm136)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp136:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk136+$skm136),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk136+$skm136)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk136+$skm136)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp136:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk136+$skm136),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk136+$skm136)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk136+$skm136)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp136:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk136+$skm136),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1303001		You have $sk160/${($PL*5)} skill in $@spellname1303001.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk160+$skm160)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk160+$skm160)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp160:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk160+$skm160),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk160+$skm160)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk160+$skm160)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp160:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk160+$skm160),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk160+$skm160)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk160+$skm160)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp160:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk160+$skm160),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk160+$skm160)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk160+$skm160)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp160:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk160+$skm160),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1303002		You have $sk162/${($PL*5)} skill in $@spellname1303002.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk162+$skm162)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk162+$skm162)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp162:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk162+$skm162),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk162+$skm162)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk162+$skm162)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp162:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk162+$skm162),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk162+$skm162)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk162+$skm162)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp162:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk162+$skm162),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk162+$skm162)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk162+$skm162)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp162:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk162+$skm162),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1303007		You have $sk172/${($PL*5)} skill in $@spellname1303007.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk172+$skm172)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk172+$skm172)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp172:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk172+$skm172),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk172+$skm172)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk172+$skm172)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp172:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk172+$skm172),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk172+$skm172)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk172+$skm172)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp172:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk172+$skm172),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk172+$skm172)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk172+$skm172)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp172:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk172+$skm172),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1303008		You have $sk173/${($PL*5)} skill in $@spellname1303008.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk173+$skm173)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk173+$skm173)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp173:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk173+$skm173),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk173+$skm173)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk173+$skm173)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp173:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk173+$skm173),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk173+$skm173)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk173+$skm173)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp173:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk173+$skm173),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk173+$skm173)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk173+$skm173)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp173:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk173+$skm173),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1303009		You have $sk176/${($PL*5)} skill in $@spellname1303009.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk176+$skm176)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk176+$skm176)-($PL*5))*0.02)}.1%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk176+$skm176)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk176+$skm176)-($PL+1)*5)*0.02)}.1%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk176+$skm176)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk176+$skm176)-($PL+2)*5)*0.02)}.1%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk176+$skm176)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk176+$skm176)-($PL+3)*5)*0.02)}.1%
+]
+1303010		You have $sk226/${($PL*5)} skill in $@spellname1303010.
+
+Level $PL target:
+Hit: ${((($sk226+$skm226)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk226+$skm226)-($PL*5))*0.02)}.1%
+$@expandkey[
+Level ${$PL+1} target:
+Hit: ${((($sk226+$skm226)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk226+$skm226)-($PL+1)*5)*0.02)}.1%
+
+Level ${$PL+2} target:
+Hit: ${((($sk226+$skm226)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk226+$skm226)-($PL+2)*5)*0.02)}.1%
+
+Level ${$PL+3} target:
+Hit: ${((($sk226+$skm226)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk226+$skm226)-($PL+3)*5)*0.02)}.1%
+]
+1303011		You have $sk228/${($PL*5)} skill in $@spellname1303011.
+
+Level $PL target:
+Hit: ${((($sk228+$skm228)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk228+$skm228)-($PL*5))*0.02)}.1%
+$@expandkey[
+Level ${$PL+1} target:
+Hit: ${((($sk228+$skm228)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk228+$skm228)-($PL+1)*5)*0.02)}.1%
+
+Level ${$PL+2} target:
+Hit: ${((($sk228+$skm228)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk228+$skm228)-($PL+2)*5)*0.02)}.1%
+
+Level ${$PL+3} target:
+Hit: ${((($sk228+$skm228)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk228+$skm228)-($PL+3)*5)*0.02)}.1%
+
+]
+1303013		You have $sk229/${($PL*5)} skill in $@spellname1303013.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk229+$skm229)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk229+$skm229)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp229:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk229+$skm229),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk229+$skm229)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk229+$skm229)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp229:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk229+$skm229),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk229+$skm229)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk229+$skm229)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp229:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk229+$skm229),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk229+$skm229)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk229+$skm229)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp229:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk229+$skm229),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
+1303015		You have $sk473/${($PL*5)} skill in $@spellname1303015.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk473+$skm473)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk473+$skm473)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp473:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk473+$skm473),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk473+$skm473)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk473+$skm473)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp473:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk473+$skm473),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk473+$skm473)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk473+$skm473)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp473:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk473+$skm473),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk473+$skm473)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk473+$skm473)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp473:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk473+$skm473),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
 1303317		Raises the banner of Ironforge.
 1303457		Provides a mountain of tradeskill materials to test tradeskills, as well as money and tokens needed to purchase recipes and materials.
 1303509		Spread the incense over the southern cliff of Hunter Rise.
@@ -7186,6 +7593,34 @@ Attacking or taking damage will cancel this effect.
 1306759		Reduces ranged damage taken by 12.
 1306765		Strike your ranged target with a Storm Shot for ${90:134} Nature damage.
 1306786		Judgement casts against Beasts reduce the remaining cooldown on Holy Strike by 1.0 sec.
+1306798		You have $sk134/${($PL*5)} skill in $@spellname1306798.
+
+Level $PL target:
+Hit, Dodge, and Parry: ${((($sk134+$skm134)-($PL*5))*0.04)}.1%
+Critical Hit: ${((($sk134+$skm134)-($PL*5))*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp134:0)}%
+Glancing Blow Chance: ${((($PL*5)-(min(($sk134+$skm134),($PL*5))))*2+10)}%
+$@expandkey[
+Level ${$PL+1} target:
+Hit, Dodge, and Parry: ${((($sk134+$skm134)-($PL+1)*5)*0.04)}.1%
+Critical Hit: ${((($sk134+$skm134)-($PL+1)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp134:5)}%
+Glancing Blow Chance: ${((($PL+1)*5-(min(($sk134+$skm134),($PL*5))))*2+10)}%
+
+Level ${$PL+2} target:
+Hit, Dodge, and Parry: ${((($sk134+$skm134)-($PL+2)*5)*0.04)}.1%
+Critical Hit: ${((($sk134+$skm134)-($PL+2)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp134:10)}%
+Glancing Blow Chance: ${((($PL+2)*5-(min(($sk134+$skm134),($PL*5))))*2+10)}%
+
+Level ${$PL+3} target:
+Hit, Dodge, and Parry: ${((($sk134+$skm134)-($PL+3)*5)*0.04)}.1%
+Critical Hit: ${((($sk134+$skm134)-($PL+3)*5)*0.02)}.1%
+Glancing Blow Penalty: ${(100-$sgp134:15)}%
+Glancing Blow Chance: ${((($PL+3)*5-(min(($sk134+$skm134),($PL*5))))*2+10)}%
+
+|cff9d9d9dYour chance to glance isn't affected by weapon skill above your max.|r
+]
 1306800		Disguise yourself as a Defias operative from Alcaz Island for 10 min.
 1306816		Bash the target in the face, causing 14 Physical damage every 2 sec for 20 sec.
 1306900		Improves your chance to get a critical strike or heal by 6.0% against targets below 25% Health.

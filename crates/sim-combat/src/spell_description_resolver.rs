@@ -21,6 +21,8 @@ pub mod amount_text;
 pub mod client_buffer;
 pub mod conditions;
 pub(crate) use conditions::has_aura;
+#[cfg(feature = "client-wowforever")]
+mod defense_values;
 #[cfg(test)]
 mod duration_tests;
 mod duration_text;
@@ -594,6 +596,10 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
 /// (answer 442, a to c), ASSUMPTION on the other clients. A name in lower case is the base value; an attribute has no
 /// buff part in the simulator, so both of its names have the same value.
 fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(value) = defense_values::read(sim, token) {
+        return Some(value);
+    }
     let length = token
         .find(|letter: char| !letter.is_ascii_alphanumeric())
         .unwrap_or(token.len());
@@ -610,7 +616,7 @@ fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
         "PL" | "pl" => player.level as f64,
         // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.
         "pctH" => 1.0,
-        // INFERRED from `$mcrit/100` in the texts: the melee critical strike chance in percent.
+        // VERIFIED (answer 721): the value of `GetCritChance`. The texts use it only in `${...}`.
         #[cfg(feature = "client-wowforever")]
         "mcrit" => player.crit_percent(player.stats.agility),
         name => named_attack_power(player, name)?,

@@ -8,6 +8,7 @@ use super::{
     parse_special_value_token, parse_value_token, references, replace_expression_variables,
     split_letter, unread_tokens,
 };
+use crate::client_profile::ClientProfile;
 use crate::spell_amounts::{AmountKey, shown_limits};
 pub(crate) use sim_base::spell_description_resolver::text_values::primary_stat;
 
@@ -66,7 +67,40 @@ fn read_part(sim: &Reader, spell_id: u32, token: &str, last: f64) -> Option<Part
         .or_else(|| level_part(sim, token))
         .or_else(|| mount_speed_part(sim, token))
         .or_else(|| amount_part(sim, spell_id, token))
+        .or_else(|| skill_part(sim, token))
         .or_else(|| value_part(sim, spell_id, token))
+}
+
+#[cfg(feature = "client-wowforever")]
+fn skill_part(sim: &Reader, token: &str) -> Option<Part> {
+    let (text, length) = super::defense_values::skill_text(sim, token)?;
+    Some(Part {
+        text,
+        number: None,
+        length,
+    })
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn skill_part(_sim: &Reader, _token: &str) -> Option<Part> {
+    None
+}
+
+/// `$sk43`, `$skm43` or a `${...}` with one of them, on Forever. Without a value the player does not have the skill
+/// line, and the token fails in the client (VERIFIED, answer 727).
+pub(super) fn reads_skill(token: &str) -> bool {
+    let is_skill = |name: &str| {
+        let id = name.strip_prefix("skm").or_else(|| name.strip_prefix("sk"));
+        id.is_some_and(|id| id.starts_with(|digit: char| digit.is_ascii_digit()))
+    };
+    let expression = token
+        .strip_prefix('{')
+        .and_then(|body| body.split_once('}'));
+    super::ACTIVE == ClientProfile::WowForever
+        && match expression {
+            Some((body, _)) => body.split('$').skip(1).any(is_skill),
+            None => is_skill(token),
+        }
 }
 
 /// `${...}` or, with N decimals, `${...}.N`; `body` is the text behind the first brace.
@@ -337,11 +371,16 @@ pub(super) fn variable_letter(sim: &Reader, token: &str) -> Option<char> {
 /// with their `$`. A `${...}` with such a variable shows its text without the braces, at most 255 bytes, and then all of
 /// it. Returns the length that is written. None: a token that the client does not fail.
 fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
-    if token.starts_with('@') {
+    let is_skill = reads_skill(token);
+    if token.starts_with('@') || is_skill && !token.starts_with('{') {
         out.push('$');
         return Some(0);
     }
-    let marked = token.strip_prefix('#')?;
+    let marked = if is_skill {
+        token
+    } else {
+        token.strip_prefix('#')?
+    };
     if marked.starts_with('<') {
         out.push('$');
         return Some(1);
@@ -349,7 +388,7 @@ fn write_raw_token(token: &str, out: &mut String) -> Option<usize> {
     let (source, _) = marked.strip_prefix('{')?.split_once('}')?;
     let shown = &source[..source.floor_char_boundary(255)];
     out.push_str(&format!("{shown}${{{source}}}"));
-    Some(source.len() + 3)
+    Some(token.len() - marked.len() + source.len() + 2)
 }
 
 /// The simulator has no value for a token of the client. The text leaves the token out, because its letters mean nothing

@@ -1,8 +1,8 @@
-//! `UnitAttackSpeed` reads explicit swing-time inputs. Values and defaults are
-//! simulator policy, not native parity.
+//! `UnitAttackSpeed` gives the delay of the weapons of the player.
 #![cfg(feature = "retail-12-0-5")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::EquippedItem;
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create attack speed environment");
@@ -29,40 +29,61 @@ fn env() -> WowLuaEnv {
     env
 }
 
-fn set_player_speeds(env: &WowLuaEnv, main: f64, offhand: Option<f64>) {
+/// A one-hand mace with a delay of 2.6 seconds.
+const MACE: u32 = 2848;
+
+fn equip_maces(env: &WowLuaEnv, slots: &[i32]) {
     let mut state = env.state().borrow_mut();
-    state.player.stats.attack_speed = main;
-    state.player.stats.offhand_attack_speed = offhand;
+    state.player.stats.haste_rating = 0;
+    state.player.equipped_items.clear();
+    for &slot in slots {
+        let mace = EquippedItem::new(MACE);
+        state.player.equipped_items.insert(slot, mace);
+    }
 }
 
 #[test]
-fn player_speeds_follow_configured_inputs_live() {
+fn the_player_has_the_delay_of_each_weapon() {
     let env = env();
-    env.exec("AssertAttackSpeed('player', 2, 2, false)")
-        .expect("default player pair");
-    set_player_speeds(&env, 2.4, Some(1.7));
-    env.exec("AssertAttackSpeed('player', 2.4, 1.7, false)")
-        .expect("configured pair");
-    set_player_speeds(&env, 2.8, Some(1.7));
-    env.exec("AssertAttackSpeed('player', 2.8, 1.7, false)")
-        .expect("main-hand update leaves off-hand");
+    equip_maces(&env, &[16, 17]);
+    env.exec("AssertAttackSpeed('player', 2.6, 2.6, false)")
+        .expect("two maces");
+    equip_maces(&env, &[17]);
+    env.exec("AssertAttackSpeed('player', 2, 2.6, false)")
+        .expect("no weapon in the main hand");
+}
+
+#[test]
+fn haste_shortens_the_time_between_two_hits() {
+    let env = env();
+    equip_maces(&env, &[16]);
+    env.state().borrow_mut().player.stats.haste_rating = 500;
+    env.exec(
+        r#"
+        local haste = secretunwrap(GetHaste())
+        assert(haste > 0, "the rating gives haste")
+        local speed = UnitAttackSpeed("player")
+        assert(math.abs(speed - 2.6 / (1 + haste / 100)) < 0.0001, tostring(speed))
+        "#,
+    )
+    .expect("haste");
 }
 
 #[test]
 fn missing_offhand_is_a_plain_nil_second_result() {
     let env = env();
-    set_player_speeds(&env, 3.1, None);
-    env.exec("AssertAttackSpeed('player', 3.1, nil, false)")
+    equip_maces(&env, &[16]);
+    env.exec("AssertAttackSpeed('player', 2.6, nil, false)")
         .expect("no off-hand");
     env.state().borrow_mut().unit_stats_restricted = true;
-    env.exec("AssertAttackSpeed('player', 3.1, nil, true)")
+    env.exec("AssertAttackSpeed('player', 2.6, nil, true)")
         .expect("restricted main, plain nil off-hand");
 }
 
 #[test]
 fn other_units_do_not_read_player_inputs() {
     let env = env();
-    set_player_speeds(&env, 2.4, Some(1.7));
+    equip_maces(&env, &[16, 17]);
     env.exec("AssertAttackSpeed('party1', 0, nil, false)")
         .expect("no party member without a group");
     env.state().borrow_mut().party_group_active = true;
@@ -79,11 +100,11 @@ fn other_units_do_not_read_player_inputs() {
 #[test]
 fn restriction_toggle_and_tainted_callers_keep_values_private() {
     let env = env();
-    set_player_speeds(&env, 2.4, Some(1.7));
+    equip_maces(&env, &[16, 17]);
     for restricted in [false, true, false] {
         env.state().borrow_mut().unit_stats_restricted = restricted;
         env.exec(&format!(
-            "AssertAttackSpeed('player', 2.4, 1.7, {restricted})"
+            "AssertAttackSpeed('player', 2.6, 2.6, {restricted})"
         ))
         .expect("toggle preserves values");
     }
@@ -106,7 +127,7 @@ fn restriction_toggle_and_tainted_callers_keep_values_private() {
         debug.setobjecttaint(probe, 'AttackSpeedProbe')
         assert(securecall(pcall, probe))
         assert(debug.getstacktaint() == nil)
-        AssertAttackSpeed('player', 2.4, 1.7, true)
+        AssertAttackSpeed('player', 2.6, 2.6, true)
         "#,
     )
     .expect("opaque to tainted callers");

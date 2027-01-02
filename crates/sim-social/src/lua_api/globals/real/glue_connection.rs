@@ -1,4 +1,4 @@
-//! R43 connection-backed non-C glue global; see glue-login-flow.md.
+//! Connection-backed non-C glue globals; see glue-login-flow.md.
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -10,6 +10,12 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
         state.global,
         "CanCreateCharacter",
         can_create_character,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetPlayersOnServer",
+        super::classic_character_select::get_players_on_server,
     )
 }
 

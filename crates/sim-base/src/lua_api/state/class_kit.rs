@@ -22,6 +22,8 @@ impl SimState {
         self.follow_player_spec();
         self.follow_starter_build();
         self.reseed_outfit();
+        #[cfg(feature = "client-wowforever")]
+        self.reseed_forever_skills();
         source::learn_class_spells(self);
         #[cfg(feature = "client-mists")]
         self.drop_spells_that_talents_replace();
@@ -237,8 +239,7 @@ fn fill_page(bar: &mut HashMap<u32, u32>, page: u32, spells: impl Iterator<Item 
 }
 
 /// Classic and Forever: the class spells of the level are learned. The bar holds the
-/// first learned active spells, one rank for each name. The Forever paladin has an
-/// authored bar.
+/// first learned active spells, one rank for each name.
 #[cfg(any(
     feature = "client-wrath",
     feature = "client-mists",
@@ -254,12 +255,6 @@ mod source {
     pub(super) use class_data::{learn_class_spells, remove_replaced_by};
 
     pub(super) fn starter_bar(sim: &SimState) -> HashMap<u32, u32> {
-        #[cfg(feature = "client-wowforever")]
-        if sim.player.class_index == 2 {
-            let mut bar = crate::lua_api::game_data::default_action_bars();
-            bar.retain(|_, spell| sim.known_spells.contains(spell));
-            return bar;
-        }
         let mut spells = class_data::bar_candidates(sim);
         spells.sort_unstable();
         let mut bar = HashMap::new();

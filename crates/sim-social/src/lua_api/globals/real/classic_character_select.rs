@@ -232,9 +232,10 @@ fn get_server_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// The simulator has no server population, so the faction counts stay hidden.
-fn get_players_on_server(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_players_on_server(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
-    push_repeated(state, Val::Num(0.0), 2);
+    state.push(Val::Num(0.0));
+    state.push(Val::Num(0.0));
     Ok(3)
 }
 

@@ -22,4 +22,12 @@ pub struct SkillLine {
 pub struct SkillInfoState {
     pub lines: Vec<SkillLine>,
     pub selected_id: Option<i32>,
+    /// The lines are the ones of the shipped session and follow the class, the level and the weapons.
+    pub is_seeded: bool,
+}
+
+impl SkillInfoState {
+    pub fn line(&self, id: i32) -> Option<&SkillLine> {
+        self.lines.iter().find(|line| line.id == id && !line.header)
+    }
 }

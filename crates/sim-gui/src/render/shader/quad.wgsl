@@ -2,9 +2,10 @@
 //
 // Renders textured/colored quads for UI elements.
 // Supports solid colors and tiered 2D texture sampling.
-// Textures are stored in 5 tier atlases: 64x64, 128x128, 256x256, 512x512, 2048x2048 cells.
+// Textures are stored in 4 tier atlases: 64x64, 128x128, 256x256, 512x512 cells.
+// Larger textures are in an array whose layers have 1024x1024 or 2048x2048 cells.
 // Each tier is a large 2D texture with textures packed in a grid.
-// tex_index encodes tier: 0-4 for the 5 tiers.
+// tex_index encodes the tier (0-3) or the layer and the cell size of the array (8 and above).
 // UV coordinates are pre-transformed to select the correct sub-region.
 
 // Uniforms (group 0)
@@ -31,7 +32,7 @@ var tier_256: texture_2d<f32>;    // Atlas for 256x256 textures
 var tier_512: texture_2d<f32>;    // Atlas for 512x512 textures
 
 @group(1) @binding(4)
-var tier_2048: texture_2d<f32>;   // Atlas for 2048x2048 textures
+var large_atlas: texture_2d_array<f32>; // Textures above 512x512
 
 @group(1) @binding(5)
 var texture_sampler: sampler;
@@ -111,6 +112,7 @@ const FLAG_NEAREST: u32 = 0x1000u;
 const FLAG_BORDER_SHIFT: u32 = 13u;
 const MAX_LEVEL_SHIFT: u32 = 15u;
 const TEX_INDEX_GLYPH: i32 = 5;
+const FIRST_LARGE_TEX_INDEX: i32 = 8;
 const ATLAS_SIZE: f32 = 4096.0;
 const MAX_ATLAS_UV: f32 = 4095.5 / 4096.0;
 const DISPLAY_RGB_MAX_BYTE: f32 = 255.0;
@@ -193,17 +195,36 @@ fn sample_tier(tex: texture_2d<f32>, uv: vec2<f32>, grid_size: f32, lod: f32) ->
     return mix(larger, sample_tier_mip(tex, uv, cell_origin, cell_uv, level + 1.0), weight);
 }
 
+// The lowest bit of `place` selects cells of 1024 or 2048 texels, the other bits the layer.
+fn sample_large_texture(place: i32, uv: vec2<f32>, lod: f32) -> vec4<f32> {
+    let grid_size = select(4.0, 2.0, (place & 1) == 1);
+    let cell_uv = 1.0 / grid_size;
+    let cell_origin = floor(uv * grid_size) / grid_size;
+    let level = floor(lod);
+    let level_uv = clamp_cell_uv_for_mip(uv, cell_origin, cell_uv, level);
+    let larger = textureSampleLevel(large_atlas, texture_sampler, level_uv, place >> 1, level);
+    let weight = fract(lod);
+    if weight == 0.0 {
+        return larger;
+    }
+    let smaller_uv = clamp_cell_uv_for_mip(uv, cell_origin, cell_uv, level + 1.0);
+    let smaller = textureSampleLevel(large_atlas, texture_sampler, smaller_uv, place >> 1, level + 1.0);
+    return mix(larger, smaller, weight);
+}
+
 // Sample from the appropriate tier based on tex_index
-// tex_index 0-4: tiered RGBA atlases, 5: glyph atlas, 6: BC1 atlas, 7: BC3 atlas
+// tex_index 0-3: tiered RGBA atlases, 5: glyph atlas, 6: BC1 atlas, 7: BC3 atlas, 8 and above: large atlas
 // UV coordinates are already transformed to the correct sub-region
 fn sample_tiered_texture(tex_index: i32, tex_coords: vec2<f32>, lod: f32) -> vec4<f32> {
     let uv = clamp(tex_coords, vec2<f32>(0.0), vec2<f32>(MAX_ATLAS_UV));
+    if tex_index >= FIRST_LARGE_TEX_INDEX {
+        return sample_large_texture(tex_index - FIRST_LARGE_TEX_INDEX, uv, lod);
+    }
     switch tex_index {
         case 0: { return sample_tier(tier_64, uv, 64.0, lod); }
         case 1: { return sample_tier(tier_128, uv, 32.0, lod); }
         case 2: { return sample_tier(tier_256, uv, 16.0, lod); }
         case 3: { return sample_tier(tier_512, uv, 8.0, lod); }
-        case 4: { return sample_tier(tier_2048, uv, 2.0, lod); }
         case 6: { return sample_tier(bc1_atlas, uv, 16.0, lod); }
         case 7: { return sample_tier(bc3_atlas, uv, 16.0, lod); }
         default: { return textureSampleLevel(glyph_atlas, glyph_sampler, uv, 0.0); }
