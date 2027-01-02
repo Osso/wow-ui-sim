@@ -93,6 +93,7 @@ pub fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> Strin
     }
     match unit {
         "player" => sim.player.guid.clone(),
+        "pet" if sim.pet.is_present() => pet_guid(&sim.pet),
         "npc" => npc_guid(sim.current_npc.as_ref()),
         "questnpc" => npc_guid(sim.quest_npc.as_ref()),
         "target" => target_guid(sim),
@@ -103,6 +104,15 @@ pub fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> Strin
             .map(|member| member.guid.clone())
             .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
     }
+}
+
+/// The state has no spawn of the pet: pets with different names have different GUIDs, and the
+/// creature ID is 0 (not known).
+fn pet_guid(pet: &crate::lua_api::state::PetState) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    pet.name.hash(&mut hasher);
+    format!("Pet-0-0-0-0-0-{:010X}", hasher.finish() >> 24)
 }
 
 fn npc_guid(npc: Option<&crate::lua_api::state::CurrentNpc>) -> String {
