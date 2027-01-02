@@ -25,7 +25,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 
 fn read_fixture_type(state: &LuaState) -> LuaResult<i32> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
-    val_to_i32(value, 1)
+    val_to_i32(state, value, 1)
 }
 
 fn options_info(state: &mut LuaState) -> LuaResult<u32> {

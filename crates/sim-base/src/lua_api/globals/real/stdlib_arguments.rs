@@ -25,17 +25,7 @@ pub fn usage_integer(state: &LuaState, usage: &str) -> LuaResult<i32> {
     crate::c_api::number_argument::truncated_integer(number)
 }
 
-pub fn coerce_number(state: &LuaState, value: Val) -> Option<f64> {
-    match value {
-        Val::Num(number) => Some(number),
-        Val::Str(reference) => state
-            .gc
-            .string_arena
-            .get(reference)
-            .and_then(|string| crate::c_api::parse_numeric_string(string.data())),
-        _ => None,
-    }
-}
+pub use crate::lua_bridge::coerce_number;
 
 /// The text of a string or number argument.
 pub fn text_argument(state: &LuaState, index: i32) -> Option<String> {

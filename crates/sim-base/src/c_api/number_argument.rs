@@ -7,53 +7,14 @@
 
 use super::helpers::{bad_argument, require_untainted_value};
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
+pub use crate::lua_bridge::NumberKind;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::ops::RangeInclusive;
 
-/// The number types of the argument readers.
-#[derive(Clone, Copy, PartialEq)]
-pub enum NumberKind {
-    Int32,
-    Uint32,
-    Float,
-    /// `WOWMONEY`: clean-room 507.
-    Money,
-}
-
-impl NumberKind {
-    fn range(self) -> RangeInclusive<f64> {
-        match self {
-            Self::Int32 => f64::from(i32::MIN)..=f64::from(i32::MAX),
-            Self::Uint32 => 0.0..=f64::from(u32::MAX),
-            Self::Float => f64::from(f32::MIN)..=f64::from(f32::MAX),
-            Self::Money => 0.0..=9_007_199_254_740_991.0,
-        }
-    }
-
-    /// The digits of the float limits and the money text are INFERRED.
-    fn range_reason(self) -> &'static str {
-        match self {
-            Self::Int32 => "outside of expected range -2147483648 to 2147483647",
-            Self::Uint32 => "outside of expected range 0 to 4294967295",
-            Self::Float => "outside of expected range -3.402823e+38 to 3.402823e+38",
-            Self::Money => "outside of expected range 0 to 9007199254740991",
-        }
-    }
-
-    /// Only the float reader has its own text for NaN and infinity.
-    fn reason(self, number: Option<f64>) -> &'static str {
-        match number {
-            Some(number) if self == Self::Float && !number.is_finite() => "must be a finite number",
-            _ => self.range_reason(),
-        }
-    }
-
-    fn check(self, number: Option<f64>, usage: &str) -> Result<f64, String> {
-        number
-            .filter(|number| self.range().contains(number))
-            .ok_or_else(|| format!("{} - {usage}", self.reason(number)))
-    }
+/// The number, or the reason and the usage.
+fn check(kind: NumberKind, number: Option<f64>, usage: &str) -> Result<f64, String> {
+    kind.check(number)
+        .map_err(|reason| format!("{reason} - {usage}"))
 }
 
 /// The number of a value that is not secret, or the text of its argument error.
@@ -66,7 +27,7 @@ pub fn checked_number(
     if value.is_nil() {
         return Err(usage.to_owned());
     }
-    kind.check(coerce_number(state, value), usage)
+    check(kind, coerce_number(state, value), usage)
 }
 
 /// The number of argument `index`, or the text of its argument error. A secret value needs an
@@ -78,7 +39,7 @@ pub fn number_or_reason(
     usage: &str,
 ) -> Result<f64, String> {
     match require_untainted_value(state, index, usage)? {
-        (Val::Str(_), true) => kind.check(None, usage),
+        (Val::Str(_), true) => check(kind, None, usage),
         (value, _) => checked_number(state, value, kind, usage),
     }
 }
@@ -107,7 +68,7 @@ pub fn read_usage_number(
 
 /// The checked 32-bit reader of the old globals: the range test comes before the truncation.
 pub fn truncated_integer(number: f64) -> LuaResult<i32> {
-    if !NumberKind::Int32.range().contains(&number.trunc()) {
+    if !NumberKind::Int32.holds(number.trunc()) {
         let number = Val::Num(number);
         return Err(rilua::runtime_error(format!(
             "integer overflow attempting to store {number}"
@@ -129,11 +90,11 @@ pub fn usage_function(usage: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::{NumberKind, usage_function};
+    use super::{NumberKind, check, usage_function};
 
     #[test]
     fn the_reason_comes_before_the_usage() {
-        let text = |kind: NumberKind, number| kind.check(number, "Usage: F(x)").unwrap_err();
+        let text = |kind: NumberKind, number| check(kind, number, "Usage: F(x)").unwrap_err();
         let int32 = "outside of expected range -2147483648 to 2147483647 - Usage: F(x)";
         let uint32 = "outside of expected range 0 to 4294967295 - Usage: F(x)";
         let float = "outside of expected range -3.402823e+38 to 3.402823e+38 - Usage: F(x)";

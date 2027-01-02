@@ -237,11 +237,15 @@ fn test_bridge_from_stack_reports_type_errors() {
     let string_err = String::from_stack(state, 1).unwrap_err().to_string();
     assert!(string_err.contains("expected string, got boolean at argument 1"));
 
-    let int_err = i32::from_stack(state, 2).unwrap_err().to_string();
-    assert!(int_err.contains("expected integer, got non-integer number at argument 2"));
+    assert_eq!(i32::from_stack(state, 2).unwrap(), 1);
+    assert_eq!(i64::from_stack(state, 2).unwrap(), 1);
+    let int_err = i32::from_stack(state, 1).unwrap_err().to_string();
+    assert!(int_err.contains("bad argument #1 to '?' (outside of expected range -2147483648"));
 
     let uint_err = u32::from_stack(state, 3).unwrap_err().to_string();
-    assert!(uint_err.contains("expected u32, value -1 out of range at argument 3"));
+    assert!(
+        uint_err.contains("bad argument #3 to '?' (outside of expected range 0 to 4294967295)")
+    );
 }
 
 #[test]

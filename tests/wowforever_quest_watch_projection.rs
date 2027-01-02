@@ -77,7 +77,8 @@ fn forever_quest_watch_raw_callability_arity_and_index_conversion_preserved() {
                                 -2147483649, 0/0, math.huge, -math.huge}) do
             assert(select('#', get(index)) == 0, "out-of-range has zero results")
         end
-        for _, value in ipairs({"1", false, {}, function() end}) do
+        assert(get("1") == 80000, "numeric text is a number")
+        for _, value in ipairs({"one", false, {}, function() end}) do
             local ok, err = pcall(get, value)
             assert(not ok and type(err) == "string", "nonnumbers remain errors")
         end

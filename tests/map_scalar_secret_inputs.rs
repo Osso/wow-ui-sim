@@ -138,13 +138,14 @@ fn assert_ordinary_selector_rejections(env: &WowLuaEnv, api: &str) {
             assert(type(err) == 'string', 'string diagnostic')
             assert(string.find(err, diagnostic, 1, true), err)
         end
-        rejects('expected integer, got non-integer number at argument 1', 84.5)
-        rejects('expected number, got string at argument 1', '84')
+        local range = 'outside of expected range -2147483648 to 2147483647'
         rejects('expected number, got nil at argument 1')
-        rejects('expected number, got boolean at argument 1', true)
-        rejects('expected number, got table at argument 1', {{}})
-        rejects('expected i32, value 2147483648 out of range at argument 1', 2147483648)
-        rejects('expected i32, value -2147483649 out of range at argument 1', -2147483649)
+        for _, value in ipairs({{true, {{}}, 'map', '', 2147483648, -2147483649, 2147483647.5, 0/0, math.huge}}) do
+            rejects(range, value)
+        end
+        for _, value in ipairs({{'84', 84.5, ' 84.9 ', '0x54'}}) do
+            assert(pcall(query, value), 'numeric text counts and the fraction is cut')
+        end
         "#,
     ))
     .expect("ordinary scalar selector parsing and diagnostics remain unchanged");

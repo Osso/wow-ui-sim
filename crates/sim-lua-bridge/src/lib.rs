@@ -15,6 +15,7 @@ mod from_stack;
 mod into_stack;
 mod macros;
 mod multivalue;
+mod number;
 mod table_builder;
 
 pub use from_stack::FrameArena;
@@ -30,6 +31,7 @@ pub use macros::push_lua_result;
 #[doc(hidden)]
 pub use macros::run_method_body;
 pub use multivalue::MultiValue;
+pub use number::{NumberKind, coerce_number, parse_numeric_string};
 pub use table_builder::FrameIdentity;
 pub use table_builder::TableBuilder;
 pub use table_builder::create_frame_table;

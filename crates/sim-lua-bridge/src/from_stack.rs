@@ -9,6 +9,7 @@ use rilua::RuntimeError;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
+use super::number::{NumberKind, coerce_number};
 use super::table_builder::FrameIdentity;
 
 // ---------------------------------------------------------------------------
@@ -224,17 +225,17 @@ impl FromStack for bool {
 // ---------------------------------------------------------------------------
 
 impl FromStack for f64 {
+    /// No range test: the callers store doubles as well as client floats.
     fn from_stack(state: &LuaState, index: i32) -> LuaResult<Self> {
-        match stack_val(state, index) {
-            Val::Num(n) => Ok(n),
-            got => Err(type_error("number", got.type_name(), index)),
-        }
+        let value = stack_val(state, index);
+        coerce_number(state, value).ok_or_else(|| type_error("number", value.type_name(), index))
     }
 }
 
 impl FromStack for f32 {
     fn from_stack(state: &LuaState, index: i32) -> LuaResult<Self> {
-        Ok(f64::from_stack(state, index)? as f32)
+        let number = checked_number(state, stack_val(state, index), index, NumberKind::Float)?;
+        Ok(number as f32)
     }
 }
 
@@ -242,52 +243,42 @@ impl FromStack for f32 {
 // Integer types
 // ---------------------------------------------------------------------------
 
-/// Shared helper: extract a Lua number and verify it is an exact integer.
-fn num_to_int(val: Val, index: i32) -> LuaResult<i64> {
-    match val {
-        Val::Num(n) => {
-            let i = n as i64;
-            if i as f64 == n {
-                Ok(i)
-            } else {
-                Err(runtime_error(format!(
-                    "expected integer, got non-integer number at argument {index}"
-                )))
-            }
-        }
-        got => Err(type_error("number", got.type_name(), index)),
+/// The number of an argument in the range of its type. The fraction stays for the caller to cut.
+fn checked_number(state: &LuaState, value: Val, index: i32, kind: NumberKind) -> LuaResult<f64> {
+    if value.is_nil() {
+        return Err(type_error("number", value.type_name(), index));
     }
+    kind.check(coerce_number(state, value))
+        .map_err(|reason| runtime_error(format!("bad argument #{index} to '?' ({reason})")))
 }
 
 impl FromStack for i64 {
     fn from_stack(state: &LuaState, index: i32) -> LuaResult<Self> {
-        num_to_int(stack_val(state, index), index)
+        let number = f64::from_stack(state, index)?.trunc();
+        let integer = number as i64;
+        if integer as f64 != number {
+            return Err(runtime_error(format!(
+                "expected integer, got {number} at argument {index}"
+            )));
+        }
+        Ok(integer)
     }
 }
 
-pub fn val_to_i32(value: Val, index: i32) -> LuaResult<i32> {
-    let n = num_to_int(value, index)?;
-    i32::try_from(n).map_err(|_| {
-        runtime_error(format!(
-            "expected i32, value {n} out of range at argument {index}"
-        ))
-    })
+pub fn val_to_i32(state: &LuaState, value: Val, index: i32) -> LuaResult<i32> {
+    checked_number(state, value, index, NumberKind::Int32).map(|number| number as i32)
 }
 
 impl FromStack for i32 {
     fn from_stack(state: &LuaState, index: i32) -> LuaResult<Self> {
-        val_to_i32(stack_val(state, index), index)
+        val_to_i32(state, stack_val(state, index), index)
     }
 }
 
 impl FromStack for u32 {
     fn from_stack(state: &LuaState, index: i32) -> LuaResult<Self> {
-        let n = num_to_int(stack_val(state, index), index)?;
-        u32::try_from(n).map_err(|_| {
-            runtime_error(format!(
-                "expected u32, value {n} out of range at argument {index}"
-            ))
-        })
+        checked_number(state, stack_val(state, index), index, NumberKind::Uint32)
+            .map(|number| number as u32)
     }
 }
 
@@ -383,6 +374,32 @@ mod tests {
     use super::FromStack;
     use rilua::LuaApiMut;
     use rilua::Val;
+
+    #[test]
+    fn numbers_come_from_text_and_integers_lose_the_fraction() {
+        let mut lua = rilua::Lua::new().expect("lua should initialize");
+        let state = lua.state_mut();
+        let text = Val::Str(state.gc.intern_string(b" +7.9 "));
+        let word = Val::Str(state.gc.intern_string(b"seven"));
+        state.ensure_stack(state.base + 5);
+        for value in [text, Val::Num(-1.9), word, Val::Num(1e300), Val::Nil] {
+            state.push(value);
+        }
+
+        assert_eq!(i32::from_stack(state, 1).unwrap(), 7);
+        assert_eq!(u32::from_stack(state, 1).unwrap(), 7);
+        assert_eq!(i64::from_stack(state, 2).unwrap(), -1);
+        assert_eq!(f64::from_stack(state, 1).unwrap(), 7.9);
+        assert_eq!(Option::<i32>::from_stack(state, 5).unwrap(), None);
+        for index in [3, 4, 5] {
+            assert!(i32::from_stack(state, index).is_err());
+            assert!(i64::from_stack(state, index).is_err());
+            assert!(f32::from_stack(state, index).is_err());
+        }
+        let error = u32::from_stack(state, 2).unwrap_err().to_string();
+        let text = "bad argument #2 to '?' (outside of expected range 0 to 4294967295)";
+        assert!(error.contains(text), "{error}");
+    }
 
     #[test]
     fn string_from_stack_validates_before_allocating_result() {

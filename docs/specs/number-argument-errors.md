@@ -1,6 +1,6 @@
 # Number argument errors
 
-The error text of a number argument of a client function. `src/c_api/number_argument.rs` makes it for each reader that has this rule.
+The error text of a number argument of a client function. `src/c_api/number_argument.rs` makes it for each reader that has the usage text of its function. The limits and the conversion of text are in `crates/sim-lua-bridge/src/number.rs`, for these readers and for the shared reader `FromStack`.
 
 VERIFIED on Retail, PTR, Forever and Mists (clean room answers 348 and 350). INFERRED on Era, Anniversary and Wrath.
 
@@ -11,6 +11,7 @@ VERIFIED on Retail, PTR, Forever and Mists (clean room answers 348 and 350). INF
 - [ ] NaN and infinity give the range text in an integer reader and `must be a finite number - <usage>` in a float reader.
 - [ ] A table, a boolean, a function and a text that is no number give the range text.
 - [ ] A numeric text is a number, as in Lua: `"7433"`, `" +7 "`, `"7433.9"`, hexadecimal, `"1e3"` (answer 492, VERIFIED for int32, INFERRED for the other types). An integer reader tests the range and then cuts the fraction toward zero.
+- [ ] The shared reader (`FromStack` for `i32`, `u32`, `f32`) has the same conversion, limits and reasons. It does not know its function, so its text is `bad argument #<index> to '?' (<reason>)` without the usage.
 - [ ] A `luaIndex` has the uint32 range. The reader subtracts 1 and then cuts the fraction (answer 492).
 - [ ] A boolean has the truth of Lua: 0, `""` and a table are true. nil is an error for a required one and false for an optional one (answer 492; INFERRED for the optional ones of `GetQuestPartyProgress`, `GetQuestItem`, `GetQuestLogItem` and `GetHyperlink`).
 - [ ] Each documented number of a `C_TooltipInfo` getter has the reader of its documented type (`GetOutfit`: uint32). VERIFIED for `GetAchievementByID`, INFERRED for the others. A classic `GameTooltip:Set...` method uses the same getter, so a negative index is an error there too (INFERRED).
@@ -24,6 +25,8 @@ VERIFIED on Retail, PTR, Forever and Mists (clean room answers 348 and 350). INF
 
 ## Known gaps
 
+- The shared reader gives `expected number, got nil at argument <index>` for nil, because it has no usage text. Its `f64` form has no range test and accepts NaN and infinity; its callers store doubles as well as client floats.
+- The shared reader cuts a `luaIndex` without the subtraction. The result differs only for a number below 1.
 - A direct call from Lua must put `<source>:<line>: ` before the text. The simulator does not do it.
 - The table fields of `GetTalentInfo` on Forever have another text. Its native form is UNKNOWN.
 - The name in the text is the one that the caller used: `pcall(f, {})` gives `?`. The simulator always gives the name of the function.

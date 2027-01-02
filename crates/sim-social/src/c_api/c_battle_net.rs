@@ -699,7 +699,7 @@ fn integer_argument(state: &LuaState, index: i32) -> LuaResult<i32> {
             .and_then(|text| parse_numeric_string(text.data())),
         _ => None,
     };
-    val_to_i32(number.map_or(value, Val::Num), index)
+    val_to_i32(state, number.map_or(value, Val::Num), index)
 }
 
 fn c_bnet_get_friend_account_info(state: &mut LuaState) -> LuaResult<u32> {

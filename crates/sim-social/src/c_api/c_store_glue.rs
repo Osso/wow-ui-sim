@@ -76,7 +76,7 @@ fn purchase_errors(state: &LuaState, index: i32) -> LuaResult<Vec<i32>> {
         .unwrap_or_default();
     values
         .into_iter()
-        .map(|value| val_to_i32(value, index))
+        .map(|value| val_to_i32(state, value, index))
         .collect()
 }
 

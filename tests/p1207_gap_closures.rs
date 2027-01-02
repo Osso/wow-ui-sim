@@ -80,8 +80,8 @@ fn base_difficulty_queries_map_known_variants() {
         for id, base in pairs(expected) do
             assert(GetBaseDifficultyID(id) == base)
         end
-        local ok = pcall(GetBaseDifficultyID, '16')
-        assert(not ok, 'string difficultyID must be rejected')
+        assert(GetBaseDifficultyID('16') == 16, 'numeric text is a number')
+        assert(not pcall(GetBaseDifficultyID, 'heroic'))
         "#,
     )
     .unwrap();
