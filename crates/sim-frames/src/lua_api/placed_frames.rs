@@ -28,7 +28,7 @@ pub struct Placement {
 pub fn capture_frame(frame: &Frame, root: LayoutRect) -> Option<Placement> {
     let name = frame.name.as_ref().filter(|name| !name.is_empty())?;
     let can_move_or_resize = frame.movable || frame.resizable;
-    let queryable = crate::widget::has_queryable_rect(frame, frame.id);
+    let queryable = crate::widget::has_queryable_rect(frame);
     let requested_persistence = frame.user_placed && !frame.dont_save_position;
     let eligible = requested_persistence && can_move_or_resize && queryable;
     if !eligible {

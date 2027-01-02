@@ -306,9 +306,7 @@ impl WidgetRegistry {
         let Some(frame) = self.widgets.get(&id) else {
             return false;
         };
-        let is_root =
-            frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1);
-        let root_stale = is_root && (!frame.rect_valid || frame.anchor_invalidated);
+        let root_stale = frame.is_ui_parent() && (!frame.rect_valid || frame.anchor_invalidated);
         frame.layout_rect.is_none()
             || frame.rect_needs_resolution
             || self.is_rect_dirty(id)
@@ -348,8 +346,8 @@ impl WidgetRegistry {
         }
     }
 
-    fn geometry_target_ids(&self, frame: &crate::widget::Frame, id: u64) -> (Vec<u64>, bool) {
-        let has_layout_path = crate::layout::frame_has_layout_anchor(self, frame, id)
+    fn geometry_target_ids(&self, frame: &crate::widget::Frame) -> (Vec<u64>, bool) {
+        let has_layout_path = crate::layout::frame_has_layout_anchor(self, frame)
             || crate::layout::has_sized_slider_thumb_binding(self, frame);
         let ids = self.frame_anchor_target_ids(frame, has_layout_path);
         (ids, has_layout_path)
@@ -359,7 +357,7 @@ impl WidgetRegistry {
         let Some(frame) = self.widgets.get(&id) else {
             return (Vec::new(), false);
         };
-        let (ids, has_layout_path) = self.geometry_target_ids(frame, id);
+        let (ids, has_layout_path) = self.geometry_target_ids(frame);
         let targets = ids
             .into_iter()
             .map(|target_id| (target_id, self.target_needs_resolve(target_id)))
@@ -371,7 +369,7 @@ impl WidgetRegistry {
         let Some(frame) = self.widgets.get(&id) else {
             return Vec::new();
         };
-        self.geometry_target_ids(frame, id).0
+        self.geometry_target_ids(frame).0
     }
 
     /// Whether the frame or any cached anchor target needs geometry work.

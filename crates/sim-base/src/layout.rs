@@ -435,7 +435,7 @@ pub(crate) fn compute_frame_rect_with_sentinel(
     {
         coordinate_root_layout(screen_width, screen_height)
     } else if let Some(frame) = registry.get(id) {
-        resolve_uncached_frame_layout(registry, id, frame, screen_width, screen_height, cache)
+        resolve_uncached_frame_layout(registry, frame, screen_width, screen_height, cache)
     } else {
         missing_frame_layout()
     };
@@ -454,13 +454,12 @@ fn coordinate_root_layout(screen_width: f32, screen_height: f32) -> CachedFrameL
 
 fn resolve_uncached_frame_layout(
     registry: &WidgetRegistry,
-    id: u64,
     frame: &crate::widget::Frame,
     screen_width: f32,
     screen_height: f32,
     cache: &mut LayoutCache,
 ) -> CachedFrameLayout {
-    if is_root_screen_frame(frame, id) {
+    if is_root_screen_frame(frame) {
         return root_frame_layout(frame, screen_width, screen_height);
     }
 
@@ -484,7 +483,7 @@ fn resolve_uncached_frame_layout(
     );
     let constraint = (own_anchors.as_ref(), anchors.len());
     let (rect_valid, anchor_invalidated) =
-        frame_rect_status(registry, frame, id, constraint, parent, cache);
+        frame_rect_status(registry, frame, constraint, parent, cache);
     CachedFrameLayout {
         rect,
         rect_valid,
@@ -599,12 +598,11 @@ fn resolved_target_rect_status(
 fn frame_rect_status(
     registry: &WidgetRegistry,
     frame: &crate::widget::Frame,
-    id: u64,
     (anchors, constraining_count): (&[Anchor], usize),
     parent: CachedFrameLayout,
     cache: &LayoutCache,
 ) -> (bool, bool) {
-    let has_layout_anchor = frame_has_layout_anchor(registry, frame, id)
+    let has_layout_anchor = frame_has_layout_anchor(registry, frame)
         || layout_slider_thumb::has_sized_slider_thumb_binding(registry, frame);
     if !has_layout_anchor {
         return (false, false);
