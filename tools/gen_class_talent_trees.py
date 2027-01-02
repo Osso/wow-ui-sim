@@ -86,6 +86,52 @@ def node_prices(tables):
     return one_value_per_key({(node, (currency, price)) for node, currency, price in rows if price != 1})
 
 
+def level_points(tables):
+    """(currency, level) for each point that a class tree gets at a level."""
+    trees = {tree for _, tree in class_trees(tables)}
+    currencies = {
+        int(row["TraitCurrencyID"]) for row in tables.rows("TraitTreeXTraitCurrency") if int(row["TraitTreeID"]) in trees
+    }
+    return sorted(
+        (int(row["TraitCurrencyID"]), int(row["PlayerLevel"]))
+        for row in tables.rows("TraitCurrencySource")
+        if int(row["TraitCurrencyID"]) in currencies and int(row["PlayerLevel"])
+        for _ in range(int(row["Amount"]))
+    )
+
+
+def starter_builds(tables):
+    """(specialization, its purchases in order). A build of another tree is an old one."""
+    classes = {int(row["ID"]): int(row["ClassID"]) for row in tables.rows("ChrSpecialization")}
+    trees = dict(class_trees(tables))
+    builds = one_value_per_key({
+        (int(row["ChrSpecializationID"]), int(row["ID"]))
+        for row in tables.rows("TraitTreeLoadout")
+        if trees.get(classes.get(int(row["ChrSpecializationID"]))) == int(row["TraitTreeID"])
+    })
+    purchases = defaultdict(list)
+    for row in sorted(tables.rows("TraitTreeLoadoutEntry"), key=lambda row: int(row["OrderIndex"])):
+        step = (int(row["SelectedTraitNodeID"]), int(row["SelectedTraitNodeEntryID"]))
+        purchases[int(row["TraitTreeLoadoutID"])].append(step)
+    return [(spec, purchases[build]) for spec, build in builds]
+
+
+def starter_build_lines(builds):
+    rows = []
+    for spec, steps in builds:
+        rows += [f"    ({spec}, &[", *(f"        ({node}, {entry})," for node, entry in steps), "    ]),"]
+    return [
+        "",
+        "/// (node, entry or 0) of each purchase, in order.",
+        "pub type StarterBuild = &'static [(u32, u32)];",
+        "",
+        "/// (specialization, its starter build) of Retail and PTR.",
+        "pub static STARTER_BUILDS: &[(u32, StarterBuild)] = &[",
+        *rows,
+        "];",
+    ]
+
+
 def one_value_per_key(pairs):
     if len(dict(pairs)) != len(pairs):
         raise ValueError(f"a key has two values: {sorted(pairs)}")
@@ -108,6 +154,12 @@ def mainline_lines(tables):
             node_prices(tables),
             "(u32, u32)",
         ),
+        *static_lines(
+            "LEVEL_POINTS",
+            "(currency, level) of each talent point that a level gives on Retail and PTR.",
+            level_points(tables),
+        ),
+        *starter_build_lines(starter_builds(tables)),
     ]
 
 

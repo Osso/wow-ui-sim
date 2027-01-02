@@ -269,7 +269,7 @@ fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> O
 
 /// The level that the conditions of a config test: that of the inspected unit, of the viewed loadout
 /// or of the player.
-fn level_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> i32 {
+pub fn level_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> i32 {
     let other = if inspect_talents::is_inspect_config(config_id) {
         inspect_talents::inspected_level(sim)
     } else if config_id == VIEW_CONFIG_ID {

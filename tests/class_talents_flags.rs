@@ -121,7 +121,36 @@ fn has_unspent_hero_talent_points_defaults_to_remaining_points_for_active_subtre
         .unwrap();
     assert!(has_unspent);
     assert_eq!(
-        num_points, 11,
-        "the seeded hero subtree starts with its full budget available"
+        num_points, 10,
+        "level 80 gives the points of the levels 71 to 80"
     );
+}
+
+/// `TraitCurrencySource`: one class point at each even level from 10, one specialization point at
+/// each odd level from 11, hero points from 71, and ten more points from 81 to 90.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn the_level_gives_the_talent_points() {
+    let env = env();
+    env.exec(
+        r#"
+        local function points(level)
+            A_Admin.SetPlayerLevel(level)
+            local config = C_ClassTalents.GetActiveConfigID()
+            local found = {}
+            for index, info in ipairs(C_Traits.GetTreeCurrencyInfo(config, 790, false)) do
+                found[index] = info.maxQuantity
+            end
+            return table.concat(found, " ", 1, 3)
+        end
+        for level, wanted in pairs({
+            [9] = "0 0 0", [10] = "1 0 0", [11] = "1 1 0", [70] = "31 30 0",
+            [80] = "31 30 10", [90] = "34 34 13",
+        }) do
+            local got = points(level)
+            assert(got == wanted, level .. ": " .. got)
+        end
+        "#,
+    )
+    .unwrap();
 }

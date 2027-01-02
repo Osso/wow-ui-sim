@@ -5,6 +5,7 @@ use crate::c_api::{c_trait_system, talent_spell::definition_of_entry};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::FromStack;
 use crate::spell_description_resolver::{TalentRank, resolve_trait_description};
+use crate::traits::TRAIT_CURRENCY_DB;
 pub mod registration;
 
 const ENTRY_INFO_HASH_FIELDS: usize = 8;
@@ -254,35 +255,6 @@ fn c_traits_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn active_hero_currency_id(state: &LuaState, config: i32) -> Option<u32> {
-    borrow_state(state)
-        .ok()
-        .and_then(|sim| config_hero_subtree(&sim, config))
-        .and_then(hero_talents::hero_tree_currency)
-}
-
-fn tree_currency_budget(
-    state: &LuaState,
-    config: i32,
-    index: usize,
-    currency_id: u32,
-) -> Option<u32> {
-    if let Some(budget) = borrow_state(state)
-        .ok()
-        .and_then(|sim| currency_budget(&sim, currency_id))
-    {
-        return Some(budget);
-    }
-    match index {
-        0 => Some(31),
-        1 => Some(30),
-        _ if active_hero_currency_id(state, config) == Some(currency_id) => {
-            Some(HERO_TALENT_POINT_BUDGET)
-        }
-        _ => None,
-    }
-}
-
 fn push_tree_currency_info(
     state: &mut LuaState,
     trait_currency_id: u32,
@@ -320,7 +292,7 @@ fn c_traits_get_tree_currency_info(state: &mut LuaState) -> LuaResult<u32> {
 
     for (index, &currency_id) in tree.currency_ids.iter().enumerate() {
         let spent = spent_by_currency.get(&currency_id).copied().unwrap_or(0);
-        let budget = tree_currency_budget(state, config_id, index, currency_id);
+        let budget = point_budget(&*borrow_state(state)?, config_id, currency_id);
         let quantity = budget.unwrap_or(0).saturating_sub(spent);
         let info = push_tree_currency_info(state, currency_id, quantity, budget, spent);
         if cfg!(feature = "client-wowforever") {

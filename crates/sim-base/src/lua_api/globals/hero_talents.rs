@@ -4,7 +4,7 @@ use crate::traits::{
     TRAIT_COND_DB, TRAIT_ENTRY_DB, TRAIT_NODE_DB, TRAIT_TREE_DB, TraitCondInfo, TraitNodeInfo,
 };
 use sim_data::class_talent_trees::{
-    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, NODE_PRICES, SPEC_SETS,
+    CAMELOT_CLASS_TREES, CLASS_TREES, HERO_TREE_CURRENCIES, LEVEL_POINTS, NODE_PRICES, SPEC_SETS,
 };
 use std::collections::HashMap;
 
@@ -37,6 +37,21 @@ pub fn priced_node_currency(node: u32) -> Option<u32> {
 
 pub fn hero_tree_currency(sub_tree_id: u32) -> Option<u32> {
     value_for_key(HERO_TREE_CURRENCIES, sub_tree_id)
+}
+
+pub fn is_hero_currency(currency: u32) -> bool {
+    HERO_TREE_CURRENCIES.iter().any(|row| row.1 == currency)
+}
+
+/// The talent points of a level. `None` for a currency that the levels do not give.
+pub fn points_at_level(currency: u32, level: i32) -> Option<u32> {
+    let first = LEVEL_POINTS.partition_point(|row| row.0 < currency);
+    let rows = LEVEL_POINTS[first..]
+        .iter()
+        .take_while(|row| row.0 == currency);
+    let levels: Vec<_> = rows.map(|row| row.1).collect();
+    let is_reached = |&at: &u32| i32::try_from(at).is_ok_and(|at| at <= level);
+    (!levels.is_empty()).then(|| levels.partition_point(is_reached) as u32)
 }
 
 fn value_for_key<V: Copy>(rows: &[(u32, V)], key: u32) -> Option<V> {
