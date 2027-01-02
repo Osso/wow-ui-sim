@@ -519,11 +519,14 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
             sim, spell_id,
         )?),
         // VERIFIED on Retail, PTR, Forever and Mists (answer 501, 2): both letters have the maximum for a hostile target.
-        // GAP: the range modifiers of the player.
-        'r' | 'R' => crate::spell_ranges::spell_range(spell_id)
-            .hostile
-            .maximum
-            .into(),
+        // The text has no fraction.
+        'r' | 'R' => {
+            let yards = crate::spell_ranges::spell_range(spell_id).hostile.maximum;
+            let change = crate::spell_ranges::range_change(sim, spell_id);
+            change.map_or(yards.into(), |change| {
+                f64::from(change.apply(yards).trunc())
+            })
+        }
         'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' | 'v' | 'V' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
@@ -607,6 +610,9 @@ fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
         "PL" | "pl" => player.level as f64,
         // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.
         "pctH" => 1.0,
+        // INFERRED from `$mcrit/100` in the texts: the melee critical strike chance in percent.
+        #[cfg(feature = "client-wowforever")]
+        "mcrit" => player.crit_percent(player.stats.agility),
         name => named_attack_power(player, name)?,
     };
     Some((value, length))

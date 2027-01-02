@@ -293,6 +293,18 @@ fn ice_barrier_reads_the_maximum_health() {
     assert!(text.contains(&part), "{text}");
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn the_melee_critical_strike_chance_is_a_percent_value() {
+    let mut sim = player(20);
+    for agility in [100.0, 900.0] {
+        sim.player.stats.agility = agility;
+        let chance = sim.player.crit_percent(agility);
+        let shown = resolve_text(&Reader::new(&sim), 0, "${100*($mcrit/100+1)}.2");
+        assert_eq!(shown, format!("{:.2}", 100.0 + chance));
+    }
+}
+
 /// A player whose host supplies the values of `PlayerEffectiveAttackPower`.
 #[cfg(feature = "explicit-stat-inputs")]
 fn player_with_attack_power() -> SimState {

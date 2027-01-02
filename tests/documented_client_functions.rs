@@ -576,7 +576,7 @@ fn a_unit_gives_its_owner_and_selection_type() {
         if UnitExists("pet") then
             assert(UnitOwnerGUID("pet") == UnitGUID("player"))
         end
-        assert(UnitSelectionType("player") == 3)
+        assert(UnitSelectionType("player") == 12)
         assert(C_AzeriteItem.IsAzeriteItemByID(158075) == true)
         assert(C_AzeriteItem.IsAzeriteItemByID(6948) == false)
     "#,

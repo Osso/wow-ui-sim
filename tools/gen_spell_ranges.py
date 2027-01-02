@@ -3,7 +3,7 @@
 Little endian: u32 record count, u32 set count, the records, the sets.
 A record is a u32, sorted: the spell ID << 11 | the index of its set.
 A set is five u16: the flags, the hostile minimum and maximum, the friendly minimum and maximum, in whole
-yards. A maximum of 0 has no text. A spell without a range text and without a flag has no record.
+yards. A maximum of 0 has no text. A spell without a range and without a flag has no record.
 Tables: SpellMisc at difficulty 0, SpellRange and SpellPower.
 Anniversary uses the file of Era. Builds, record counts and hashes: data/spell_ranges/provenance.json.
 See docs/specs/spell-tooltip-cost.md.
@@ -23,6 +23,7 @@ SET_BITS = 11
 MELEE = 1
 HIDES_COST = 2
 USES_ALL_POWER = 4
+HIDES_RANGE = 8
 
 # Column and bits of SpellMisc for each flag.
 ATTRIBUTE_FLAGS = (
@@ -54,15 +55,15 @@ def range_numbers(row):
     )
 
 
-def shown_range(misc, ranges):
-    """The melee flag and the numbers of the range text."""
+def range_of(misc, ranges):
+    """The flags of the range and its numbers. `$r` of a text also reads a range without a text of its own."""
     row = ranges.get(int(misc["RangeIndex"]))
-    if row is None or any(int(misc[column]) & bits for column, bits in HIDDEN_RANGE_BITS):
-        return 0, NO_RANGE
-    numbers = range_numbers(row)
+    numbers = range_numbers(row) if row else NO_RANGE
     if not numbers[1] and not numbers[3]:
         return 0, NO_RANGE
-    return (MELEE if int(row["Flags"]) & MELEE_RANGE else 0), numbers
+    is_hidden = any(int(misc[column]) & bits for column, bits in HIDDEN_RANGE_BITS)
+    melee = MELEE if int(row["Flags"]) & MELEE_RANGE else 0
+    return melee | (HIDES_RANGE if is_hidden else 0), numbers
 
 
 def spell_sets(tables):
@@ -72,7 +73,7 @@ def spell_sets(tables):
     for misc in tables.rows("SpellMisc"):
         if misc["DifficultyID"] != "0":
             continue
-        flags, numbers = shown_range(misc, ranges)
+        flags, numbers = range_of(misc, ranges)
         flags |= sum(flag for column, bits, flag in ATTRIBUTE_FLAGS if int(misc[column]) & bits)
         if flags or numbers != NO_RANGE:
             sets[int(misc["SpellID"])] = (flags, *numbers)

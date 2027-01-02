@@ -37,6 +37,7 @@ use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 use sim_base::combat_ratings::Rating;
+use sim_base::lua_api::globals::unit_reaction::relation_argument;
 use sim_base::lua_api::globals::unit_stats::SYNTHETIC_ATTACK_SPEED;
 use sim_base::lua_api::globals::unit_stats::UnitStats;
 pub(crate) use sim_base::lua_api::globals::unit_stats::is_secondary_power_type;
@@ -372,12 +373,10 @@ fn unit_parry(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `UnitReaction(unit, otherUnit)` — retail returns 1-8 reaction. We
-/// always compare relative to the player, so `otherUnit` is informational
-/// only (sim has no per-pair reaction table).
+/// `UnitReaction(unit, otherUnit)`: 1 to 8, or nil if a unit does not exist.
 fn unit_reaction(state: &mut LuaState) -> LuaResult<u32> {
-    let stats = stats_for(state);
-    state.push(Val::Num(stats.reaction as f64));
+    let found = relation_argument(state)?;
+    state.push(found.map_or(Val::Nil, |found| Val::Num(f64::from(found.reaction))));
     Ok(1)
 }
 

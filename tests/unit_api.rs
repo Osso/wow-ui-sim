@@ -696,6 +696,7 @@ fn test_unit_is_enemy() {
 #[test]
 fn test_unit_is_friend() {
     let env = env();
+    env.exec("TargetUnit('player')").unwrap();
     let val: bool = env.eval("return UnitIsFriend('player', 'target')").unwrap();
     assert!(val);
 }
@@ -712,6 +713,7 @@ fn test_unit_can_attack() {
 #[test]
 fn test_unit_can_assist() {
     let env = env();
+    env.exec("TargetUnit('player')").unwrap();
     let val: bool = env
         .eval("return UnitCanAssist('player', 'target')")
         .unwrap();

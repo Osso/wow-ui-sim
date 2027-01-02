@@ -4,10 +4,8 @@
 //! unmodelled native state raise "not modeled" errors.
 
 use super::eligibility::{check_eligibility, record_submission};
-use crate::lua_api::globals::group_queries::is_attackable_unit;
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use crate::lua_api::globals::unit_misc::unit_token_for_guid;
-use crate::lua_api::globals::unit_stats::unit_reaction_in_state;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::val_to_string;
@@ -22,6 +20,7 @@ pub use sim_base::c_api::c_ping_secure::sends::PingPendingTarget;
 pub(super) use sim_base::c_api::c_ping_secure::sends::SendResult;
 pub(super) use sim_base::c_api::c_ping_secure::sends::push_result;
 pub(super) use sim_base::c_api::c_ping_secure::sends::read_number;
+use sim_base::lua_api::globals::unit_reaction::relation_to_player;
 
 /// WM47 Q4: exactly 2^-22; equality qualifies.
 const POINT_THRESHOLD: f32 = 1.0 / 4_194_304.0;
@@ -198,8 +197,8 @@ fn send_to_point(state: &mut LuaState) -> LuaResult<SendResult> {
 
 /// WM47 Q3: 4 when the target can attack the player with reaction at most 1.
 fn contextual_unit_type(state: &mut LuaState, unit: &str) -> LuaResult<u8> {
-    let threat = is_attackable_unit(state, unit)?
-        && unit_reaction_in_state(&*borrow_state(state)?, unit) <= 1;
+    let relation = relation_to_player(&*borrow_state(state)?, unit);
+    let threat = relation.is_some_and(|found| found.can_attack && found.reaction <= 1);
     Ok(if threat {
         ALERT_THREAT
     } else {

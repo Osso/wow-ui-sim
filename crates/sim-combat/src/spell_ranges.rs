@@ -1,9 +1,17 @@
 //! The range of a spell in its tooltip and the rules of its cost line, from the tables of each client
 //! (`tools/gen_spell_ranges.py`, which has the layout). See `docs/specs/spell-tooltip-cost.md`.
 
+use sim_base::client_profile::ACTIVE;
+use sim_base::lua_api::SimState;
+use sim_base::spell_amounts::AmountKey;
+use sim_base::spell_description_resolver::conditions::has_aura;
+use sim_base::spell_description_resolver::{Reader, Talents};
 pub use sim_base::spell_ranges::SpellRange;
 pub use sim_base::spell_ranges::SpellRangeRule;
 pub use sim_base::spell_ranges::YardRange;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 #[cfg(feature = "client-retail")]
 static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/spell_ranges/retail.bin");
 #[cfg(feature = "client-ptr")]
@@ -59,6 +67,118 @@ pub fn spell_range(spell_id: u32) -> SpellRange {
     decode_set(&sets()[set as usize])
 }
 
+/// A spell that changes the range of others, with the number of its effect.
+struct Modifier {
+    spell: u32,
+    effect: u32,
+    is_percent: bool,
+}
+
+/// The modifiers of each spell (`tools/gen_range_modifiers.py`). Only Retail, PTR and Forever have rows.
+static MODIFIERS: LazyLock<HashMap<u32, Vec<Modifier>>> = LazyLock::new(read_modifiers);
+
+fn read_modifiers() -> HashMap<u32, Vec<Modifier>> {
+    let number = |cell: &str| -> u32 { cell.parse().expect("number of range_modifiers.tsv") };
+    let mut found: HashMap<u32, Vec<Modifier>> = HashMap::new();
+    for line in include_str!("../../../data/range_modifiers.tsv").lines() {
+        let cells: Vec<&str> = line.split('\t').collect();
+        let [client, spell, effect, kind, changed @ ..] = &cells[..] else {
+            continue;
+        };
+        if *client != ACTIVE.cache_subdir() {
+            continue;
+        }
+        for target in changed {
+            found.entry(number(target)).or_default().push(Modifier {
+                spell: number(spell),
+                effect: number(effect),
+                is_percent: *kind == "percent",
+            });
+        }
+    }
+    found
+}
+
+/// What the talents, the passive spells and the buffs of the player do to the range of a spell.
+#[derive(Clone, Copy)]
+pub struct RangeChange {
+    flat: f32,
+    factor: f32,
+}
+
+impl RangeChange {
+    /// VERIFIED (clean room answers 321, F3 and 501, 2): first the yards, then the factor.
+    pub fn apply(self, yards: u16) -> f32 {
+        (f32::from(yards) + self.flat) * self.factor
+    }
+}
+
+/// None without a modifier of the player.
+pub fn range_change(sim: &SimState, spell_id: u32) -> Option<RangeChange> {
+    let active = MODIFIERS.get(&spell_id)?.iter();
+    let mut active = active
+        .filter(|modifier| has_aura(sim, modifier.spell))
+        .peekable();
+    active.peek()?;
+    let reader = Reader {
+        talents: Talents::Learned,
+        ..Reader::new(sim)
+    };
+    let unchanged = RangeChange {
+        flat: 0.0,
+        factor: 1.0,
+    };
+    Some(active.fold(unchanged, |mut change, modifier| {
+        let key = AmountKey::Effect(modifier.spell, modifier.effect);
+        let points = reader.amount(key, 's').map_or(0.0, |(points, _)| points);
+        if modifier.is_percent {
+            change.factor *= 1.0 + points / 100.0;
+        } else {
+            change.flat += points;
+        }
+        change
+    }))
+}
+
+/// `minRange` and `maxRange` of `C_Spell.GetSpellInfo`. VERIFIED on Retail and Forever (answer 720): a modifier changes
+/// only the second one. INFERRED: they are the range for an enemy, and for a spell without one that for a friend.
+pub fn info_range(sim: &SimState, spell_id: u32) -> (f32, f32) {
+    let range = spell_range(spell_id);
+    let yards = if range.hostile.maximum == 0 {
+        range.friendly
+    } else {
+        range.hostile
+    };
+    let is_fixed = yards.maximum == 0 || yards.is_unlimited();
+    let maximum = range_change(sim, spell_id)
+        .filter(|_| !is_fixed)
+        .map_or(f32::from(yards.maximum), |change| {
+            change.apply(yards.maximum)
+        });
+    (f32::from(yards.minimum), maximum)
+}
+
+/// The range of the tooltip row. VERIFIED (answer 321, F): a melee range with a modifier is a number of yards, and the
+/// numbers are rounded. INFERRED: a modifier does not change the smallest range or a range without a limit.
+pub fn player_range(sim: &SimState, spell_id: u32) -> SpellRange {
+    let range = spell_range(spell_id);
+    let Some(change) = range_change(sim, spell_id) else {
+        return range;
+    };
+    let changed = |yards: YardRange| {
+        if yards.maximum == 0 || yards.is_unlimited() {
+            return yards;
+        }
+        let maximum = change.apply(yards.maximum).round() as u16;
+        YardRange { maximum, ..yards }
+    };
+    SpellRange {
+        rules: range.rules & !(SpellRangeRule::Melee as u16),
+        hostile: changed(range.hostile),
+        friendly: changed(range.friendly),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,6 +204,11 @@ mod tests {
         assert_eq!(spell_range(1454).hostile, YardRange::default(), "Life Tap");
         assert!(spell_range(5003).has(SpellRangeRule::UsesAllPower));
         assert!(!spell_range(133).has(SpellRangeRule::HidesCost), "Fireball");
+        let hidden = spell_range(78);
+        if ACTIVE.is_classic() {
+            assert!(hidden.has(SpellRangeRule::HidesRange), "Heroic Strike");
+            assert_eq!(hidden.hostile.maximum, 5, "Heroic Strike");
+        }
         assert_eq!(spell_range(999_999_999).hostile, YardRange::default());
     }
 }

@@ -227,12 +227,74 @@ fn unit_reaction_player_to_self_is_friendly() {
 }
 
 #[test]
-fn unit_reaction_nonexistent_unit_returns_neutral() {
+fn unit_reaction_is_nil_if_a_unit_does_not_exist() {
     let env = env();
-    let reaction: i32 = env
-        .eval(r#"return UnitReaction("mouseover", "player")"#)
-        .unwrap();
-    assert_eq!(reaction, 4);
+    env.exec(
+        r#"
+        assert(UnitReaction("mouseover", "player") == nil)
+        assert(UnitReaction("player", "mouseover") == nil)
+        "#,
+    )
+    .unwrap();
+}
+
+/// See `docs/specs/unit-reaction.md`.
+const EXPECT_RELATION: &str = r#"
+    function expectRelation(unit, other, reaction, isEnemy, isFriend, canAttack)
+        for _, pair in ipairs({ { unit, other }, { other, unit } }) do
+            local a, b = unpack(pair)
+            local found = { UnitReaction(a, b), UnitIsEnemy(a, b), UnitIsFriend(a, b),
+                            UnitCanAttack(a, b), UnitCanAssist(a, b) }
+            local wanted = { reaction, isEnemy, isFriend, canAttack, isFriend }
+            for index = 1, 5 do
+                assert(found[index] == wanted[index],
+                    a .. " " .. b .. " " .. index .. " " .. tostring(found[index]))
+            end
+        end
+    end
+"#;
+
+#[test]
+fn a_relation_reads_both_units_in_both_directions() {
+    let env = env();
+    env.exec(EXPECT_RELATION).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(1)
+        A_Admin.SetTarget("Hogger", 11, 1, true)
+        A_Admin.SetFocus("Gnoll", 10, 1, true)
+        expectRelation("player", "target", 2, true, false, true)
+        expectRelation("party1", "target", 2, true, false, true)
+        expectRelation("player", "party1", 5, false, true, false)
+        expectRelation("target", "focus", 5, false, true, false)
+        ClearTarget()
+        assert(not UnitIsFriend("player", "target") and not UnitCanAssist("target", "player"))
+        assert(not UnitIsEnemy("player", "target") and not UnitCanAttack("player", "target"))
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_reaction_gives_the_selection_color() {
+    let env = env();
+    env.exec(
+        r#"
+        A_Admin.SetTarget("Hogger", 11, 1, true)
+        for reaction, wanted in pairs({ [2] = "0 1 0 0 1", [3] = "1 1 0.505882 0 1", [4] = "2 1 1 0 1", [5] = "3 0 1 0 1" }) do
+            A_Admin.SetTargetType(nil, nil, reaction)
+            local found = ("%d %g %g %g %g"):format(UnitSelectionType("target"), UnitSelectionColor("target"))
+            assert(found == wanted, reaction .. ": " .. found)
+            assert(UnitIsEnemy("player", "target") == (reaction == 2), reaction)
+        end
+        A_Admin.SetPartySize(1)
+        for unit, types in pairs({ player = "12 12", party1 = "4 6", mouseover = "4 5" }) do
+            local found = UnitSelectionType(unit) .. " " .. UnitSelectionType(unit, true)
+            assert(found == types, unit .. ": " .. found)
+        end
+        "#,
+    )
+    .unwrap();
 }
 
 // ── Health / Power max ────────────────────────────────────────────────────────

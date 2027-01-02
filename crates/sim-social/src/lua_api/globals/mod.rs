@@ -33,6 +33,5 @@ pub mod targeting_verbs;
 pub mod unit_api;
 pub mod unit_misc;
 pub mod unit_probes;
-pub mod unit_stats;
 pub mod voice_chat_verbs;
 pub mod wowlabs;
