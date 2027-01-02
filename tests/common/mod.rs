@@ -37,6 +37,8 @@ pub(crate) mod publication_sweep;
 pub mod spell_tooltip;
 #[cfg(feature = "client-retail")]
 pub mod store_catalog_fixture;
+#[cfg(feature = "client-retail")]
+pub(crate) mod sweep_registers;
 #[cfg(target_os = "linux")]
 pub(crate) mod timeout_reexec;
 #[cfg(modern_retail_api)]

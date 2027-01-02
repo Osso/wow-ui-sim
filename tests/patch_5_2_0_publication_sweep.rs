@@ -2,12 +2,13 @@
 #![cfg(feature = "client-retail")]
 
 use crate::common::publication_sweep as sweep;
+use crate::common::sweep_registers;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 prefork_full_ui_case! {
 fn patch_5_2_0_publication_sweep(env: &WowLuaEnv) {
-    let register = include_str!("../data/patch-api/sources/5.2.0-wikitext-register.json");
+    let register = sweep_registers::of("5.2.0");
     let rows: serde_json::Value = serde_json::from_str(register).expect("parse register");
     sweep::run_publication_sweep(env, &sweep::SweepSpec {
         register,
@@ -15,68 +16,7 @@ fn patch_5_2_0_publication_sweep(env: &WowLuaEnv) {
         row_count: rows["entries"].as_array().expect("inventory rows").len(),
         register_env: "P520_SWEEP_REGISTER",
         out_env: "P520_SWEEP_OUT",
-        later_registers: &[
-            include_str!("../data/patch-api/sources/5.3.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/5.4.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/5.4.1-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/5.4.2-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/5.4.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/5.4.8-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/6.0.1-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/6.0.2-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/6.1.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/6.2.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/6.2.2-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/6.2.4-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/7.0.1-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/7.0.3-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/7.1.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/7.2.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/7.2.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/7.3.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/7.3.2-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/8.0.1-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/8.1.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/8.1.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/8.2.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/8.2.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/8.3.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/8.3.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.0.1-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.0.2-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.0.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.1.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.1.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.2.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.2.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/9.2.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.0.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.0.2-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.0.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.0.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.1.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.1.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.1.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.2.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.2.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.2.6-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/10.2.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.0.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.0.2-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.0.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.0.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.1.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.1.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.1.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.2.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.2.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.2.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.1-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.1.0-wikitext-register.json"),
-        ],
+        later_registers: sweep_registers::after("5.2.0"),
     });
 }
 }

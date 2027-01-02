@@ -3,6 +3,7 @@
 
 #[cfg(feature = "optional-tests")]
 use crate::common::publication_sweep as sweep;
+use crate::common::sweep_registers;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -54,12 +55,12 @@ fn patch_12_1_0_publication_sweep(env: &WowLuaEnv) {
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_AchievementUI'))").unwrap();
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_MacroUI'))").unwrap();
     sweep::run_publication_sweep(env, &sweep::SweepSpec {
-        register: include_str!("../data/patch-api/sources/12.1.0-wikitext-register.json"),
+        register: sweep_registers::of("12.1.0"),
         known_gaps: include_str!("data/patch_12_1_0_sweep_known_gaps.json"),
         row_count: 778,
         register_env: "P1210_SWEEP_REGISTER",
         out_env: "P1210_SWEEP_OUT",
-        later_registers: &[],
+        later_registers: sweep_registers::after("12.1.0"),
     });
 }
 }

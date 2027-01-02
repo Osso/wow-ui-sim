@@ -2,32 +2,19 @@
 #![cfg(feature = "client-retail")]
 
 use crate::common::publication_sweep as sweep;
+use crate::common::sweep_registers;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 prefork_full_ui_case! {
 fn patch_11_0_2_publication_sweep(env: &WowLuaEnv) {
     sweep::run_publication_sweep(env, &sweep::SweepSpec {
-        register: include_str!("../data/patch-api/sources/11.0.2-wikitext-register.json"),
+        register: sweep_registers::of("11.0.2"),
         known_gaps: include_str!("data/patch_11_0_2_sweep_known_gaps.json"),
         row_count: 34,
         register_env: "P1102_SWEEP_REGISTER",
         out_env: "P1102_SWEEP_OUT",
-        later_registers: &[
-            include_str!("../data/patch-api/sources/11.0.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.0.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.1.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.1.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.1.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.2.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.2.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/11.2.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.0-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.1-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.5-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.0.7-wikitext-register.json"),
-            include_str!("../data/patch-api/sources/12.1.0-wikitext-register.json"),
-        ],
+        later_registers: sweep_registers::after("11.0.2"),
     });
 }
 }
