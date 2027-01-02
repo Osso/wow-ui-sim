@@ -533,7 +533,18 @@ fn nil_and_zero_are_distinct_in_both_optional_positions() {
 fn missing_variant_keys_preserve_base_without_cross_context_or_nearest_scale() {
     probe(
         &seeded_env(),
-        "for _,c in ipairs({3,70,191}) do ITBaseSelection(211995,nil,c) end; ITBaseSelection(211995,nil,1,71); ITBaseSelection(211995,nil,2,80); ITBaseSelection(211995,nil,nil,70); ITBaseSelection(211995,nil,1,0); ITBaseSelection(211995,nil,0,70)",
+        "for _,c in ipairs({70,191}) do ITBaseSelection(211995,nil,c) end; ITBaseSelection(211995,nil,1,71); ITBaseSelection(211995,nil,2,80); ITBaseSelection(211995,nil,nil,70); ITBaseSelection(211995,nil,1,0); ITBaseSelection(211995,nil,0,70)",
+    );
+}
+
+/// Without a host level, the bonus trees of the item decide: a Normal raid drop has the level 597
+/// (Wowhead, 2027-01-01).
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_context_without_a_host_level_gives_the_level_of_the_source() {
+    probe(
+        &seeded_env(),
+        "local data=C_TooltipInfo.GetItemByID(211995,nil,3); local level; for _,line in ipairs(data.lines) do if line.type == 31 then level = line.itemLevel end end; assert(level == 597, tostring(level))",
     );
 }
 
@@ -622,7 +633,7 @@ fn ordinary_quality_is_ignored_without_new_type_or_output_policy() {
 fn repeated_variants_misses_and_base_reads_never_mutate_inputs() {
     probe(
         &seeded_env(),
-        "for i=1,4 do ITCheck(601,211995,nil,1); ITCheck(604,211995,nil,1,80); ITBaseSelection(211995,nil,3,80); ITCheck(80,211995) end",
+        "for i=1,4 do ITCheck(601,211995,nil,1); ITCheck(604,211995,nil,1,80); ITBaseSelection(211995,nil,70,80); ITCheck(80,211995) end",
     );
 }
 
@@ -686,7 +697,7 @@ fn independent_environments_do_not_share_variant_inputs() {
 fn public_tainted_queries_retain_meaningful_context_and_caller_trust() {
     probe(
         &seeded_env(),
-        "ITContexts(function() ITCheck(601,211995,nil,1); ITCheck(602,211995,nil,2); ITCheck(603,211995,nil,1,70); ITCheck(604,211995,nil,1,80); ITBaseSelection(211995,nil,3) end)",
+        "ITContexts(function() ITCheck(601,211995,nil,1); ITCheck(602,211995,nil,2); ITCheck(603,211995,nil,1,70); ITCheck(604,211995,nil,1,80); ITBaseSelection(211995,nil,70) end)",
     );
 }
 

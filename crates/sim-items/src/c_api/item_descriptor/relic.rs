@@ -137,7 +137,9 @@ fn level_delta_list(display_level: i32) -> Result<Option<u32>, String> {
     let curve = tables::curve(RELIC_LEVEL_CURVE)?;
     let value = tables::curve_value(curve, input as f32)?;
     let delta = (value.trunc() as i32).max(1);
-    Ok(tables::level_delta_list(delta))
+    Ok(sim_base::c_api::item_descriptor::tables::level_delta_list(
+        delta,
+    ))
 }
 
 #[cfg(test)]

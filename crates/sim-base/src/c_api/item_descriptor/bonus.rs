@@ -11,6 +11,7 @@
 
 use super::scaling;
 use super::tables::{self, BonusRow};
+use super::trees::{self, TREE_MARKER};
 use super::{ItemDescriptor, unknown};
 use crate::items::ItemInfo;
 use std::ops::ControlFlow;

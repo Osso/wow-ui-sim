@@ -646,7 +646,7 @@ fn the_loot_link_has_the_level_of_the_difficulty() {
     let env = env();
     env.exec(
         r#"
-        EJ_SelectInstance(1320)
+        EJ_SelectInstance(1314)
         local function linkOf(wanted)
             for index = 1, EJ_GetNumLoot() do
                 local info = C_EncounterJournal.GetLootInfoByIndex(index)
@@ -659,16 +659,16 @@ fn the_loot_link_has_the_level_of_the_difficulty() {
                 if level then return tonumber(level) end
             end
         end
-        for difficulty, expected in pairs({[17] = {4, 282}, [14] = {3, 295}, [15] = {5, 308}, [16] = {6, 321}}) do
+        for difficulty, expected in pairs({[17] = {4, 237}, [14] = {3, 250}, [15] = {5, 263}, [16] = {6, 276}}) do
             local context, level = unpack(expected)
             EJ_SetDifficulty(difficulty)
-            local link = linkOf(270171)
+            local link = linkOf(249343)
             assert(link:find(':' .. context .. ':1:3524:', 1, true), link)
             assert(C_Item.GetDetailedItemLevelInfo(link) == level, link)
             assert(levelLine(C_TooltipInfo.GetHyperlink(link)) == level, link)
-            assert(levelLine(C_TooltipInfo.GetItemByID(270171, nil, context)) == level, context)
+            assert(levelLine(C_TooltipInfo.GetItemByID(249343, nil, context)) == level, context)
         end
-        local plain = C_EncounterJournal.GetLootInfo(270171).link
+        local plain = C_EncounterJournal.GetLootInfo(249343).link
         assert(plain:find(':70:::1:3524:', 1, true), plain)
         "#,
     )

@@ -9,12 +9,6 @@ pub(crate) use sim_base::c_api::helpers::checked;
     feature = "client-mists",
     vanilla_client_api
 ))]
-#[cfg(any(
-    feature = "retail-12-1-0",
-    feature = "client-wowforever",
-    feature = "client-mists"
-))]
-pub(crate) use sim_base::c_api::helpers::csv_fields;
 pub(crate) use sim_base::c_api::helpers::ensure_namespace;
 pub(crate) use sim_base::c_api::helpers::global_val;
 pub(crate) use sim_base::c_api::helpers::new_vector2;

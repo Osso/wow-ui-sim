@@ -17,6 +17,8 @@ Cached retail `AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentatio
 
 ### Chosen bounded model — explicitly inferred, not native-verified
 
+Without a level in the map, a context that is not zero gives the item with the lists of its bonus trees ([item levels](item-levels.md)), on Retail and PTR.
+
 The exact-key item-level map is an **INFERRED (simulator mapping)**, not a claim about native context selection, Requires permissions or return secrecy. Both argument conversions are specified by verified decomp evidence below.
 
 - [x] Epoch125 exposes `ItemTooltipContext { item_id: u32, item_context: Option<u32>, treasure_context_level: Option<u32> }` and environment-local `SimState.item_tooltip_levels: HashMap<ItemTooltipContext, u16>` with an empty default. No production data is fabricated.

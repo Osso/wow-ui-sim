@@ -268,8 +268,8 @@ fn item_link(
     item: Option<&items::ItemInfo>,
     difficulty: u32,
 ) -> LuaResult<String> {
-    use crate::c_api::item_spell::c_item::{LINK_CHARACTER, item_link};
     use sim_base::c_api::item_descriptor::{ItemDescriptor, ItemModifier, ParsedItemLink, tables};
+    use sim_base::c_api::item_spell::c_item::{LINK_CHARACTER, item_link};
     use sim_base::c_api::map_difficulty::{content_tuning_at, selected_item_context};
 
     let Some(item) = item else {
