@@ -16,7 +16,9 @@ FIXTURE = (
 
 def sparse(item_id, text="", **values):
     row = {"ID": item_id, "Description_lang": text, "MaxCount": 0, "AllowableClass": -1}
-    return row | {"Flags_0": 0, "Flags_1": 0, "StartQuestID": 0, "LockID": 0, "PageID": 0} | values
+    unset = ("Flags_0", "Flags_1", "Flags_3", "StartQuestID", "LockID", "PageID")
+    places = ("InstanceBound", "ZoneBound_0", "ZoneBound_1")
+    return row | dict.fromkeys(unset + places, 0) | values
 
 
 class FixtureTables:
@@ -30,6 +32,8 @@ class FixtureTables:
         sparse(600, Flags_0=0x4),
         sparse(700, "Locked", Flags_0=0x4, LockID=5),
         sparse(800, PageID=15),
+        sparse(900, Flags_0=0x40100, Flags_3=0x80004),
+        sparse(1000, Flags_0=0x20000000, Flags_1=0x40000000, ZoneBound_1=14),
     ]
 
     def by_id(self, _table):
@@ -39,7 +43,7 @@ class FixtureTables:
 class ItemDetailsTest(unittest.TestCase):
     def test_the_fixture_of_the_reader_is_current(self):
         data, records = build_table(FixtureTables())
-        self.assertEqual(records, 8)
+        self.assertEqual(records, 10)
         self.assertEqual(data, FIXTURE.read_bytes())
 
 

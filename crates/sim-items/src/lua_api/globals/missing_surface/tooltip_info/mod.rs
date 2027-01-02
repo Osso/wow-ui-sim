@@ -5,6 +5,7 @@ pub mod cooldown_text;
 pub mod enchantment_line;
 pub mod heirloom_line;
 pub mod item_collection_lines;
+pub mod item_condition_lines;
 pub mod item_detail_lines;
 pub mod item_effect_lines;
 pub mod item_level_line;

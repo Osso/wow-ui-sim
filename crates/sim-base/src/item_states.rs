@@ -1,4 +1,4 @@
-//! Upgrade levels, crafting qualities and locks of items: `data/item_states` from `tools/gen_item_states.py`.
+//! Upgrade levels, crafting qualities, locks, durations and disenchant loot of items: `data/item_states` from `tools/gen_item_states.py`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use std::collections::HashMap;
@@ -116,4 +116,81 @@ fn lock_entry(text: &'static str) -> LockEntry {
         rank: number(next()),
         name: next(),
     }
+}
+
+/// The seconds that a new item exists, `None` for an item that stays.
+pub fn duration_of(item_id: u32) -> Option<u32> {
+    static RETAIL: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
+        table(include_str!(
+            "../../../data/item_states/durations_retail.tsv"
+        ))
+    });
+    static PTR: LazyLock<HashMap<u32, Columns>> =
+        LazyLock::new(|| table(include_str!("../../../data/item_states/durations_ptr.tsv")));
+    static FOREVER: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
+        table(include_str!(
+            "../../../data/item_states/durations_wowforever.tsv"
+        ))
+    });
+    let durations = match ACTIVE {
+        ClientProfile::Retail => &RETAIL,
+        ClientProfile::Ptr => &PTR,
+        ClientProfile::WowForever => &FOREVER,
+        _ => return None,
+    };
+    durations.get(&item_id).map(|row| number(row[0]))
+}
+
+/// Whether the first effect of the spell is to disenchant an item.
+pub fn is_disenchant_spell(spell_id: u32) -> bool {
+    let spells = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            include_str!("../../../data/item_states/disenchant_spells_retail.tsv")
+        }
+        ClientProfile::WowForever => {
+            include_str!("../../../data/item_states/disenchant_spells_wowforever.tsv")
+        }
+        _ => return false,
+    };
+    spells.lines().any(|line| line.parse() == Ok(spell_id))
+}
+
+/// What the disenchant loot of an item depends on.
+pub struct DisenchantKey {
+    pub class: u8,
+    pub subclass: u8,
+    pub quality: u8,
+    pub item_level: u16,
+    pub expansion: u8,
+}
+
+/// Whether a row of the disenchant loot fits. A negative subclass fits each subclass, and the
+/// expansion -2 fits each expansion.
+pub fn has_disenchant_loot(key: &DisenchantKey) -> bool {
+    let rows = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            include_str!("../../../data/item_states/disenchant_loot_retail.tsv")
+        }
+        ClientProfile::WowForever => {
+            include_str!("../../../data/item_states/disenchant_loot_wowforever.tsv")
+        }
+        _ => return false,
+    };
+    let mut rows = rows.lines().filter(|line| !line.starts_with('#'));
+    rows.any(|row| disenchant_row_fits(row, key))
+}
+
+fn disenchant_row_fits(row: &str, key: &DisenchantKey) -> bool {
+    const EACH_EXPANSION: i32 = -2;
+    let columns = row.split('\t').map(|cell| cell.parse::<i32>());
+    let columns: Result<Vec<_>, _> = columns.collect();
+    let columns = columns.expect("generated disenchant loot has numbers");
+    let [class, subclass, quality, lowest, highest, expansion] = columns[..] else {
+        panic!("generated disenchant loot has six columns");
+    };
+    class == i32::from(key.class)
+        && (subclass < 0 || subclass == i32::from(key.subclass))
+        && quality == i32::from(key.quality)
+        && (lowest..=highest).contains(&i32::from(key.item_level))
+        && (expansion == EACH_EXPANSION || expansion == i32::from(key.expansion))
 }

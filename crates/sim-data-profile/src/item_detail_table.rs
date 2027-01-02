@@ -11,6 +11,13 @@ const BINDS_TO_ACCOUNT: u16 = 1 << 2;
 const BINDS_TO_BNET_ACCOUNT: u16 = 1 << 3;
 const OPENS: u16 = 1 << 4;
 const IS_READABLE: u16 = 1 << 5;
+const IS_PROSPECTABLE: u16 = 1 << 6;
+const IS_MILLABLE: u16 = 1 << 7;
+const HAS_RANDOM_STATS: u16 = 1 << 8;
+const HAS_INACTIVE_EFFECTS: u16 = 1 << 9;
+const IS_NEVER_DISENCHANTED: u16 = 1 << 10;
+const BELONGS_TO_PLACE: u16 = 1 << 11;
+const IS_ALWAYS_DISENCHANTED: u16 = 1 << 12;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
 static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_retail.bin");
@@ -56,9 +63,41 @@ impl ItemDetails {
         self.flags & OPENS != 0
     }
 
-    /// The item has a text page. Only the files of Retail, PTR and Forever have this value.
+    /// The item has a text page. Only the files of Retail, PTR and Forever have this value and those below.
     pub fn is_readable(&self) -> bool {
         self.flags & IS_READABLE != 0
+    }
+
+    pub fn is_prospectable(&self) -> bool {
+        self.flags & IS_PROSPECTABLE != 0
+    }
+
+    pub fn is_millable(&self) -> bool {
+        self.flags & IS_MILLABLE != 0
+    }
+
+    /// Each copy gets its stats when a player gets it.
+    pub fn has_random_stats(&self) -> bool {
+        self.flags & HAS_RANDOM_STATS != 0
+    }
+
+    /// The effects of the item do not work any more.
+    pub fn has_inactive_effects(&self) -> bool {
+        self.flags & HAS_INACTIVE_EFFECTS != 0
+    }
+
+    pub fn is_never_disenchanted(&self) -> bool {
+        self.flags & IS_NEVER_DISENCHANTED != 0
+    }
+
+    /// The item belongs to one instance or zone.
+    pub fn belongs_to_place(&self) -> bool {
+        self.flags & BELONGS_TO_PLACE != 0
+    }
+
+    /// The item is disenchanted also when no disenchant loot fits.
+    pub fn is_always_disenchanted(&self) -> bool {
+        self.flags & IS_ALWAYS_DISENCHANTED != 0
     }
 
     /// The second flag has a meaning only with the first one.
@@ -126,6 +165,14 @@ mod tests {
         assert!(details_in(FIXTURE, 600).opens() && !details_in(FIXTURE, 700).opens());
         let book = details_in(FIXTURE, 800);
         assert!(book.is_readable() && !book.opens() && !details_in(FIXTURE, 600).is_readable());
+        let ore = details_in(FIXTURE, 900);
+        assert!(ore.is_prospectable() && !ore.is_millable() && ore.has_random_stats());
+        assert!(ore.has_inactive_effects() && ore.is_never_disenchanted());
+        assert!(!ore.belongs_to_place() && !ore.is_always_disenchanted());
+        let herb = details_in(FIXTURE, 1000);
+        assert!(herb.is_millable() && !herb.is_prospectable() && !herb.has_random_stats());
+        assert!(herb.belongs_to_place() && herb.is_always_disenchanted());
+        assert!(!herb.has_inactive_effects() && !herb.is_never_disenchanted());
         let normal = details_in(FIXTURE, 300);
         assert!(!normal.binds_to_account() && !normal.binds_to_bnet_account());
         assert!(!normal.is_conjured() && !normal.starts_quest());

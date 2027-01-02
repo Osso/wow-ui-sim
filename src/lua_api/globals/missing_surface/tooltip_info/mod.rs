@@ -49,6 +49,8 @@ pub(crate) use builders::build_unresolved_conversion_item_tooltip;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use builders::empty_untyped_tooltip;
 pub(crate) use builders::name_by_guid;
+#[cfg(modern_retail_api)]
+pub(crate) use builders::tooltip_for_quest_item;
 use builders::{
     ensure_pet_info_state, get_pet_tamers_for_map, get_spell_for_pet_action, is_pet_action_passive,
 };

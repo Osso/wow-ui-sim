@@ -9,7 +9,10 @@ crafting_qualities.tsv: quality, and the atlas of its small icon.
 item_qualities.tsv: item, and its quality.
 locks_CLIENT.tsv: item, and the entries of its lock separated by "|". An entry is `item:ID:name`, or
 `skill:lock type:rank:name of the lock type`.
-PTR has the rows of Retail; the program checks this. Forever has only locks.
+durations_CLIENT.tsv: item, and the seconds that it exists.
+disenchant_loot_CLIENT.tsv: class, subclass, quality, lowest and highest item level, expansion.
+disenchant_spells_CLIENT.tsv: a spell whose first effect is to disenchant.
+PTR has other durations, but else the rows of Retail; the program checks this. Forever has only the CLIENT files.
 """
 
 from pathlib import Path
@@ -20,6 +23,7 @@ from gen_item_use import effect_build
 OUTPUT = Path(__file__).resolve().parents[1] / "data/item_states"
 UPGRADE_GROUP = "34"
 ITEM_ENTRY, SKILL_ENTRY = "1", "2"
+DISENCHANT_EFFECT = "99"
 # A group entry with this flag can be the level of an item, but not the highest one.
 NOT_HIGHEST = 1
 
@@ -72,6 +76,34 @@ def locks(tables):
             yield int(item), "|".join(filter(None, entries))
 
 
+def durations(tables):
+    for row in tables.rows("ItemSparse"):
+        if row["DurationInInventory"] != "0":
+            yield int(row["ID"]), row["DurationInInventory"]
+
+
+def disenchant_loot(tables):
+    """The rank is not in the file: each row has the rank 0."""
+    columns = ("Class", "Subclass", "Quality", "MinLevel", "MaxLevel", "ExpansionID")
+    for row in tables.rows("ItemDisenchantLoot"):
+        if row["SkillRequired"] != "0":
+            raise SystemExit(f"disenchant loot {row['ID']} needs a rank")
+        yield tuple(int(row[column]) for column in columns)
+
+
+def disenchant_spells(tables):
+    for row in tables.rows("SpellEffect"):
+        if row["Effect"] == DISENCHANT_EFFECT and row["EffectIndex"] == "0":
+            yield (int(row["SpellID"]),)
+
+
+CLIENT_TABLES = {
+    "locks": locks,
+    "disenchant_loot": disenchant_loot,
+    "disenchant_spells": disenchant_spells,
+}
+
+
 def rows_of(table, tables):
     return ["\t".join(map(str, row)) for row in sorted(table(tables))]
 
@@ -92,15 +124,19 @@ def generate(cache):
         "upgrade_levels.tsv": upgrade_levels,
         "crafting_qualities.tsv": crafting_qualities,
         "item_qualities.tsv": item_qualities,
-        "locks_retail.tsv": locks,
+        **{f"{name}_retail.tsv": table for name, table in CLIENT_TABLES.items()},
     }.items():
         retail = tables_of("retail")
         rows = rows_of(table, retail)
         if rows != rows_of(table, tables_of("ptr")):
             raise SystemExit(f"{name}: PTR has other rows than Retail")
         write(name, retail, rows)
-    forever = tables_of("wowforever")
-    write("locks_wowforever.tsv", forever, rows_of(locks, forever))
+    for name, table in CLIENT_TABLES.items():
+        forever = tables_of("wowforever")
+        write(f"{name}_wowforever.tsv", forever, rows_of(table, forever))
+    for client in ("retail", "ptr", "wowforever"):
+        tables = tables_of(client)
+        write(f"durations_{client}.tsv", tables, rows_of(durations, tables))
 
 
 if __name__ == "__main__":
