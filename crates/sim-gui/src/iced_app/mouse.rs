@@ -827,6 +827,8 @@ impl App {
     pub(super) fn handle_scroll(&mut self, _dx: f32, dy: f32) {
         if self.fire_mouse_wheel(dy) {
             self.invalidate_after_lua_mutation();
+        } else if dy != 0.0 && self.env.borrow().run_wheel_binding(dy) {
+            self.flush_post_script_updates();
         } else {
             let scroll_speed = 30.0;
             self.scroll_offset -= dy * scroll_speed;

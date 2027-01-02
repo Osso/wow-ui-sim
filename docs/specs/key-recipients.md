@@ -43,10 +43,12 @@ VERIFIED: the names, and that `BUTTON1` and `BUTTON2` are not for bindings (`Bli
 - [ ] The release goes to the binding that the press ran, also over a frame or outside the window.
 - [ ] A press that a frame takes runs no binding, also when the frame has no click for that button.
 - [ ] Ctrl+Shift+middle click on a frame is for the inspector of the simulator; on the world it runs `CTRL-SHIFT-BUTTON3`.
+- [ ] A wheel step that no frame takes runs `MOUSEWHEELUP` or `MOUSEWHEELDOWN`, the press and at once the release, with the same lookup (the names are VERIFIED: `Blizzard_Settings_Shared/Blizzard_Keybindings.lua:15`). A frame under the pointer without an `OnMouseWheel` handler on its parent chain does not take the step.
 
 ## Not modeled
 
-- Bindings of the mouse wheel.
+- Small steps of a touchpad are not added up; each one runs the wheel binding.
+- The default bindings have none for the wheel (camera zoom).
 - The client sorts by strata, a grouping, a second ordering field, then frame level. The grouping and the ordering field are UNKNOWN.
 - `OnChar` reaches only the focused EditBox. The client selects and sorts the recipients of the character separately.
 - The GUI sends no press for AltGraph.

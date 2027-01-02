@@ -121,9 +121,28 @@ impl WowLuaEnv {
     }
 
     /// Run the binding of a mouse button, such as `BUTTON3`, with the held modifiers. The
-    /// caller has given the press to no frame; keyboard frames never get it.
-    pub fn press_mouse_binding(&self, key: &str) {
-        self.report_key_error(self.run_key_binding(key).map(|_| ()));
+    /// caller has given the press to no frame; keyboard frames never get it. Returns
+    /// whether the key has a binding.
+    pub fn press_mouse_binding(&self, key: &str) -> bool {
+        match self.run_key_binding(key) {
+            Ok(has_run) => has_run,
+            Err(error) => {
+                self.report_key_error(Err(error));
+                true
+            }
+        }
+    }
+
+    /// Run the binding of one wheel step: the press and at once the release.
+    pub fn run_wheel_binding(&self, delta: f32) -> bool {
+        let key = if delta > 0.0 {
+            "MOUSEWHEELUP"
+        } else {
+            "MOUSEWHEELDOWN"
+        };
+        let has_run = self.press_mouse_binding(key);
+        self.release_binding_key(key);
+        has_run
     }
 
     /// End what the press of `key` started: a binding, or the `OnKeyUp` of a frame.
