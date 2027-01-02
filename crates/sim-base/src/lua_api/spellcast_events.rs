@@ -97,6 +97,11 @@ pub(crate) fn fire_player_cast_sent(
     fire_named_event_state(state, event, &args);
 }
 
+pub fn announce_cast_heal(state: &mut LuaState) {
+    super::globals::real::heal_prediction::announce_own_heal(state)
+        .expect("registered cast producer has simulator state");
+}
+
 pub fn fire_player_cast_start(state: &mut LuaState, cast_id: u32, spell_id: u32) {
     // A replacement callback can supersede this producer before it publishes START.
     if !is_current_cast(state, cast_id) {
@@ -108,6 +113,7 @@ pub fn fire_player_cast_start(state: &mut LuaState, cast_id: u32, spell_id: u32)
         return;
     }
     fire_player_cast_event(state, "UNIT_SPELLCAST_START", cast_id, spell_id);
+    announce_cast_heal(state);
 }
 
 fn is_current_cast(state: &LuaState, cast_id: u32) -> bool {
@@ -132,4 +138,7 @@ pub fn clear_replaced_specialization(sim: &mut super::SimState) {
 pub fn fire_player_cast_event(state: &mut LuaState, event: &str, cast_id: u32, spell_id: u32) {
     let args = build_player_cast_event_args(state, event, cast_id, spell_id);
     fire_named_event_state(state, event, &args);
+    if event == "UNIT_SPELLCAST_STOP" {
+        announce_cast_heal(state);
+    }
 }

@@ -57,6 +57,7 @@ pub mod guild_membership;
 #[cfg(community_api)]
 pub mod guild_rewards;
 pub mod guild_tabard;
+pub mod heal_prediction;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod inspect_honor;
 #[cfg(unit_secrecy_api)]

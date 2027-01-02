@@ -980,3 +980,81 @@ fn forever_charged_power_points_follow_supplied_state() {
         )
         .unwrap();
 }
+
+/// See `docs/specs/heal-prediction.md`.
+#[cfg(unit_secrecy_api)]
+mod heal_prediction {
+    use super::env;
+
+    #[test]
+    fn supplied_heals_and_absorbs_reach_the_calculator_with_its_limits() {
+        env()
+            .exec(
+                r#"
+                A_Admin.SetPartySize(1)
+                A_Admin.SetPlayerHealth(700, 1000)
+                A_Admin.SetIncomingHeal("player", "player", 100)
+                A_Admin.SetIncomingHeal("player", "party1", 300)
+                A_Admin.SetUnitAbsorbs("player", 250, 50)
+                assert(UnitGetIncomingHeals("player") == 400)
+                assert(UnitGetIncomingHeals("player", "party1") == 300)
+                assert(UnitGetIncomingHeals("party1") == 0)
+                assert(UnitGetIncomingHeals("party4") == nil)
+                assert(UnitGetTotalAbsorbs("player") == 250)
+                assert(UnitGetTotalHealAbsorbs("player") == 50)
+
+                local calculator = CreateUnitHealPredictionCalculator()
+                UnitGetDetailedHealPrediction("player", "player", calculator)
+                local function expect(method, ...)
+                    local found = { calculator[method](calculator) }
+                    for index = 1, select("#", ...) do
+                        local wanted = select(index, ...)
+                        assert(found[index] == wanted,
+                            method .. " " .. index .. ": " .. tostring(found[index]))
+                    end
+                end
+                -- 300 health is missing; the heal absorb takes 50 of 400.
+                expect("GetIncomingHeals", 300, 100, 200, true)
+                expect("GetHealAbsorbs", 0, false)
+                expect("GetDamageAbsorbs", 0, true)
+                calculator:SetHealAbsorbMode(Enum.UnitHealAbsorbMode.Total)
+                expect("GetHealAbsorbs", 50, false)
+                calculator:SetIncomingHealClampMode(Enum.UnitIncomingHealClampMode.MaximumHealth)
+                expect("GetIncomingHeals", 400, 100, 300, false)
+                calculator:SetDamageAbsorbClampMode(
+                    Enum.UnitDamageAbsorbClampMode.MissingHealthWithoutIncomingHeals)
+                expect("GetDamageAbsorbs", 250, false)
+
+                A_Admin.SetIncomingHeal("player", "party1", 0)
+                assert(UnitGetIncomingHeals("player") == 100)
+                "#,
+            )
+            .expect("supplied heal prediction");
+    }
+
+    #[test]
+    fn a_heal_of_the_player_counts_while_it_is_cast() {
+        env()
+            .exec(
+                r#"
+                A_Admin.SetManualClock(1000)
+                ClearTarget()
+                local units = {}
+                local watcher = CreateFrame("Frame")
+                watcher:RegisterEvent("UNIT_HEAL_PREDICTION")
+                watcher:SetScript("OnEvent", function(_, _, unit)
+                    units[#units + 1] = unit .. ":" .. UnitGetIncomingHeals("player", "player")
+                end)
+                A_Admin.SetCasting(19750, "Flash of Light", "", 2)
+                assert(table.concat(units, " ") == "player:20000", table.concat(units, " "))
+                A_Admin.AdvanceTime(3)
+                assert(table.concat(units, " ") == "player:20000 player:0", table.concat(units, " "))
+                A_Admin.SetCasting(19750, "Flash of Light", "", 2)
+                A_Admin.FailCasting()
+                assert(UnitGetIncomingHeals("player") == 0)
+                assert(#units == 4)
+                "#,
+            )
+            .expect("heal of the player");
+    }
+}

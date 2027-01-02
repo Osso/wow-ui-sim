@@ -1,5 +1,5 @@
 //! Health-prediction objects own input values and clamp configuration.
-//! UnitGetDetailedHealPrediction populates the same value fields from unit vitals.
+//! `UnitGetDetailedHealPrediction` fills the same values. See `docs/specs/heal-prediction.md`.
 
 pub fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let source = include_str!("heal_prediction.lua");

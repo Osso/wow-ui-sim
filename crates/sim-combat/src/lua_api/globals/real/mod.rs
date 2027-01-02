@@ -27,6 +27,7 @@ pub mod glue_feature_status;
 pub mod glue_state;
 pub mod glyph_state;
 pub mod heal_prediction;
+pub mod heal_prediction_inputs;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod inspect_honor;
 #[cfg(feature = "interaction-dialogs")]
