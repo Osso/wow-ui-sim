@@ -16,8 +16,10 @@ pub fn query(state: &mut LuaState) -> LuaResult<u32> {
     let rule_key = crate::c_api::c_game_rules::key_from_name(state, "CraftFromBankRestricted");
     let allowed = {
         let sim = borrow_state(state)?;
-        sim.bank_reagent_object
-            .is_some_and(|permission| !sim.game_rules.rule_is_active(&rule_key) || permission)
+        sim_base::lua_api::globals::real::bank_reagents::are_allowed(
+            &sim,
+            sim.game_rules.rule_is_active(&rule_key),
+        )
     };
     publish_unknown_native_policy(state, allowed)
 }

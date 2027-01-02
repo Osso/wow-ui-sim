@@ -1,5 +1,6 @@
 //! Host-supplied appearance choices and pending sheathe edits on the viewed outfit.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use std::collections::HashSet;
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -90,6 +91,9 @@ fn get_choices(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_pending_category(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let slot = i32::from_stack(state, 1)?;
     let option = i32::from_stack(state, 2)?;
     let key = super::pending::validate_slot_key((slot, APPEARANCE, option))?;
