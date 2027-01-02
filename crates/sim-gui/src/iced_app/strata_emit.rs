@@ -662,6 +662,7 @@ mod tests {
 
     const RENDER_SLIDER_FIXTURE_LUA: &str = r#"
             slider = CreateFrame("Slider", "RenderModelSlider", UIParent)
+            slider:SetOrientation("HORIZONTAL")
             slider:SetSize(160, 40)
             slider:SetPoint("CENTER")
             slider:SetMinMaxValues(10, 110)

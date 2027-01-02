@@ -30,6 +30,7 @@ const SCALED_SLIDER_FIXTURE_LUA: &str = r#"
         scaleAncestor:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -60)
         scaleSlider = CreateFrame("Slider", "ScaleSlider", scaleAncestor)
         scaleSlider:SetPoint("TOPLEFT", scaleAncestor, "TOPLEFT", 0, 0)
+        scaleSlider:SetOrientation("HORIZONTAL")
         scaleSlider:SetSize(160, 40)
         scaleSlider:SetMinMaxValues(10, 110)
         scaleSlider:SetValue(60)
