@@ -163,7 +163,7 @@
       "93273": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 17246,
+    "effects of raw texts": 24901,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -252,7 +252,7 @@
       "93273": "empty"
     },
     "build": "12.1.5.70783",
-    "effects of raw texts": 17224,
+    "effects of raw texts": 24861,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -389,7 +389,7 @@
       "9910": "$w"
     },
     "build": "1.60.1.70707",
-    "effects of raw texts": 3070,
+    "effects of raw texts": 4650,
     "game tables": {},
     "learn items": 2904,
     "sha256": {

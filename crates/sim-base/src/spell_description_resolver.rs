@@ -9,6 +9,7 @@ use std::ops::Deref;
 use unread_tokens::Failures;
 
 pub mod amount_text;
+pub(crate) mod aura_points;
 pub mod conditions;
 pub(crate) use conditions::has_aura;
 pub mod level_amounts;
@@ -116,6 +117,17 @@ impl<'a> Reader<'a> {
             pet: self.pet_power,
         };
         amount(key, letter, levels, power, self.talent_change(key))
+    }
+
+    /// The amount of an aura that the server of the simulator sends: the calculated one, not cut (a decision of this
+    /// project). VERIFIED (answer 440, c): a talent does not change `$w`.
+    pub fn sent_amount(&self, spell_id: u32, index: u32) -> Option<f64> {
+        let reader = Reader {
+            talents: Talents::None,
+            ..*self
+        };
+        let (low, high) = reader.amount(AmountKey::Effect(spell_id, index), 's')?;
+        Some(f64::from((low + high) / 2.0))
     }
 
     /// VERIFIED (answer 440, c and d): a shown talent changes only the effects of the spell of the text. For a text that

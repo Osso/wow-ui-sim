@@ -531,8 +531,8 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
 }
 
 /// The amount of an aura that the server sends. VERIFIED on Forever and Retail (answer 362, c): the client
-/// calculates none, so an effect without a sent amount has 0. Without a supplied aura the calculated
-/// amount, not cut, is the one that the server of the simulator sends (a decision of this project).
+/// calculates none, so an effect without a sent amount has 0. Without a supplied aura the simulator
+/// has `Reader::sent_amount`.
 fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
     match sim.aura {
         Some(ShownAura {
@@ -543,14 +543,7 @@ fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
             let place = index.checked_sub(1)? as usize;
             Some(points.get(place).copied().unwrap_or(0.0))
         }
-        _ => {
-            // VERIFIED (answer 440, c): a talent does not change `$w`.
-            let reader = Reader {
-                talents: Talents::None,
-                ..*sim
-            };
-            effect_amount(&reader, spell_id, index, 's')
-        }
+        _ => sim.sent_amount(spell_id, index),
     }
 }
 

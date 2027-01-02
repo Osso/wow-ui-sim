@@ -266,6 +266,12 @@ fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
     1.0 - 0.9 * above as f32 / (LOWEST - FULL) as f32
 }
 
+/// Whether the amount is one of an effect that applies no aura. Only the rows of spells with an aura have the mark.
+pub(crate) fn is_direct(key: AmountKey) -> bool {
+    key.row()
+        .is_some_and(|(_, fields)| fields.text("direct").is_some())
+}
+
 /// Whether the client does not have a spell that a raw text names.
 pub fn is_missing_spell(spell_id: u32) -> bool {
     AmountKey::Effect(spell_id, 0)

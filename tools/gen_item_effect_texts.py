@@ -31,10 +31,10 @@ from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_ro
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
     OTHER_TEXT, aura_texts, book_spells, client_names, glyph_spells, linked_trainer_spells, pet_spells, raw_texts,
-    replaced_texts, shared_spells, spells_of_trait_texts, talent_spells, trainer_spells,
+    replaced_texts, seeded_auras, shared_spells, spells_of_trait_texts, talent_spells, trainer_spells,
     unread_texts
 )
-from spell_amounts import EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
+from spell_amounts import AURA_EFFECTS, EXTRA_TICK, MODERN_CLIENTS, SpellAmounts
 from spell_areas import SpellAreas
 from spell_conditions import MARK, UNDEFINED, Variables, branch_end, last_branches, mark_conditions, variants
 from spell_durations import has, single
@@ -393,6 +393,28 @@ class EffectText(SpellText):
         for (spell, index), codes in self.named_effects(texts).items():
             with contextlib.suppress(LookupError):
                 self.keep_raw_amount(spell, index, codes)
+
+    def keep_aura_amounts(self, auras):
+        """The rows for `AuraData.points` of the spells `auras`: each effect that applies an aura."""
+        for spell, index in self.effects_of(auras):
+            if self.applies_aura(spell, index):
+                with contextlib.suppress(LookupError):
+                    self.keep_raw_amount(spell, index, {"s"})
+
+    def mark_direct_amounts(self, auras):
+        """The mark `direct` of an amount that a text of an aura names, but that no aura has."""
+        rows = self.level_amounts.effect_rows
+        for spell, index in self.effects_of(auras):
+            place = (spell, index + 1)
+            if place in rows and not self.applies_aura(spell, index):
+                rows[place] = f"{rows[place]} direct=1".replace("\t ", "\t")
+
+    def effects_of(self, spells):
+        return [(spell, index) for spell in sorted(spells) for index in range(self.effect_counts.get(spell, 0))]
+
+    def applies_aura(self, spell, index):
+        effect = self.effects.get((spell, index))
+        return effect is not None and int(effect["Effect"]) in AURA_EFFECTS
 
     def keep_mastery_factors(self):
         """`$mas` (answer 461, 2): the first coefficient that is not 0 of the first mastery spell of each specialization,
@@ -764,7 +786,10 @@ def write_client(client, cache):
     raw = [*raw_texts(tables, generated), *auras.items()]
     raw += [(spell, " ".join(KEPT_TOKEN.findall(shown))) for spell, _, shown in texts]
     raw += [(0, tokens) for tokens in enchantments if "$" in text.resolve(0, tokens)]
+    shown_auras = auras.keys() | seeded_auras(client) if client in MODERN_CLIENTS else set()
+    text.keep_aura_amounts(shown_auras)
     text.keep_raw_amounts(raw)
+    text.mark_direct_amounts(shown_auras)
     if client in MODERN_CLIENTS:
         text.keep_mastery_factors()
     text.level_amounts.write(OUTPUT, [row[2] for row in texts])

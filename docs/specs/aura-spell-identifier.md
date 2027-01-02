@@ -7,6 +7,8 @@ Bounded Retail 12.0.5 contract for `C_UnitAuras.GetPlayerAuraBySpellID` and `C_U
 ### Identity and compatibility
 
 - [ ] Preserve numeric C player lookup identity and existing AuraData fields, including spell/instance IDs, display data, duration, source, applications, polarity and points.
+- [x] `points` has the first list of amounts of the server, in its order from key 1, with each 0. A number is cut toward zero and is at most 2,000,000,000 on each side. Without an amount the table is empty (VERIFIED on Retail and Forever, clean room answer 713, A).
+- [x] Without supplied amounts (`aura_tooltip_inputs`) the simulator calculates one amount for each effect of the spell, as `Reader::sent_amount` does for `$w`. INFERRED: 0 for an effect without an amount, or that applies no aura. Retail, PTR and Forever have rows for each aura with a text and for the seeded auras. A spell without rows has an empty table.
 - [ ] Preserve C player lookup's helpful-only, unblocked collector behavior. Existing blocked-list entries must not hide matching player buffs. This is simulator compatibility, not native blocked-aura semantics.
 - [ ] Leave legacy `GetPlayerAuraBySpellID` unchanged: numeric exact lookup, helpful-only/unblocked, missing/nil default to zero, numeric fractional cast behavior. New C identifier validation and alias resolution must not leak into this global.
 - [ ] **INFERRED:** C lookups reuse existing shared C_Spell identifier semantics: lowercase public strings, finite numeric key conversion, alias-first map lookup and numeric identity absent an alias. An explicitly seeded label and its case variant resolve the numeric aura identity; a numeric alias may override an ID. No new parser or implicit label/name producer.

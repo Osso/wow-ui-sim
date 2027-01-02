@@ -320,17 +320,46 @@ fn classification_query_snapshots_do_not_mutate_host_or_other_results() {
     assert!(!party.debuffs[0].is_from_player_or_player_pet);
 }
 
-#[test]
-fn aura_points_field_is_an_empty_table() {
+/// The keys of `points` from 1, for a buff with the spell and with the amounts of a server.
+fn points(spell_id: i32, supplied: Option<Vec<f64>>) -> String {
     let env = env();
-    let (is_table, count): (bool, i64) = env
-        .eval(
-            r#"
-            local aura = C_UnitAuras.GetAuraDataBySlot("player", 1)
-            return type(aura.points) == "table", #aura.points
-            "#,
-        )
-        .unwrap();
-    assert!(is_table);
-    assert_eq!(count, 0);
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.buffs = vec![AuraInfo {
+            spell_id,
+            aura_instance_id: 101,
+            ..helpful_non_raid_fixture()
+        }];
+        if supplied.is_some() {
+            sim.aura_tooltip_inputs.entry(101).or_default().points = supplied;
+        }
+    }
+    env.eval(
+        r#"
+        local aura = C_UnitAuras.GetAuraDataByAuraInstanceID("player", 101)
+        assert(type(aura.points) == "table")
+        return table.concat(aura.points, " ")
+        "#,
+    )
+    .unwrap()
+}
+
+/// Clean room answer 713, A: the order and each 0 stay, and a number is cut toward zero.
+#[test]
+fn the_points_of_an_aura_are_the_supplied_amounts() {
+    assert_eq!(
+        points(99001, Some(vec![-35.7, 0.0, 35.7, 3e9, 0.0])),
+        "-35 0 35 2000000000 0"
+    );
+    assert_eq!(points(21562, Some(Vec::new())), "");
+}
+
+/// Without supplied amounts: one for each effect. Power Word: Fortitude has 5 percent, and an effect without an amount.
+#[test]
+fn the_points_of_an_aura_of_the_simulator_are_the_calculated_amounts() {
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    assert_eq!(points(21562, None), "5 0");
+    #[cfg(feature = "client-wowforever")]
+    assert_eq!(points(21562, None), "56");
+    assert_eq!(points(99001, None), "", "a spell without amounts");
 }
