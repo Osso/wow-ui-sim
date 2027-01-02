@@ -76,6 +76,15 @@ mod without_a_named_unit {
         }
     }
 
+    #[test]
+    fn a_soft_friend_gets_the_heal_before_the_player() {
+        let soft = "C_CVar.SetCVar('SoftTargetFriend', '3') A_Admin.SetSoftTargets(nil, 'party1')";
+        for target in ["ClearTarget()", "TargetUnit('enemy1')"] {
+            let setup = format!("{target} {soft}");
+            assert_eq!(unit_with_setting(1, &setup, 19750), "party1", "{target}");
+        }
+    }
+
     /// Divine Shield 642 and Consecration 26573 have no unit in their mask.
     #[test]
     fn the_setting_does_not_stop_a_spell_without_a_unit() {

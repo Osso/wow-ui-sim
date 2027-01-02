@@ -95,7 +95,7 @@ pub fn collect_unit_auras(state: &mut LuaState, unit: &str, filter: AuraFilter) 
         return Vec::new();
     };
     let token = super::unit_misc::normalize_unit_token(unit);
-    let unit = super::unit_api::resolve_mouseover(&sim, token.as_ref());
+    let unit = super::unit_api::resolve_pointer(&sim, token.as_ref());
     if !super::group_queries::unit_exists_in_state(&sim, unit) {
         return Vec::new();
     }

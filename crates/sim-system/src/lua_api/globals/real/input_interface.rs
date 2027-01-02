@@ -5,51 +5,17 @@ use crate::lua_bridge::FromStack;
 use crate::lua_bridge::TableBuilder;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::input_mode;
 #[cfg(feature = "client-wowforever")]
 use sim_input::InputInterfaceStyle;
-
-fn is_using_gamepad_state(sim: &crate::lua_api::state::SimState) -> LuaResult<bool> {
-    #[cfg(feature = "client-wowforever")]
-    return Ok(sim.input_interface_style == InputInterfaceStyle::Gamepad);
-    #[cfg(not(feature = "client-wowforever"))]
-    return is_using_gamepad_with_overlap_window(sim);
-}
 
 fn is_using_gamepad(state: &mut LuaState) -> LuaResult<u32> {
     let is_using_gamepad = {
         let sim = borrow_state(state)?;
-        is_using_gamepad_state(&sim)?
+        input_mode::is_using_gamepad(&sim)?
     };
     state.push(Val::Bool(is_using_gamepad));
     Ok(1)
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-// INFERRED: GamePadOverlapMouseMs gates the native last-input timestamp.
-fn is_using_gamepad_with_overlap_window(sim: &crate::lua_api::state::SimState) -> LuaResult<bool> {
-    let Some(timestamp) = sim
-        .last_gamepad_input_timestamp
-        .filter(|timestamp| *timestamp != 0)
-    else {
-        return Ok(false);
-    };
-    is_within_overlap_window(sim, timestamp)
-}
-
-fn is_within_overlap_window(
-    sim: &crate::lua_api::state::SimState,
-    timestamp: u32,
-) -> LuaResult<bool> {
-    let overlap_ms = sim
-        .cvars
-        .get("GamePadOverlapMouseMs")
-        .ok_or_else(|| rilua::runtime_error("GamePadOverlapMouseMs CVar is unavailable"))?
-        .parse::<u32>()
-        .map_err(|_| {
-            rilua::runtime_error("GamePadOverlapMouseMs CVar must be unsigned milliseconds")
-        })?;
-    let elapsed_ms = sim.cached_clock_ms().wrapping_sub(timestamp);
-    Ok(elapsed_ms < overlap_ms)
 }
 
 /// VERIFIED (answer 512): the time since the last mouse input against a timeout, false without
@@ -58,7 +24,7 @@ fn is_using_mouse(state: &mut LuaState) -> LuaResult<u32> {
     let is_using_mouse = {
         let sim = borrow_state(state)?;
         match sim.last_mouse_input_timestamp {
-            Some(timestamp) => is_within_overlap_window(&sim, timestamp)?,
+            Some(timestamp) => input_mode::is_within_overlap_window(&sim, timestamp)?,
             None => false,
         }
     };
@@ -76,7 +42,7 @@ fn can_auto_set_gamepad_cursor_control(state: &mut LuaState) -> LuaResult<u32> {
             .ok_or_else(|| rilua::runtime_error("GamePadCursorAutoEnable CVar is unavailable"))?
             .parse::<u32>()
             .map_err(|_| rilua::runtime_error("GamePadCursorAutoEnable CVar must be an integer"))?;
-        is_using_gamepad_state(&sim)? && (!enabled || auto_enable != 0)
+        input_mode::is_using_gamepad(&sim)? && (!enabled || auto_enable != 0)
     };
     state.push(Val::Bool(can_auto_set));
     Ok(1)

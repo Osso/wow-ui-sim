@@ -6,6 +6,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::soft_targets::SoftTargets;
 pub use sim_base::lua_api::globals::targeting_verbs::PriorityHighlightRequest;
 use sim_base::lua_api::globals::targeting_verbs::player_target_info;
 use sim_base::lua_api::globals::targeting_verbs::resolve_party_token;
@@ -178,6 +179,67 @@ pub fn set_target_loose(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.target_is_loose = loose && sim.current_target.is_some();
     Ok(0)
+}
+
+/// `A_Admin.SetSoftTargets(enemy, friend, interact)`: one refresh of the soft units. The simulator has no
+/// world in which to find them. The order is VERIFIED (answer 714, A).
+pub fn set_soft_targets(state: &mut LuaState) -> LuaResult<u32> {
+    let candidates = SoftTargets {
+        enemy: Option::from_stack(state, 1)?,
+        friend: Option::from_stack(state, 2)?,
+        interact: Option::from_stack(state, 3)?,
+    };
+    let (before, now, promoted) = {
+        let mut sim = borrow_state_mut(state)?;
+        let before = soft_guids(&sim);
+        sim.soft_targets = candidates.allowed(&sim)?;
+        (before, soft_guids(&sim), soft_target_to_promote(&sim))
+    };
+    if let Some(unit) = promoted {
+        {
+            let mut sim = borrow_state_mut(state)?;
+            replace_target(&mut sim, Some(unit));
+            sim.target_is_loose = true;
+        }
+        push_target_changed(state)?;
+    }
+    announce_soft_targets(state, before, now);
+    Ok(0)
+}
+
+fn soft_guids(sim: &SimState) -> [Option<String>; 3] {
+    ["softinteract", "softenemy", "softfriend"]
+        .map(|token| unit_record(sim, token).map(|unit| unit.guid.clone()))
+}
+
+/// A target that the player chose stays.
+fn soft_target_to_promote(sim: &SimState) -> Option<TargetInfo> {
+    let target = sim.current_target.as_ref();
+    if target.is_some() && !sim.target_is_loose {
+        return None;
+    }
+    let unit = resolve_unit_snapshot(sim, &sim.soft_targets.promoted(sim)?)?;
+    (target.map(|target| &target.guid) != Some(&unit.guid)).then_some(unit)
+}
+
+fn announce_soft_targets(
+    state: &mut LuaState,
+    before: [Option<String>; 3],
+    now: [Option<String>; 3],
+) {
+    if before[0] != now[0] {
+        let guids = [&before[0], &now[0]].map(|guid| match guid {
+            Some(guid) => create_string(state, guid),
+            None => rilua::Val::Nil,
+        });
+        fire_event_now(state, "PLAYER_SOFT_INTERACT_CHANGED", &guids);
+    }
+    if before[1] != now[1] {
+        fire_event_now(state, "PLAYER_SOFT_ENEMY_CHANGED", &[]);
+    }
+    if before[2] != now[2] {
+        fire_event_now(state, "PLAYER_SOFT_FRIEND_CHANGED", &[]);
+    }
 }
 
 /// `CanBeRaidTarget(unit)` — true when the token resolves to a live unit.
@@ -419,16 +481,24 @@ fn register_direction(
     })
 }
 
-/// `TargetToggle()` (answer 647, A): a target is cleared first, then the soft target becomes the target. The
-/// simulator has no soft enemy and no soft friend, only the soft interaction unit.
+/// `TargetToggle()` (answer 647, A): a loose target is kept as a chosen one. INFERRED: without an event.
+/// Another target is cleared first, then the first soft unit becomes the target.
 #[cfg(modern_retail_api)]
 fn target_toggle(state: &mut LuaState) -> LuaResult<u32> {
+    if std::mem::take(&mut borrow_state_mut(state)?.target_is_loose) {
+        return Ok(0);
+    }
     if borrow_state(state)?.current_target.is_some() {
         clear_target(state)?;
     }
-    let candidate = unit_record(&*borrow_state(state)?, "softinteract").map(Cow::into_owned);
-    select_candidate(state, candidate)?;
-    Ok(0)
+    let candidate = {
+        let sim = borrow_state(state)?;
+        ["softenemy", "softfriend", "softinteract"]
+            .into_iter()
+            .find_map(|token| unit_record(&sim, token))
+            .map(Cow::into_owned)
+    };
+    select_candidate(state, candidate)
 }
 
 /// `TargetTotem(slot)`; an empty or unknown slot changes nothing (answer 647, A).

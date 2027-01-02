@@ -334,7 +334,7 @@ pub fn named_recipient(
 ) -> LuaResult<Option<TargetInfo>> {
     let token = super::unit_misc::normalize_unit_token(token);
     // The cast keeps the unit, not the pointer: `mouseover` is read once.
-    let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
+    let token = super::unit_api::resolve_pointer(&*borrow_state(state)?, &token).to_owned();
     let target_type = game_data::spell_target_type(spell_id);
     let target = super::targeting_verbs::cast_target_for_unit(
         &*borrow_state(state)?,
@@ -384,7 +384,7 @@ fn execute_on_optional_unit(
 }
 
 /// The unit of a cast without a named unit (clean room answer 328, B): the player with the self-cast
-/// key, else the target. If the spell needs a friend and the target is none, `autoSelfCast` gives it to
+/// key, else the target or the soft friend. If the spell needs a friend and the target is none, `autoSelfCast` gives it to
 /// the player. The order after the first unit is VERIFIED on Retail, Mists, PTR and Forever. The first
 /// unit is VERIFIED for `UseAction` and `CastSpellByName` on Retail; INFERRED for them on the other
 /// clients, for `CastSpellByID` and for items. INFERRED on Era and Anniversary. UNKNOWN on Wrath, where
@@ -401,6 +401,9 @@ fn selected_unit(state: &mut LuaState, spell_id: u32) -> LuaResult<Option<&'stat
         return Ok(None);
     }
     let sim = borrow_state(state)?;
+    if unit_record(&sim, first).is_some_and(|unit| game_data::spell_accepts(spell_id, &unit)) {
+        return Ok(Some(first));
+    }
     // A friend that the spell does not accept keeps the cast, which then waits for another unit.
     let keeps_target = unit_record(&sim, "target")
         .is_some_and(|unit| !unit.is_enemy || game_data::spell_accepts(spell_id, &unit));

@@ -773,7 +773,7 @@ macro_rules! build_empty_sim_state {
             current_focus: $runtime.current_focus,
             #[cfg(feature = "retail-12-0-5")]
             npc_follower_guids: HashSet::new(),
-            soft_interact_target: None,
+            soft_targets: Default::default(),
             preferred_gamepad_interact_guid: None,
             last_interacted_guid: None,
             #[cfg(modern_retail_api)]

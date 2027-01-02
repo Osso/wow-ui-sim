@@ -31,7 +31,7 @@ pub fn read_unit_name_token(state: &LuaState) -> LuaResult<String> {
     };
     let token = normalize_unit_token(&token);
     let sim = borrow_state(state)?;
-    Ok(super::unit_api::resolve_mouseover(&sim, &token).to_owned())
+    Ok(super::unit_api::resolve_pointer(&sim, &token).to_owned())
 }
 
 pub fn normalize_unit_token(unit: &str) -> std::borrow::Cow<'_, str> {
@@ -63,7 +63,7 @@ pub fn unit_identity_is_secret_in_state(
 }
 
 pub fn existing_guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> Option<String> {
-    let unit = super::unit_api::resolve_mouseover(sim, unit);
+    let unit = super::unit_api::resolve_pointer(sim, unit);
     let resolved = if super::group_queries::unit_exists_in_state(sim, unit) {
         let guid = if let Some(base) = unit.strip_suffix("target") {
             sim.unit_target_guids
@@ -102,6 +102,7 @@ pub fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> Strin
             .or_else(|| super::unit_api::parse_party_index(other))
             .and_then(|index| sim.party_members.get(index))
             .map(|member| member.guid.clone())
+            .or_else(|| super::targeting_verbs::listed_enemy_guid(sim, other))
             .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
     }
 }

@@ -80,7 +80,7 @@ fn preferred_selection_resolves_alias_without_retargeting() {
             .as_deref(),
         Some(selected.as_str())
     );
-    env.state().borrow_mut().soft_interact_target = Some("target".into());
+    env.state().borrow_mut().soft_targets.interact = Some("target".into());
     env.exec("SetPreferredGamepadInteractTarget('softinteract')")
         .unwrap();
     assert_eq!(

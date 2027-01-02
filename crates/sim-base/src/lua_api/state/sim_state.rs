@@ -1012,8 +1012,7 @@ pub struct SimState {
     /// INFERRED: no followers until host input; does not change human identity.
     #[cfg(feature = "retail-12-0-5")]
     pub npc_follower_guids: std::collections::HashSet<String>,
-    /// Soft interaction selection aliases an existing target/focus/enemy token.
-    pub soft_interact_target: Option<String>,
+    pub soft_targets: crate::lua_api::globals::real::soft_targets::SoftTargets,
     /// Preferred gamepad interaction identity; independent of target aliases.
     pub preferred_gamepad_interact_guid: Option<String>,
     pub last_interacted_guid: Option<String>,

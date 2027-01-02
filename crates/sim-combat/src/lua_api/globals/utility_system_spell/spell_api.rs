@@ -485,8 +485,7 @@ fn push_unit_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<u32> {
         return Err(rilua::runtime_error(usage));
     }
     let unit = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
-    if crate::lua_api::globals::unit_api::resolve_mouseover(&*borrow_state(state)?, &unit)
-        != "player"
+    if crate::lua_api::globals::unit_api::resolve_pointer(&*borrow_state(state)?, &unit) != "player"
     {
         return Ok(0);
     }

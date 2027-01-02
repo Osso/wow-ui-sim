@@ -7,7 +7,7 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 - [ ] INFERRED: Advance by GUID through supplied enemy order or connected party members in a stable simulator order, not party-slot rotation. The explicit reverse option reverses traversal. An empty pool leaves the target unchanged.
 - [ ] INFERRED: Restore the previous hostile target after selecting a friendly target. Subsequent friendly selections do not replace hostile history.
 - [ ] INFERRED: Publish the selected GUID through ordinary target queries and update the original target frame.
-- [x] `IsTargetLoose()` is `true` when a soft target became the target. VERIFIED (answer 656, Q9): a target that the player selects, and no target, are not loose. Input `A_Admin.SetTargetLoose(boolean)` for the present target; the choice of soft targets is not modeled.
+- [x] `IsTargetLoose()` is `true` when a soft target became the target. VERIFIED (answer 656, Q9): a target that the player selects, and no target, are not loose. Input `A_Admin.SetTargetLoose(boolean)` for the present target. See [soft targets](soft-targets.md).
 - [ ] Wrath registers the same nearest and last target functions. VERIFIED consumers: `FrameXML/ChatFrame.lua:1170-1228`.
 
 ## How it works
