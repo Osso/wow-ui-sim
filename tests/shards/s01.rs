@@ -876,6 +876,9 @@ mod spellbook_r88m4_legacy;
 #[path = "../store_api.rs"]
 mod store_api;
 
+#[path = "../store_currency_region.rs"]
+mod store_currency_region;
+
 #[path = "../store_frame.rs"]
 mod store_frame;
 

@@ -112,6 +112,7 @@ pub static KEEP_NAMES: &[(&str, &str)] = &[
     ("C_StoreGlue.GetVASPurchaseStateInfo", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect/CharacterSelectListUtil.lua:578"),
     ("C_StoreGlue.RequestCharacterQueueTime", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect/CharacterSelectListElements.lua:841"),
     ("C_StoreGlue.UpdateVASPurchaseStates", "stock use: Blizzard_GlueXML/Mainline/CharacterSelect.lua:193"),
+    ("C_StoreSecure.GetCurrencyRegion", "registered in the Retail image, build 70688"),
     ("C_StoreSecure.GetVasServiceType", "stock use: Blizzard_StoreUI/Blizzard_Shared_ProductCardTemplates.lua:17"),
     ("C_TooltipInfo.GetUnitPrivateAura", "stock use: Blizzard_PrivateAurasUI/Mainline/PrivateAurasTooltip.lua:1"),
     ("C_UnitAuras.AddPrivateAuraAppliedSound", "stock definition: Blizzard_Deprecated/Shared/Deprecated_12_1_0.lua:22"),
