@@ -1,0 +1,30 @@
+{
+  "ptr": {
+    "build": "12.1.7.70493",
+    "sha256": {
+      "CraftingData": "a4211980f9f90b84a25962e45ea5f511480a6744ddb7c664fb89f3edbc3ddc28",
+      "CraftingDataItemQuality": "83e88f6580ae4cda374c3d04cfad9f68868973e4df8530961f7ca8a08e8b7128",
+      "ItemSparse": "bad68071204e905bebe3c48debe24ffe1a10b504a8bc2b9a678f92113e2bbedc",
+      "SpellEffect": "1520313b6e35568297bd321a710fe4ce90ae72b6e786d95a562f928a763c5b40",
+      "SpellReagents": "96de75eec498f77d4c0a89584a8ffc14db5ccdf563ebb269372abf9ec3266d6c"
+    }
+  },
+  "retail": {
+    "build": "12.1.5.70575",
+    "sha256": {
+      "CraftingData": "112f678283abad87684ff9b94c13bd23cba42853cae81966ed32ec54a542b24c",
+      "CraftingDataItemQuality": "83e88f6580ae4cda374c3d04cfad9f68868973e4df8530961f7ca8a08e8b7128",
+      "ItemSparse": "f01d63a9a49686df5064042798ee768fdee67a9c42e5ce69299729d9ebbf6ab3",
+      "SpellEffect": "6caeb32c86f3cdf29ee1d70e3e21bb8e3cae4058fb07f7027c5dc4636d393580",
+      "SpellReagents": "e0da6c6d54dbcb981d9dbc98998f539ca9f7c6116e27fdf141312f610bb21318"
+    }
+  },
+  "wowforever": {
+    "build": "1.60.1.70532",
+    "sha256": {
+      "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e",
+      "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
+      "SpellReagents": "47a239be7aca0043dea181311d86d0956edcea46c52d7491ee04140372b3846d"
+    }
+  }
+}

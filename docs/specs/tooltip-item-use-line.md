@@ -10,6 +10,7 @@ VERIFIED means the static evidence of clean room answers 309, 310, 312, 313 and 
 - [ ] Text: label, space, description of the spell. The label is `ITEM_SPELL_TRIGGER_ONUSE` for trigger 0, `ITEM_SPELL_TRIGGER_ONEQUIP` for 1, `ITEM_SPELL_TRIGGER_ONPROC` for 2, and nothing for other triggers. VERIFIED.
 - [ ] No description, no line: no label alone, no spell name and no placeholder. VERIFIED. A description that the simulator does not know has no line, and no Retail text on another client.
 - [ ] Trigger 6 (an item that teaches a spell): `ITEM_SPELL_TRIGGER_ONUSE` and the description of the item, once. A glyph has `ITEM_GLYPH_ONUSE`. VERIFIED.
+- [ ] Retail, PTR and Forever: behind the line of a recipe stand the rows of the item that it makes, then its reagents in one row: `ITEM_REQ_SKILL` with the names, separated by `, `, in `HIGHLIGHT_FONT_COLOR`, wrapped, type 0 (VERIFIED, answers 310 and 681-6). INFERRED: a row with one space stands before the item; a name has its count in brackets above 1; no reagent is red; the made item has no sell price; an item with qualities is the lowest one. The reagents are those of `SpellReagents`. `tools/gen_recipe_products.py` writes `data/recipe_products`.
 - [ ] Colour: `FRIENDLY_STATUS_COLOR`, wrapped. A recipe for an item is `HIGHLIGHT_FONT_COLOR`. A requirement that the player does not meet changes nothing here. VERIFIED.
 - [ ] The total cooldown is at the end of the line of a trigger 0 effect: `ITEM_COOLDOWN_TOTAL`, only above 0. The own time of the item if it is 0 or more; else 0 if the category time of the item is 0 or more; else the larger of the own and the category time of the spell. So a potion with only a category time has no text. The recharge of charges never counts (Hearthstone on Retail). The cooldown that a use starts has [another rule](item-use.md). A spell with attribute 6 bit 0 does not show it on Retail. VERIFIED.
 - [ ] The line of the charges follows the line of its effect, white. VERIFIED. It also comes if the description is absent (INFERRED).
@@ -186,6 +187,7 @@ Wrath, Era and Anniversary: INFERRED, each rule of this file is the one of Mists
 
 - `src/c_api/item_spell/shown_effects.rs`: which effects show, with description, cooldown and charges.
 - `src/lua_api/globals/missing_surface/tooltip_info/item_effect_lines.rs`: text, colour and type of the lines.
+- `src/lua_api/globals/missing_surface/tooltip_info/recipe_product_lines.rs`, `crates/sim-items/src/recipe_products.rs`: the item that a recipe makes, and its reagents.
 - `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/cooldown_text.rs`: the time, also for toys.
 - `src/lua_api/globals/missing_surface/tooltip_info/builders.rs`: the order of all lines.
 - `crates/sim-base/src/spell_amounts.rs`, `crates/sim-base/src/spell_description_resolver/level_amounts.rs`: the amounts that depend on a level, and their marks; `tools/spell_amounts.py` writes the rows.
@@ -218,7 +220,7 @@ Wrath, Era and Anniversary: INFERRED, each rule of this file is the one of Mists
 
 - [ ] Wrath: the 14 book spells that use weapon damage or delay have their Wrath texts. Rend (772) shows the bleed without the instant hit from Retail. INFERRED: the weapon tokens use the Mists rules (answer 366, a).
 - No line for a description that refers to a text that is not resolved, or has an unknown value.
-- Not modelled: lines of artifacts, runeforge powers, the PvP restriction and transmog; the red line above the maximum usable level; the previous rank; the glyph effect text; the created item and the reagents of a recipe; effects that item bonuses add; `SPELL_CHARGEUP_TIME` and `COOLDOWN_ON_LEAVE_COMBAT`.
+- Not modelled: lines of artifacts, runeforge powers, the PvP restriction and transmog; the red line above the maximum usable level; the previous rank; the glyph effect text; the created item and the reagents of a recipe on Mists and the older clients; effects that item bonuses add; `SPELL_CHARGEUP_TIME` and `COOLDOWN_ON_LEAVE_COMBAT`.
 - The client subtracts the category reduction of the player from the total cooldown, and applies the spell modifiers. The simulator has none of them.
 - A change of the client strings in Lua does not change the amounts.
 - A spell attribute that adds one tick to `$o` is not modelled.

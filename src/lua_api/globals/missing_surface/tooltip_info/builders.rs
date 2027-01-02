@@ -8,6 +8,7 @@ use super::item_effect_lines::{
 use super::item_level_line::append_item_level_line;
 use super::item_set_lines::append_item_set_lines;
 use super::item_stat_lines::{push_equip_stats, push_stats_and_resistances};
+use super::recipe_product_lines::append_recipe_product;
 use super::socket_lines::{append_own_gem_lines, append_socket_lines};
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_spell::item_link_for_parsed;
@@ -179,7 +180,8 @@ pub(super) fn tooltip_for_socketed_relic(
     Ok(tooltip)
 }
 
-fn populate_item_tooltip_lines(
+/// Adds the rows of the item behind the rows that the tooltip has.
+pub(super) fn populate_item_tooltip_lines(
     state: &mut LuaState,
     tooltip: Val,
     item_id: u32,
@@ -285,6 +287,7 @@ fn append_effects_and_requirements(
     }
     let added_spells =
         push_item_effect_lines(state, lines, item_id, item, charges_left, &mut next_index);
+    append_recipe_product(state, tooltip, item_id);
     let set = append_item_set_lines(state, tooltip, item_id);
     report_line_error(state, set);
     if effects_first {

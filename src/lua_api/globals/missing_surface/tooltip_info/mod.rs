@@ -25,6 +25,7 @@ mod item_level_line;
 mod item_set_lines;
 mod item_stat_lines;
 mod probes;
+mod recipe_product_lines;
 mod recipe_rank;
 mod resolved_action;
 mod socket_lines;

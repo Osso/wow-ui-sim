@@ -475,11 +475,13 @@ pub fn item_quality_color(quality: u8) -> (f64, f64, f64) {
         })
 }
 
+/// Behind the rows that the tooltip has.
 pub fn push_item_name_line(state: &mut LuaState, lines: Val, item: &items::ItemInfo) {
+    let index = super::spell::tooltip_line_count(state, lines) + 1;
     push_tooltip_line(
         state,
         lines,
-        1,
+        index,
         LINE_TYPE_ITEM_NAME,
         item.name,
         Some(item_quality_color(item.quality)),

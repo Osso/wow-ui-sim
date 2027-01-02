@@ -18,6 +18,7 @@ pub mod item_values;
 pub mod items;
 pub mod lua_api;
 pub use sim_lua_bridge as lua_bridge;
+pub mod recipe_products;
 pub mod screen;
 #[path = "../../../data/shown_item_types.rs"]
 mod shown_item_types;

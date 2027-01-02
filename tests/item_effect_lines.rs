@@ -269,6 +269,37 @@ fn a_recipe_shows_what_it_teaches_once() {
     run(&env, &format!("check(line.leftColor.r, {red})"));
 }
 
+/// VERIFIED on Retail and Forever (answers 310 and 681-6), INFERRED on PTR: behind what the recipe teaches stand the
+/// rows of the item that it makes, then the reagents.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_recipe_shows_the_item_that_it_makes_and_the_reagents() {
+    run(
+        &env(),
+        r#"
+        -- Pattern: Fine Leather Boots, with 7 Light Leather and 2 Coarse Thread.
+        local PATTERN, BOOTS = 2406, 2307
+        local data = C_TooltipInfo.GetItemByID(PATTERN)
+        local _, index = find(data, "Use:")
+        check(data.lines[index + 1].leftText, " ")
+        index = index + 2
+        local boots = C_TooltipInfo.GetItemByID(BOOTS).lines
+        check(boots[1].leftText, "Fine Leather Boots")
+        for _, line in ipairs(boots) do
+            if line.type ~= Enum.TooltipDataLineType.SellPrice then
+                check(data.lines[index].leftText, line.leftText)
+                check(data.lines[index].type, line.type)
+                index = index + 1
+            end
+        end
+        check(data.lines[index].leftText, ITEM_REQ_SKILL:format("Light Leather (7), Coarse Thread (2)"))
+        check(data.lines[index].wrapText, true)
+        check(data.lines[index].leftColor.g, 1)
+        check(data.id, PATTERN)
+        "#,
+    );
+}
+
 /// VERIFIED on Retail and Mists (answer 310, A): label by trigger. Trigger 5 has no label (Mists).
 #[test]
 fn an_effect_without_use_has_the_label_of_its_trigger() {
