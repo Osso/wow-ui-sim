@@ -1,4 +1,4 @@
-//! The upgrade, quality, creator, lock, transmog, profession gear, refund and stack rows of an item tooltip.
+//! The upgrade, quality, creator, lock, transmog, profession gear and refund rows of an item tooltip.
 //! See `docs/specs/tooltip-item-state-rows.md`.
 #![cfg(modern_retail_api)]
 
@@ -36,7 +36,7 @@ fn a_link_shows_the_upgrade_level_of_its_bonus_list() {
     env()
         .exec(
             r#"
-        local function link(bonus) return C_TooltipInfo.GetHyperlink("item:6948::::::::1:::::1:" .. bonus) end
+        local function link(bonus) return C_TooltipInfo.GetHyperlink("item:6948::::::::1::::1:" .. bonus) end
         local myth = link(13445)
         local text = ITEM_UPGRADE_TOOLTIP_FORMAT_STRING:format("Myth", 7, 8)
         local _, line = expectRow(myth, text, NORMAL_FONT_COLOR, 32)
@@ -63,8 +63,8 @@ fn the_quality_of_a_crafted_copy_wins_over_that_of_the_item() {
                 end
             end
         end
-        assert(quality(item(219824)) == "Tier2-Small")
-        local crafted = C_TooltipInfo.GetHyperlink("item:219824::::::::1::::::1:38:8")
+        assert(quality(item(188658)) == "Tier2-Small")
+        local crafted = C_TooltipInfo.GetHyperlink("item:188658::::::::1:::::1:38:8")
         assert(quality(crafted) == "Tier5-Small", quality(crafted))
         assert(quality(item(6948)) == nil)
     "#,
@@ -78,7 +78,7 @@ fn only_a_creator_with_a_name_is_shown() {
         .exec(
             r#"
         local function crafted(guid)
-            return C_TooltipInfo.GetHyperlink("item:6948::::::::1::::::::::" .. guid)
+            return C_TooltipInfo.GetHyperlink("item:6948::::::::1:::::::::" .. guid)
         end
         local text = ITEM_CREATED_BY:format((UnitName("player"))):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
         local function shows(data)
@@ -88,7 +88,7 @@ fn only_a_creator_with_a_name_is_shown() {
             return false
         end
         assert(shows(crafted(UnitGUID("player"))), "own work")
-        assert(not shows(crafted("Player-1-00000001")), "a stranger")
+        assert(not shows(crafted("Player-9-99999999")), "a stranger")
         assert(not shows(item(6948)), "no creator")
     "#,
         )
@@ -158,6 +158,9 @@ fn an_owned_item_names_its_look_and_its_illusion() {
         .unwrap()
         .applied_transmog = Some(look);
     drop(sim);
+    let has_illusions = cfg!(feature = "retail-12-0-5");
+    env.exec(&format!("HAS_ILLUSIONS = {has_illusions}"))
+        .unwrap();
     env.exec(
         r#"
         local weapon = C_TooltipInfo.GetInventoryItem("player", 16)
@@ -165,7 +168,9 @@ fn an_owned_item_names_its_look_and_its_illusion() {
         local name = C_Item.GetItemInfo(2092)
         assert(weapon.lines[header + 1].leftText == name, weapon.lines[header + 1].leftText)
         local illusion = TRANSMOGRIFIED_ENCHANT:format("Unholy Weapon")
-        assert(expectRow(weapon, illusion, TRANSMOGRIFY_COLOR) == header + 2)
+        if HAS_ILLUSIONS then
+            assert(expectRow(weapon, illusion, TRANSMOGRIFY_COLOR) == header + 2)
+        end
         local id = GetInventoryItemID("player", 16)
         assert(not find(item(id), TRANSMOGRIFIED_HEADER), "an item that nobody owns")
     "#,

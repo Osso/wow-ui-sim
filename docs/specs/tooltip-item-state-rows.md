@@ -16,6 +16,7 @@ Keys, colors, types and places are VERIFIED on Retail and Forever by the clean r
 
 - `BIND_TRADE_TIME_REMAINING` is not shown: the simulator has no state for the trade of a bound item (group loot, its time and its owners).
 - `ITEM_VENDOR_STACK_BUY` is not shown: the client wants an offer with a `stackCount` above 1 (VERIFIED), and each offer of the simulator has 1.
+- Forever shows no illusion row: the simulator has no catalog of illusions for it.
 - `ITEM_WRITTEN_BY` is not shown: the simulator has no mark for a written item.
 - The simulator has no mark for an opened lock, which hides the lock rows. An artifact can change the name of the applied look; this is not modeled.
 
