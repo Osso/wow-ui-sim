@@ -140,6 +140,7 @@ fn the_dispel_type_stands_on_the_right_of_the_name() {
 fn the_caster_stands_before_the_time_when_the_player_wants_it() {
     let env = WowLuaEnv::new().unwrap();
     env.publish_tooltip_getters_for_tests();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
     let left: String = env
         .eval("return SPELL_TIME_REMAINING_MIN:format(2)")
         .unwrap();
