@@ -67,8 +67,14 @@ pub fn waits_for_item(spell_id: u32) -> bool {
 }
 
 /// Whether the spell waits for a follower or a mission of the garrison. No click in the world gives it one.
+#[cfg(feature = "garrison-host-inputs")]
 pub fn waits_for_garrison(spell_id: u32) -> bool {
     crate::c_api::garrison_catalogue::target_spell(spell_id).is_some()
+}
+
+#[cfg(not(feature = "garrison-host-inputs"))]
+pub fn waits_for_garrison(_spell_id: u32) -> bool {
+    false
 }
 
 /// The error of a cast without a fitting unit. The two codes are VERIFIED, the texts INFERRED.
