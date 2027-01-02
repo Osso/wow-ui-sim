@@ -12,6 +12,7 @@ pub mod amount_text;
 pub(crate) mod aura_points;
 pub mod conditions;
 pub(crate) use conditions::has_aura;
+mod duration;
 pub mod level_amounts;
 pub mod text_values;
 pub mod unread_tokens;
