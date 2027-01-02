@@ -129,6 +129,7 @@ pub use sim_base::client_profile::RetailApiEpoch;
 pub use sim_base::client_profile::SIMULATOR_LOCALE;
 #[cfg(test)]
 use sim_base::client_profile::blizzard_ui_addons_dir_under_with_cache;
+pub use sim_base::client_profile::has_secure_publication_table;
 pub use sim_base::client_profile::is_active_retail_12_1_5;
 pub use sim_base::client_profile::registers_retail_12_1_models;
 #[cfg(test)]

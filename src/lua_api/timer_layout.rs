@@ -89,7 +89,7 @@ fn register_c_timer_member(
     member: &str,
     function: rilua::RustFn,
 ) -> LuaResult<()> {
-    if retail && crate::client_profile::is_active_retail_12_1_5() {
+    if retail && crate::client_profile::has_secure_publication_table() {
         crate::c_api::register_namespace_function_from_r88y(state, "C_Timer", member, function)
     } else if retail {
         crate::c_api::register_namespace_function_with_flags(

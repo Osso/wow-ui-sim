@@ -12,7 +12,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if !ACTIVE.uses_retail_model() {
         return Ok(());
     }
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         crate::c_api::register_global_function_from_r88y(lua, "Mixin", mixin)?;
         crate::c_api::register_global_function_from_r88y(
             lua,

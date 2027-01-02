@@ -15,7 +15,7 @@ No client has a native `print` in `_G` or in the secure environment: VERIFIED on
 ## How it works
 
 - `src/lua_api/globals/compat_overrides.rs`: the simulator `print` and `A_Print`.
-- `crates/sim-loading/src/lua_api/workarounds/temporary/secure_env_global_snapshot.rs`: the copy of `_G` leaves `print` out. Retail has no such copy.
+- `crates/sim-loading/src/lua_api/workarounds/temporary/secure_env_global_snapshot.rs`: the copy of `_G` leaves `print` out. Retail and Forever have no such copy.
 - `src/loader/addon.rs`: Retail loads all dependencies again, Forever replays the dependency closure, the other clients replay a fixed list with `Blizzard_PrintHandler`.
 
 ## Tests

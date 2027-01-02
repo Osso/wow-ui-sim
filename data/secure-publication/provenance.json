@@ -22,5 +22,5 @@
   "runtime_rows": "VERIFIED only; INFERRED rows remain in the source CSV",
   "generator": "tools/gen_r88y_secure_publication.py",
   "generated_table": "crates/sim-loading/src/c_api/secure_publication_data.rs",
-  "generated_table_sha256": "034cba59c550c999dbbf25173e30571289e90fd6c138cf1f5f4ae3f12206d70b"
+  "generated_table_sha256": "e81b5eb2001f58e345915f0ae80db54372b2f559802ad7498bb701a55f058f0d"
 }

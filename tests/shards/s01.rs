@@ -449,6 +449,9 @@ mod forever_panel_state;
 #[path = "../forever_profession_quality_consumer.rs"]
 mod forever_profession_quality_consumer;
 
+#[path = "../forever_secure_publication.rs"]
+mod forever_secure_publication;
+
 #[path = "../forever_startup_services.rs"]
 mod forever_startup_services;
 

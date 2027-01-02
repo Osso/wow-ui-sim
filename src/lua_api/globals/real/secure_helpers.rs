@@ -27,7 +27,7 @@ fn register_create_secure_delegate(lua: &mut rilua::Lua) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         crate::c_api::register_global_function_if_missing_from_r88y(
             lua,
             "CreateSecureDelegate",
@@ -50,7 +50,7 @@ fn register_securecopy(lua: &mut rilua::Lua) -> LuaResult<()> {
     ) {
         return Ok(());
     }
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         crate::c_api::register_global_function_if_missing_from_r88y(lua, "securecopy", securecopy)?;
     } else {
         register_if_missing(lua, "securecopy", securecopy)?;

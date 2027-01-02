@@ -197,6 +197,13 @@ pub fn is_active_retail_12_1_5() -> bool {
     ACTIVE == ClientProfile::Retail && ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_1_5
 }
 
+/// The secure environment of these clients starts with the fixed names, and only a registration
+/// with its flag adds to it (VERIFIED on Retail 12.1.5.70688 and Forever 1.60.1.70707, clean room
+/// answers 374 and 706). PTR is not measured.
+pub fn has_secure_publication_table() -> bool {
+    is_active_retail_12_1_5() || ACTIVE == ClientProfile::WowForever
+}
+
 /// Current Retail and PTR register the Retail 12.1 `C_*` models and share
 /// their argument and return rules.
 pub fn registers_retail_12_1_models() -> bool {

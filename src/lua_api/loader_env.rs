@@ -121,7 +121,7 @@ impl<'a> LoaderEnv<'a> {
             mark_secure_replay_state(state, func)?;
         }
         let preserve_secure_replay = secure_addon
-            && crate::client_profile::is_active_retail_12_1_5()
+            && crate::client_profile::has_secure_publication_table()
             && super::methods::borrow_state(state)?
                 .loading_scoped_script_env
                 .is_some();

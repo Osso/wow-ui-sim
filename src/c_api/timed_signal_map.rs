@@ -8,7 +8,7 @@ pub(crate) use sim_system::c_api::timed_signal_map::new_timed_signal_map;
 pub(crate) use sim_system::c_api::timed_signal_map::take_due_signals;
 
 pub(crate) fn register_c_timer_timed_signal_map(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         return crate::c_api::register_namespace_function_from_r88y(
             state,
             "C_Timer",

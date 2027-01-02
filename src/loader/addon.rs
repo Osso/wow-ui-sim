@@ -787,7 +787,7 @@ fn publish_owned_secure_types(
     ctx: &AddonContext<'_>,
     file: &Path,
 ) -> rilua::LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5()
+    if !crate::client_profile::has_secure_publication_table()
         || ctx.taint
         || ctx.use_secure_env
         || ctx.name != "Blizzard_SharedXMLBase"
