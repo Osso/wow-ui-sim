@@ -946,7 +946,7 @@ class CommittedTextTest(unittest.TestCase):
             self.assertEqual("".join("\t".join(row) + "\n" for row in rows), path.read_bytes().decode())
             for row in rows:
                 text = row[2]
-                self.assertNotIn("$", MARKED.sub("", TALENT_TOKEN.sub("", text)), f"{path.name} {row}")
+                self.assertNotIn("$", MARKED.sub("", TALENT_TOKEN.sub("1", text)), f"{path.name} {row}")
                 self.assertIsNone(lost_index.search(text), f"{path.name} {row}")
 
 
