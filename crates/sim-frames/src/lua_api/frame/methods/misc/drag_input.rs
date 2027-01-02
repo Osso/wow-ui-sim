@@ -13,6 +13,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, mt, "AbortDrag", abort_drag)?;
@@ -344,7 +345,9 @@ fn clamp_enable_argument(state: &LuaState, retail: bool) -> LuaResult<bool> {
         stack_val(state, 2)
     };
     if retail && value.is_nil() {
-        return Err(rilua::runtime_error(
+        return Err(usage_error(
+            state,
+            2,
             "Usage: self:SetClampedToScreen(clampedToScreen)",
         ));
     }

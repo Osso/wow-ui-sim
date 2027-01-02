@@ -6,7 +6,8 @@
 use super::helpers::ensure_namespace;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const MAX_INSTANCE_ID: f64 = u32::MAX as f64;
 const MAX_OPTION_INDEX: f64 = u8::MAX as f64;
@@ -31,11 +32,15 @@ fn select_option(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The ranges are VERIFIED. INFERRED: each argument that does not fit raises the usage text.
 fn check_arguments(state: &mut LuaState, limits: &[f64], usage: &str) -> LuaResult<u32> {
-    let valid = limits.iter().zip(1..).all(|(limit, position)| {
-        matches!(stack_val(state, position), Val::Num(number) if (0.0..=*limit).contains(&number.trunc()))
+    let wrong = limits.iter().zip(1..).find(|(limit, position)| {
+        !matches!(stack_val(state, *position), Val::Num(number) if (0.0..=**limit).contains(&number.trunc()))
     });
-    if !valid {
-        return Err(runtime_error(format!("Usage: C_PrototypeDialog.{usage}")));
+    if let Some((_, position)) = wrong {
+        return Err(usage_error(
+            state,
+            position,
+            &format!("Usage: C_PrototypeDialog.{usage}"),
+        ));
     }
     Ok(0)
 }

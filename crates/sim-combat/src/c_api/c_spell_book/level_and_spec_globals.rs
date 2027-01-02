@@ -17,6 +17,7 @@ use crate::spec_display_spells::spells_for_spec;
 use crate::specializations::{SPECS, specs_for_class};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let globals = state.global;
@@ -34,7 +35,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 /// The usage text has the name of another function in the client too.
 fn level_features(state: &mut LuaState) -> LuaResult<u32> {
     let level = coerce_number(state, stack_val(state, 1))
-        .ok_or_else(|| runtime_error("Usage: GetCurrentLevelSpells(level)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetCurrentLevelSpells(level)"))?;
     let level = u32::try_from(truncated_integer(level)?).unwrap_or(0);
     let ids = spells_learned_at(&*borrow_state(state)?, level);
     for &id in &ids {

@@ -59,6 +59,7 @@ pub(crate) use sim_base::lua_api::globals::auras::build_aura_table;
 #[cfg(test)]
 use sim_base::lua_api::globals::auras::collect_existing_unit_auras;
 use sim_base::lua_api::globals::auras::collect_unit_auras;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 const AURA_FILTER_COUNT: usize = 4;
 pub(crate) const BLOCKED_AURAS_REGISTRY_KEY: &str = "__wow_C_UnitAuras_blockedAuras";
 const PROVIDER_SWITCHED_REGISTRY_KEY: &str = "__wow_C_UnitAuras_providerSwitched";
@@ -563,26 +564,29 @@ fn reset_aura_data_provider(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn legacy_aura_usage(name: &str) -> rilua::LuaError {
-    rilua::runtime_error(format!("Usage: {name}(\"unit\", index [, \"filter\"])"))
+fn legacy_aura_usage(state: &LuaState, name: &str) -> rilua::LuaError {
+    plain_usage_error(
+        state,
+        &format!("Usage: {name}(\"unit\", index [, \"filter\"])"),
+    )
 }
 
 fn read_wrath_aura_arguments(
     state: &LuaState,
     name: &str,
 ) -> LuaResult<(String, f64, Vec<String>)> {
-    let unit = String::from_stack(state, 1).map_err(|_| legacy_aura_usage(name))?;
+    let unit = String::from_stack(state, 1).map_err(|_| legacy_aura_usage(state, name))?;
     let index = match stack_val(state, 2) {
         Val::Num(index) => index,
         Val::Str(_) => String::from_stack(state, 2)
-            .map_err(|_| legacy_aura_usage(name))?
+            .map_err(|_| legacy_aura_usage(state, name))?
             .trim()
             .parse::<f64>()
-            .map_err(|_| legacy_aura_usage(name))?,
-        _ => return Err(legacy_aura_usage(name)),
+            .map_err(|_| legacy_aura_usage(state, name))?,
+        _ => return Err(legacy_aura_usage(state, name)),
     };
     let filter = Option::<String>::from_stack(state, 3)
-        .map_err(|_| legacy_aura_usage(name))?
+        .map_err(|_| legacy_aura_usage(state, name))?
         .unwrap_or_default();
     let filters = filter
         .split([' ', '|'])

@@ -6,8 +6,9 @@ use crate::c_api::helpers::set_table_array;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 pub(super) use sim_base::c_api::c_calendar::editable_reads::read_invite_index;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -137,7 +138,7 @@ fn event_textures(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local textures = C_Calendar.EventGetTextures(eventType)";
     let kind = civil::numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= 5.0)
-        .ok_or_else(|| runtime_error(USAGE))? as u8;
+        .ok_or_else(|| usage_error(state, 1, USAGE))? as u8;
     let rows = {
         let host = borrow_state(state)?;
         match kind {

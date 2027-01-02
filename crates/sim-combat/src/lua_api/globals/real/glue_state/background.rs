@@ -25,8 +25,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn get_login_screen_background(state: &mut LuaState) -> LuaResult<u32> {
-    let high = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
-    let low = read_untainted_signed32_argument(state, 2, NAME, USAGE)?;
+    let high = read_untainted_signed32_argument(state, 1, USAGE)?;
+    let low = read_untainted_signed32_argument(state, 2, USAGE)?;
     let accepted = borrow_state(state)?
         .glue_state
         .login_background_file_ids
@@ -40,7 +40,8 @@ fn get_login_screen_background(state: &mut LuaState) -> LuaResult<u32> {
 fn get_login_screen_background_path(state: &mut LuaState) -> LuaResult<u32> {
     for index in 1..=2 {
         in_client_form(
-            read_untainted_string_argument(state, index, NAME, USAGE),
+            state,
+            read_untainted_string_argument(state, index, USAGE),
             USAGE,
         )?;
     }

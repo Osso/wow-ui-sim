@@ -57,8 +57,7 @@ pub fn update_registration(state: &mut LuaState, should_register: bool) -> LuaRe
 }
 
 fn get_super_district_info(state: &mut LuaState) -> LuaResult<u32> {
-    let super_district_id =
-        read_super_district_id(state, "GetSuperDistrictInfo", GET_SUPER_DISTRICT_INFO_USAGE)?;
+    let super_district_id = read_super_district_id(state, GET_SUPER_DISTRICT_INFO_USAGE)?;
     let info = borrow_state(state)?
         .super_district_info_by_id
         .get(&super_district_id)

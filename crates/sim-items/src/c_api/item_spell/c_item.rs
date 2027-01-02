@@ -38,6 +38,7 @@ use sim_base::c_api::item_spell::c_item::parse_item_id_from_val;
 pub(crate) use sim_base::c_api::item_spell::c_item::parse_item_id_key;
 pub(crate) use sim_base::c_api::item_spell::c_item::parse_prefixed_id;
 pub(crate) use sim_base::c_api::item_spell::c_item::resolve_equipped_location_item;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub type CItemMethod = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
@@ -119,8 +120,10 @@ pub fn c_item_get_item_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
         "C_Item.GetItemInventoryType",
     )?;
     if !matches!(location, Val::Table(_)) {
-        return Err(runtime_error(
-            "Usage: C_Item.GetItemInventoryType(itemLocation)",
+        return Err(usage_error(
+            state,
+            1,
+            "Usage: local inventoryType = C_Item.GetItemInventoryType(itemLocation)",
         ));
     }
     // INFERRED: R88g9 (native evidence pending). A location table that names
@@ -142,8 +145,10 @@ pub fn c_item_get_item_inventory_type_by_id(state: &mut LuaState) -> LuaResult<u
         "C_Item.GetItemInventoryTypeByID",
     )?;
     if !matches!(value, Val::Num(_) | Val::Str(_)) {
-        return Err(runtime_error(
-            "Usage: C_Item.GetItemInventoryTypeByID(itemInfo)",
+        return Err(usage_error(
+            state,
+            1,
+            "Usage: local inventoryType = C_Item.GetItemInventoryTypeByID(itemInfo)",
         ));
     }
     let item_id = parse_item_id_key(state, value);
@@ -515,7 +520,13 @@ fn is_item_keystone_by_id(state: &mut LuaState) -> LuaResult<u32> {
         }),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error("Usage: C_Item.IsItemKeystoneByID(itemInfo)"))?;
+    .ok_or_else(|| {
+        usage_error(
+            state,
+            1,
+            "Usage: local isKeystone = C_Item.IsItemKeystoneByID(itemInfo)",
+        )
+    })?;
     let keystone = {
         let sim = borrow_state(state)?;
         item_id_is_keystone(&sim, id as u32)
@@ -881,7 +892,7 @@ pub fn c_item_get_item_info(state: &mut LuaState) -> LuaResult<u32> {
 fn c_item_get_detailed_item_level_info(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Item.GetDetailedItemLevelInfo(itemInfo)";
     let value = stack_val(state, 1);
-    let item_id = parse_item_id_key(state, value).ok_or_else(|| runtime_error(USAGE))?;
+    let item_id = parse_item_id_key(state, value).ok_or_else(|| usage_error(state, 1, USAGE))?;
     let link = val_to_string(state, value)
         .and_then(|text| parse_bounded_item_link(&text))
         .unwrap_or_else(|| ParsedItemLink {

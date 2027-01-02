@@ -2,7 +2,7 @@
 
 use super::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use super::cooldown_duration::{read_untainted_ignore_gcd, select_cooldown_duration_times};
-use super::number_argument::{NumberKind, read_number};
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::c_api::action_macros::{MacroTarget, action_target, resolve_slot_macro};
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::c_api::mount_summon::RANDOM_FAVORITE_MOUNT;
@@ -14,6 +14,8 @@ use crate::lua_api::methods::{borrow_state, create_table_with_capacity, table_se
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+#[cfg(feature = "client-ptr")]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 // These pinned profiles return SpellCooldownInfo; earlier profiles retain the
 // four-field ActionBarCooldownInfo payload. This does not date its introduction.
@@ -88,12 +90,11 @@ impl SpellTypeRestriction {
 /// has the restriction 0. INFERRED: the text of the error.
 #[cfg(feature = "client-ptr")]
 fn spell_type_restriction_for_action(state: &mut LuaState) -> LuaResult<u32> {
-    const NAME: &str = "GetSpellTypeRestrictionForAction";
     const USAGE: &str =
         "Usage: local restrictionType = C_ActionBar.GetSpellTypeRestrictionForAction(actionID)";
-    let action_id = read_number(state, 1, NAME, NumberKind::Uint32, USAGE)?.trunc() as u32;
+    let action_id = read_usage_number(state, 1, NumberKind::Uint32, USAGE)?.trunc() as u32;
     if action_id == 0 {
-        return Err(rilua::runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
     let restriction = SpellTypeRestriction::of_slot(action_id)
         .filter(|_| borrow_state(state).is_ok_and(|sim| sim.game_rules.is_wowhack()));
@@ -103,20 +104,10 @@ fn spell_type_restriction_for_action(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn spell_matches_action_spell_type_restriction(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = super::helpers::read_untainted_signed32_argument(
-        state,
-        1,
-        SPELL_RESTRICTION_FUNCTION,
-        SPELL_RESTRICTION_USAGE,
-    )?;
-    let action_id = read_number(
-        state,
-        2,
-        SPELL_RESTRICTION_FUNCTION,
-        NumberKind::Uint32,
-        SPELL_RESTRICTION_USAGE,
-    )?
-    .trunc() as u32;
+    let spell_id =
+        super::helpers::read_untainted_signed32_argument(state, 1, SPELL_RESTRICTION_USAGE)?;
+    let action_id =
+        read_usage_number(state, 2, NumberKind::Uint32, SPELL_RESTRICTION_USAGE)?.trunc() as u32;
     if !(1..=ACTION_SLOT_COUNT).contains(&action_id) {
         return Ok(0);
     }

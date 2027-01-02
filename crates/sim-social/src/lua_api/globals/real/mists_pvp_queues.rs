@@ -1,6 +1,7 @@
 //! Rated and world PvP queues of the Mists PvP window (`Blizzard_PVPUI/Mists/Blizzard_PVPUI.lua`).
 
 use sim_base::lua_api::globals::real::mists_pvp_queues::JoinedQueue;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::time::Duration;
 
 use crate::lua_api::globals::battlefield_verbs::queue_rated;
@@ -97,7 +98,7 @@ fn offered_map_name(state: &mut LuaState) -> LuaResult<u32> {
 /// The model never reaches the state "confirm", so the time left is 0.
 fn world_queue_status(state: &mut LuaState) -> LuaResult<u32> {
     let slot = Option::<i32>::from_stack(state, 1)?
-        .ok_or_else(|| runtime_error("Usage: GetWorldPVPQueueStatus(index)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetWorldPVPQueueStatus(index)"))?;
     if !WORLD_SLOTS.contains(&slot) {
         return Ok(0);
     }

@@ -5,7 +5,7 @@ pub use sim_base::c_api::c_character_creation_submit::FactionArgument;
 #[cfg(not(feature = "client-ptr"))]
 pub mod registrar {
     use super::{CreateCharacterCall, FactionArgument};
-    use crate::c_api::helpers::{bad_argument, lua_text_bytes};
+    use crate::c_api::helpers::{lua_text_bytes, usage_error};
     use crate::lua_api::methods::{borrow_state_mut, table_set_static};
     use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
     use rilua::vm::gc::arena::GcRef;
@@ -72,9 +72,9 @@ pub mod registrar {
     fn set_player_model_hidden_state(state: &mut LuaState) -> LuaResult<u32> {
         let argument = stack_val(state, 1);
         if matches!(argument, Val::Nil) {
-            return Err(bad_argument(
+            return Err(usage_error(
+                state,
                 1,
-                "SetPlayerModelHiddenState",
                 "Usage: C_CharacterCreation.SetPlayerModelHiddenState(hiddenState)",
             ));
         }
@@ -87,7 +87,7 @@ pub mod registrar {
 
     fn text_argument(state: &LuaState, index: i32) -> LuaResult<Vec<u8>> {
         lua_text_bytes(state, stack_val(state, index))
-            .ok_or_else(|| bad_argument(index, "CreateCharacter", CREATE_USAGE))
+            .ok_or_else(|| usage_error(state, index, CREATE_USAGE))
     }
 
     fn create_character(state: &mut LuaState) -> LuaResult<u32> {
@@ -98,7 +98,7 @@ pub mod registrar {
         let (surname, use_npe_index) = (None, 2);
         let use_npe_argument = stack_val(state, use_npe_index);
         if matches!(use_npe_argument, Val::Nil) {
-            return Err(bad_argument(use_npe_index, "CreateCharacter", CREATE_USAGE));
+            return Err(usage_error(state, use_npe_index, CREATE_USAGE));
         }
         let use_npe = !matches!(use_npe_argument, Val::Bool(false));
         let faction_index = use_npe_index + 1;
@@ -109,7 +109,7 @@ pub mod registrar {
                 faction_index,
             )?)),
             Val::Num(number) => Some(FactionArgument::Number(number)),
-            _ => return Err(bad_argument(faction_index, "CreateCharacter", CREATE_USAGE)),
+            _ => return Err(usage_error(state, faction_index, CREATE_USAGE)),
         };
         borrow_state_mut(state)?.character_creation.last_call = Some(CreateCharacterCall {
             name,

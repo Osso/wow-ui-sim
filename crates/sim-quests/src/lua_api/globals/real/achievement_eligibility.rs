@@ -12,6 +12,7 @@ use crate::lua_bridge::stack_val;
 use rilua::table_security::{is_secret_value, unwrap_secret};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const NAME: &str = "IsAchievementEligible";
 const USAGE: &str = "Usage: IsAchievementEligible(achievementID)";
@@ -69,7 +70,7 @@ fn achievement_id(state: &LuaState) -> LuaResult<i32> {
             .and_then(|s| parse_numeric_string(s.data())),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error(USAGE))?;
+    .ok_or_else(|| plain_usage_error(state, USAGE))?;
     let truncated = number.trunc();
     if (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&truncated) {
         Ok(truncated as i32)

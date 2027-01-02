@@ -14,7 +14,8 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::{plain_usage_error, usage_error};
 
 /// The reason codes of the client. It has no names for them.
 const NO_FOLLOWER_SPELL: f64 = 2.0;
@@ -74,7 +75,7 @@ const ABILITY_CAST_USAGE: &str = "Usage: CastSpellOnFollowerAbility(followerID, 
 fn follower_argument(state: &LuaState, usage: &'static str) -> LuaResult<u64> {
     let id = id_argument(state, 1).unwrap_or(NO_FOLLOWER);
     if id == NO_FOLLOWER {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 1, usage));
     }
     Ok(id)
 }
@@ -83,7 +84,7 @@ fn ability_argument(state: &LuaState) -> LuaResult<()> {
     if is_numeric(state, 2) {
         return Ok(());
     }
-    Err(runtime_error(ABILITY_CAST_USAGE))
+    Err(plain_usage_error(state, ABILITY_CAST_USAGE))
 }
 
 /// No values without the follower.
@@ -118,7 +119,8 @@ fn spell_follower(state: &mut LuaState) -> LuaResult<u32> {
 /// `SpellCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)`. The follower ID is not checked.
 fn spell_follower_ability(state: &mut LuaState) -> LuaResult<u32> {
     if !is_numeric(state, 2) {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: SpellCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)",
         ));
     }
@@ -135,7 +137,8 @@ fn spell_mission(state: &mut LuaState) -> LuaResult<u32> {
 /// returns no values without one.
 fn item_follower_ability(state: &mut LuaState) -> LuaResult<u32> {
     if !(is_numeric(state, 1) && is_numeric(state, 2)) {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: ItemCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)",
         ));
     }

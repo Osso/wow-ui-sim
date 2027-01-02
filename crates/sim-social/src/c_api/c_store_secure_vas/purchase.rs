@@ -24,7 +24,7 @@ pub fn open_nydus_link(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let entry_id = read_signed_product_id(state, OPEN_NYDUS)?;
+    let entry_id = read_signed_product_id(state)?;
     let link = nydus_link(state, entry_id)?;
     if let Some(link) = link.filter(|link| !link.is_empty()) {
         borrow_state_mut(state)?
@@ -70,7 +70,7 @@ pub fn purchase_product(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let product_id = read_signed_product_id(state, PURCHASE_PRODUCT)?;
+    let product_id = read_signed_product_id(state)?;
     let accepted = prepare_product_purchase(state, product_id)?;
     pending_error(state, PURCHASE_PRODUCT)?;
     state.push(Val::Bool(accepted));
@@ -81,9 +81,9 @@ pub fn purchase_product_confirm(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let confirmed = read_truthy_argument(state, 1, PURCHASE_CONFIRM)?;
-    let dollars = read_optional_u32(state, 2, PURCHASE_CONFIRM)?;
-    let cents = read_optional_u32(state, 3, PURCHASE_CONFIRM)?;
+    let confirmed = read_truthy_argument(state, 1)?;
+    let dollars = read_optional_u32(state, 2)?;
+    let cents = read_optional_u32(state, 3)?;
     let accepted = prepare_purchase_confirmation(state, confirmed, dollars, cents)?;
     pending_error(state, PURCHASE_CONFIRM)?;
     state.push(Val::Bool(accepted));
@@ -353,31 +353,31 @@ fn read_vas_purchase_input(state: &LuaState) -> LuaResult<VasPurchaseInput> {
         return read_classic_vas_purchase_input(state);
     }
     Ok(VasPurchaseInput {
-        product_id: read_signed_product_id(state, PURCHASE_VAS)?,
-        character_guid: read_guid(state, 2, PURCHASE_VAS)?,
-        new_name: optional_text_bytes(state, 3, PURCHASE_VAS)?,
-        guild_name: optional_text_bytes(state, 4, PURCHASE_VAS)?,
-        guild_master_guid: optional_guid(state, 5, PURCHASE_VAS)?,
-        destination_realm: optional_realm(state, 6, PURCHASE_VAS)?,
-        wow_account_guid: optional_guid(state, 7, PURCHASE_VAS)?,
-        bnet_account_guid: optional_guid(state, 8, PURCHASE_VAS)?,
-        transfer_faction_bundle: read_truthy_argument(state, 9, PURCHASE_VAS)?,
-        guild_follow: read_truthy_argument(state, 10, PURCHASE_VAS)?,
+        product_id: read_signed_product_id(state)?,
+        character_guid: read_guid(state, 2)?,
+        new_name: optional_text_bytes(state, 3)?,
+        guild_name: optional_text_bytes(state, 4)?,
+        guild_master_guid: optional_guid(state, 5)?,
+        destination_realm: optional_realm(state, 6)?,
+        wow_account_guid: optional_guid(state, 7)?,
+        bnet_account_guid: optional_guid(state, 8)?,
+        transfer_faction_bundle: read_truthy_argument(state, 9)?,
+        guild_follow: read_truthy_argument(state, 10)?,
     })
 }
 
 /// Mists has no guild arguments (VERIFIED usage text, answer 424).
 fn read_classic_vas_purchase_input(state: &LuaState) -> LuaResult<VasPurchaseInput> {
     Ok(VasPurchaseInput {
-        product_id: read_signed_product_id(state, PURCHASE_VAS)?,
-        character_guid: read_guid(state, 2, PURCHASE_VAS)?,
-        new_name: optional_text_bytes(state, 3, PURCHASE_VAS)?,
+        product_id: read_signed_product_id(state)?,
+        character_guid: read_guid(state, 2)?,
+        new_name: optional_text_bytes(state, 3)?,
         guild_name: None,
         guild_master_guid: None,
-        destination_realm: optional_realm(state, 4, PURCHASE_VAS)?,
-        wow_account_guid: optional_guid(state, 5, PURCHASE_VAS)?,
-        bnet_account_guid: optional_guid(state, 6, PURCHASE_VAS)?,
-        transfer_faction_bundle: read_truthy_argument(state, 7, PURCHASE_VAS)?,
+        destination_realm: optional_realm(state, 4)?,
+        wow_account_guid: optional_guid(state, 5)?,
+        bnet_account_guid: optional_guid(state, 6)?,
+        transfer_faction_bundle: read_truthy_argument(state, 7)?,
         guild_follow: false,
     })
 }
@@ -498,45 +498,45 @@ fn vas_purchase_request(
     }
 }
 
-fn optional_text_bytes(state: &LuaState, index: i32, method: &str) -> LuaResult<Option<Vec<u8>>> {
-    let Some(value) = optional_argument(state, index, method)? else {
+fn optional_text_bytes(state: &LuaState, index: i32) -> LuaResult<Option<Vec<u8>>> {
+    let Some(value) = optional_argument(state, index)? else {
         return Ok(None);
     };
-    text_bytes(state, value, index, method).map(Some)
+    text_bytes(state, value, index).map(Some)
 }
 
-fn optional_guid(state: &LuaState, index: i32, method: &str) -> LuaResult<Option<Outcome>> {
-    let Some(bytes) = optional_text_bytes(state, index, method)? else {
+fn optional_guid(state: &LuaState, index: i32) -> LuaResult<Option<Outcome>> {
+    let Some(bytes) = optional_text_bytes(state, index)? else {
         return Ok(None);
     };
     Ok(Some(borrow_state(state)?.store_glue.resolve_guid(&bytes)))
 }
 
-fn optional_realm(state: &LuaState, index: i32, method: &str) -> LuaResult<Option<u32>> {
-    let Some(value) = optional_argument(state, index, method)? else {
+fn optional_realm(state: &LuaState, index: i32) -> LuaResult<Option<u32>> {
+    let Some(value) = optional_argument(state, index)? else {
         return Ok(None);
     };
     let number = numeric_value(state, value)
         .filter(|number| number.is_finite())
-        .ok_or_else(|| helpers::bad_argument(index, method, super::INVALID_ARGUMENT))?;
+        .ok_or_else(|| helpers::usage_error(state, index, super::INVALID_ARGUMENT))?;
     Ok(Some(number.trunc() as u32))
 }
 
-fn read_optional_u32(state: &LuaState, index: i32, method: &str) -> LuaResult<Option<u32>> {
-    let Some(value) = optional_argument(state, index, method)? else {
+fn read_optional_u32(state: &LuaState, index: i32) -> LuaResult<Option<u32>> {
+    let Some(value) = optional_argument(state, index)? else {
         return Ok(None);
     };
     let number = numeric_value(state, value)
         .filter(|number| number.is_finite())
-        .ok_or_else(|| helpers::bad_argument(index, method, super::INVALID_ARGUMENT))?;
+        .ok_or_else(|| helpers::usage_error(state, index, super::INVALID_ARGUMENT))?;
     Ok(Some(number.trunc() as u32))
 }
 
-fn optional_argument(state: &LuaState, index: i32, method: &str) -> LuaResult<Option<Val>> {
+fn optional_argument(state: &LuaState, index: i32) -> LuaResult<Option<Val>> {
     if stack_val(state, index) == Val::Nil {
         return Ok(None);
     }
-    read_secure_argument(state, index, method).map(Some)
+    read_secure_argument(state, index).map(Some)
 }
 
 fn push_text(state: &mut LuaState, text: &str) {

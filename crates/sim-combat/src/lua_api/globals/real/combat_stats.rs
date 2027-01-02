@@ -13,6 +13,7 @@ use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// The rating that a `CR_*` index names. The simulator has one crit and one haste rating
 /// for melee, ranged and spells.
@@ -352,9 +353,11 @@ pub fn unit_uses_ammo(state: &mut LuaState) -> LuaResult<u32> {
     let token = match value {
         Val::Num(number) => number.to_string(),
         Val::Str(_) => crate::lua_api::methods::val_to_string(state, value)
-            .ok_or_else(|| rilua::runtime_error("Usage: local result = UnitUsesAmmo(unit)"))?,
+            .ok_or_else(|| usage_error(state, 1, "Usage: local result = UnitUsesAmmo(unit)"))?,
         _ => {
-            return Err(rilua::runtime_error(
+            return Err(usage_error(
+                state,
+                1,
                 "Usage: local result = UnitUsesAmmo(unit)",
             ));
         }

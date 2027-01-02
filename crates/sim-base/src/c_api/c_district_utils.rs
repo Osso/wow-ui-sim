@@ -1,6 +1,6 @@
 //! Host-supplied superdistrict information for Forever and PTR.
 
-use super::number_argument::{NumberKind, read_number};
+use super::number_argument::{NumberKind, read_usage_number};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
@@ -17,10 +17,6 @@ pub struct SuperDistrictInfo {
     pub override_bg_glow_atlas: String,
 }
 
-pub fn read_super_district_id(
-    state: &LuaState,
-    function_name: &str,
-    usage: &str,
-) -> LuaResult<i32> {
-    read_number(state, 1, function_name, NumberKind::Int32, usage).map(|id| id.trunc() as i32)
+pub fn read_super_district_id(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    read_usage_number(state, 1, NumberKind::Int32, usage).map(|id| id.trunc() as i32)
 }

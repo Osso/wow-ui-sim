@@ -22,6 +22,7 @@ pub(crate) use sim_base::lua_api::globals::real::cursor_presentation::display;
 pub(crate) use sim_base::lua_api::globals::real::cursor_presentation::hide_repair_cursor;
 use sim_base::lua_api::globals::real::cursor_presentation::presentation_allowed;
 pub(super) use sim_base::lua_api::globals::real::cursor_presentation::reset_cursor;
+use sim_base::lua_api::globals::real::usage_errors::{plain_usage_error, usage_error};
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
@@ -93,7 +94,7 @@ pub fn show_buyback_sell_cursor(state: &mut LuaState) -> LuaResult<u32> {
         _ => None,
     }
     .filter(|number| number.is_finite())
-    .ok_or_else(|| rilua::runtime_error("Usage: ShowBuybackSellCursor(index)"))?;
+    .ok_or_else(|| plain_usage_error(state, "Usage: ShowBuybackSellCursor(index)"))?;
     let index = (number.trunc().rem_euclid(4294967296.0) as u32).wrapping_sub(1) as usize;
     let selector = {
         let sim = borrow_state(state)?;
@@ -161,7 +162,7 @@ fn set_cursor(state: &mut LuaState) -> LuaResult<u32> {
         Val::Str(_) | Val::Num(_) => val_to_string(state, value),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error("Usage: local result = SetCursor([name])"))?;
+    .ok_or_else(|| usage_error(state, 1, "Usage: local result = SetCursor([name])"))?;
     match cursor_picture::selector_by_name(&name) {
         Some(selector) => display(state, selector)?,
         // Any other text is the file of a picture. UNKNOWN: whether it gives CURSOR_CHANGED.

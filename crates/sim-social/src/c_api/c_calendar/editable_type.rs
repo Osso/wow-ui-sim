@@ -3,7 +3,8 @@ use super::{civil::numeric_argument, editable_access::can_edit};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -16,15 +17,15 @@ fn set_type(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Calendar.EventSetType(typeIndex)";
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(value, Val::Nil) {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
     let number = numeric_argument(state, 1)?.unwrap_or(0.0);
     if !number.is_finite() || !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
     let kind = (number as i32) as u8;
     if kind > 5 {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
     change_type(state, kind)
 }

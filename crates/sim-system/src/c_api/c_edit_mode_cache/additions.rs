@@ -12,12 +12,11 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
-    const NAME: &str = "OnLayoutAdded";
     const USAGE: &str =
         "Usage: C_EditMode.OnLayoutAdded(addedLayoutIndex, activateNewLayout, isLayoutImported)";
-    let added = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
-    let activate = read_untainted_truthy_argument(state, 2, NAME, USAGE)?;
-    let imported = read_untainted_truthy_argument(state, 3, NAME, USAGE)?;
+    let added = read_untainted_signed32_argument(state, 1, USAGE)?;
+    let activate = read_untainted_truthy_argument(state, 2, USAGE)?;
+    let imported = read_untainted_truthy_argument(state, 3, USAGE)?;
     let context = layout_context(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
@@ -35,9 +34,8 @@ fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn on_layout_deleted(state: &mut LuaState) -> LuaResult<u32> {
-    const NAME: &str = "OnLayoutDeleted";
     const USAGE: &str = "Usage: C_EditMode.OnLayoutDeleted(deletedLayoutIndex)";
-    let deleted = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
+    let deleted = read_untainted_signed32_argument(state, 1, USAGE)?;
     let rule_14 = super::game_rule_14_active(state);
     let accepted = borrow_state_mut(state)?
         .edit_mode_cache

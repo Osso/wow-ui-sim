@@ -16,7 +16,8 @@ use crate::lua_bridge::{IntoStack, stack_val};
 use crate::render::{PluralWords, choose_plural_words};
 use crate::widget::{TextSegment, WidgetType};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn clear_lines(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -583,7 +584,7 @@ fn require_tooltip_object(
 ) -> LuaResult<u64> {
     let value = stack_val(state, index);
     if matches!(value, Val::Nil) {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, index, usage));
     }
     let id = frame_id_from_stack_unrestricted(state, index).map_err(|_| {
         inferred::inferred_bad_self_error(method_name, usage, frame_conversion_reason(value))

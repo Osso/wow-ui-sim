@@ -89,11 +89,11 @@ fn read_cast_count_identifier(state: &LuaState) -> LuaResult<Option<u32>> {
             // Preserve the existing cast numeric-secret access policy. R88r.r1
             // changes conversion only, after authentic host inspection succeeds.
             return rilua::table_security::inspect_host_secret_number(state, value, |number| {
-                read_native_count_identifier(state, Val::Num(number), CAST_API, CAST_USAGE)
+                read_native_count_identifier(state, Val::Num(number), CAST_USAGE)
             });
         }
         if !rilua::table_security::is_secret_value(state, value) {
-            return read_native_count_identifier(state, value, CAST_API, CAST_USAGE);
+            return read_native_count_identifier(state, value, CAST_USAGE);
         }
     }
     // Other secret kinds and older-profile readers keep their existing errors.
@@ -123,17 +123,16 @@ fn secret_spell_identifier_fails_metadata_gate(_state: &LuaState, _value: Val) -
 fn read_native_count_identifier(
     state: &LuaState,
     value: Val,
-    api: &str,
     usage: &str,
 ) -> LuaResult<Option<u32>> {
     // VERIFIED (pr46-49-decomp-answers.md §R88r.r1): a nonzero source rejects
     // accepted secret numeric selectors <=1 with the required Usage error.
     if secret_spell_identifier_fails_metadata_gate(state, value)? {
-        return Err(super::helpers::bad_argument(1, api, usage));
+        return Err(super::helpers::usage_error(state, 1, usage));
     }
     // Accepted secret numbers then use ordinary signed conversion.
     // Do not substitute caller taint, wrapper presence or allocation identity.
-    super::c_spell::read_retail_spell_identifier(state, value, api, usage)
+    super::c_spell::read_retail_spell_identifier(state, value, usage)
 }
 
 fn cast_count_number(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> f64 {
@@ -258,7 +257,7 @@ pub(crate) fn get_spell_display_count(state: &mut LuaState) -> LuaResult<u32> {
 fn read_display_identifier(state: &LuaState, identifier: Val) -> LuaResult<Option<u32>> {
     #[cfg(modern_retail_api)]
     if native_count_contract_enabled() {
-        return read_native_count_identifier(state, identifier, DISPLAY_API, DISPLAY_USAGE);
+        return read_native_count_identifier(state, identifier, DISPLAY_USAGE);
     }
     validate_identifier(state, identifier)?;
     Ok(resolve_spell_identifier(state, identifier))
@@ -294,8 +293,7 @@ fn parse_display_maximum(state: &LuaState, value: Val) -> LuaResult<f64> {
     }
     // VERIFIED (pr46-49-decomp-answers.md §R88r.r1): signed-32 conversion
     // accepts secret 1, 0 and -1; it has no identifier <=1 gate.
-    super::helpers::read_untainted_signed32_argument(state, 2, DISPLAY_API, DISPLAY_USAGE)
-        .map(f64::from)
+    super::helpers::read_untainted_signed32_argument(state, 2, DISPLAY_USAGE).map(f64::from)
 }
 
 #[cfg(spell_display_api)]
@@ -321,7 +319,7 @@ fn authenticate_argument(state: &LuaState, position: i32) -> LuaResult<Val> {
             let reason = format!(
                 "{DISPLAY_USAGE}. Secret values are only allowed during untainted execution for this argument."
             );
-            return super::helpers::bad_argument(position, DISPLAY_API, &reason);
+            return super::helpers::usage_error(state, position, &reason);
         }
         runtime_error(format!("{DISPLAY_API}: argument {position} requires an untainted caller"))
     })

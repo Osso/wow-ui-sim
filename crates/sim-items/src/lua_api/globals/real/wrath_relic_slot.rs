@@ -5,7 +5,8 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_base::lua_api::globals::real::wrath_relic_slot::RELIC_SLOT_FLAG;
 use sim_input::TargetInfo;
 
@@ -84,7 +85,7 @@ fn unit_has_relic_slot(state: &mut LuaState) -> LuaResult<u32> {
         // Lua 5.1 numbers pass lua_isstring. Their decimal text is neither
         // a native unit token nor a modeled GUID, so they resolve to no unit.
         Val::Num(_) => None,
-        _ => return Err(runtime_error("Usage: UnitHasRelicSlot(\"unit\")")),
+        _ => return Err(usage_error(state, 1, "Usage: UnitHasRelicSlot(\"unit\")")),
     };
     let sim = borrow_state(state)?;
     let capable = token

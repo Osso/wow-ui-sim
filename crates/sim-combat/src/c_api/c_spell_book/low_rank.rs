@@ -13,7 +13,6 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-const API: &str = "C_SpellBook.IsSpellBookItemLowRank";
 const USAGE: &str = "Usage: local isLowRank = C_SpellBook.IsSpellBookItemLowRank(spellBookItem)";
 
 pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
@@ -23,8 +22,8 @@ pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
 /// VERIFIED: a slot without an item gives false. A pet spell is low only when the player book
 /// has the same ID as a low rank.
 fn is_low_rank(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = read_untainted_signed32_argument(state, 1, API, USAGE)?;
-    let bank = read_spell_bank_argument(state, API, USAGE)?;
+    let slot = read_untainted_signed32_argument(state, 1, USAGE)?;
+    let bank = read_spell_bank_argument(state, USAGE)?;
     let low = {
         let sim = borrow_state(state)?;
         let tabs = spellbook_data::player_catalogue(&sim);

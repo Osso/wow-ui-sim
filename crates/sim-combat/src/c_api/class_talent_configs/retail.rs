@@ -1,6 +1,6 @@
 //! Saved combat loadouts (Retail and Forever). R88h154 bounds the local reply model.
 use super::MAX_COMBAT_TRAIT_CONFIGS;
-use crate::c_api::helpers::bad_argument;
+use crate::c_api::helpers::usage_error;
 use crate::c_api::number_argument::{
     NumberKind, checked_number, passed_arguments, read_usage_number,
 };
@@ -23,19 +23,16 @@ const IMPORT_USAGE: &str = "Usage: local success, importError = C_ClassTalents.I
 /// Where a function has its `ImportLoadoutEntryInfo` list, for the texts of its errors.
 struct EntryList {
     argument: i32,
-    method: &'static str,
     usage: &'static str,
 }
 
 const IMPORT_ENTRIES: EntryList = EntryList {
     argument: 2,
-    method: "ImportLoadout",
     usage: IMPORT_USAGE,
 };
 
 const VIEW_ENTRIES: EntryList = EntryList {
     argument: 1,
-    method: "ViewLoadout",
     usage: "Usage: local success = C_ClassTalents.ViewLoadout(entries [, importString])",
 };
 
@@ -285,7 +282,7 @@ fn view_loadout(state: &mut LuaState) -> LuaResult<u32> {
 fn decode_entries(state: &mut LuaState, source: &EntryList) -> LuaResult<Vec<ImportEntry>> {
     let passed = passed_arguments(state);
     let Val::Table(list) = stack_val(state, source.argument) else {
-        return Err(bad_argument(source.argument, source.method, source.usage));
+        return Err(usage_error(state, source.argument, source.usage));
     };
     let table = state
         .gc
@@ -309,7 +306,7 @@ fn read_import_entry(
     source: &EntryList,
 ) -> LuaResult<ImportEntry> {
     if !matches!(row, Val::Table(_)) {
-        return Err(bad_argument(passed + 1, source.method, source.usage));
+        return Err(usage_error(state, passed + 1, source.usage));
     }
     let mut field = |name: &str| {
         let value = table_get(state, row, name);
@@ -317,7 +314,7 @@ fn read_import_entry(
             .map(|number| number.trunc() as i32)
             .map_err(|reason| {
                 let reason = format!("Current Field: [{name}], {reason}");
-                bad_argument(passed + 2, source.method, &reason)
+                usage_error(state, passed + 2, &reason)
             })
     };
     Ok(ImportEntry {

@@ -11,6 +11,7 @@ use rilua::runtime_error;
 use rilua::table_security::{can_access_secrets, is_secret_value, unwrap_secret};
 use rilua::vm::closure::Closure;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub const ADD_SOURCE_LOCATION_EXCLUDE: &str = "AddSourceLocationExclude";
 const ADD_SOURCE_LOCATION_EXCLUDE_USAGE: &str = "Usage: AddSourceLocationExclude(fileName)";
@@ -96,7 +97,7 @@ fn convert_exclusion_value(state: &LuaState, value: Val) -> LuaResult<Vec<u8>> {
             .string_arena
             .get(string)
             .map(|string| string.data().to_vec())
-            .ok_or_else(|| runtime_error(ADD_SOURCE_LOCATION_EXCLUDE_USAGE)),
+            .ok_or_else(|| usage_error(state, 1, ADD_SOURCE_LOCATION_EXCLUDE_USAGE)),
         Val::Num(_) => Ok(format!("{value}").into_bytes()),
         _ => Err(exclusion_argument_error(ADD_SOURCE_LOCATION_EXCLUDE_USAGE)),
     }

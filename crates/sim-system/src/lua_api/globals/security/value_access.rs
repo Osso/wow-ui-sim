@@ -7,6 +7,7 @@ use rilua::vm::callinfo::TaintName;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 use crate::lua_api::methods::{registry_get, val_to_string};
 use crate::lua_bridge::stack_val;
@@ -63,7 +64,8 @@ pub fn issecurevariable_override(state: &mut LuaState) -> LuaResult<u32> {
             (state.global, first)
         }
         _ if VERIFIED_VARIABLE_SECURITY_CONTRACT => {
-            return Err(rilua::runtime_error(
+            return Err(plain_usage_error(
+                state,
                 r#"Usage: issecurevariable([table,] "variable")"#,
             ));
         }

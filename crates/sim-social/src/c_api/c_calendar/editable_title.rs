@@ -3,7 +3,8 @@ use super::editable_access::can_edit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -24,11 +25,15 @@ fn set_description(state: &mut LuaState) -> LuaResult<u32> {
 fn set_text(state: &mut LuaState, title: bool) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let Val::Str(value) = value else {
-        return Err(runtime_error(if title {
-            "Usage: C_Calendar.EventSetTitle(title)"
-        } else {
-            "Usage: C_Calendar.EventSetDescription(description)"
-        }));
+        return Err(usage_error(
+            state,
+            1,
+            if title {
+                "Usage: C_Calendar.EventSetTitle(title)"
+            } else {
+                "Usage: C_Calendar.EventSetDescription(description)"
+            },
+        ));
     };
     let input = state
         .gc

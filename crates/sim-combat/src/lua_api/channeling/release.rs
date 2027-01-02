@@ -10,7 +10,8 @@ use crate::lua_api::globals::targeting_verbs::unit_record;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, runtime_error};
+use rilua::{LuaApiMut, LuaResult};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "ReleaseAction", release_action)
@@ -19,8 +20,9 @@ pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
 /// It never starts a spell: only the running empowered spell of the slot ends.
 fn release_action(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
-    let number = coerce_number(state, value)
-        .ok_or_else(|| runtime_error("Usage: ReleaseAction(slot, [, target] [, button])"))?;
+    let number = coerce_number(state, value).ok_or_else(|| {
+        plain_usage_error(state, "Usage: ReleaseAction(slot, [, target] [, button])")
+    })?;
     let slot = slot_index(truncated_integer(number)?.wrapping_sub(1));
     let target = Option::<String>::from_stack(state, 2)?;
     let (Some(slot), true) = (

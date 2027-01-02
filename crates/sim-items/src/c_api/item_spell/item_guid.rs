@@ -29,6 +29,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 pub(crate) use sim_base::c_api::item_spell::item_guid::item_guid_at;
 use sim_base::c_api::item_spell::item_guid::supplied_guid_place;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// Simulator-internal lock reason bit for `C_Item.LockItem`; not a native value.
 const SCRIPT_LOCK_REASON: u32 = 4;
@@ -68,28 +69,30 @@ pub fn resolve_guid(sim: &SimState, guid: &str) -> Option<ItemSlot> {
     (place.item_id(sim) == Some(item_id)).then_some(place)
 }
 
-fn read_guid(state: &LuaState) -> LuaResult<String> {
+fn read_guid(state: &LuaState, usage: &str) -> LuaResult<String> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if !matches!(value, Val::Str(_)) {
-        return Err(runtime_error("Usage: expected itemGUID string"));
+        return Err(usage_error(state, 1, usage));
     }
     String::from_stack(state, 1)
 }
 
-fn resolved_guid(state: &LuaState) -> LuaResult<Option<ItemSlot>> {
-    let guid = read_guid(state)?;
+fn resolved_guid(state: &LuaState, usage: &str) -> LuaResult<Option<ItemSlot>> {
+    let guid = read_guid(state, usage)?;
     Ok(resolve_guid(&*borrow_state(state)?, &guid))
 }
 
 fn get_item_id_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    let place = resolved_guid(state)?;
+    const USAGE: &str = "Usage: local itemID = C_Item.GetItemIDByGUID(itemGUID)";
+    let place = resolved_guid(state, USAGE)?;
     let item_id = place.and_then(|place| place.item_id(&*borrow_state(state).ok()?));
     state.push(item_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
 }
 
 fn get_item_link_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    let link = match resolved_guid(state)? {
+    const USAGE: &str = "Usage: local itemLink = C_Item.GetItemLinkByGUID(itemGUID)";
+    let link = match resolved_guid(state, USAGE)? {
         Some(ItemSlot::Bag(bag, slot)) => {
             let sim = borrow_state(state)?;
             let item = sim.bag_items.get(&(bag, slot));
@@ -104,7 +107,8 @@ fn get_item_link_by_guid(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_guid_in_inventory(state: &mut LuaState) -> LuaResult<u32> {
-    let found = resolved_guid(state)?.is_some();
+    const USAGE: &str = "Usage: local valid = C_Item.IsItemGUIDInInventory(itemGUID)";
+    let found = resolved_guid(state, USAGE)?.is_some();
     state.push(Val::Bool(found));
     Ok(1)
 }
@@ -122,10 +126,7 @@ const INDESTRUCTIBLE_ITEMS: [u32; 2] = [122270, 122284];
 /// quest item has the quest warning.
 #[cfg(ptr_forever_api)]
 fn confirm_delete_item(state: &mut LuaState) -> LuaResult<u32> {
-    if !matches!(stack_val(state, 1), Val::Str(_)) {
-        return Err(runtime_error("Usage: C_Item.ConfirmDeleteItem(itemGUID)"));
-    }
-    let guid = read_guid(state)?;
+    let guid = read_guid(state, "Usage: C_Item.ConfirmDeleteItem(itemGUID)")?;
     if is_indestructible(&*borrow_state(state)?, &guid) {
         dispatch_named_game_error(
             state,
@@ -172,7 +173,8 @@ fn deletable_item(sim: &SimState, guid: &str) -> Option<(&'static str, u8, u8)> 
 // worn item is not modeled.
 #[cfg(ptr_forever_api)]
 fn delete_item(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(ItemSlot::Bag(bag, slot)) = resolved_guid(state)? else {
+    const USAGE: &str = "Usage: C_Item.DeleteItem(itemGUID)";
+    let Some(ItemSlot::Bag(bag, slot)) = resolved_guid(state, USAGE)? else {
         return Ok(0);
     };
     {
@@ -187,7 +189,8 @@ fn delete_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_item_location(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(place) = resolved_guid(state)? else {
+    const USAGE: &str = "Usage: local itemLocation = C_Item.GetItemLocation(itemGUID)";
+    let Some(place) = resolved_guid(state, USAGE)? else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -232,14 +235,16 @@ fn unlock_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn lock_item_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    match resolved_guid(state)? {
+    const USAGE: &str = "Usage: C_Item.LockItemByGUID(itemGUID)";
+    match resolved_guid(state, USAGE)? {
         Some(slot) => set_script_lock(state, slot, true),
         None => Ok(0),
     }
 }
 
 fn unlock_item_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    match resolved_guid(state)? {
+    const USAGE: &str = "Usage: C_Item.UnlockItemByGUID(itemGUID)";
+    match resolved_guid(state, USAGE)? {
         Some(slot) => set_script_lock(state, slot, false),
         None => Ok(0),
     }

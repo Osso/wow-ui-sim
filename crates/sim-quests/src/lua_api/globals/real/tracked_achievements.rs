@@ -7,7 +7,8 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const MAX_TRACKED_ACHIEVEMENTS: usize = 10;
 
@@ -77,7 +78,10 @@ fn add_tracked_achievement(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         if id == 0 || !sim.achievements.contains_key(&id) {
-            return Err(runtime_error("Usage: AddTrackedAchievement(achievementID)"));
+            return Err(plain_usage_error(
+                state,
+                "Usage: AddTrackedAchievement(achievementID)",
+            ));
         }
         if !sim.tracked_achievements.contains(&id) {
             if sim.tracked_achievements.len() >= MAX_TRACKED_ACHIEVEMENTS {
@@ -94,7 +98,8 @@ fn add_tracked_achievement(state: &mut LuaState) -> LuaResult<u32> {
 fn remove_tracked_achievement(state: &mut LuaState) -> LuaResult<u32> {
     let id = tracked_achievement_id(state)?;
     if id == 0 {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: RemoveTrackedAchievement(achievementID)",
         ));
     }

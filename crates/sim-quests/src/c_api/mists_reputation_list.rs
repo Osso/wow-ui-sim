@@ -10,7 +10,8 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::cmp::Ordering;
 
 const FUNCTIONS: &[(&str, RustFn)] = &[
@@ -181,7 +182,7 @@ fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
 fn read_faction_number(state: &LuaState, usage: &str) -> LuaResult<i32> {
     numeric_f64(state, stack_val(state, 1))
         .map(|index| index as i32)
-        .ok_or_else(|| runtime_error(usage))
+        .ok_or_else(|| plain_usage_error(state, usage))
 }
 
 /// The index limit is all rows, thus an index above `GetNumFactions` gives a hidden row. An

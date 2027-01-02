@@ -104,11 +104,7 @@ fn produce_azerite_essence_slot_tooltip(state: &mut LuaState) -> LuaResult<u32> 
     // Answer 350: only the low byte counts, and a value outside the enum gives the usage alone.
     let slot = read_enum_number(state, 1, ESSENCE_SLOT_USAGE)? as u8;
     if slot > MAX_ESSENCE_SLOT {
-        return Err(super::helpers::bad_argument(
-            1,
-            "GetAzeriteEssenceSlot",
-            ESSENCE_SLOT_USAGE,
-        ));
+        return Err(super::helpers::usage_error(state, 1, ESSENCE_SLOT_USAGE));
     }
     // INFERRED for Forever: reuse Retail's supplied milestone and essence state.
     if !ACTIVE.shares_retail_12_api() {

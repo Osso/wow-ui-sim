@@ -14,7 +14,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn playing_volume(state: &LuaState, api: &str) -> LuaResult<Option<f64>> {
-    let (value, _) = read_untainted_value(state, 1, api, "Expected a numeric sound handle")?;
+    let (value, _) = read_untainted_value(state, 1, "Expected a numeric sound handle")?;
     let Val::Num(number) = value else {
         return Err(runtime_error(format!(
             "{api} expects a numeric sound handle"

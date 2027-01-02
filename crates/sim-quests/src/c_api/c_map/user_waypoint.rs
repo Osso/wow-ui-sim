@@ -1,4 +1,4 @@
-use super::super::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
+use super::super::helpers::{parse_numeric_string, read_untainted_signed32_argument, usage_error};
 use super::UserWaypoint;
 use crate::c_api::helpers::new_vector2;
 use crate::lua_api::methods::{
@@ -9,13 +9,9 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
-
-const SET_FUNCTION: &str = "SetUserWaypoint";
 const SET_USAGE: &str = "Usage: local wasSet = C_Map.SetUserWaypoint(point)";
-const POSITION_FUNCTION: &str = "GetUserWaypointPositionForMap";
 const POSITION_USAGE: &str =
     "Usage: local mapPosition = C_Map.GetUserWaypointPositionForMap(uiMapID)";
-const CAN_SET_FUNCTION: &str = "CanSetUserWaypointOnMap";
 const CAN_SET_USAGE: &str = "Usage: local canSet = C_Map.CanSetUserWaypointOnMap(uiMapID)";
 
 const USER_WAYPOINT_METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
@@ -148,7 +144,7 @@ fn parse_waypoint_link(link: &str) -> Option<UserWaypoint> {
 }
 
 fn get_user_waypoint_position_for_map(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id = read_untainted_signed32_argument(state, 1, POSITION_FUNCTION, POSITION_USAGE)?;
+    let map_id = read_untainted_signed32_argument(state, 1, POSITION_USAGE)?;
     let waypoint = borrow_state(state)?.user_waypoint;
     let Some(waypoint) = waypoint.filter(UserWaypoint::is_valid) else {
         return Ok(0);
@@ -185,7 +181,7 @@ fn clear_user_waypoint(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn can_set_user_waypoint_on_map(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id = read_untainted_signed32_argument(state, 1, CAN_SET_FUNCTION, CAN_SET_USAGE)?;
+    let map_id = read_untainted_signed32_argument(state, 1, CAN_SET_USAGE)?;
     state.push(Val::Bool(can_set_map(map_id)));
     Ok(1)
 }
@@ -201,14 +197,14 @@ fn read_waypoint(state: &mut LuaState) -> LuaResult<UserWaypoint> {
     // R88h.1 supplies the denial template used by this gate.
     let point = read_allowed_when_untainted(state, stack_val(state, 1))?;
     let Val::Table(point) = point else {
-        return Err(point_conversion_error());
+        return Err(point_conversion_error(state));
     };
     let point = Val::Table(point);
 
     let raw_map_id = read_point_field(state, point, "uiMapID")?;
     let raw_position = read_point_field(state, point, "position")?;
     let Val::Table(position) = raw_position else {
-        return Err(point_conversion_error());
+        return Err(point_conversion_error(state));
     };
     let position = Val::Table(position);
     let raw_x = read_point_field(state, position, "x")?;
@@ -217,8 +213,8 @@ fn read_waypoint(state: &mut LuaState) -> LuaResult<UserWaypoint> {
 
     Ok(UserWaypoint {
         ui_map_id: parse_signed_map_id(state, raw_map_id)?,
-        x: numeric_value(state, raw_x).ok_or_else(point_conversion_error)?,
-        y: numeric_value(state, raw_y).ok_or_else(point_conversion_error)?,
+        x: numeric_value(state, raw_x).ok_or_else(|| point_conversion_error(state))?,
+        y: numeric_value(state, raw_y).ok_or_else(|| point_conversion_error(state))?,
         // INFERRED: finite numeric z is accepted; rejected z values are omitted.
         z: numeric_value(state, raw_z).filter(|number| number.is_finite()),
     })
@@ -233,15 +229,15 @@ fn read_allowed_when_untainted(state: &LuaState, value: Val) -> LuaResult<Val> {
     if rilua::table_security::is_secret_value(state, value)
         && !rilua::table_security::can_access_secrets(state)
     {
-        return Err(secret_access_error());
+        return Err(secret_access_error(state));
     }
-    rilua::table_security::unwrap_secret(state, value).map_err(|_| secret_access_error())
+    rilua::table_security::unwrap_secret(state, value).map_err(|_| secret_access_error(state))
 }
 
-fn secret_access_error() -> rilua::LuaError {
-    bad_argument(
+fn secret_access_error(state: &LuaState) -> rilua::LuaError {
+    usage_error(
+        state,
         1,
-        SET_FUNCTION,
         &format!(
             "{SET_USAGE}. Secret values are only allowed during untainted execution for this argument."
         ),
@@ -249,9 +245,9 @@ fn secret_access_error() -> rilua::LuaError {
 }
 
 fn parse_signed_map_id(state: &LuaState, value: Val) -> LuaResult<i32> {
-    let number = numeric_value(state, value).ok_or_else(point_conversion_error)?;
+    let number = numeric_value(state, value).ok_or_else(|| point_conversion_error(state))?;
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(point_conversion_error());
+        return Err(point_conversion_error(state));
     }
     Ok(number.trunc() as i32)
 }
@@ -268,10 +264,10 @@ fn numeric_value(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
-fn point_conversion_error() -> rilua::LuaError {
+fn point_conversion_error(state: &LuaState) -> rilua::LuaError {
     // INFERRED suffix: R88h.1 establishes the `%s - %s` composition and Usage,
     // but not the second operand's exact text.
-    bad_argument(1, SET_FUNCTION, &format!("{SET_USAGE} - invalid point"))
+    usage_error(state, 1, &format!("{SET_USAGE} - invalid point"))
 }
 
 fn create_ui_map_point(state: &mut LuaState, waypoint: UserWaypoint) -> LuaResult<Val> {

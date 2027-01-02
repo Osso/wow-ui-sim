@@ -4,8 +4,9 @@ use crate::c_api::item_spell::equip_location_token;
 use crate::lua_api::methods::create_string;
 use crate::lua_api::state::LegacyAuctionCategory;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 use serde::Deserialize;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::sync::LazyLock;
 
 const HIDDEN_SUBCLASS: u32 = 0x2;
@@ -117,7 +118,8 @@ fn get_inventory_types(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_index(state: &LuaState, argument: i32, usage: &str) -> LuaResult<usize> {
-    let number = numeric_argument(state, argument).ok_or_else(|| runtime_error(usage))?;
+    let number =
+        numeric_argument(state, argument).ok_or_else(|| plain_usage_error(state, usage))?;
     Ok((number as u32).wrapping_sub(1) as usize)
 }
 

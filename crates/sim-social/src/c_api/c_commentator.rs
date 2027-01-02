@@ -4,7 +4,8 @@ use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 mod directories;
 pub mod history;
@@ -61,7 +62,9 @@ fn set_mouse_disabled(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let disabled = match value {
         Val::Nil => {
-            return Err(runtime_error(
+            return Err(usage_error(
+                state,
+                1,
                 "Usage: C_Commentator.SetMouseDisabled(disabled)",
             ));
         }

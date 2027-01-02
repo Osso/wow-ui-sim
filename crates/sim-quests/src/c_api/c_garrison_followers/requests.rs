@@ -10,7 +10,8 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) const CALLS: &[(&str, RustFn)] = &[
     ("AssignFollowerToBuilding", assign_to_building),
@@ -148,7 +149,7 @@ fn remove(state: &mut LuaState) -> LuaResult<u32> {
 fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
     if id_argument(state, 1)? != 0 {
         let usage = "Usage: C_Garrison.SetFollowerFavorite(followerID, favorite)";
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 1, usage));
     }
     Ok(0)
 }
@@ -157,13 +158,13 @@ fn set_inactive(state: &mut LuaState) -> LuaResult<u32> {
     let usage = "Usage: C_Garrison.SetFollowerInactive(followerID, inactive)";
     let id = id_argument(state, 1)?;
     if id == 0 {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 1, usage));
     }
     let Some((of, follower)) = owned(state, id)? else {
         return Ok(0);
     };
     let Val::Bool(inactive) = stack_val(state, 2) else {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 2, usage));
     };
     let is_busy = follower.mission.is_some() || follower.plot_id.is_some();
     if inactive == follower.is_inactive || is_busy {

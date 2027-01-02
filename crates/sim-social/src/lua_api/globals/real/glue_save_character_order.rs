@@ -6,7 +6,8 @@ use crate::lua_api::methods::val_to_string;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const USAGE: &str = "Usage: SaveCharacterOrder(characterTranslationOrder)";
 
@@ -51,19 +52,19 @@ fn save_character_order(state: &mut LuaState) -> LuaResult<u32> {
 
 fn collect_character_order(state: &mut LuaState) -> LuaResult<Option<(Vec<i32>, Option<usize>)>> {
     let Val::Table(table) = stack_val(state, 1) else {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     };
     let table = state
         .gc
         .tables
         .get(table)
-        .ok_or_else(|| runtime_error(USAGE))?;
+        .ok_or_else(|| usage_error(state, 1, USAGE))?;
     let (roster_count, selected) = character_order_context(state)?;
     let mut order = Vec::new();
     let mut selected_slot = None;
     for raw_slot in 0..table.len(&state.gc.string_arena) {
         let value = table.get_int((raw_slot + 1) as i64);
-        let index = entry(state, value).ok_or_else(|| runtime_error(USAGE))?;
+        let index = entry(state, value).ok_or_else(|| usage_error(state, 1, USAGE))?;
         if index == 0 {
             continue;
         }

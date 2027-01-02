@@ -12,9 +12,10 @@ use crate::lua_api::methods::{
 };
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 pub use sim_base::lua_api::globals::real::interaction_dialogs::session_timers::InstanceLock;
 pub use sim_base::lua_api::globals::real::interaction_dialogs::session_timers::LockEncounter;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const LOCK_USAGE: &str =
     "Usage: A_Admin.SetInstanceLock(seconds|nil, extending, enforce, encounters)";
@@ -31,7 +32,7 @@ fn remaining(state: &LuaState, at: Option<f64>) -> LuaResult<f64> {
 fn read_seconds(state: &LuaState, index: i32, usage: &str) -> LuaResult<Option<f64>> {
     let seconds = Option::<f64>::from_stack(state, index)?;
     if seconds.is_some_and(|s| !s.is_finite() || s < 0.0) {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     }
     Ok(seconds)
 }
@@ -68,11 +69,11 @@ fn read_flag(state: &mut LuaState, row: Val, key: &str) -> bool {
 
 fn read_encounter(state: &mut LuaState, row: Val) -> LuaResult<LockEncounter> {
     if !matches!(row, Val::Table(_)) {
-        return Err(runtime_error(LOCK_USAGE));
+        return Err(plain_usage_error(state, LOCK_USAGE));
     }
     let name = read_string_field(state, row, "name").filter(|name| !name.is_empty());
     Ok(LockEncounter {
-        name: name.ok_or_else(|| runtime_error(LOCK_USAGE))?,
+        name: name.ok_or_else(|| plain_usage_error(state, LOCK_USAGE))?,
         texture: read_string_field(state, row, "texture").unwrap_or_default(),
         killed: read_flag(state, row, "killed"),
         ineligible: read_flag(state, row, "ineligible"),
@@ -81,7 +82,7 @@ fn read_encounter(state: &mut LuaState, row: Val) -> LuaResult<LockEncounter> {
 
 fn read_encounters(state: &mut LuaState, index: i32) -> LuaResult<Vec<LockEncounter>> {
     let Val::Table(table) = stack_val(state, index) else {
-        return Err(runtime_error(LOCK_USAGE));
+        return Err(plain_usage_error(state, LOCK_USAGE));
     };
     let rows: Vec<Val> = state
         .gc

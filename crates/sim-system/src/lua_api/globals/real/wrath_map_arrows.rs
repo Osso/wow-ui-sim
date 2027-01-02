@@ -8,6 +8,7 @@ use rilua::LuaResult;
 use rilua::Val;
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 /// One map: its creator function and the names of the arrow and of the effect around it.
 pub struct Map {
@@ -101,7 +102,10 @@ pub fn resolve_parent(state: &LuaState, creator: &str) -> LuaResult<u64> {
     let wrong_type = || runtime_error(format!("{creator}(): Wrong object type, expected frame"));
     let value = stack_val(state, 1);
     let Val::Table(reference) = value else {
-        return Err(runtime_error(format!("Usage: {creator}(parent)")));
+        return Err(plain_usage_error(
+            state,
+            &format!("Usage: {creator}(parent)"),
+        ));
     };
     let identity = state.gc.tables.get(reference).map(|table| table.get_int(0));
     if matches!(identity, None | Some(Val::Nil)) {

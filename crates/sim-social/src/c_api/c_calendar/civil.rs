@@ -7,9 +7,10 @@ use crate::lua_api::methods::create_table_with_fields;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 pub(crate) use sim_base::c_api::c_calendar::civil::days_in_month;
 pub(super) use sim_base::c_api::c_calendar::civil::numeric_argument;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -57,7 +58,11 @@ pub(crate) fn set_abs_month(state: &mut LuaState) -> LuaResult<u32> {
     let valid_year =
         year.filter(|n| n.is_finite() && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(n));
     let (Some(month), Some(year)) = (valid_month, valid_year) else {
-        return Err(runtime_error("Usage: C_Calendar.SetAbsMonth(month, year)"));
+        return Err(usage_error(
+            state,
+            2,
+            "Usage: C_Calendar.SetAbsMonth(month, year)",
+        ));
     };
     let converted_month = if month - 1.0 >= f64::from(i32::MAX) + 1.0 {
         i32::MIN
@@ -83,7 +88,7 @@ pub(crate) fn set_month(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Calendar.SetMonth(offsetMonths)";
     let offset = numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && *n >= f64::from(i32::MIN) && *n <= f64::from(i32::MAX))
-        .ok_or_else(|| runtime_error(USAGE))? as i32;
+        .ok_or_else(|| usage_error(state, 1, USAGE))? as i32;
     let shown = borrow_state(state)?.calendar_displayed_month;
     let current = i64::from(shown.year) * 12 + i64::from(shown.month) - 1;
     let month = (current + i64::from(offset)).clamp(2004 * 12 + 10, 2030 * 12 + 11);

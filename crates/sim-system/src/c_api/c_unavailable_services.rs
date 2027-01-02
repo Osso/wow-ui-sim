@@ -3,7 +3,7 @@
 
 #[cfg(modern_retail_api)]
 use super::helpers::checked;
-use super::helpers::{bad_argument, push_false, register_methods};
+use super::helpers::{push_false, register_methods, usage_error};
 use super::item_location::read_numeric_item_slot;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -68,7 +68,7 @@ fn can_use_quest_item_on_object(state: &mut LuaState) -> LuaResult<u32> {
         None => None,
     };
     if item.is_none() {
-        return Err(bad_argument(1, "CanUseQuestItemOnObject", QUEST_ITEM_USAGE));
+        return Err(usage_error(state, 1, QUEST_ITEM_USAGE));
     }
     <(String, Option<bool>)>::from_stack(state, 2)?;
     state.push(Val::Bool(false));

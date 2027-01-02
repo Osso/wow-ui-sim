@@ -195,8 +195,7 @@ pub fn active_match_state(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn team_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index =
-        read_untainted_signed32_argument(state, 1, "GetTeamInfo", "faction index")? as usize;
+    let index = read_untainted_signed32_argument(state, 1, "faction index")? as usize;
     let value = {
         let sim = borrow_state(state)?;
         let team = super::on_pvp_map(&sim)
@@ -208,7 +207,7 @@ fn team_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn score_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_untainted_signed32_argument(state, 1, "GetScoreInfo", "score index")?;
+    let index = read_untainted_signed32_argument(state, 1, "score index")?;
     let index = (index as usize).wrapping_sub(1);
     let (value, active) = {
         let sim = borrow_state(state)?;
@@ -219,7 +218,7 @@ fn score_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn score_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
-    let (guid, _) = read_untainted_value(state, 1, "GetScoreInfoByPlayerGuid", "WOWGUID")?;
+    let (guid, _) = read_untainted_value(state, 1, "WOWGUID")?;
     let Val::Str(_) = guid else {
         return Err(runtime_error("GetScoreInfoByPlayerGuid: expected WOWGUID"));
     };
@@ -240,7 +239,7 @@ fn personal_rated_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `GetMatchPVPStatColumn(pvpStatID)`: the documented result is nilable.
 fn stat_column(state: &mut LuaState) -> LuaResult<u32> {
-    let stat_id = read_untainted_signed32_argument(state, 1, "GetMatchPVPStatColumn", "pvpStatID")?;
+    let stat_id = read_untainted_signed32_argument(state, 1, "pvpStatID")?;
     let value = {
         let sim = borrow_state(state)?;
         let mut columns = sim.scoreboard.stat_columns.iter();

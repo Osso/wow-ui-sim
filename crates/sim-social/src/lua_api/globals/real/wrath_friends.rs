@@ -6,7 +6,8 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val
 use crate::lua_api::state::SocialFriend;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const FRIEND_SLOT_COUNT: usize = 100;
 
@@ -46,14 +47,17 @@ fn find_friend(state: &mut LuaState) -> LuaResult<Option<SocialFriend>> {
     match selector {
         Val::Str(_) => {
             let name = val_to_string(state, selector)
-                .ok_or_else(|| runtime_error("Usage: GetFriendInfo(index or name)"))?;
+                .ok_or_else(|| plain_usage_error(state, "Usage: GetFriendInfo(index or name)"))?;
             Ok(sim
                 .social_friends
                 .iter()
                 .find(|friend| friend.name.eq_ignore_ascii_case(&name))
                 .cloned())
         }
-        _ => Err(runtime_error("Usage: GetFriendInfo(index or name)")),
+        _ => Err(plain_usage_error(
+            state,
+            "Usage: GetFriendInfo(index or name)",
+        )),
     }
 }
 
@@ -129,7 +133,7 @@ fn get_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_selected_friend(state: &mut LuaState) -> LuaResult<u32> {
     let Some(number) = coerce_number(state, stack_val(state, 1)) else {
-        return Err(runtime_error("Usage: SetSelectedFriend(index)"));
+        return Err(plain_usage_error(state, "Usage: SetSelectedFriend(index)"));
     };
     let mut sim = borrow_state_mut(state)?;
     sim.selected_friend_guid = friend_slot(number).and_then(|slot| {

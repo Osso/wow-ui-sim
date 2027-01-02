@@ -46,7 +46,7 @@ pub(super) fn is_world_quest(log: &QuestLogState, id: i32) -> bool {
 }
 
 fn zone_id(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_untainted_signed32_argument(state, 1, "GetQuestZoneID", "questID")?;
+    let id = read_untainted_signed32_argument(state, 1, "questID")?;
     let map = task_map(&borrow_state(state)?.quest_log_entries, id);
     let Some(map) = map else { return Ok(0) };
     state.push(Val::Num(f64::from(map)));
@@ -78,7 +78,7 @@ fn threat_quests(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn distance_squared(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_untainted_signed32_argument(state, 1, "GetDistanceSqToQuest", "questID")?;
+    let id = read_untainted_signed32_argument(state, 1, "questID")?;
     let distance = borrow_state(state)?
         .quest_log_entries
         .quest_distances
@@ -105,7 +105,7 @@ pub fn have_reward_data(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn preload_reward(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_untainted_signed32_argument(state, 1, "RequestPreloadRewardData", "questID")?;
+    let id = read_untainted_signed32_argument(state, 1, "questID")?;
     if !has_quest_data(state, id)? {
         return Ok(0);
     }

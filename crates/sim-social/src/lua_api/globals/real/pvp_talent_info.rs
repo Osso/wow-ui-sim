@@ -3,12 +3,13 @@
 //! VERIFIED (R88eu): tuple count, types, missing-row result, and zero-ID result.
 //! INFERRED (R88eu): tuple order. Optional context arguments are not modeled.
 
-use crate::c_api::bad_argument;
+use crate::c_api::usage_error;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 pub(crate) use sim_base::lua_api::globals::real::pvp_talent_info::push_pvp_talent_info_by_id_result;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const PVP_TALENT_INFO_BY_ID: &str = "GetPvpTalentInfoByID";
 const PVP_TALENT_INFO_BY_ID_USAGE: &str =
@@ -22,7 +23,7 @@ const PVP_TALENT_INFO_BY_ID_USAGE: &str =
 /// column, known, grantedByAura)`; tier and column default to zero.
 pub fn publish_pvp_talent_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = i32::from_stack(state, 1)
-        .map_err(|_| bad_argument(1, PVP_TALENT_INFO_BY_ID, PVP_TALENT_INFO_BY_ID_USAGE))?;
+        .map_err(|_| usage_error(state, 1, PVP_TALENT_INFO_BY_ID_USAGE))?;
     if talent_id == 0 {
         return Ok(0);
     }
@@ -40,7 +41,7 @@ pub fn publish_pvp_talent_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn pvp_talent_link(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)
-        .map_err(|_| rilua::runtime_error("Usage: GetTalentLink(talentID)"))?;
+        .map_err(|_| plain_usage_error(state, "Usage: GetTalentLink(talentID)"))?;
     let spell = borrow_state(state)?
         .pvp_talents
         .info_by_id

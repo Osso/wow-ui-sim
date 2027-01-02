@@ -17,6 +17,7 @@ pub use sim_base::c_api::c_challenge_mode::ChallengeCompletionMember;
 pub use sim_base::c_api::c_challenge_mode::KeystoneLocation;
 use sim_base::c_api::c_challenge_mode::location_exists;
 use sim_base::c_api::c_challenge_mode::release_selection_lock;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use std::collections::BTreeMap;
 
 mod inferred;
@@ -184,7 +185,7 @@ fn set_challenge_power_level_mods(state: &mut LuaState) -> LuaResult<u32> {
 fn get_power_level_damage_health_mod(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local damageMod, healthMod = C_ChallengeMode.GetPowerLevelDamageHealthMod(powerLevel)";
     if matches!(stack_val(state, 1), Val::Nil) {
-        return Err(rilua::runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
     let level = i32::from_stack(state, 1)?;
     let modifiers = {

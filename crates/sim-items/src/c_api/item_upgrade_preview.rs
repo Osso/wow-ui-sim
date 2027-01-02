@@ -12,6 +12,7 @@ use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
 pub(crate) use sim_base::c_api::item_upgrade_preview::UpgradePreview;
 pub(crate) use sim_base::c_api::item_upgrade_preview::owned_level_by_identity;
 pub(crate) use sim_base::c_api::item_upgrade_preview::selected_slot;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use std::collections::HashMap;
 
 /// Clients whose vendor UI reads `C_ItemUpgrade` previews.
@@ -43,7 +44,7 @@ pub fn preview_level(sim: &SimState, slot: ItemSlot) -> Option<u32> {
 pub fn upgrade_info(state: &mut LuaState) -> LuaResult<u32> {
     let item = Val::from_stack(state, 1)?;
     let item = super::item_spell::parse_item_id_key(state, item)
-        .ok_or_else(|| runtime_error("Usage: C_Item.GetItemUpgradeInfo(itemInfo)"))?;
+        .ok_or_else(|| usage_error(state, 1, "Usage: C_Item.GetItemUpgradeInfo(itemInfo)"))?;
     let info = item_upgrade_record(&*borrow_state(state)?, item);
     let value = match info {
         Some(info) => super::helpers::allocate_lua_value_from_json(state, &info),

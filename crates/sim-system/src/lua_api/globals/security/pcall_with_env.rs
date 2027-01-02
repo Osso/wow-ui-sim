@@ -6,6 +6,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 use crate::lua_api::script_helpers::protected_call_state;
 use crate::lua_bridge::stack_val;
@@ -16,7 +17,7 @@ const PROTECTED: &str = "cannot use pcallwithenv on a function with a protected 
 pub(super) fn pcallwithenv(state: &mut LuaState) -> LuaResult<u32> {
     let (Val::Function(function), Val::Table(env)) = (stack_val(state, 1), stack_val(state, 2))
     else {
-        return Err(runtime_error(USAGE));
+        return Err(plain_usage_error(state, USAGE));
     };
     let args: Vec<Val> = ((state.base + 2)..state.top)
         .map(|index| state.stack_get(index))

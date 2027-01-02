@@ -4,7 +4,6 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 const CRAFTING_UI_EFFECT: u32 = 47;
-const FUNCTION_NAME: &str = "C_TradeSkillUI.CanTradeSkillShowCraftingUI";
 const USAGE: &str =
     "Usage: local canShow = C_TradeSkillUI.CanTradeSkillShowCraftingUI(tradeSkillSpellID)";
 
@@ -26,8 +25,7 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn can_trade_skill_show_crafting_ui(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id =
-        super::helpers::read_untainted_signed32_argument(state, 1, FUNCTION_NAME, USAGE)?;
+    let spell_id = super::helpers::read_untainted_signed32_argument(state, 1, USAGE)?;
     let helper_non_null = borrow_state(state)?
         .trade_skill_crafting_ui_inputs
         .opaque_helper_non_null;

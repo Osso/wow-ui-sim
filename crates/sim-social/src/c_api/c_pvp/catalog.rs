@@ -7,6 +7,7 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 pub use sim_base::c_api::c_pvp::catalog::BattlegroundInfo;
 pub use sim_base::c_api::c_pvp::catalog::HonorRewardInfo;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     use crate::client_profile::ACTIVE;
@@ -87,7 +88,6 @@ fn next_honor_reward(state: &mut LuaState) -> LuaResult<u32> {
     let level = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "GetNextHonorLevelForReward",
         "Usage: C_PvP.GetNextHonorLevelForReward(honorLevel)",
     )?;
     let next = borrow_state(state)?
@@ -104,7 +104,6 @@ fn get_honor_reward_info(state: &mut LuaState) -> LuaResult<u32> {
     let honor_level = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "GetHonorRewardInfo",
         "Usage: local rewardInfo = C_PvP.GetHonorRewardInfo(honorLevel)",
     )?;
     let reward = borrow_state(state)?
@@ -157,7 +156,9 @@ fn read_battleground_index(state: &LuaState) -> LuaResult<i32> {
         _ => None,
     }
     .ok_or_else(|| {
-        rilua::runtime_error(
+        usage_error(
+            state,
+            1,
             "Usage: local battlegroundInfo = C_PvP.GetBattlegroundInfo(battlegroundIndex)",
         )
     })?;

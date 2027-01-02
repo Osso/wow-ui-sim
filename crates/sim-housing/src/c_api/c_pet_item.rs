@@ -11,6 +11,7 @@
 //! PTR reads the 12.1.7.70493 export that matches its pinned UI cache. Forever reads the
 //! 1.60.1.70707 export. The files are produced by `tools/generate_pet_item_catalog.py --build <build>`; see `docs/specs/pet-info-by-item.md`.
 
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -97,7 +98,7 @@ fn item_id(state: &LuaState) -> LuaResult<i32> {
         Val::Str(_) => val_to_string(state, value).and_then(|text| text.trim().parse().ok()),
         _ => None,
     }
-    .ok_or_else(|| runtime_error("Usage: Script_GetPetInfoByItemID(itemID)"))?;
+    .ok_or_else(|| plain_usage_error(state, "Usage: Script_GetPetInfoByItemID(itemID)"))?;
     if !number.is_finite() || number < i32::MIN as f64 || number > i32::MAX as f64 {
         return Err(runtime_error(format!(
             "integer overflow attempting to store {number:.6}"

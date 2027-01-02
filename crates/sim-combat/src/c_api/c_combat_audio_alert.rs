@@ -5,6 +5,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CombatAudioAlert")?;
@@ -100,11 +101,15 @@ fn read_target_token(
         _ => None,
     }
     .ok_or_else(|| {
-        rilua::runtime_error(if add {
-            "Usage: local added = C_CombatAudioAlert.AddToKnownTargetingList(unit)"
-        } else {
-            "Usage: local removed = C_CombatAudioAlert.RemoveFromKnownTargetingList(unit)"
-        })
+        usage_error(
+            state,
+            1,
+            if add {
+                "Usage: local added = C_CombatAudioAlert.AddToKnownTargetingList(unit)"
+            } else {
+                "Usage: local removed = C_CombatAudioAlert.RemoveFromKnownTargetingList(unit)"
+            },
+        )
     })?;
     Ok(match input.as_str() {
         "player" => Some(Token::Player),

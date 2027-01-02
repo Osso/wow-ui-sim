@@ -4,7 +4,7 @@
 mod availability;
 pub mod validator;
 
-use crate::c_api::helpers::{bad_argument, ensure_namespace, lua_text_bytes};
+use crate::c_api::helpers::{ensure_namespace, lua_text_bytes, usage_error};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string_static, table_set_static};
@@ -99,24 +99,18 @@ fn glue_members() -> Vec<(&'static str, RustFn)> {
 }
 
 /// A required string; numbers convert as in Lua.
-fn string_argument(
-    state: &LuaState,
-    index: i32,
-    function: &str,
-    usage: &str,
-) -> LuaResult<Vec<u8>> {
-    lua_text_bytes(state, stack_val(state, index))
-        .ok_or_else(|| bad_argument(index, function, usage))
+fn string_argument(state: &LuaState, index: i32, usage: &str) -> LuaResult<Vec<u8>> {
+    lua_text_bytes(state, stack_val(state, index)).ok_or_else(|| usage_error(state, index, usage))
 }
 
 pub(super) fn is_character_name_valid(state: &mut LuaState) -> LuaResult<u32> {
-    let name = string_argument(state, 1, NAME_VALID, NAME_VALID_USAGE)?;
+    let name = string_argument(state, 1, NAME_VALID_USAGE)?;
     let rejection = name_rejection(&*borrow_state(state)?, &name);
     push_validity(state, rejection)
 }
 
 fn is_guild_name_valid(state: &mut LuaState) -> LuaResult<u32> {
-    let name = string_argument(state, 1, GUILD_NAME_VALID, GUILD_NAME_VALID_USAGE)?;
+    let name = string_argument(state, 1, GUILD_NAME_VALID_USAGE)?;
     let rejection = {
         let sim = borrow_state(state)?;
         check_name(&name, Subject::Guild, &sim.character_create_name_validation).err()
@@ -125,8 +119,8 @@ fn is_guild_name_valid(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_full_name_valid(state: &mut LuaState) -> LuaResult<u32> {
-    let name = string_argument(state, 1, FULL_NAME_VALID, FULL_NAME_VALID_USAGE)?;
-    let surname = string_argument(state, 2, FULL_NAME_VALID, FULL_NAME_VALID_USAGE)?;
+    let name = string_argument(state, 1, FULL_NAME_VALID_USAGE)?;
+    let surname = string_argument(state, 2, FULL_NAME_VALID_USAGE)?;
     let rejection = check_full_name(&*borrow_state(state)?, &name, &surname).err();
     push_validity(state, rejection)
 }

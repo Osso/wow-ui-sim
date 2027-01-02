@@ -1,4 +1,4 @@
-use super::number_argument::{NumberKind, read_number};
+use super::number_argument::{NumberKind, read_usage_number};
 use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_unpaired;
 use rilua::vm::gc::arena::GcRef;
@@ -6,6 +6,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
+pub use crate::lua_api::globals::real::usage_errors::{plain_usage_error, usage_error};
 pub use crate::lua_bridge::parse_numeric_string;
 
 /// A number, or a string that Lua converts to one; else the usage text of an old global.
@@ -19,14 +20,14 @@ pub fn usage_number(state: &LuaState, index: i32, usage: &str) -> LuaResult<f64>
         }
         _ => None,
     };
-    value.ok_or_else(|| rilua::runtime_error(usage))
+    value.ok_or_else(|| plain_usage_error(state, usage))
 }
 
 /// The text of a string or a number; else the usage text of an old global.
 #[cfg(not(feature = "client-wrath"))]
 pub fn usage_text(state: &LuaState, index: i32, usage: &str) -> LuaResult<String> {
     let text = lua_text_bytes(state, crate::lua_bridge::stack_val(state, index));
-    let text = text.ok_or_else(|| rilua::runtime_error(usage))?;
+    let text = text.ok_or_else(|| plain_usage_error(state, usage))?;
     Ok(String::from_utf8_lossy(&text).into_owned())
 }
 
@@ -80,18 +81,9 @@ pub fn csv_fields(line: &str) -> Vec<&str> {
     fields
 }
 
-pub fn bad_argument(index: i32, function: &str, reason: &str) -> rilua::LuaError {
-    rilua::runtime_error(format!("bad argument #{index} to '{function}' ({reason})"))
-}
-
-pub fn read_untainted_value(
-    state: &LuaState,
-    index: i32,
-    function: &str,
-    usage: &str,
-) -> LuaResult<(Val, bool)> {
+pub fn read_untainted_value(state: &LuaState, index: i32, usage: &str) -> LuaResult<(Val, bool)> {
     require_untainted_value(state, index, usage)
-        .map_err(|reason| bad_argument(index, function, &reason))
+        .map_err(|reason| usage_error(state, index, &reason))
 }
 
 pub fn require_untainted_value(
@@ -116,11 +108,9 @@ pub fn require_untainted_value(
 pub fn read_untainted_signed32_argument(
     state: &LuaState,
     index: i32,
-    function: &str,
     usage: &str,
 ) -> LuaResult<i32> {
-    read_number(state, index, function, NumberKind::Int32, usage)
-        .map(|number| number.trunc() as i32)
+    read_usage_number(state, index, NumberKind::Int32, usage).map(|number| number.trunc() as i32)
 }
 
 /// Return only the detail so Lua callers can resolve the call site on failure.
@@ -160,23 +150,21 @@ pub fn lua_text_bytes(state: &LuaState, value: Val) -> Option<Vec<u8>> {
 pub fn read_untainted_string_argument(
     state: &LuaState,
     index: i32,
-    function: &str,
     usage: &str,
 ) -> LuaResult<Vec<u8>> {
-    let (value, _) = read_untainted_value(state, index, function, usage)?;
-    lua_text_bytes(state, value).ok_or_else(|| bad_argument(index, function, usage))
+    let (value, _) = read_untainted_value(state, index, usage)?;
+    lua_text_bytes(state, value).ok_or_else(|| usage_error(state, index, usage))
 }
 
 pub fn read_untainted_truthy_argument(
     state: &LuaState,
     index: i32,
-    function: &str,
     usage: &str,
 ) -> LuaResult<bool> {
     let (value, _) = require_untainted_value(state, index, usage)
-        .map_err(|reason| bad_argument(index, function, &reason))?;
+        .map_err(|reason| usage_error(state, index, &reason))?;
     if matches!(value, Val::Nil) {
-        return Err(bad_argument(index, function, usage));
+        return Err(usage_error(state, index, usage));
     }
     Ok(!matches!(value, Val::Bool(false)))
 }

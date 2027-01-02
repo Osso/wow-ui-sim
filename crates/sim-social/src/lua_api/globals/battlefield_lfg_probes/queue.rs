@@ -8,6 +8,7 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::time::Duration;
 
 /// The 3.3.5 client has one queue and passes no category to these functions.
@@ -633,7 +634,7 @@ fn retail_proposal_encounter(state: &mut LuaState, index: i32) -> LuaResult<u32>
 // Filler field values are UNKNOWN.
 fn forever_proposal_encounter(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1)
-        .ok_or_else(|| runtime_error("Usage: GetLFGProposalEncounter(index)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetLFGProposalEncounter(index)"))?;
     if active_lfg_proposal(state)?.is_none() {
         return super::publish_forever_encounter(state, None);
     }

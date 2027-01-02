@@ -7,6 +7,7 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 #[path = "recipe_day_cooldown_data.rs"]
 mod day_cooldown_data;
@@ -35,8 +36,8 @@ fn recipe_id(state: &LuaState) -> LuaResult<i32> {
     const USAGE: &str = "Usage: GetRecipeCooldown(recipeID)";
     let original = stack_val(state, 1);
     let marked = rilua::table_security::is_secret_value(state, original);
-    let value =
-        rilua::table_security::unwrap_secret(state, original).map_err(|_| runtime_error(USAGE))?;
+    let value = rilua::table_security::unwrap_secret(state, original)
+        .map_err(|_| plain_usage_error(state, USAGE))?;
     let number = match value {
         Val::Num(number) => Some(number),
         Val::Str(reference) if !marked => state
@@ -46,7 +47,7 @@ fn recipe_id(state: &LuaState) -> LuaResult<i32> {
             .and_then(|string| super::helpers::parse_numeric_string(string.data())),
         _ => None,
     }
-    .ok_or_else(|| runtime_error(USAGE))?;
+    .ok_or_else(|| plain_usage_error(state, USAGE))?;
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
         return Err(runtime_error(format!(
             "integer overflow attempting to store {number:.6}"

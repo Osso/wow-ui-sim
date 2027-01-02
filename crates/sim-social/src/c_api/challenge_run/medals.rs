@@ -17,8 +17,7 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 }
 
 fn map_times(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id =
-        read_untainted_signed32_argument(state, 1, "GetChallengeModeMapTimes", MAP_TIMES_USAGE)?;
+    let map_id = read_untainted_signed32_argument(state, 1, MAP_TIMES_USAGE)?;
     let limits = borrow_state(state)?.challenge_run.limits_of_map(map_id);
     let times = create_table(state);
     for (medal, &seconds) in (1..).zip(limits.map_times()) {
@@ -29,7 +28,7 @@ fn map_times(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn num_medals(state: &mut LuaState) -> LuaResult<u32> {
-    let map_id = read_untainted_signed32_argument(state, 1, "GetNumMedals", NUM_MEDALS_USAGE)?;
+    let map_id = read_untainted_signed32_argument(state, 1, NUM_MEDALS_USAGE)?;
     let limits = borrow_state(state)?.challenge_run.limits_of_map(map_id);
     state.push(Val::Num(f64::from(limits.count)));
     Ok(1)

@@ -10,7 +10,8 @@ use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const ARMOR: u8 = 4;
 
@@ -62,7 +63,7 @@ fn should_show_help(state: &mut LuaState) -> LuaResult<u32> {
 fn is_source_valid(state: &mut LuaState) -> LuaResult<u32> {
     let source = coerce_number(state, stack_val(state, 1))
         .filter(|source| *source >= 1.0)
-        .ok_or_else(|| runtime_error("Usage: IsHeirloomSourceValid(source)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: IsHeirloomSourceValid(source)"))?;
     let valid = {
         let sim = borrow_state(state)?;
         let mut heirlooms = sim.world.heirlooms.iter();

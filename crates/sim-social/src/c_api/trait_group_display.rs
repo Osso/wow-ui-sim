@@ -7,6 +7,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 pub use sim_base::c_api::trait_group_display::GroupDisplayRow;
 pub use sim_base::c_api::trait_group_display::GroupDisplayState;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
@@ -25,7 +26,9 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 fn read_tree_id(state: &LuaState) -> LuaResult<i32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let Val::Num(number) = value else {
-        return Err(rilua::runtime_error(
+        return Err(usage_error(
+            state,
+            1,
             "Usage: local displayInfos = C_Traits.GetGroupDisplayInfoByTreeID(treeID)",
         ));
     };

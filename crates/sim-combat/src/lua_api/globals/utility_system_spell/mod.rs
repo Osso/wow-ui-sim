@@ -1,3 +1,4 @@
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use sim_base::lua_api::globals::utility_system_spell::call_and_report;
 pub(crate) use sim_base::lua_api::globals::utility_system_spell::call_with_caller_taint;
 pub(crate) use sim_base::lua_api::globals::utility_system_spell::wipe_table;
@@ -737,7 +738,7 @@ fn val_to_string_or_default(state: &LuaState, val: Val) -> String {
 pub fn seterrorhandler(state: &mut LuaState) -> LuaResult<u32> {
     let handler = stack_val(state, 1);
     if !matches!(handler, Val::Function(_)) {
-        return Err(runtime_error("Usage: seterrorhandler(errfunc)"));
+        return Err(plain_usage_error(state, "Usage: seterrorhandler(errfunc)"));
     }
     set_registry_value(state, ERROR_HANDLER_KEY, handler);
     Ok(0)

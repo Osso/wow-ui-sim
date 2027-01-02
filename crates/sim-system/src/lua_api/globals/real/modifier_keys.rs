@@ -19,6 +19,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use sim_base::lua_api::globals::real::modifier_keys::click_button_number;
 use sim_base::lua_api::globals::real::modifier_keys::matches_modified_click;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 #[cfg(not(feature = "client-wrath"))]
 fn make_modifiers(state: &mut LuaState) -> LuaResult<u32> {
@@ -159,7 +160,12 @@ fn get_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     let action = match crate::lua_bridge::stack_val(state, 1) {
         Val::Num(value) => value.to_string(),
         Val::Str(_) => String::from_stack(state, 1)?,
-        _ => return Err(rilua::runtime_error("Usage: GetModifiedClick(\"action\")")),
+        _ => {
+            return Err(plain_usage_error(
+                state,
+                "Usage: GetModifiedClick(\"action\")",
+            ));
+        }
     };
     let binding = borrow_state(state)?.modified_clicks.get(&action).cloned();
     let value = match binding {
@@ -177,7 +183,8 @@ fn set_modified_click(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) => value.to_string(),
         Val::Str(_) => String::from_stack(state, 1)?,
         _ => {
-            return Err(rilua::runtime_error(
+            return Err(plain_usage_error(
+                state,
                 "Usage: SetModifiedClick(action, modifier)",
             ));
         }

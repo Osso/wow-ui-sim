@@ -10,8 +10,8 @@ use crate::lua_api::methods::create_string;
 use crate::lua_bridge::stack_val;
 use rilua::LuaResult;
 use rilua::Val;
-use rilua::runtime_error;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub type Function = fn(&mut LuaState) -> LuaResult<u32>;
 
@@ -59,7 +59,7 @@ pub const SHARED_MEMBERS: [(&str, &str); 28] = [
 pub fn set_type(state: &mut LuaState) -> LuaResult<u32> {
     let kind = numeric_argument(state, 1)?
         .filter(|kind| (1.0..=5.0).contains(kind))
-        .ok_or_else(|| runtime_error("Usage: CalendarEventSetType(eventType)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: CalendarEventSetType(eventType)"))?;
     super::editable_type::change_type(state, kind as u8 - 1)
 }
 
@@ -143,7 +143,7 @@ pub fn textures(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_repeat_option(state: &mut LuaState) -> LuaResult<u32> {
     let option = numeric_argument(state, 1)?
         .filter(|option| (1.0..=4.0).contains(option))
-        .ok_or_else(|| runtime_error("Usage: CalendarEventSetRepeatOption(option)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: CalendarEventSetRepeatOption(option)"))?;
     borrow_state_mut(state)?.wrath_legacy.calendar.repeat_option = option as u8;
     Ok(0)
 }

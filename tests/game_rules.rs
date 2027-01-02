@@ -258,11 +258,11 @@ fn ptr_game_rule_queries_raise_for_rejected_rule_ids() {
                     assert(not ok, name)
                     assert(err:find(text, 1, true), err)
                 end
-                local bad_argument = "bad argument #1 to '" .. name .. "' (Usage: "
-                assert_raises(bad_argument)
-                assert_raises(bad_argument, nil)
+                local usage_error = "bad argument #1 to '" .. name .. "' (Usage: "
+                assert_raises(usage_error)
+                assert_raises(usage_error, nil)
                 for _, value in ipairs(rejected) do
-                    assert_raises(bad_argument, value)
+                    assert_raises(usage_error, value)
                 end
                 assert_raises("integer overflow attempting to store 2147483648.000000", 2^31)
                 assert_raises("integer overflow attempting to store -2147483649.000000", -2^31 - 1)

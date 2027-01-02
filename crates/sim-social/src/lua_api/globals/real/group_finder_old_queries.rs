@@ -9,7 +9,8 @@ use crate::lua_api::globals::group_queries::active_party_count;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const FUNCTIONS: &[(&str, RustFn)] = &[
     ("GetBestFlexRaidChoice", checked::<()>),
@@ -81,7 +82,10 @@ fn push_zeros(state: &mut LuaState, count: u32) -> LuaResult<u32> {
 
 fn raid_browser_order(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Nil | Val::Table(_)) {
-        return Err(runtime_error("Usage: GetLFRChoiceOrder([table])"));
+        return Err(plain_usage_error(
+            state,
+            "Usage: GetLFRChoiceOrder([table])",
+        ));
     }
     let order = argument_table(state, 1)?;
     state.push(order);

@@ -20,10 +20,10 @@ use rilua::LuaApiMut;
 use rilua::LuaResult;
 use rilua::Val;
 #[cfg(modern_retail_api)]
-use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 pub(crate) use sim_base::lua_api::globals::real::spell_confirmation_prompts::SpellConfirmationPrompt;
 use sim_base::lua_api::globals::real::spell_confirmation_prompts::require_number;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 /// Finite numeric identity without truncation; Lua equates signed zero.
 fn spell_key(spell_id: f64) -> u64 {
@@ -93,8 +93,9 @@ fn remove_prompt(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(modern_retail_api)]
 fn journal_info(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
-    let number = coerce_number(state, value)
-        .ok_or_else(|| runtime_error("Usage: GetJournalInfoForSpellConfirmation(spellID)"))?;
+    let number = coerce_number(state, value).ok_or_else(|| {
+        plain_usage_error(state, "Usage: GetJournalInfoForSpellConfirmation(spellID)")
+    })?;
     let spell_id = truncated_integer(number)?;
     let row = borrow_state(state)?
         .spell_journal_info

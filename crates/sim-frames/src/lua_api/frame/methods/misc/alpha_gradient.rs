@@ -13,6 +13,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, mt, "ClearAlphaGradient", clear_alpha_gradient)?;
@@ -119,7 +120,7 @@ fn set_text_gradient(state: &mut LuaState, id: u64) -> LuaResult<u32> {
 /// A whole number, cut toward zero.
 fn gradient_argument(state: &LuaState, index: i32) -> LuaResult<i32> {
     let value = numeric_f64(state, stack_val(state, index))
-        .ok_or_else(|| runtime_error("Usage: self:SetAlphaGradient(start, length)"))?
+        .ok_or_else(|| usage_error(state, index, "Usage: self:SetAlphaGradient(start, length)"))?
         .trunc();
     if value < f64::from(i32::MIN) || value > f64::from(i32::MAX) || value.is_nan() {
         return Err(runtime_error(

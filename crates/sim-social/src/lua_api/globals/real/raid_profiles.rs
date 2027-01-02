@@ -13,6 +13,7 @@ use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 use sim_base::lua_api::globals::real::raid_profiles::MAX_PROFILES;
 use sim_base::lua_api::globals::real::raid_profiles::OPTIONS;
 use sim_base::lua_api::globals::real::raid_profiles::OptionValue;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 use OptionValue::{Choice, Flag, Size};
 
@@ -254,7 +255,7 @@ fn read_point(
 ) -> LuaResult<(String, u16)> {
     let point = usage_text(state, index, usage)?;
     if !allowed.contains(&point.as_str()) {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     }
     Ok((point, usage_number(state, index + 1, usage)? as u16))
 }

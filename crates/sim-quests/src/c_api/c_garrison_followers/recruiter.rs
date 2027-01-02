@@ -27,6 +27,7 @@ use rilua::{LuaResult, RustFn, Val, runtime_error};
 use sim_base::c_api::c_garrison_followers::recruiter::Preference;
 use sim_base::c_api::c_garrison_followers::recruiter::Recruit;
 pub(super) use sim_base::c_api::c_garrison_followers::recruiter::Recruiter;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_data::garrison_followers::Ability;
 use std::collections::BTreeSet;
 
@@ -187,7 +188,7 @@ fn category_name(row: &Ability) -> Option<&'static str> {
 fn preference_list(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(traits) = stack_val(state, 1) else {
         let usage = "Usage: C_Garrison.GetRecruiterAbilityList(traits [, table])";
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 1, usage));
     };
     let list = match stack_val(state, 2) {
         Val::Table(table) => {

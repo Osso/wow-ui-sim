@@ -97,14 +97,12 @@ fn set_membership(set: &mut HashSet<u32>, id: u32, include: bool) {
 }
 
 fn path_description(state: &mut LuaState) -> LuaResult<u32> {
-    let id =
-        read_untainted_signed32_argument(state, 1, "GetDescriptionForPath", "expected pathID")?;
+    let id = read_untainted_signed32_argument(state, 1, "expected pathID")?;
     push_description(state, id, DescriptionKind::Path)
 }
 
 fn perk_description(state: &mut LuaState) -> LuaResult<u32> {
-    let id =
-        read_untainted_signed32_argument(state, 1, "GetDescriptionForPerk", "expected perkID")?;
+    let id = read_untainted_signed32_argument(state, 1, "expected perkID")?;
     push_description(state, id, DescriptionKind::Perk)
 }
 
@@ -158,9 +156,8 @@ fn catalog_description(_id: i32, _kind: DescriptionKind) -> &'static str {
 }
 
 fn source_text(state: &mut LuaState) -> LuaResult<u32> {
-    const API: &str = "GetSourceTextForPath";
-    let path_id = read_untainted_signed32_argument(state, 1, API, "expected pathID")?;
-    let config_id = read_untainted_signed32_argument(state, 2, API, "expected configID")?;
+    let path_id = read_untainted_signed32_argument(state, 1, "expected pathID")?;
+    let config_id = read_untainted_signed32_argument(state, 2, "expected configID")?;
     let text = borrow_state(state)?
         .profession_spec_inputs
         .presentation
@@ -173,12 +170,7 @@ fn source_text(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn show_points_reminder_for_skill_line(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_untainted_signed32_argument(
-        state,
-        1,
-        "ShouldShowPointsReminderForSkillLine",
-        "expected skillLineID",
-    )?;
+    let id = read_untainted_signed32_argument(state, 1, "expected skillLineID")?;
     let Ok(skill_line) = u32::try_from(id) else {
         return false.into_stack(state);
     };

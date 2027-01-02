@@ -5,20 +5,26 @@ use crate::lua_bridge::stack_val;
 use rilua::table_security::{can_access_secrets, is_secret_value, unwrap_secret};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
-fn read_allowed_argument(state: &LuaState, value: Val, usage: &str) -> LuaResult<Val> {
+fn read_allowed_argument(state: &LuaState, index: i32, usage: &str) -> LuaResult<Val> {
+    let value = stack_val(state, index);
     if is_secret_value(state, value) && !can_access_secrets(state) {
-        return Err(runtime_error(format!(
-            "{usage}. Secret values are only allowed during untainted execution for this argument."
-        )));
+        return Err(usage_error(
+            state,
+            index,
+            &format!(
+                "{usage}. Secret values are only allowed during untainted execution for this argument."
+            ),
+        ));
     }
     unwrap_secret(state, value)
 }
 
 fn read_required_number(state: &mut LuaState, usage: &str) -> LuaResult<f64> {
-    let value = read_allowed_argument(state, stack_val(state, 1), usage)?;
+    let value = read_allowed_argument(state, 1, usage)?;
     if matches!(value, Val::Nil) {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 1, usage));
     }
 
     let number = match value {
@@ -32,7 +38,7 @@ fn read_required_number(state: &mut LuaState, usage: &str) -> LuaResult<f64> {
         }
         _ => None,
     };
-    number.ok_or_else(|| runtime_error(usage))
+    number.ok_or_else(|| usage_error(state, 1, usage))
 }
 
 // VERIFIED (Retail 12.1.5.70688, R88f.A.74): factionID is a required signed-i32
@@ -78,9 +84,9 @@ pub(crate) fn is_faction_active(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Reputation.SetFactionActive(factionSortIndex, setActive)";
     let index = read_faction_sort_index(state, USAGE)?;
-    let active_value = read_allowed_argument(state, stack_val(state, 2), USAGE)?;
+    let active_value = read_allowed_argument(state, 2, USAGE)?;
     if matches!(active_value, Val::Nil) {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 2, USAGE));
     }
     let set_active = !matches!(active_value, Val::Bool(false));
     let Some(index) = index else {
@@ -93,9 +99,9 @@ pub(crate) fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED (PTR): identical handler.
 pub(crate) fn set_legacy_reputations_shown(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Reputation.SetLegacyReputationsShown(showLegacyReputations)";
-    let value = read_allowed_argument(state, stack_val(state, 1), USAGE)?;
+    let value = read_allowed_argument(state, 1, USAGE)?;
     let Val::Bool(show_legacy) = value else {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     };
     borrow_state_mut(state)?.reputation.show_legacy = show_legacy;
     Ok(0)
@@ -112,12 +118,12 @@ pub(crate) fn set_reputation_sort_type(state: &mut LuaState) -> LuaResult<u32> {
         )));
     }
     if !number.is_finite() {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
 
     let sort_type = number as i32;
     if !matches!(sort_type, 0..=2) {
-        return Err(runtime_error(USAGE));
+        return Err(usage_error(state, 1, USAGE));
     }
 
     borrow_state_mut(state)?.reputation.sort_type = sort_type;

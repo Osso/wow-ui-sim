@@ -1,7 +1,7 @@
 //! `C_SystemVisibilityManager`: a set bit hides a UI system (VERIFIED on Retail: clean-room answer
 //! 516). In the client only spell effects set and clear the bits; here `A_Admin` does.
 
-use super::helpers::{bad_argument, register_methods};
+use super::helpers::{register_methods, usage_error};
 use super::number_argument::read_enum_number;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -29,15 +29,15 @@ pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 /// The bit of the `UISystemType` argument. The error of another value is INFERRED.
-fn read_system_bit(state: &LuaState, function: &str, usage: &str) -> LuaResult<u32> {
+fn read_system_bit(state: &LuaState, usage: &str) -> LuaResult<u32> {
     match read_enum_number(state, 1, usage)? {
         IN_GAME_NAVIGATION => Ok(1 << IN_GAME_NAVIGATION),
-        _ => Err(bad_argument(1, function, usage)),
+        _ => Err(usage_error(state, 1, usage)),
     }
 }
 
 fn is_system_visible(state: &mut LuaState) -> LuaResult<u32> {
-    let bit = read_system_bit(state, "IsSystemVisible", VISIBLE_USAGE)?;
+    let bit = read_system_bit(state, VISIBLE_USAGE)?;
     let visible = borrow_state(state)?.hidden_ui_systems & bit == 0;
     state.push(Val::Bool(visible));
     Ok(1)
@@ -45,7 +45,7 @@ fn is_system_visible(state: &mut LuaState) -> LuaResult<u32> {
 
 /// The client sends the event for each write, also when the bit stays the same.
 fn set_system_visible(state: &mut LuaState) -> LuaResult<u32> {
-    let bit = read_system_bit(state, "SetSystemVisible", ADMIN_USAGE)?;
+    let bit = read_system_bit(state, ADMIN_USAGE)?;
     let visible = bool::from_stack(state, 2)?;
     {
         let mut sim = borrow_state_mut(state)?;

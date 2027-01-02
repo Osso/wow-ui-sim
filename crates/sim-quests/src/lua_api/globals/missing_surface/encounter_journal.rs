@@ -13,6 +13,7 @@ use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 pub(crate) use sim_base::lua_api::globals::missing_surface::encounter_journal::journal_instance_for_map;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub mod loot;
 pub(crate) use loot::instance_loot;
@@ -324,7 +325,7 @@ pub fn ej_get_map_encounter(state: &mut LuaState) -> LuaResult<u32> {
 fn map_encounter_argument(state: &mut LuaState, position: i32) -> LuaResult<i32> {
     let value = stack_val(state, position);
     let number = coerce_number(state, value).ok_or_else(|| {
-        rilua::runtime_error("Usage: EJ_GetMapEncounter(mapID, index, fromJournal")
+        plain_usage_error(state, "Usage: EJ_GetMapEncounter(mapID, index, fromJournal")
     })?;
     truncated_integer(number)
 }

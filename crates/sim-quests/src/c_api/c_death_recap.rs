@@ -17,6 +17,7 @@ use crate::lua_api::state::{DeathRecapEntry, DeathRecapEventInfo, KillingBlowInf
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register_c_death_recap_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_DeathRecap")?;
@@ -120,7 +121,7 @@ fn read_strict_recap_id(state: &LuaState, usage: &str) -> LuaResult<Option<i32>>
         Val::Str(_) => val_to_string(state, value).and_then(|text| text.trim().parse().ok()),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error(usage))?;
+    .ok_or_else(|| usage_error(state, 1, usage))?;
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
         return Err(rilua::runtime_error(format!(
             "integer overflow attempting to store {number}"

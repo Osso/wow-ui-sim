@@ -11,6 +11,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_base::lua_api::globals::unit_stats::weapon_skill::UNARMED;
 pub(crate) use sim_base::lua_api::globals::unit_stats::weapon_skill::slot_line;
 
@@ -49,7 +50,7 @@ fn required_unit(state: &LuaState, usage: &str) -> LuaResult<String> {
     match stack_val(state, 1) {
         value @ Val::Str(_) => Ok(val_to_string(state, value).unwrap_or_default()),
         Val::Num(number) => Ok(number.to_string()),
-        _ => Err(rilua::runtime_error(usage)),
+        _ => Err(usage_error(state, 1, usage)),
     }
 }
 

@@ -22,6 +22,7 @@ pub(crate) use sim_base::lua_api::globals::font_strings_collection::fonts::font_
 use sim_base::lua_api::globals::font_strings_collection::fonts::{
     SHADOW_COLOR_KEYS, TEXT_COLOR_KEYS, font_fields,
 };
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 use std::collections::HashSet;
 
@@ -541,7 +542,7 @@ pub fn create_font(state: &mut LuaState) -> LuaResult<u32> {
         Val::Str(_) => val_to_string(state, name_val)
             .ok_or_else(|| runtime_error("CreateFont: invalid string"))?,
         Val::Num(n) => (n as i64).to_string(),
-        _ => return Err(runtime_error("Usage: CreateFont(\"name\")")),
+        _ => return Err(plain_usage_error(state, "Usage: CreateFont(\"name\")")),
     };
     let font = find_or_create_named_font(state, &name);
     font.into_stack(state)

@@ -22,6 +22,7 @@ pub use sim_base::c_api::c_ping_secure::sends::PingPendingTarget;
 pub(super) use sim_base::c_api::c_ping_secure::sends::SendResult;
 pub(super) use sim_base::c_api::c_ping_secure::sends::push_result;
 pub(super) use sim_base::c_api::c_ping_secure::sends::read_number;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// WM47 Q4: exactly 2^-22; equality qualifies.
 const POINT_THRESHOLD: f32 = 1.0 / 4_194_304.0;
@@ -221,7 +222,7 @@ fn read_required_id(state: &LuaState, member: &str, name: &str) -> LuaResult<i32
         .map(f64::trunc)
         .filter(|number| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(number))
         .map(|number| number as i32)
-        .ok_or_else(|| runtime_error(format!("Usage: C_PingSecure.{member}({name})")))
+        .ok_or_else(|| usage_error(state, 1, &format!("Usage: C_PingSecure.{member}({name})")))
 }
 
 /// WM38: nil or missing is absent. Other values convert to an integer (0 when
@@ -245,7 +246,9 @@ fn read_guid(state: &LuaState) -> LuaResult<String> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
     match value {
         Val::Str(_) => Ok(val_to_string(state, value).unwrap_or_default()),
-        _ => Err(runtime_error(
+        _ => Err(usage_error(
+            state,
+            1,
             "Usage: C_PingSecure.SendUnitPing(target [, type, isPlayerResource])",
         )),
     }

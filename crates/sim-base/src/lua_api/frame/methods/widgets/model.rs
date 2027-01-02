@@ -3,6 +3,7 @@ pub mod model_scene_actors;
 #[cfg(not(feature = "client-wrath"))]
 pub mod read_back;
 
+use crate::lua_api::globals::real::usage_errors::usage_error;
 pub(crate) use map_scene::MAP_SCENE_METHODS;
 
 use super::shared::val_to_f64;
@@ -134,7 +135,7 @@ fn check_light(state: &mut LuaState, usage: &str) -> LuaResult<u32> {
     if index_is_valid && has_point {
         return Ok(0);
     }
-    Err(rilua::runtime_error(usage))
+    Err(usage_error(state, 3, usage))
 }
 
 /// Permanent 3D non-goal: accept the documented CinematicModel inputs without rendering.

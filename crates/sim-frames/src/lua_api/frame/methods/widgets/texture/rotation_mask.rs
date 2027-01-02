@@ -14,6 +14,7 @@ use crate::widget::{
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn set_rotation(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -60,7 +61,7 @@ pub(super) fn set_mask(state: &mut LuaState) -> LuaResult<u32> {
     let file = stack_val(state, 2);
     let source = resolve_texture_value(state, file).filter(|_| !file.is_nil());
     let Some((path, file_data_id)) = source else {
-        return Err(rilua::runtime_error("Usage: self:SetMask(file)"));
+        return Err(usage_error(state, 2, "Usage: self:SetMask(file)"));
     };
     let mut sim = borrow_state_mut(state)?;
     let resolves = texture_source_resolves(path.as_deref(), file_data_id, &sim);

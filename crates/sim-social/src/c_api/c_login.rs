@@ -115,7 +115,6 @@ fn get_selected_super_district_id(state: &mut LuaState) -> LuaResult<u32> {
 fn select_super_district(state: &mut LuaState) -> LuaResult<u32> {
     let super_district_id = c_district_utils::read_super_district_id(
         state,
-        "SelectSuperDistrict",
         "Usage: SelectSuperDistrict(superDistrictID)",
     )?;
     let is_available = borrow_state(state)?

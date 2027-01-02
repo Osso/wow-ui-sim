@@ -9,7 +9,8 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_api::sim_substates::{GossipQuestRow, GossipState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 /// `Enum.QuestFrequency`.
 const DAILY: i32 = 1;
@@ -197,7 +198,7 @@ fn dig_site_blob(state: &mut LuaState) -> LuaResult<u32> {
 
 fn task_areas(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Nil | Val::Table(_)) {
-        return Err(runtime_error("Usage: GetTaskPOIs([table])"));
+        return Err(plain_usage_error(state, "Usage: GetTaskPOIs([table])"));
     }
     let table = argument_table(state, 1)?;
     state.push(table);

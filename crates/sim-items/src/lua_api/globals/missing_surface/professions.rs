@@ -8,6 +8,7 @@ use sim_base::lua_api::globals::missing_surface::professions::primary_profession
 pub(crate) use sim_base::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
 pub(crate) use sim_base::lua_api::globals::missing_surface::professions::publish_profession_change;
 pub(crate) use sim_base::lua_api::globals::missing_surface::professions::show_professions_frame;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 #[cfg(trade_skill_ui_api)]
 pub mod concentration;
 #[cfg(feature = "client-mists")]
@@ -83,7 +84,7 @@ fn c_crafting_orders_get_order_claim_info(state: &mut LuaState) -> LuaResult<u32
 pub fn view_guild_recipes(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     let number = coerce_number(state, value)
-        .ok_or_else(|| rilua::runtime_error("Usage: ViewGuildRecipes(skillLineID)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: ViewGuildRecipes(skillLineID)"))?;
     let skill_line_id = truncated_integer(number)?;
     {
         let crafting = &mut borrow_state_mut(state)?.crafting;

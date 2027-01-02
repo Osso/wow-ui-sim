@@ -142,7 +142,7 @@ fn has_range(state: &mut LuaState) -> LuaResult<u32> {
 /// on Retail, PTR and Forever, clean room answers 328, D and 329, A; INFERRED: the name of the flag of
 /// the specialization). The catalogue has no flyout.
 fn is_in_range(state: &mut LuaState) -> LuaResult<u32> {
-    let (slot, bank) = read_spell_book_item_arguments(state, "C_SpellBook", "slot, bank")?;
+    let (slot, bank) = read_spell_book_item_arguments(state, "slot, bank")?;
     let id = if bank == PET_SPELL_BANK {
         book_spell(&*borrow_state(state)?, slot)
     } else {

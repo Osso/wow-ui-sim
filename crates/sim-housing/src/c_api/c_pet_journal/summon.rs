@@ -12,6 +12,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     // VERIFIED: Forever Shared/SlashCommands.lua:1682 calls this API.
@@ -52,7 +53,7 @@ fn register_old_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
 /// The usage texts are those of the client.
 #[cfg(modern_retail_api)]
 fn required_guid(state: &LuaState, usage: &str) -> LuaResult<String> {
-    text_argument(state, 1).ok_or_else(|| rilua::runtime_error(usage))
+    text_argument(state, 1).ok_or_else(|| usage_error(state, 1, usage))
 }
 
 /// INFERRED: false, because the journal knows no wild pet that the player could capture.

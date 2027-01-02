@@ -12,6 +12,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, mt, "GetBoundsRect", get_bounds_rect)?;
@@ -181,7 +182,11 @@ fn clamp_dimension(state: &LuaState, index: i32) -> LuaResult<f32> {
         _ => None,
     };
     number.map(|n| n as f32).ok_or_else(|| {
-        rilua::runtime_error("Usage: self:SetClampRectInsets(left, right, top, bottom)")
+        usage_error(
+            state,
+            index,
+            "Usage: self:SetClampRectInsets(left, right, top, bottom)",
+        )
     })
 }
 

@@ -7,7 +7,8 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register_tutorial_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_c_tutorial_table(state);
@@ -164,7 +165,7 @@ pub fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn tutorial_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<u32>> {
     let Val::Num(value) = stack_val(state, 1) else {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     };
     let value = value.trunc();
     if !(1.0..=f64::from(LAST_TUTORIAL_ID)).contains(&value) {

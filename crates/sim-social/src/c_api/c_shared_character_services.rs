@@ -8,6 +8,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, tabl
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaError, LuaResult, RustFn, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     // Wrath has no such namespace.
@@ -82,7 +83,7 @@ fn has_seen_free_promotional_upgrade_popup(state: &mut LuaState) -> LuaResult<u3
 
 fn set_promotional_popup_seen(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Bool(seen) = stack_val(state, 1) else {
-        return Err(usage_error("SetPromotionalPopupSeen(seen)"));
+        return Err(usage_error(state, "SetPromotionalPopupSeen(seen)"));
     };
     borrow_state_mut(state)?.cvars.set(
         "seenAsiaCharacterUpgradePopup",
@@ -91,8 +92,8 @@ fn set_promotional_popup_seen(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn usage_error(usage: &str) -> LuaError {
-    runtime_error(format!("Usage: C_SharedCharacterServices.{usage}"))
+fn usage_error(state: &LuaState, usage: &str) -> LuaError {
+    plain_usage_error(state, &format!("Usage: {usage}"))
 }
 
 // VERIFIED on Mists, Forever and Retail (answer 345, part 5): expansion IDs in two CVars, without
@@ -111,7 +112,8 @@ fn read_seen(state: &mut LuaState, key: &str) -> LuaResult<u32> {
 }
 
 fn write_seen(state: &mut LuaState, key: &str, usage: &str) -> LuaResult<u32> {
-    let expansion = coerce_number(state, stack_val(state, 1)).ok_or_else(|| usage_error(usage))?;
+    let expansion =
+        coerce_number(state, stack_val(state, 1)).ok_or_else(|| usage_error(state, usage))?;
     let expansion = expansion as i32;
     borrow_state_mut(state)?
         .cvars
@@ -131,7 +133,7 @@ fn set_seen_upgrade(state: &mut LuaState) -> LuaResult<u32> {
     write_seen(
         state,
         UPGRADE_POPUP,
-        "SetCharacterUpgradePopupSeen(expansionID)",
+        "SetCharacterUpgradePopupSeen(expansion_id)",
     )
 }
 
@@ -139,6 +141,6 @@ fn set_seen_trial(state: &mut LuaState) -> LuaResult<u32> {
     write_seen(
         state,
         TRIAL_POPUP,
-        "SetExpansionTrialPopupSeen(expansionID)",
+        "SetExpansionTrialPopupSeen(expansion_id)",
     )
 }

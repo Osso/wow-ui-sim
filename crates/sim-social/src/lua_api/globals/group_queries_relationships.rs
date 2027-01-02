@@ -23,6 +23,7 @@ pub(crate) use sim_base::lua_api::globals::group_queries::relationships::is_grou
 pub(crate) use sim_base::lua_api::globals::group_queries::relationships::is_unit_dead;
 pub(crate) use sim_base::lua_api::globals::group_queries::relationships::range_refused;
 pub(crate) use sim_base::lua_api::globals::group_queries::relationships::unit_is_connected_in_state;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// `UnitInParty(unit)` — true when the unit is a member of the player's
 /// party (including the player).
@@ -71,9 +72,11 @@ pub(super) fn unit_in_subgroup(state: &mut LuaState) -> LuaResult<u32> {
 fn read_subgroup_unit(state: &LuaState) -> LuaResult<String> {
     match stack_val(state, 1) {
         Val::Nil => Ok(String::new()),
-        Val::Str(_) => val_to_string(state, stack_val(state, 1)).ok_or_else(subgroup_usage_error),
+        Val::Str(_) => {
+            val_to_string(state, stack_val(state, 1)).ok_or_else(|| subgroup_usage_error(state, 1))
+        }
         Val::Num(number) => Ok(number.to_string()),
-        _ => Err(subgroup_usage_error()),
+        _ => Err(subgroup_usage_error(state, 1)),
     }
 }
 
@@ -83,12 +86,16 @@ fn read_subgroup_index(state: &LuaState) -> LuaResult<Option<i64>> {
         Val::Num(number) if number.is_finite() && (0.0..=u32::MAX as f64).contains(&number) => {
             Ok(Some((number - 1.0).trunc() as i64))
         }
-        _ => Err(subgroup_usage_error()),
+        _ => Err(subgroup_usage_error(state, 2)),
     }
 }
 
-fn subgroup_usage_error() -> rilua::LuaError {
-    rilua::runtime_error("Usage: UnitInSubgroup(unit [, partyIndex])")
+fn subgroup_usage_error(state: &LuaState, index: i32) -> rilua::LuaError {
+    usage_error(
+        state,
+        index,
+        "Usage: local result = UnitInSubgroup([unit, partyIndex])",
+    )
 }
 
 fn select_subgroup_owner(sim: &SimState, index: Option<i64>) -> Option<&SubgroupOwnerRoster> {

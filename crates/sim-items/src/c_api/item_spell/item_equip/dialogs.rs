@@ -9,8 +9,8 @@ use rilua::{LuaResult, vm::state::LuaState};
 
 // R88h240: both equip responses consume a pending operation index, not an
 // inventory slot. Take the record before publishing any cursor/lock events.
-fn take_equip(state: &mut LuaState, api: &str) -> LuaResult<Option<PendingEquip>> {
-    let index = read_untainted_signed32_argument(state, 1, api, "index")?;
+fn take_equip(state: &mut LuaState) -> LuaResult<Option<PendingEquip>> {
+    let index = read_untainted_signed32_argument(state, 1, "index")?;
     let Ok(index) = usize::try_from(index) else {
         return Ok(None);
     };
@@ -26,7 +26,7 @@ fn take_equip(state: &mut LuaState, api: &str) -> LuaResult<Option<PendingEquip>
 }
 
 pub(crate) fn equip_pending(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(pending) = take_equip(state, "EquipPendingItem")? else {
+    let Some(pending) = take_equip(state)? else {
         return Ok(0);
     };
     let staged = {
@@ -48,7 +48,7 @@ pub(crate) fn equip_pending(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn cancel_equip(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some(pending) = take_equip(state, "CancelPendingEquip")? {
+    if let Some(pending) = take_equip(state)? {
         clear_held_item(state, pending.identity)?;
     }
     Ok(0)

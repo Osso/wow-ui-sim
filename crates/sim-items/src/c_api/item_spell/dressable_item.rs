@@ -7,12 +7,13 @@ use crate::c_api::tooltip_getter_args::allowed_when_untainted;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn is_dressable_item(state: &mut LuaState) -> LuaResult<u32> {
     let value = allowed_when_untainted(state, 1, "IsDressableItem")?;
     if !matches!(value, Val::Num(_) | Val::Str(_)) {
-        return Err(runtime_error("Usage: IsDressableItem(itemInfo)"));
+        return Err(plain_usage_error(state, "Usage: IsDressableItem(itemInfo)"));
     }
     let item_id = parse_item_id_key(state, value);
     let dressable = {

@@ -1,5 +1,4 @@
 pub(crate) use sim_base::c_api::helpers::argument_table;
-pub(crate) use sim_base::c_api::helpers::bad_argument;
 pub(crate) use sim_base::c_api::helpers::checked;
 #[cfg(any(
     all(not(feature = "client-wrath"), ptr_forever_api),
@@ -35,6 +34,7 @@ pub(super) use sim_base::c_api::helpers::require_untainted_value;
 ))]
 pub(crate) use sim_base::c_api::helpers::set_namespace_member;
 pub(crate) use sim_base::c_api::helpers::set_table_array;
+pub(crate) use sim_base::c_api::helpers::usage_error;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) use sim_base::c_api::helpers::usage_number;
 #[cfg(not(feature = "client-wrath"))]

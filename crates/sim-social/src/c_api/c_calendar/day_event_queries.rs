@@ -8,15 +8,16 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn query_first_pending_invite(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local firstPendingInvite = C_Calendar.GetFirstPendingInvite(offsetMonths, monthDay)";
     let offset = civil::numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && *n >= f64::from(i32::MIN) && *n <= f64::from(i32::MAX))
-        .ok_or_else(|| rilua::runtime_error(USAGE))? as i32;
+        .ok_or_else(|| usage_error(state, 1, USAGE))? as i32;
     let day = civil::numeric_argument(state, 2)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| rilua::runtime_error(USAGE))? as u32;
+        .ok_or_else(|| usage_error(state, 2, USAGE))? as u32;
     let position = first_pending_position(&*borrow_state(state)?, offset, day);
     state.push(position.map_or(Val::Nil, |index| Val::Num((index + 1) as f64)));
     Ok(1)

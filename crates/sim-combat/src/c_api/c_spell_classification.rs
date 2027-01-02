@@ -80,7 +80,7 @@ fn consumable(state: &mut LuaState) -> LuaResult<u32> {
 }
 fn external_defensive(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local isExternalDefensive = C_Spell.IsExternalDefensive(spellID)";
-    let id = super::c_spell::read_plain_spell_id(state, "IsExternalDefensive", USAGE)?;
+    let id = super::c_spell::read_plain_spell_id(state, USAGE)?;
     let value = classify(state, id)?.external_defensive;
     state.push(Val::Bool(value));
     Ok(1)

@@ -1,7 +1,8 @@
 //! R88h308: the saved-instance tuple is separate from the chat link.
 use super::{create_string, saved_row, stack_i32};
 use crate::lua_api::state::SavedInstanceRow;
-use rilua::{LuaResult, Val, runtime_error, vm::state::LuaState};
+use rilua::{LuaResult, Val, vm::state::LuaState};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const EXTENSION_BLOCKED: u32 = 0x10;
 
@@ -12,8 +13,8 @@ pub(super) fn get_num_saved_world_bosses(state: &mut LuaState) -> LuaResult<u32>
 }
 
 pub(super) fn get_saved_world_boss_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index =
-        stack_i32(state, 1).ok_or_else(|| runtime_error("Usage: GetSavedWorldBossInfo(index)"))?;
+    let index = stack_i32(state, 1)
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetSavedWorldBossInfo(index)"))?;
     let boss = super::borrow_state(state)?
         .world
         .saved_world_bosses
@@ -35,7 +36,8 @@ pub(super) fn get_saved_world_boss_info(state: &mut LuaState) -> LuaResult<u32> 
 
 pub(super) fn set_saved_instance_extend(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(index), Val::Bool(extend)) = (stack_i32(state, 1), super::stack_val(state, 2)) else {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: SetSavedInstanceExtend(index, extend)",
         ));
     };
@@ -52,8 +54,8 @@ pub(super) fn set_saved_instance_extend(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn get_saved_instance_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index =
-        stack_i32(state, 1).ok_or_else(|| runtime_error("Usage: GetSavedInstanceInfo(index)"))?;
+    let index = stack_i32(state, 1)
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetSavedInstanceInfo(index)"))?;
     let Some(row) = saved_row(state, index) else {
         state.push(Val::Nil);
         state.push(Val::Num(0.0));

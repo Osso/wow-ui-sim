@@ -10,12 +10,13 @@
 //! VERIFIED for Mists (clean room answer 112): the type strings, the nil toggle, `CAN_SELECT`
 //! as value 11, and the fixed IDs of challenge mode and LFR.
 
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use std::sync::OnceLock;
 
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 macro_rules! difficulty_csv {
     ($build:literal) => {
@@ -137,7 +138,7 @@ pub(crate) fn difficulty_row(id: i32) -> Option<&'static Difficulty> {
 
 fn difficulty_argument(state: &mut LuaState) -> LuaResult<Option<&'static Difficulty>> {
     let id = f64::from_stack(state, 1)
-        .map_err(|_| runtime_error("Usage: expected difficultyID number"))?;
+        .map_err(|_| usage_error(state, 1, "Usage: expected difficultyID number"))?;
     Ok(difficulties().iter().find(|row| f64::from(row.id) == id))
 }
 

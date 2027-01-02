@@ -14,6 +14,7 @@ use crate::lua_bridge::{FromStack, stack_val};
 use crate::server_time::server_time_seconds;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_data::garrison_followers::{FollowerType, SetItem};
 
 /// VERIFIED (answer 523-A), in copper.
@@ -360,7 +361,7 @@ fn is_above_soft_cap(state: &mut LuaState) -> LuaResult<u32> {
 fn followers_for_mechanic(state: &mut LuaState) -> LuaResult<u32> {
     let Some((id, _)) = follower_type(state)? else {
         let usage = "Usage: C_Garrison.GetNumFollowersForMechanic(followerType, mechanicID)";
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 1, usage));
     };
     let followers = active_followers(state, id)?;
     let mechanic = u32::from_stack(state, 2)?;

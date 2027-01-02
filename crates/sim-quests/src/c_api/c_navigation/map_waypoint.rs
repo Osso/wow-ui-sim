@@ -9,8 +9,7 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(crate) use sim_base::c_api::c_navigation::map_waypoint::MapWaypoint;
 
 pub(super) fn query(state: &mut LuaState) -> LuaResult<u32> {
-    let map =
-        read_untainted_signed32_argument(state, 1, "GetNextWaypointForMap", "expected a map ID")?;
+    let map = read_untainted_signed32_argument(state, 1, "expected a map ID")?;
     let waypoint = borrow_state(state)?
         .super_track
         .map_waypoints

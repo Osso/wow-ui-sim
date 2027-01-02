@@ -1,7 +1,7 @@
 //! PTR R78 required arguments and neutral, host-only call observations.
 //! No request serialization, outcomes, events, or inferred reader conversions.
 
-use crate::c_api::helpers::bad_argument;
+use crate::c_api::helpers::usage_error;
 use crate::lua_api::methods::{borrow_state_mut, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -89,9 +89,9 @@ fn on_player_interaction(state: &mut LuaState) -> LuaResult<u32> {
 fn set_player_model_hidden_state(state: &mut LuaState) -> LuaResult<u32> {
     let argument = stack_val(state, 1);
     if matches!(argument, Val::Nil) {
-        return Err(bad_argument(
+        return Err(usage_error(
+            state,
             1,
-            "SetPlayerModelHiddenState",
             "Usage: C_CharacterCreation.SetPlayerModelHiddenState(hiddenState)",
         ));
     }
@@ -131,7 +131,7 @@ fn create_character(state: &mut LuaState) -> LuaResult<u32> {
     ];
     for (index, argument) in arguments.iter().enumerate() {
         if matches!(argument, Val::Nil) {
-            return Err(bad_argument(index as i32 + 1, "CreateCharacter", USAGE));
+            return Err(usage_error(state, index as i32 + 1, USAGE));
         }
     }
     let faction = stack_val(state, 4);

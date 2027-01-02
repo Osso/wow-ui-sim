@@ -33,12 +33,8 @@ pub fn parse_optional_item_context(
     if value == Val::Nil {
         return Ok(None);
     }
-    let signed = crate::c_api::read_untainted_signed32_argument(
-        state,
-        position,
-        API_NAME,
-        GET_ITEM_BY_ID_USAGE,
-    )?;
+    let signed =
+        crate::c_api::read_untainted_signed32_argument(state, position, GET_ITEM_BY_ID_USAGE)?;
     let context = signed as u8;
     Ok(Some(u32::from(if context <= 191 { context } else { 0 })))
 }
@@ -51,12 +47,8 @@ pub fn parse_optional_treasure_level(
     if value == Val::Nil {
         return Ok(None);
     }
-    let signed = crate::c_api::read_untainted_signed32_argument(
-        state,
-        position,
-        API_NAME,
-        GET_ITEM_BY_ID_USAGE,
-    )?;
+    let signed =
+        crate::c_api::read_untainted_signed32_argument(state, position, GET_ITEM_BY_ID_USAGE)?;
     // INFERRED (simulator mapping): preserve the native signed32 request's complete bit pattern.
     Ok(Some(signed as u32))
 }

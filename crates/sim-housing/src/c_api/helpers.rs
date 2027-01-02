@@ -1,4 +1,3 @@
-pub(crate) use sim_base::c_api::helpers::bad_argument;
 #[cfg(modern_retail_api)]
 pub(crate) use sim_base::c_api::helpers::checked;
 pub(crate) use sim_base::c_api::helpers::ensure_namespace;
@@ -18,6 +17,7 @@ pub(crate) use sim_base::c_api::helpers::read_untainted_signed32_argument;
 pub(crate) use sim_base::c_api::helpers::register_methods;
 pub(crate) use sim_base::c_api::helpers::set_namespace_member;
 pub(crate) use sim_base::c_api::helpers::set_table_array;
+pub(crate) use sim_base::c_api::helpers::usage_error;
 #[cfg(not(feature = "client-wrath"))]
 pub(crate) use sim_base::c_api::helpers::validate_supplied_relation_id;
 pub mod json_records;

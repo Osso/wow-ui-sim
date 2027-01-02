@@ -4,6 +4,7 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::table_security::unwrap_secret;
 use rilua::vm::{state::LuaState, value::Userdata};
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 struct BindingSettings {
     enabled: bool,
@@ -186,7 +187,9 @@ pub(super) fn validate_font_string(state: &mut LuaState) -> LuaResult<u32> {
     }
     #[cfg(feature = "forbidden-aspects")]
     if public != value && !rilua::api::state_is_secure(state) {
-        return Err(runtime_error(
+        return Err(usage_error(
+            state,
+            1,
             "Attempt to access forbidden object from code tainted by an AddOn - Usage: self:SetFontString(fontString)",
         ));
     }

@@ -15,7 +15,8 @@ use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use crate::lua_api::state::{ScenarioState, ScenarioStep, SimState};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 /// The type of the Scenario table that `TreatScenarioAsDungeon` tests.
 const DUNGEON_SCENARIO_TYPE: i32 = 3;
@@ -170,7 +171,8 @@ fn step_argument(state: &LuaState) -> Option<i32> {
 /// The reward of the step record: the current scenario has no effect.
 fn get_bonus_step_reward_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let Some(step_id) = step_argument(state) else {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: C_Scenario.GetBonusStepRewardQuestID(stepID)",
         ));
     };

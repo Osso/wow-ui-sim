@@ -4,7 +4,8 @@ use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 use super::stdlib_arguments::coerce_number;
 
@@ -113,7 +114,8 @@ fn get_num_languages(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_language_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = coerce_number(state, stack_val(state, 1))
-        .ok_or_else(|| runtime_error("Usage: GetLanguageByIndex(index)"))? as i64;
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetLanguageByIndex(index)"))?
+        as i64;
     let known = known_languages(state)?;
     let row = usize::try_from(index.saturating_sub(1)).ok();
     let Some(language) = row.and_then(|row| known.get(row)) else {

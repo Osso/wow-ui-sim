@@ -12,6 +12,7 @@ use crate::lua_api::methods::{
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 mod control;
 pub mod creation;
@@ -311,9 +312,13 @@ fn read_animation_target(state: &LuaState) -> LuaResult<u64> {
     } else {
         ""
     };
-    Err(rilua::runtime_error(format!(
-        "bad argument #1 to 'SetTarget' ({reason}Usage: local success = self:SetTarget(target))"
-    )))
+    Err(usage_error(
+        state,
+        2,
+        &format!(
+            "bad argument #1 to 'SetTarget' ({reason}Usage: local success = self:SetTarget(target))"
+        ),
+    ))
 }
 
 fn is_animation_target(sim: &crate::lua_api::SimState, id: u64) -> bool {
@@ -613,7 +618,7 @@ pub(super) fn animation_set_smooth_progress(state: &mut LuaState) -> LuaResult<u
     let usage = "Usage: self:SetSmoothProgress(durationSec)";
     let progress = crate::c_api::helpers::usage_number(state, 2, usage)?;
     if !(progress as f32).is_finite() {
-        return Err(rilua::runtime_error(usage));
+        return Err(usage_error(state, 2, usage));
     }
     with_animation_state_mut(state, |a| a.smooth_progress = progress)?;
     Ok(0)

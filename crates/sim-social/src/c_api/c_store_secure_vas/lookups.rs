@@ -58,11 +58,11 @@ pub fn get_characters_for_realm(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let rows = if ACTIVE.shares_retail_12_api() {
-        let realm_address = read_realm_address(state, 1, GET_CHARACTERS)?;
-        let guild_only = read_truthy_argument(state, 2, GET_CHARACTERS)?;
+        let realm_address = read_realm_address(state, 1)?;
+        let guild_only = read_truthy_argument(state, 2)?;
         characters_for_realm(state, realm_address, guild_only)?
     } else {
-        let realm_name = read_text_bytes(state, 1, GET_CHARACTERS)?;
+        let realm_name = read_text_bytes(state, 1)?;
         characters_for_realm_name(state, &realm_name)?
     };
     super::pending_error(state, GET_CHARACTERS)?;
@@ -74,7 +74,7 @@ pub fn get_character_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let guid = read_guid(state, 1, GET_CHARACTER)?;
+    let guid = read_guid(state, 1)?;
     let character = find_character_object(state, &guid)?;
     super::pending_error(state, GET_CHARACTER)?;
     push_optional_character(state, character.as_ref());
@@ -85,8 +85,8 @@ pub fn get_wow_account_guid_from_name(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let name = read_text_bytes(state, 1, GET_ACCOUNT_GUID)?;
-    let local = read_truthy_argument(state, 2, GET_ACCOUNT_GUID)?;
+    let name = read_text_bytes(state, 1)?;
+    let local = read_truthy_argument(state, 2)?;
     let guid = account_guid(state, &name, local)?;
     super::pending_error(state, GET_ACCOUNT_GUID)?;
     push_guid(state, guid.as_deref());
@@ -123,8 +123,8 @@ pub fn get_eligible_races_for_vas_service(state: &mut LuaState) -> LuaResult<u32
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let guid = read_guid(state, 1, GET_ELIGIBLE_RACES)?;
-    let service = read_service_type(state, 2, GET_ELIGIBLE_RACES)?;
+    let guid = read_guid(state, 1)?;
+    let service = read_service_type(state, 2)?;
     let result = race_eligibility(state, &guid, service)?;
     super::pending_error(state, GET_ELIGIBLE_RACES)?;
     push_optional_races(state, result.as_deref());
@@ -135,7 +135,7 @@ pub fn get_guild_master_info_for_character(state: &mut LuaState) -> LuaResult<u3
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let guid = read_guid(state, 1, GET_GUILD_INFO)?;
+    let guid = read_guid(state, 1)?;
     let info = guild_master_info(state, &guid)?;
     super::pending_error(state, GET_GUILD_INFO)?;
     push_optional_guild_info(state, info.as_ref());
@@ -146,7 +146,7 @@ pub fn get_vas_service_type(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let product_id = read_signed_product_id(state, GET_SERVICE_TYPE)?;
+    let product_id = read_signed_product_id(state)?;
     let service = service_type_for_product(state, product_id)?;
     super::pending_error(state, GET_SERVICE_TYPE)?;
     state.push(service.map_or(Val::Nil, |value| Val::Num(f64::from(value))));
@@ -342,23 +342,18 @@ fn service_type_for_product_type(product_type: u32) -> Option<u32> {
     }
 }
 
-pub fn read_guid(state: &LuaState, index: i32, method: &str) -> LuaResult<Outcome> {
-    let value = read_secure_argument(state, index, method)?;
-    let bytes = text_bytes(state, value, index, method)?;
+pub fn read_guid(state: &LuaState, index: i32) -> LuaResult<Outcome> {
+    let value = read_secure_argument(state, index)?;
+    let bytes = text_bytes(state, value, index)?;
     Ok(borrow_state(state)?.store_glue.resolve_guid(&bytes))
 }
 
-pub fn read_text_bytes(state: &LuaState, index: i32, method: &str) -> LuaResult<Vec<u8>> {
-    let value = read_secure_argument(state, index, method)?;
-    text_bytes(state, value, index, method)
+pub fn read_text_bytes(state: &LuaState, index: i32) -> LuaResult<Vec<u8>> {
+    let value = read_secure_argument(state, index)?;
+    text_bytes(state, value, index)
 }
 
-pub(super) fn text_bytes(
-    state: &LuaState,
-    value: Val,
-    index: i32,
-    method: &str,
-) -> LuaResult<Vec<u8>> {
+pub(super) fn text_bytes(state: &LuaState, value: Val, index: i32) -> LuaResult<Vec<u8>> {
     match value {
         Val::Num(number) => Ok(Val::Num(number).to_string().into_bytes()),
         Val::Str(reference) => Ok(state
@@ -367,23 +362,23 @@ pub(super) fn text_bytes(
             .get(reference)
             .map(|string| string.data().to_vec())
             .unwrap_or_default()),
-        _ => Err(helpers::bad_argument(index, method, INVALID_ARGUMENT)),
+        _ => Err(helpers::usage_error(state, index, INVALID_ARGUMENT)),
     }
 }
 
-pub fn read_realm_address(state: &LuaState, index: i32, method: &str) -> LuaResult<u32> {
-    let value = read_secure_argument(state, index, method)?;
+pub fn read_realm_address(state: &LuaState, index: i32) -> LuaResult<u32> {
+    let value = read_secure_argument(state, index)?;
     let number = numeric_value(state, value)
         .filter(|number| number.is_finite())
-        .ok_or_else(|| helpers::bad_argument(index, method, INVALID_ARGUMENT))?;
+        .ok_or_else(|| helpers::usage_error(state, index, INVALID_ARGUMENT))?;
     Ok(number.trunc() as u32)
 }
 
-pub(super) fn read_signed_product_id(state: &LuaState, method: &str) -> LuaResult<i32> {
-    let value = read_secure_argument(state, 1, method)?;
+pub(super) fn read_signed_product_id(state: &LuaState) -> LuaResult<i32> {
+    let value = read_secure_argument(state, 1)?;
     let number = numeric_value(state, value)
         .filter(|number| number.is_finite() && (i32::MIN as f64..=i32::MAX as f64).contains(number))
-        .ok_or_else(|| helpers::bad_argument(1, method, INVALID_ARGUMENT))?;
+        .ok_or_else(|| helpers::usage_error(state, 1, INVALID_ARGUMENT))?;
     Ok(number.trunc() as i32)
 }
 
@@ -399,26 +394,26 @@ pub(super) fn numeric_value(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
-pub(super) fn read_truthy_argument(state: &LuaState, index: i32, method: &str) -> LuaResult<bool> {
-    let value = read_secure_argument(state, index, method)?;
+pub(super) fn read_truthy_argument(state: &LuaState, index: i32) -> LuaResult<bool> {
+    let value = read_secure_argument(state, index)?;
     Ok(value != Val::Bool(false))
 }
 
-fn read_service_type(state: &LuaState, index: i32, method: &str) -> LuaResult<u8> {
-    let value = read_secure_argument(state, index, method)?;
+fn read_service_type(state: &LuaState, index: i32) -> LuaResult<u8> {
+    let value = read_secure_argument(state, index)?;
     let number = numeric_value(state, value).unwrap_or(0.0);
     if !number.is_finite() {
-        return Err(helpers::bad_argument(index, method, INVALID_ARGUMENT));
+        return Err(helpers::usage_error(state, index, INVALID_ARGUMENT));
     }
     let service = number.trunc() as i128 as u8;
     if service > 9 {
-        return Err(helpers::bad_argument(index, method, INVALID_ARGUMENT));
+        return Err(helpers::usage_error(state, index, INVALID_ARGUMENT));
     }
     Ok(service)
 }
 
-pub(super) fn read_secure_argument(state: &LuaState, index: i32, method: &str) -> LuaResult<Val> {
-    c_store_glue::read_argument_at(state, index, method, INVALID_ARGUMENT, "C_StoreSecure")
+pub(super) fn read_secure_argument(state: &LuaState, index: i32) -> LuaResult<Val> {
+    c_store_glue::read_argument_at(state, index, INVALID_ARGUMENT, "C_StoreSecure")
 }
 
 pub(super) fn guid_matches(guid: &Outcome, text: &str) -> bool {

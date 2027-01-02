@@ -6,6 +6,7 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(crate) use sim_base::c_api::c_pvp::outdoor_wait_state::WINTERGRASP;
 use sim_base::c_api::c_pvp::outdoor_wait_state::unix_seconds;
 use sim_base::c_api::c_pvp::outdoor_wait_state::wait_keys;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetOutdoorPvPWaitTime", query)
@@ -69,9 +70,9 @@ fn read_map_id(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
             .and_then(|s| s.trim().parse::<f64>().ok()),
         _ => None,
     }
-    .ok_or_else(|| runtime_error(usage.to_owned()))?;
+    .ok_or_else(|| usage_error(state, 1, usage))?;
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(runtime_error(usage.to_owned()));
+        return Err(usage_error(state, 1, usage));
     }
     Ok(number.trunc() as i32)
 }

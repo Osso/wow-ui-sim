@@ -1,5 +1,5 @@
 use super::helpers::{
-    bad_argument, ensure_namespace, parse_numeric_string, validate_supplied_relation_id,
+    ensure_namespace, parse_numeric_string, usage_error, validate_supplied_relation_id,
 };
 use super::number_argument::{NumberKind, checked_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -38,8 +38,6 @@ const METHODS: &[(&str, RustFn)] = &[
 const MAP_PIN_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedMapPin(type, typeID)";
 const VIGNETTE_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedVignette(vignetteGUID)";
 const QUEST_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedQuestID(questID)";
-
-const USER_WAYPOINT_SET_FUNCTION: &str = "C_SuperTrack.SetSuperTrackedUserWaypoint";
 const USER_WAYPOINT_SET_USAGE: &str =
     "Usage: C_SuperTrack.SetSuperTrackedUserWaypoint(superTracked)";
 
@@ -551,24 +549,20 @@ fn read_user_waypoint_flag(state: &LuaState) -> LuaResult<bool> {
     if rilua::table_security::is_secret_value(state, value)
         && !rilua::table_security::can_access_secrets(state)
     {
-        return Err(user_waypoint_secret_argument_error());
+        return Err(user_waypoint_secret_argument_error(state));
     }
     let value = rilua::table_security::unwrap_secret(state, value)
-        .map_err(|_| user_waypoint_secret_argument_error())?;
+        .map_err(|_| user_waypoint_secret_argument_error(state))?;
     if matches!(value, Val::Nil) {
-        return Err(bad_argument(
-            1,
-            USER_WAYPOINT_SET_FUNCTION,
-            USER_WAYPOINT_SET_USAGE,
-        ));
+        return Err(usage_error(state, 1, USER_WAYPOINT_SET_USAGE));
     }
     Ok(!matches!(value, Val::Bool(false)))
 }
 
-fn user_waypoint_secret_argument_error() -> rilua::LuaError {
-    bad_argument(
+fn user_waypoint_secret_argument_error(state: &LuaState) -> rilua::LuaError {
+    usage_error(
+        state,
         1,
-        USER_WAYPOINT_SET_FUNCTION,
         &format!(
             "{USER_WAYPOINT_SET_USAGE}. Secret values are only allowed during untainted execution for this argument."
         ),

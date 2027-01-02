@@ -4,8 +4,7 @@
 #[cfg(not(feature = "client-wrath"))]
 use crate::c_api::helpers::usage_text;
 #[cfg(not(feature = "client-wrath"))]
-use crate::c_api::number_argument::read_usage_number;
-use crate::c_api::number_argument::{NumberKind, read_number};
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::state::MoviePlaybackState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
@@ -51,7 +50,7 @@ fn enable_subtitles(state: &mut LuaState) -> LuaResult<u32> {
 /// The start result of a movie. Nothing plays, so the optional `looping` has no effect.
 fn start_movie(state: &mut LuaState) -> LuaResult<u32> {
     let frame_id = frame_id_from_stack(state, 1)?;
-    let movie_id = read_number(state, 2, "StartMovie", NumberKind::Int32, START_MOVIE_USAGE)?;
+    let movie_id = read_usage_number(state, 2, NumberKind::Int32, START_MOVIE_USAGE)?;
     require_movie_frame(state, frame_id, "StartMovie")?;
     let mut sim = borrow_state_mut(state)?;
     // A negative ID has no movie row, as its unsigned form.

@@ -1,4 +1,3 @@
-pub(crate) use sim_base::c_api::helpers::bad_argument;
 pub(crate) use sim_base::c_api::helpers::checked;
 pub(crate) use sim_base::c_api::helpers::ensure_namespace;
 #[cfg(feature = "aura-containers")]
@@ -25,6 +24,7 @@ pub(crate) use sim_base::c_api::helpers::set_global_val;
 #[cfg(feature = "aura-containers")]
 pub(crate) use sim_base::c_api::helpers::set_namespace_member;
 pub(crate) use sim_base::c_api::helpers::set_table_array;
+pub(crate) use sim_base::c_api::helpers::usage_error;
 pub(crate) use sim_base::c_api::helpers::validate_supplied_relation_id;
 pub mod json_records;
 pub(crate) use json_records::allocate_lua_value_from_json;

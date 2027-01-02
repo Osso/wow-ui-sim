@@ -134,7 +134,6 @@ fn is_tracking(state: &mut LuaState) -> LuaResult<u32> {
     let trackable_id = read_untainted_signed32_argument(
         state,
         2,
-        "IsTracking",
         "Usage: local isTracking = C_ContentTracking.IsTracking(trackableType, trackableID)",
     )?;
     let matches = borrow_state(state)?

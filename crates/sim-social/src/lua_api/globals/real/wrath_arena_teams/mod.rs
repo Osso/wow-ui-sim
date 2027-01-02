@@ -11,8 +11,9 @@ mod registrar;
 use super::wrath_spellbook::numeric_argument;
 use crate::event::{Event, EventArg};
 use crate::lua_api::SimState;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     queries::register(lua)?;
@@ -24,7 +25,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn integer_argument(state: &LuaState, position: i32, usage: &str) -> LuaResult<i64> {
     numeric_argument(state, position)
         .map(|number| number as i64)
-        .ok_or_else(|| runtime_error(format!("Usage: {usage}")))
+        .ok_or_else(|| plain_usage_error(state, &format!("Usage: {usage}")))
 }
 
 fn queue_team_update(sim: &mut SimState) {

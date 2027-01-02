@@ -21,6 +21,7 @@ use crate::lua_api::tooltip::TooltipLine;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn c_tooltip_info_method(state: &mut LuaState, method: &str, args: &[Val]) -> LuaResult<Val> {
     let getters = registry_get(state, TOOLTIP_GETTERS);
@@ -980,7 +981,8 @@ pub fn equipment_set_id(state: &LuaState, value: Val) -> LuaResult<Option<i32>> 
         return Ok(Some(number as i32));
     }
     let Val::Str(_) = value else {
-        return Err(rilua::runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: GameTooltip:SetEquipmentSet(setID or name)",
         ));
     };

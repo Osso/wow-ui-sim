@@ -7,6 +7,7 @@ use crate::lua_api::methods::{borrow_state, create_string, create_table, table_s
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::collections::HashSet;
 
 use super::data::{SEEDED_WORLD_QUEST_TIME_LEFT_MINUTES, WORLD_QUESTS};
@@ -237,7 +238,7 @@ pub(crate) fn build_tasks_table(state: &mut LuaState) -> LuaResult<u32> {
     let result = match stack_val(state, 1) {
         Val::Nil => create_table(state),
         table @ Val::Table(_) => table,
-        _ => return Err(rilua::runtime_error("Usage: GetTasksTable([table])")),
+        _ => return Err(plain_usage_error(state, "Usage: GetTasksTable([table])")),
     };
     let Val::Table(reference) = result else {
         unreachable!()

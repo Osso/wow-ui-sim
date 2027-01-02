@@ -16,12 +16,8 @@ pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn set_quest_timer(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "A_Admin.SetQuestTimer",
-        "questID must be a signed 32-bit number",
-    )?;
+    let quest_id =
+        read_untainted_signed32_argument(state, 1, "questID must be a signed 32-bit number")?;
     if quest_id <= 0 {
         return Err(runtime_error(SET_QUEST_TIMER_ERROR));
     }

@@ -14,6 +14,7 @@ use crate::lua_bridge::stack_val;
 use crate::widget::clamp_geometry::uses_retail_clamp_producers;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 /// `Tooltip:SetOwner(frame, anchor, xOffset, yOffset)`
 pub fn set_owner(state: &mut LuaState) -> LuaResult<u32> {
@@ -72,7 +73,10 @@ pub fn usage_error(
     let frame = sim.widgets.get(tooltip_id);
     let name = frame.and_then(|frame| frame.name.as_deref());
     let name = name.unwrap_or("GameTooltip");
-    Ok(rilua::runtime_error(format!("Usage: {name}:{signature}")))
+    Ok(plain_usage_error(
+        state,
+        &format!("Usage: {name}:{signature}"),
+    ))
 }
 
 fn prepare_owner_reassignment(

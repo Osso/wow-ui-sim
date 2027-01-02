@@ -13,6 +13,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const MINIMAP_ZOOM_KEY: &str = "__minimapZoom";
 const MINIMAP_ZOOM_LEVELS: i32 = 6;
@@ -129,7 +130,7 @@ fn set_icon_scale(state: &mut LuaState) -> LuaResult<u32> {
     let bound = f64::from(f32::MAX);
     let scale = super::methods_helpers::numeric_f64(state, stack_val(state, 2))
         .filter(|scale| (-bound..=bound).contains(scale))
-        .ok_or_else(|| rilua::runtime_error("Usage: Minimap:SetIconScale(scale)"))?;
+        .ok_or_else(|| usage_error(state, 2, "Usage: Minimap:SetIconScale(scale)"))?;
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
         frame.minimap_icon_scale = scale as f32;
     }
@@ -330,7 +331,9 @@ fn set_using_soft_cursor(state: &mut LuaState) -> LuaResult<u32> {
 fn update_mouseover_at_point(state: &mut LuaState) -> LuaResult<u32> {
     frame_id_from_stack(state, 1)?;
     if stack_num(state, 2).is_none() || stack_num(state, 3).is_none() {
-        return Err(rilua::runtime_error(
+        return Err(usage_error(
+            state,
+            3,
             "Usage: self:UpdateMouseoverAtPoint(x, y)",
         ));
     }

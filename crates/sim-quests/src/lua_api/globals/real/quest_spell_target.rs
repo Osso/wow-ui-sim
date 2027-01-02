@@ -12,6 +12,7 @@ use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 pub(crate) use sim_base::lua_api::globals::real::quest_spell_target::WorldMapSpell;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetWorldMapActionSpell", supply_spell)
@@ -65,7 +66,7 @@ pub fn click_button(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn quest_argument(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
     let value = stack_val(state, 1);
-    let number = coerce_number(state, value).ok_or_else(|| rilua::runtime_error(usage))?;
+    let number = coerce_number(state, value).ok_or_else(|| usage_error(state, 1, usage))?;
     truncated_integer(number)
 }
 

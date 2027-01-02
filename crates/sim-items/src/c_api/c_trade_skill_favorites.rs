@@ -6,6 +6,7 @@ use crate::lua_api::state_types::crafting::CraftingState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     // VERIFIED (PTR R85 and Retail WM83): IsRecipeFavorite and SetRecipeFavorite match.
@@ -46,7 +47,7 @@ fn recipe_id(state: &LuaState, usage: &str) -> LuaResult<i32> {
             .and_then(|string| super::helpers::parse_numeric_string(string.data())),
         _ => None,
     }
-    .ok_or_else(|| runtime_error(usage))?;
+    .ok_or_else(|| plain_usage_error(state, usage))?;
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
         return Err(runtime_error(format!(
             "integer overflow attempting to store {number:.6}"

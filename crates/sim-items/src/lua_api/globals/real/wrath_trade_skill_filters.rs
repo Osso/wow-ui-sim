@@ -6,6 +6,7 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 // Fresh native catalog counters/eligible slots are zero; filter masks are FFFFFFFF.
 // Neither native catalog getter checks window-open
@@ -43,7 +44,7 @@ pub(crate) fn inventory_filter(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_filter_index(state: &LuaState, usage: &str) -> LuaResult<i64> {
-    let value = numeric_argument(state, 1).ok_or_else(|| runtime_error(usage))?;
+    let value = numeric_argument(state, 1).ok_or_else(|| plain_usage_error(state, usage))?;
     Ok(i64::from(value as i32) - 1)
 }
 
@@ -85,7 +86,7 @@ pub(crate) fn reset_inventory(state: &mut LuaState) -> LuaResult<u32> {
 
 fn validate_reset(state: &LuaState, usage: &str, bad_ordinal: &str) -> LuaResult<()> {
     if !matches!(stack_val(state, 1), Val::Str(_) | Val::Num(_)) {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     }
     // lua_tonumber maps nonnumeric strings to zero, so they reset too.
     let ordinal = numeric_argument(state, 1).unwrap_or(0.0) as i32;

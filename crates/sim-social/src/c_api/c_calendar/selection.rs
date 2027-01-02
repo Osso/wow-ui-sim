@@ -7,7 +7,8 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -24,36 +25,27 @@ pub(super) fn month_number(month: DisplayedMonth) -> i64 {
     i64::from(month.year) * 12 + i64::from(month.month) - 1
 }
 
-fn read_position(state: &mut LuaState, name: &str) -> LuaResult<(i32, u32, usize)> {
+fn read_position(state: &mut LuaState, usage: &str) -> LuaResult<(i32, u32, usize)> {
+    let limits = [
+        f64::from(i32::MIN)..=f64::from(i32::MAX),
+        1.0..=f64::from(u32::MAX),
+        1.0..=f64::from(u32::MAX),
+    ];
     let mut values = [0.0; 3];
-    for (index, value) in values.iter_mut().enumerate() {
-        *value = civil::numeric_argument(state, index as i32 + 1)?
-            .filter(|n| n.is_finite() && n.fract() == 0.0)
-            .ok_or_else(|| {
-                runtime_error(format!(
-                    "Usage: C_Calendar.{name}(offsetMonths, monthDay, eventIndex)"
-                ))
-            })?;
-    }
-    if values[0] < f64::from(i32::MIN)
-        || values[0] > f64::from(i32::MAX)
-        || values[1] < 1.0
-        || values[1] > f64::from(u32::MAX)
-        || values[2] < 1.0
-        || values[2] > f64::from(u32::MAX)
-    {
-        return Err(runtime_error(format!(
-            "Usage: C_Calendar.{name}(offsetMonths, monthDay, eventIndex)"
-        )));
+    for (index, limit) in limits.iter().enumerate() {
+        let argument = index as i32 + 1;
+        values[index] = civil::numeric_argument(state, argument)?
+            .filter(|n| n.fract() == 0.0 && limit.contains(n))
+            .ok_or_else(|| usage_error(state, argument, usage))?;
     }
     Ok((values[0] as i32, values[1] as u32, values[2] as usize - 1))
 }
 
 fn find_selection(
     state: &mut LuaState,
-    name: &str,
+    usage: &str,
 ) -> LuaResult<Option<(CalendarSelection, String)>> {
-    let (offset, day, index) = read_position(state, name)?;
+    let (offset, day, index) = read_position(state, usage)?;
     let host = borrow_state(state)?;
     Ok(host
         .calendar_day_events
@@ -70,7 +62,9 @@ fn find_selection(
 }
 
 fn open_event(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((selection, calendar_type)) = find_selection(state, "OpenEvent")? else {
+    const USAGE: &str =
+        "Usage: local success = C_Calendar.OpenEvent(offsetMonths, monthDay, index)";
+    let Some((selection, calendar_type)) = find_selection(state, USAGE)? else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
@@ -100,7 +94,9 @@ fn load_saved_event(policy: &mut CalendarContextPolicy, event_id: &str) {
 }
 
 fn select_context(state: &mut LuaState) -> LuaResult<u32> {
-    if let Some((selection, _)) = find_selection(state, "ContextMenuSelectEvent")? {
+    const USAGE: &str =
+        "Usage: C_Calendar.ContextMenuSelectEvent(offsetMonths, monthDay, eventIndex)";
+    if let Some((selection, _)) = find_selection(state, USAGE)? {
         borrow_state_mut(state)?.calendar_context_selection = Some(selection);
     }
     Ok(0)

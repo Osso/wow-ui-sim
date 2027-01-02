@@ -153,12 +153,11 @@ fn validate_payload(prefix: &str, message: &str, limit: usize) -> u32 {
 
 #[cfg(not(feature = "client-wowforever"))]
 fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
-    const FUNCTION: &str = "C_ChatInfo.SendAddonMessage";
     const USAGE: &str = "Usage: local result = C_ChatInfo.SendAddonMessage(params)";
-    let prefix = read_retail_string(state, 1, FUNCTION, USAGE)?;
-    let message = read_retail_string(state, 2, FUNCTION, USAGE)?;
-    let channel = read_retail_optional_string(state, 3, "PARTY", FUNCTION, USAGE)?;
-    let target = read_retail_optional_string(state, 4, "", FUNCTION, USAGE)?;
+    let prefix = read_retail_string(state, 1, USAGE)?;
+    let message = read_retail_string(state, 2, USAGE)?;
+    let channel = read_retail_optional_string(state, 3, "PARTY", USAGE)?;
+    let target = read_retail_optional_string(state, 4, "", USAGE)?;
     let result = {
         let sim = borrow_state(state)?;
         validate_chat(&sim, &prefix, &message, &channel, &target)
@@ -170,19 +169,14 @@ fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(not(feature = "client-wowforever"))]
-fn read_retail_string(
-    state: &LuaState,
-    index: i32,
-    function: &str,
-    usage: &str,
-) -> LuaResult<String> {
+fn read_retail_string(state: &LuaState, index: i32, usage: &str) -> LuaResult<String> {
     let value = stack_val(state, index);
     if rilua::table_security::is_secret_value(state, value) {
         let reason = format!("{usage}. Secret values are not allowed for this argument.");
-        return Err(super::helpers::bad_argument(index, function, &reason));
+        return Err(super::helpers::usage_error(state, index, &reason));
     }
-    let bytes = super::helpers::read_untainted_string_argument(state, index, function, usage)?;
-    String::from_utf8(bytes).map_err(|_| super::helpers::bad_argument(index, function, usage))
+    let bytes = super::helpers::read_untainted_string_argument(state, index, usage)?;
+    String::from_utf8(bytes).map_err(|_| super::helpers::usage_error(state, index, usage))
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -190,13 +184,12 @@ fn read_retail_optional_string(
     state: &LuaState,
     index: i32,
     default: &str,
-    function: &str,
     usage: &str,
 ) -> LuaResult<String> {
     if matches!(stack_val(state, index), Val::Nil) {
         Ok(default.to_owned())
     } else {
-        read_retail_string(state, index, function, usage)
+        read_retail_string(state, index, usage)
     }
 }
 

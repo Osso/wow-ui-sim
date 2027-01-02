@@ -1,6 +1,6 @@
 //! Retail C_StoreSecure catalog and list methods, backed by neutral host inputs.
 use super::c_store_glue::{Member, publish_namespace, read_argument_at, restricted_call};
-use super::helpers::{bad_argument, set_table_array};
+use super::helpers::{set_table_array, usage_error};
 use super::number_argument::{NumberKind, checked_number};
 use super::store_catalog_model::{StoreCurrencyInfo, StoreProductSharedData};
 use crate::client_profile::ACTIVE;
@@ -120,7 +120,7 @@ fn get_product_group_info(state: &mut LuaState) -> LuaResult<u32> {
     if restricted_call(state)? {
         return Ok(0);
     }
-    let group_id = read_signed_id(state, "GetProductGroupInfo", GROUP_INFO_USAGE)?;
+    let group_id = read_signed_id(state, GROUP_INFO_USAGE)?;
     let info = borrow_state(state)?
         .store_glue
         .store_secure
@@ -156,8 +156,8 @@ fn get_products(state: &mut LuaState) -> LuaResult<u32> {
     if restricted_call(state)? {
         return Ok(0);
     }
-    let group_id = read_unsigned_id(state, "GetProducts", PRODUCTS_USAGE)?;
-    let include_hidden = read_optional_truthy(state, 2, "GetProducts", PRODUCTS_USAGE)?;
+    let group_id = read_unsigned_id(state, PRODUCTS_USAGE)?;
+    let include_hidden = read_optional_truthy(state, 2, PRODUCTS_USAGE)?;
     let entries = borrow_state(state)?
         .store_glue
         .store_secure
@@ -180,7 +180,7 @@ fn get_entry_info(state: &mut LuaState) -> LuaResult<u32> {
     if restricted_call(state)? {
         return Ok(0);
     }
-    let entry_id = read_signed_id(state, "GetEntryInfo", ENTRY_INFO_USAGE)?;
+    let entry_id = read_signed_id(state, ENTRY_INFO_USAGE)?;
     let entry = borrow_state(state)?
         .store_glue
         .store_secure
@@ -220,7 +220,7 @@ fn get_product_info(state: &mut LuaState) -> LuaResult<u32> {
     if restricted_call(state)? {
         return Ok(0);
     }
-    let product_id = read_signed_id(state, "GetProductInfo", PRODUCT_INFO_USAGE)?;
+    let product_id = read_signed_id(state, PRODUCT_INFO_USAGE)?;
     let product = borrow_state(state)?
         .store_glue
         .store_secure
@@ -595,7 +595,7 @@ fn is_dynamic_bundle(state: &mut LuaState) -> LuaResult<u32> {
     if restricted_call(state)? {
         return Ok(0);
     }
-    let product_id = read_signed_id(state, "IsDynamicBundle", DYNAMIC_BUNDLE_USAGE)?;
+    let product_id = read_signed_id(state, DYNAMIC_BUNDLE_USAGE)?;
     let value = borrow_state(state)?
         .store_glue
         .store_secure
@@ -609,7 +609,7 @@ fn has_dynamic_price_data(state: &mut LuaState) -> LuaResult<u32> {
     if restricted_call(state)? {
         return Ok(0);
     }
-    let product_id = read_signed_id(state, "HasDynamicPriceData", DYNAMIC_PRICE_USAGE)?;
+    let product_id = read_signed_id(state, DYNAMIC_PRICE_USAGE)?;
     let value = borrow_state(state)?
         .store_glue
         .store_secure
@@ -692,34 +692,24 @@ fn get_purchase_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn read_signed_id(state: &LuaState, method: &str, usage: &str) -> LuaResult<i32> {
-    read_number_argument(state, method, NumberKind::Int32, usage).map(|id| id.trunc() as i32)
+fn read_signed_id(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    read_number_argument(state, NumberKind::Int32, usage).map(|id| id.trunc() as i32)
 }
 
-fn read_unsigned_id(state: &LuaState, method: &str, usage: &str) -> LuaResult<u32> {
-    read_number_argument(state, method, NumberKind::Uint32, usage).map(|id| id.trunc() as u32)
+fn read_unsigned_id(state: &LuaState, usage: &str) -> LuaResult<u32> {
+    read_number_argument(state, NumberKind::Uint32, usage).map(|id| id.trunc() as u32)
 }
 
-fn read_number_argument(
-    state: &LuaState,
-    method: &str,
-    kind: NumberKind,
-    usage: &str,
-) -> LuaResult<f64> {
-    let value = read_argument_at(state, 1, method, usage, "C_StoreSecure")?;
-    checked_number(state, value, kind, usage).map_err(|reason| bad_argument(1, method, &reason))
+fn read_number_argument(state: &LuaState, kind: NumberKind, usage: &str) -> LuaResult<f64> {
+    let value = read_argument_at(state, 1, usage, "C_StoreSecure")?;
+    checked_number(state, value, kind, usage).map_err(|reason| usage_error(state, 1, &reason))
 }
 
-fn read_optional_truthy(
-    state: &LuaState,
-    index: i32,
-    method: &str,
-    usage: &str,
-) -> LuaResult<bool> {
+fn read_optional_truthy(state: &LuaState, index: i32, usage: &str) -> LuaResult<bool> {
     if stack_val(state, index) == Val::Nil {
         return Ok(false);
     }
-    let value = read_argument_at(state, index, method, usage, "C_StoreSecure")?;
+    let value = read_argument_at(state, index, usage, "C_StoreSecure")?;
     Ok(value != Val::Bool(false))
 }
 

@@ -3,6 +3,7 @@
 
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 use crate::lua_api::methods::registry_get;
 use crate::lua_bridge::stack_val;
@@ -13,7 +14,10 @@ const FORBIDDEN_HOOKS_KEY: &str = "__secure_hook_forbidden";
 pub(super) fn setsecurehookforbidden(state: &mut LuaState) -> LuaResult<u32> {
     let function = stack_val(state, 1);
     if !matches!(function, Val::Function(_)) {
-        return Err(runtime_error("Usage: setsecurehookforbidden(function)"));
+        return Err(plain_usage_error(
+            state,
+            "Usage: setsecurehookforbidden(function)",
+        ));
     }
     if crate::lua_api::taint::is_active_stack_tainted(state) {
         return Err(runtime_error(

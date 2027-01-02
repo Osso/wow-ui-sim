@@ -30,6 +30,7 @@
 //! now no-ops — registration here runs before the bootstrap script.
 
 pub(crate) use sim_base::lua_api::globals::real::pet_bar::CURRENT_PET_SLOT;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 pub mod change;
 pub mod commands;
 
@@ -146,7 +147,7 @@ fn pet_action_info_index(state: &LuaState) -> LuaResult<Option<i32>> {
         Val::Str(_) => val_to_string(state, value).and_then(|s| s.trim().parse::<f64>().ok()),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error("Usage: GetPetActionInfo(index)"))?;
+    .ok_or_else(|| plain_usage_error(state, "Usage: GetPetActionInfo(index)"))?;
     Ok(Some(number as i32))
 }
 

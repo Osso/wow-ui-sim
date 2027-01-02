@@ -37,7 +37,7 @@ fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_visibility_info(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_untainted_signed32_argument(state, 1, VISIBILITY_API, VISIBILITY_USAGE)?;
+    let spell_id = read_untainted_signed32_argument(state, 1, VISIBILITY_USAGE)?;
     let visibility_type = read_visibility_type(state)?;
     let result = {
         let sim = borrow_state(state)?;
@@ -72,11 +72,5 @@ fn visibility_result(
 }
 
 fn read_visibility_type(state: &LuaState) -> LuaResult<u8> {
-    read_low_byte_enum_argument(
-        state,
-        2,
-        VISIBILITY_API,
-        VISIBILITY_USAGE,
-        MAX_VISIBILITY_TYPE,
-    )
+    read_low_byte_enum_argument(state, 2, VISIBILITY_USAGE, MAX_VISIBILITY_TYPE)
 }

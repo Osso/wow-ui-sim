@@ -1,5 +1,5 @@
 //! VERIFIED returning paths from R88q; unknown cleanup/wrapper exits are not modeled.
-use super::helpers::{bad_argument, set_table_array};
+use super::helpers::{set_table_array, usage_error};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
@@ -122,20 +122,19 @@ fn pending_error(state: &LuaState, name: &str) -> LuaResult<()> {
     }
     Ok(())
 }
-fn read_argument(state: &LuaState, name: &str, usage: &str) -> LuaResult<Val> {
-    read_argument_at(state, 1, name, usage, "C_StoreGlue")
+fn read_argument(state: &LuaState, usage: &str) -> LuaResult<Val> {
+    read_argument_at(state, 1, usage, "C_StoreGlue")
 }
 
 pub(super) fn read_argument_at(
     state: &LuaState,
     index: i32,
-    name: &str,
     usage: &str,
     namespace: &str,
 ) -> LuaResult<Val> {
     let value = stack_val(state, index);
     if value == Val::Nil {
-        return Err(bad_argument(index, name, usage));
+        return Err(usage_error(state, index, usage));
     }
     if !rilua::table_security::is_secret_value(state, value) {
         return Ok(value);
@@ -144,15 +143,15 @@ pub(super) fn read_argument_at(
     let reason = match mode {
         Some(0) => "Secret values are not allowed for this argument.",
         Some(1) => return rilua::table_security::unwrap_secret(state, value).map_err(|_| {
-            bad_argument(index, name, &format!("{usage}. Secret values are only allowed during untainted execution for this argument."))
+            usage_error(state, index, &format!("{usage}. Secret values are only allowed during untainted execution for this argument."))
         }),
         Some(_) => "Unknown secret access mode.",
         None => return Err(runtime_error(format!("{namespace} secret-access metadata is not modeled"))),
     };
-    Err(bad_argument(index, name, &format!("{usage}. {reason}")))
+    Err(usage_error(state, index, &format!("{usage}. {reason}")))
 }
-fn read_guid(state: &LuaState, name: &str, usage: &str) -> LuaResult<super::store_guid::Outcome> {
-    let value = read_argument(state, name, usage)?;
+fn read_guid(state: &LuaState, usage: &str) -> LuaResult<super::store_guid::Outcome> {
+    let value = read_argument(state, usage)?;
     let bytes = match value {
         Val::Num(number) => Val::Num(number).to_string().into_bytes(),
         Val::Str(reference) => state
@@ -161,12 +160,12 @@ fn read_guid(state: &LuaState, name: &str, usage: &str) -> LuaResult<super::stor
             .get(reference)
             .map(|value| value.data().to_vec())
             .unwrap_or_default(),
-        _ => return Err(bad_argument(1, name, usage)),
+        _ => return Err(usage_error(state, 1, usage)),
     };
     Ok(borrow_state(state)?.store_glue.resolve_guid(&bytes))
 }
 fn get_purchase(state: &mut LuaState) -> LuaResult<u32> {
-    let guid = read_guid(state, "GetVASPurchaseStateInfo", PURCHASE_USAGE)?;
+    let guid = read_guid(state, PURCHASE_USAGE)?;
     let record = borrow_state(state)?.store_glue.purchase_record(&guid);
     pending_error(state, "GetVASPurchaseStateInfo")?;
     state.push(Val::Num(f64::from(record.product_id)));
@@ -212,10 +211,10 @@ fn clear_ready(state: &mut LuaState) -> LuaResult<u32> {
     pending_error(state, "ClearVASProductReady")?;
     Ok(0)
 }
-fn read_truthy_argument(state: &LuaState, name: &str, usage: &str) -> LuaResult<bool> {
-    let value = read_argument(state, name, usage)?;
+fn read_truthy_argument(state: &LuaState, usage: &str) -> LuaResult<bool> {
+    let value = read_argument(state, usage)?;
     if value == Val::Nil {
-        return Err(bad_argument(1, name, usage));
+        return Err(usage_error(state, 1, usage));
     }
     Ok(value != Val::Bool(false))
 }
@@ -224,7 +223,7 @@ fn set_disconnect(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let usage = "Usage: C_StoreSecure.SetDisconnectOnLogout(disconnectOnLogout)";
-    let value = read_truthy_argument(state, "SetDisconnectOnLogout", usage)?;
+    let value = read_truthy_argument(state, usage)?;
     borrow_state_mut(state)?.store_glue.disconnect_on_logout = value;
     pending_error(state, "SetDisconnectOnLogout")?;
     Ok(0)
@@ -234,7 +233,7 @@ fn set_ready(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let usage = "Usage: C_StoreSecure.SetVASProductReady(isReady)";
-    let value = read_truthy_argument(state, "SetVASProductReady", usage)?;
+    let value = read_truthy_argument(state, usage)?;
     borrow_state_mut(state)?.store_glue.vas_product_ready = value;
     pending_error(state, "SetVASProductReady")?;
     Ok(0)
@@ -276,7 +275,7 @@ fn dispatch_forbidden(state: &mut LuaState, event: &str, values: &[String]) -> L
     result
 }
 fn request_queue(state: &mut LuaState) -> LuaResult<u32> {
-    let guid = read_guid(state, "RequestCharacterQueueTime", QUEUE_USAGE)?;
+    let guid = read_guid(state, QUEUE_USAGE)?;
     borrow_state_mut(state)?
         .store_glue
         .prepare_queue_request(&guid);

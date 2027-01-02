@@ -11,6 +11,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::ops::RangeInclusive;
 
 /// Three pages with one action for each of the four totem slots.
@@ -70,7 +71,10 @@ fn set_multi_cast_spell(state: &mut LuaState) -> LuaResult<u32> {
     let action = coerce_number(state, stack_val(state, 1));
     let spell = coerce_number(state, stack_val(state, 2));
     if action.is_none() && spell.is_none() {
-        return Err(runtime_error("Usage: SetMultiCastSpell(slot, spellID)"));
+        return Err(plain_usage_error(
+            state,
+            "Usage: SetMultiCastSpell(slot, spellID)",
+        ));
     }
     let action = truncated_integer(action.unwrap_or(0.0))?;
     if !ACTION_SLOTS.contains(&action) {

@@ -7,7 +7,8 @@ use crate::lua_api::methods::{borrow_state, table_set, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use crate::server_time::server_time_seconds;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 /// VERIFIED (Retail, PTR and Forever, answer 285): the Glue registration route has the names.
 /// INFERRED: the client removes them in the game.
@@ -76,7 +77,7 @@ fn required_guid(state: &LuaState, usage: &str) -> LuaResult<String> {
     match value {
         Val::Str(_) => Ok(val_to_string(state, value).unwrap_or_default()),
         Val::Num(number) => Ok(number.to_string()),
-        _ => Err(runtime_error(usage)),
+        _ => Err(plain_usage_error(state, usage)),
     }
 }
 

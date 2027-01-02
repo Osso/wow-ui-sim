@@ -29,6 +29,7 @@ use rilua::{LuaResult, Val};
 pub use sim_base::c_api::c_tooltip_info_round7::ItemInteractionTooltipInput;
 pub use sim_base::c_api::c_tooltip_info_round7::ItemInteractionTooltipLine;
 pub use sim_base::c_api::c_tooltip_info_round7::SlottedKeystoneTooltipInput;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub const LFG_REWARD_USAGE: &str =
     "Usage: local data = C_TooltipInfo.GetLFGDungeonReward(dungeonID, lootIndex)";
@@ -220,7 +221,7 @@ pub fn has_unsupported_runeforge_customization(state: &mut LuaState) -> LuaResul
     )? {
         Val::Nil => false,
         Val::Table(_) => true,
-        _ => return Err(rilua::runtime_error(RUNEFORGE_USAGE)),
+        _ => return Err(usage_error(state, 3, RUNEFORGE_USAGE)),
     };
     Ok(power_id.is_some() || modifiers)
 }

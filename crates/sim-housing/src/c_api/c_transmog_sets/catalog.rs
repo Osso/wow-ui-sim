@@ -419,7 +419,7 @@ fn clear_latest_source(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_relation_id(state: &LuaState, api: &str) -> LuaResult<i32> {
-    crate::c_api::helpers::read_untainted_signed32_argument(state, 1, api, api)
+    crate::c_api::helpers::read_untainted_signed32_argument(state, 1, api)
 }
 
 // INFERRED R88h243: the Retail chat handler passes the decimal link field

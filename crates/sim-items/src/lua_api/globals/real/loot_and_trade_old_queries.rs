@@ -11,7 +11,8 @@ use crate::lua_api::globals::state_backed_queries::{LootSlotDisplay, loot_slot_d
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const FUNCTIONS: &[(&str, RustFn)] = &[
     ("GetLootInfo", loot_info),
@@ -91,7 +92,7 @@ fn cancel_master_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
 fn set_loot_portrait(state: &mut LuaState) -> LuaResult<u32> {
     let texture = stack_val(state, 1);
     if !is_texture(state, texture)? {
-        return Err(runtime_error("Usage: SetLootPortrait(texture)"));
+        return Err(plain_usage_error(state, "Usage: SetLootPortrait(texture)"));
     }
     apply_portrait_file(state, texture, None)?;
     state.push(Val::Bool(false));

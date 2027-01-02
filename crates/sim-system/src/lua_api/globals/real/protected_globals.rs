@@ -12,6 +12,7 @@ pub(crate) use sim_base::lua_api::globals::real::protected_globals::protected_ca
 pub(crate) use sim_base::lua_api::globals::real::protected_globals::refuse_tainted_caller;
 use sim_base::lua_api::globals::real::protected_globals::refused_by_kind;
 pub(crate) use sim_base::lua_api::globals::real::protected_globals::refused_inside;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const SET_TABLE_SECURITY_USAGE: &str = "Usage: SetTableSecurityOption(table, option)";
 
@@ -107,7 +108,7 @@ fn set_table_security(state: &mut LuaState) -> LuaResult<u32> {
         let is_integer = option.is_finite() && option.fract() == 0.0;
         let is_in_range = (0.0..=2.0).contains(&option);
         if is_integer && !is_in_range {
-            return Err(rilua::runtime_error(SET_TABLE_SECURITY_USAGE));
+            return Err(usage_error(state, 2, SET_TABLE_SECURITY_USAGE));
         }
     }
     let original = registry_get(state, "__sim_original_settablesecurity");

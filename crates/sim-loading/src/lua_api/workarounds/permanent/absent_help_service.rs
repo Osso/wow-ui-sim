@@ -8,6 +8,7 @@ use crate::c_api::helpers::{checked, push_false, usage_number, usage_text};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const SURVEY_QUESTIONS: std::ops::RangeInclusive<f64> = 1.0..=15.0;
 
@@ -46,7 +47,7 @@ fn report_lag(state: &mut LuaState) -> LuaResult<u32> {
 /// Only a game master may ask.
 fn request_player_info(state: &mut LuaState) -> LuaResult<u32> {
     String::from_stack(state, 1)
-        .map_err(|_| runtime_error("Usage: GMRequestPlayerInfo(playerName)"))?;
+        .map_err(|_| plain_usage_error(state, "Usage: GMRequestPlayerInfo(playerName)"))?;
     Err(runtime_error("Access Denied"))
 }
 

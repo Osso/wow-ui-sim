@@ -9,6 +9,7 @@ pub(crate) use sim_base::lua_api::globals::real::shapeshift::cancel_active_spell
 pub(crate) use sim_base::lua_api::globals::real::shapeshift::cast_form_spell;
 pub(crate) use sim_base::lua_api::globals::real::shapeshift::change_form;
 pub(crate) use sim_base::lua_api::globals::real::shapeshift::leave_form;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -67,7 +68,7 @@ fn form_info_index(state: &LuaState) -> LuaResult<Option<i32>> {
         _ => None,
     }
     .filter(|number| *number != 0.0)
-    .ok_or_else(|| rilua::runtime_error("Usage: GetShapeshiftFormInfo(index)"))?;
+    .ok_or_else(|| plain_usage_error(state, "Usage: GetShapeshiftFormInfo(index)"))?;
     Ok(Some(number as i32))
 }
 

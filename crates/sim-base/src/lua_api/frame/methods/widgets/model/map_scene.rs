@@ -4,6 +4,7 @@
 
 use super::super::shared::opt_string;
 use super::model_scene_actors::{scene_get_view_insets, scene_set_view_insets};
+use crate::lua_api::globals::real::usage_errors::usage_error;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, frame_id_from_stack};
 use crate::lua_bridge::IntoStack;
 use crate::widget::DrawLayer;
@@ -28,7 +29,7 @@ fn get_max_character_slot_count(state: &mut LuaState) -> LuaResult<u32> {
 pub fn set_model_draw_layer(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let name = opt_string(state, 2)
-        .ok_or_else(|| rilua::runtime_error("Usage: self:SetModelDrawLayer(layer)"))?;
+        .ok_or_else(|| usage_error(state, 2, "Usage: self:SetModelDrawLayer(layer)"))?;
     let Some(layer) = DrawLayer::from_str(&name) else {
         return Ok(0);
     };

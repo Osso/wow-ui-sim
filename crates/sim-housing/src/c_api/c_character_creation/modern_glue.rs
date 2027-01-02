@@ -18,7 +18,7 @@ pub const MEMBERS: &[(&str, RustFn)] = &[
 /// The stored zoom is the target of the camera motion, which has no model here. `force` skips
 /// the limits, and its zoom does not count as a zoom of the player (clean-room answer 357).
 fn zoom_camera(state: &mut LuaState) -> LuaResult<u32> {
-    let amount = read_untainted_signed32_argument(state, 1, "ZoomCamera", ZOOM_CAMERA_USAGE)?;
+    let amount = read_untainted_signed32_argument(state, 1, ZOOM_CAMERA_USAGE)?;
     let force = is_true(state, 3);
     let mut sim = borrow_state_mut(state)?;
     let mut zoom = sim.character_create_camera_zoom.saturating_add(amount);

@@ -107,7 +107,8 @@ pub mod line_callback {
     use crate::lua_api::taint::keep_frame_taint;
     use crate::lua_bridge::stack_val;
     use rilua::vm::state::LuaState;
-    use rilua::{LuaResult, Val, runtime_error};
+    use rilua::{LuaResult, Val};
+    use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
     // The original manager clears the setter after capture. Root its callback for the VM lifetime.
     const KEY: &str = "__wow_macro_execute_line";
@@ -116,12 +117,8 @@ pub mod line_callback {
         let callback = stack_val(state, 1);
         let clear = cfg!(feature = "client-wowforever") && matches!(callback, Val::Nil);
         if !matches!(callback, Val::Function(_)) && !clear {
-            let usage = if cfg!(feature = "retail-12-1-5") {
-                "Usage: C_Macro.SetMacroExecuteLineCallback(callback)"
-            } else {
-                "Usage: C_Macro.SetMacroExecuteLineCallback(cb)"
-            };
-            return Err(runtime_error(usage));
+            let usage = "Usage: C_Macro.SetMacroExecuteLineCallback(cb)";
+            return Err(usage_error(state, 1, usage));
         }
         registry_set(state, KEY, callback);
         Ok(0)

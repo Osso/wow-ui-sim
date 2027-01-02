@@ -4,7 +4,8 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -52,6 +53,6 @@ pub fn report_invalid(state: &mut LuaState, reason: &str) -> LuaResult<u32> {
 pub(super) fn read_component(state: &mut LuaState, index: i32, usage: &str) -> LuaResult<u32> {
     let number = numeric_argument(state, index)?
         .filter(|n| n.is_finite() && (0.0..=f64::from(u32::MAX)).contains(n))
-        .ok_or_else(|| runtime_error(usage.to_owned()))?;
+        .ok_or_else(|| usage_error(state, index, usage))?;
     Ok(number as u32)
 }
