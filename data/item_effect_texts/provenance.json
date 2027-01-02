@@ -150,7 +150,7 @@
     }
   },
   "ptr": {
-    "auras": 9291,
+    "auras": 9328,
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
@@ -163,7 +163,7 @@
       "93273": "empty"
     },
     "build": "12.1.7.70493",
-    "effects of raw texts": 17095,
+    "effects of raw texts": 17120,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -221,7 +221,7 @@
       "TraitDefinitionEffectPoints": "2c2deb97f3688ee7a93f9919cade1bdfa77ef3f62e7af6e2a05fa8550df30466"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29324,
+    "spells": 29396,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,
@@ -239,7 +239,7 @@
     "talent points": 1449
   },
   "retail": {
-    "auras": 9265,
+    "auras": 9302,
     "book spells left out": {
       "137026": "empty",
       "1804": "value of the player",
@@ -252,7 +252,7 @@
       "93273": "empty"
     },
     "build": "12.1.5.70783",
-    "effects of raw texts": 17073,
+    "effects of raw texts": 17098,
     "game tables": {
       "CombatRatingsMultByILvl": {
         "FileDataID": 1391670,
@@ -310,7 +310,7 @@
       "TraitDefinitionEffectPoints": "545d85b75455abe188ec5075865592ef88f3dc2ae4a9c2a7ecc269abd8b3527c"
     },
     "source": "https://wago.tools/db2",
-    "spells": 29104,
+    "spells": 29176,
     "spells left out": {
       "$T": 1,
       "$l plural": 1,

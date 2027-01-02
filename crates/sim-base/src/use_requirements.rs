@@ -96,6 +96,18 @@ pub fn races() -> impl Iterator<Item = Race> {
     })
 }
 
+/// If the race and the side of the player have a bit in the mask.
+pub fn player_is_of_races(sim: &crate::lua_api::state::SimState, mask: u64) -> bool {
+    let faction = sim.player.faction();
+    let name = crate::lua_api::game_data::RACE_DATA
+        .get(sim.player.race_index)
+        .map(|race| race.0);
+    races()
+        .filter(|race| Some(race.name) == name)
+        .filter(|race| race.faction.is_none_or(|side| side == faction))
+        .any(|race| mask & (1 << race.bit) != 0)
+}
+
 pub fn skill(line: u32, rank: u32) -> Option<SkillRequirement> {
     let (flag, name) = row(SKILLS, line)?;
     Some(SkillRequirement {

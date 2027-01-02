@@ -22,14 +22,29 @@ def displayable_spell(spell_id, names, attributes):
             and not int(attributes[spell_id]['Attributes_0']) & DO_NOT_DISPLAY)
 
 
-def class_spells(ability, line, class_id, names, attributes):
-    # INFERRED: automatic acquisition, class mask, and non-hidden rows are
+# Learned at a level (2) or from a quest of the class (4). INFERRED: a player has done those quests.
+LEARNED = ('2', '4')
+
+
+def is_of_class(row, class_id):
+    """A row without a class mask is for each class that has the skill line."""
+    mask = int(row['ClassMask'])
+    return mask == 0 or bool(mask & (1 << (class_id - 1)))
+
+
+def class_rows(ability, line, class_id, names, attributes):
+    # INFERRED: acquisition, class mask, and non-hidden rows are
     # a baseline skill-line projection, not a native learned-spell snapshot.
-    return sorted({int(row['Spell']) for row in ability
-                   if row['SkillLine'] == line['ID'] and row['AcquireMethod'] == '2'
-                   and int(row['ClassMask']) & (1 << (class_id - 1))
-                   and not (int(row['Flags']) & 1)
-                   and displayable_spell(row['Spell'], names, attributes)})
+    return [row for row in ability
+            if row['SkillLine'] == line['ID'] and row['AcquireMethod'] in LEARNED
+            and is_of_class(row, class_id)
+            and not (int(row['Flags']) & 1)
+            and displayable_spell(row['Spell'], names, attributes)]
+
+
+def race_mask(row):
+    low, high = (int(row[f'RaceMasks_{part}']) & 0xffffffff for part in (0, 1))
+    return low | high << 32
 
 
 def spell_list(ids, attributes):
@@ -50,11 +65,13 @@ def specialization_spells(rows, spec, names, attributes):
                               if displayable_spell(row['SpellID'], names, attributes)))
 
 
-def append_class(output, arms, class_row, skills, abilities, specs, spec_spells, names, attributes):
+def append_class(output, arms, races, class_row, skills, abilities, specs, spec_spells, names, attributes):
     class_id = int(class_row['ID'])
     class_skill = next(row for row in skills if row['CategoryID'] == '7'
                        and row['DisplayName_lang'] == class_row['Name_lang'])
-    base = class_spells(abilities, class_skill, class_id, names, attributes)
+    learned = class_rows(abilities, class_skill, class_id, names, attributes)
+    base = sorted({int(row['Spell']) for row in learned})
+    races.update({int(row['Spell']): race_mask(row) for row in learned if race_mask(row)})
     class_name = class_row['Name_lang']
     class_line = line(class_name, class_skill['SpellIconFileID'], None, False, spell_list(base, attributes))
     class_specs = sorted((row for row in specs if row['ClassID'] == class_row['ID'] and int(row['OrderIndex']) < 4),
@@ -73,9 +90,9 @@ def append_class(output, arms, class_row, skills, abilities, specs, spec_spells,
         arms.append(f'    ({class_id}, {index}, {label}),')
 
 
-def append_lookups(output, arms, levels):
+def append_lookups(output, arms, races, levels):
     output.extend(["static CATALOGUES: &[(i32, i32, &[SkillLineData])] = &[", *arms, '];', '',
-                   "pub(super) fn class_catalogue(class_id: i32, spec_index: i32) -> Option<&'static [SkillLineData]> {",
+                   "pub fn class_catalogue(class_id: i32, spec_index: i32) -> Option<&'static [SkillLineData]> {",
                    '    let mut class = CATALOGUES.iter().filter(|(id, _, _)| *id == class_id);',
                    '    let first = class.next()?;',
                    '    if first.1 == spec_index { return Some(first.2); }',
@@ -84,7 +101,13 @@ def append_lookups(output, arms, levels):
     output.extend(f'    ({id}, {level}),' for id, level in sorted(levels.items(), key=lambda kv: int(kv[0])) if level > 0)
     output.extend(['];', '', 'pub(super) fn learned_level(spell_id: u32) -> Option<u32> {',
                    '    let index = LEVELS.binary_search_by_key(&spell_id, |(id, _)| *id).ok()?;',
-                   '    Some(LEVELS[index].1)', '}', ''])
+                   '    Some(LEVELS[index].1)', '}', '',
+                   '/// The bits of `ChrRaces.PlayableRaceBit`. `None`: each race has the spell.',
+                   'pub(super) fn race_mask(spell_id: u32) -> Option<u64> {',
+                   '    let index = RACES.binary_search_by_key(&spell_id, |(id, _)| *id).ok()?;',
+                   '    Some(RACES[index].1)', '}', '', 'static RACES: &[(u32, u64)] = &['])
+    output.extend(f'    ({id}, {mask}),' for id, mask in sorted(races.items()))
+    output.extend(['];', ''])
 
 
 def main():
@@ -100,12 +123,12 @@ def main():
     levels = {row['SpellID']: int(row['BaseLevel']) for row in rows(d / 'SpellLevels-class-spellbook-subset.csv')}
     output = ['//! Generated from Retail 12.1.5.70783 DB2 rows; membership INFERRED.',
               'use super::{SkillLineData, spell, passive, NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE};', '']
-    arms = []
+    arms, races = [], {}
     for class_row in sorted(classes, key=lambda row: int(row['ID'])):
         if not 1 <= int(class_row['ID']) <= 13 or class_row['ID'] == '2':
             continue
-        append_class(output, arms, class_row, skills, abilities, specs, spec_spells, names, attributes)
-    append_lookups(output, arms, levels)
+        append_class(output, arms, races, class_row, skills, abilities, specs, spec_spells, names, attributes)
+    append_lookups(output, arms, races, levels)
     args.output.write_text('\n'.join(output), encoding='utf-8')
 
 

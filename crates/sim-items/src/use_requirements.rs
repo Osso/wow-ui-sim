@@ -56,6 +56,7 @@ pub(crate) use sim_base::use_requirements::SkillRequirement;
 pub(crate) use sim_base::use_requirements::StandingRequirement;
 use sim_base::use_requirements::numbers;
 pub(crate) use sim_base::use_requirements::of_enchantment;
+pub(crate) use sim_base::use_requirements::player_is_of_races;
 pub(crate) use sim_base::use_requirements::races;
 use sim_base::use_requirements::skill;
 

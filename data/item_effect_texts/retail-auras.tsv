@@ -1,3 +1,4 @@
+17		Absorbs $w1 damage.
 56		Stunned.
 66		Fading.
 99		Incapacitated.
@@ -6,7 +7,10 @@
 126		Controlling Eye of Kilrogg.
 Detecting Invisibility.
 130		Slows falling speed.
+136		Heals $w1% of the pet's health every $t1 sec.$?s343242[
+Each time Mend Pet heals your pet, you have a $343242s2% chance to dispel a harmful magic effect from your pet.][]
 139		Healing $w1 health every $t1 sec.
+339		Rooted.$?<$w2>0>[ Suffering $w2 Nature damage every $t2 sec.][]
 355		Taunted.
 408		Stunned.
 430		Restores ${$m2/5} mana per second.
@@ -15,6 +19,7 @@ Detecting Invisibility.
 433		Restores ${$m1/5} health per second.
 434		Restores $/5;s1 health per second.
 435		Restores $/5;s1 health per second.
+453		Reduced distance at which target will attack.
 458		$?j1g[Increases ground speed by $j1g%. ][]$?j1f[Increases flight speed by $j1f%. ][]$?j1s[Increases swim speed by $j1s%. ][]
 465		Damage taken reduced by $w1%.
 498		Damage taken reduced by $w1%.$?a469439[
@@ -35,8 +40,12 @@ Damage taken reduced by $s4%.][]
 710		Invulnerable, but unable to act.
 740		Absorbing $w5 damage and protected from knockbacks.
 746		Healing $w1 damage every second.
+768		Autoattack damage increased by $w4%.
+Immune to Polymorph effects.
+Movement speed increased by $113636s1% and falling damage reduced.
 772		Bleeding for $w2 damage every $t2 sec.
 774		Healing $w1 every $t1 sec.
+783		Immune to Polymorph effects. Movement speed increased.
 806		Increased Strength and periodic damage.
 833		Restores $/5;s2 mana per second.
 835		Stunned.
@@ -69,7 +78,10 @@ Taking $w3% increased damage from $@auracaster.][]
 1234		Fatal damage is absorbed.
 $s2% Health healed every $t2 sec.
 1459		Intellect increased by $w1%.
+1462		Lore revealed.
 1513		Feared.
+1515		Taming a pet.
+1706		Levitating.
 1714		Speaking Demonic increasing casting time by $w1%.
 1715		Movement slowed by $s1%.
 1719		Rage generation increased by $w1%.
@@ -77,12 +89,15 @@ Critical strike chance of all abilities increased by $w4%.
 1776		Incapacitated.
 1784		Stealthed.$?$w3!=0[
 Movement speed increased by $w3%.][]
+1833		Stunned.
 1850		Increased movement speed by $s1% while in Cat Form.
+1856		Improved stealth.
 1943		Bleeding for $w1 damage every $t1 sec.
 1953		Blinking.
 1966		Damage taken from area-of-effect attacks reduced by $s1%$?$w2!=0[ and all other damage taken reduced by $w2%.
 ][.]
 2094		Disoriented.
+2096		Sight granted through target's eyes.
 2336		Able to comprehend the common language of the opposite faction.
 2367		Strength increased by $w1.  Battle Elixir.
 2374		Agility increased by $w1.  Battle Elixir.
@@ -142,12 +157,20 @@ Intellect decreased by $s2.
 5134		Feared.
 5164		Stunned.
 5211		Stunned.
+5215		Stealthed.
 5217		Attacks deal $s1% additional damage for their full duration.
+5225		Tracking humanoids.
 5246		Terrified of $@auracaster.
 Movement speed reduced by $?e3[$w3][$w6]%.
 5277		Dodge chance increased by ${$w1/2}%.$?a344363[ Dodging an attack while Evasion is active will trigger Mastery: Main Gauche.][]$?a457034[ Magical damage taken reduced by $w3%.][]
+5384		Feigning death.
 5405		Restoring $w2 mana every $t1 sec.
 5484		Disoriented.
+5487		Armor increased by $w3%.
+Stamina increased by $1178s2%.
+Immune to Polymorph effects.$?$w11<0[
+
+Arcane damage taken reduced by $w12% and all other magic damage taken reduced by $w11%.][]
 5502		Detecting Undead.
 5665		Increased melee damage.
 5697		Underwater Breathing. Swim speed increased by $s2%.
@@ -225,12 +248,15 @@ Movement speed increased by $w5%.][]
 8312		Rooted.
 8348		Heals $s1 damage every $t1 sec.
 8552		Physical damage done reduced by $s1.
+8679		Each strike has a chance of inflicting additional Nature damage to the victim and reducing all healing received for $8680d.
+8680		Healing effects reduced by $w2%.
 8747		Increases swim speed by $s1%.
 8875		Damage increased by $s1%.
 8892		Increases run speed.  Explosive malfunction is possible.
 8898		Detect elemental spirits.
 8899		Detect elemental spirits.
 8900		Detect elemental spirits.
+8936		Heals $w2 every $t2 sec.$?e2[ Damage taken reduced by $w3%.][]
 9159		Sleeping.
 9175		Increases Speed by $w1.
 9484		Shackled.
@@ -562,6 +588,9 @@ Magic damage taken reduced by $w2%.][]
 22789		Stamina increased by $s1.
 22790		Versatility increased by $s1 and Intellect decreased by $s2.
 22807		Waterbreathing.
+22812		All damage taken reduced by $w1%.$?a301768[
+Healing received increased by $301768s2%.][]$?a1250923[
+Maximum health increased by $1250923s2%.][]
 22842		Healing $w1% health every $t1 sec.$?a301768[
 Healing received increased by $301768s2%.][]
 22850		Increases armor by $s2.
@@ -2676,6 +2705,7 @@ Avoidance increased by $s2.
 101492		Spills moon blessed water on the ground, creating a veil of splashing water.  Increases Dodge by $s1 for $d.
 101498		Harmless starfish stuck to face.
 101515		Increases Critical Strike by $s1.
+101546		Attacking nearby enemies for Physical damage every $101546t1 sec.
 101568		Your next Death Strike is free and heals for an additional $s1% of maximum health.
 101582		A weak alcoholic beverage.
 101612		You are playing Whack-a-Gnoll.
@@ -2911,6 +2941,7 @@ Movement speed reduced by $s2%.
 113468		Possessed by a Manifestation of Anger.
 113746		Physical damage taken increased by $w1%.
 113957		Cooking Mushan Tail Stew.
+114018		Concealing allies within $115834A1 yards in shadows.
 114051		Transformed into a powerful Air Ascendant. Auto attacks have a $114089r yard range, Stormstrike is empowered and has a $114089r yard range.$?s384411[
 
 Generating $w17 $lstack:stacks; of Maelstrom Weapon every $384437t1 sec.][]
@@ -2933,6 +2964,7 @@ Haste increased by $w3%.][]
 115175		$?$w1>0[Healing for $w1 every $t1 sec. ][]$?$w2<0[Damage taken reduced by $w2%. ][]$?$w3>0[You may cast Vivify, Enveloping Mist and Sheilun's Gift. ][]$?$w4<0[Damage taken reduced by $w4%. ][]
 115176		Damage taken reduced by $s2%.
 115804		Healing effects received reduced by $w1%.
+115834		Concealed in shadows.
 115989		Surrounded by a vile swarm of insects, infecting enemies within $115994a1 yds with Virulent Plague and an unholy disease that deals damage to enemies.
 116095		Movement slowed by $w1%.
 116680		Your next ability is empowered:
@@ -2968,6 +3000,7 @@ Only active on Kota Peak in Kun-Lai Summit.
 117649		Grants $s1 haste.
 117650		Grants $s1 mastery.
 117651		Grants $s1 mastery.
+117952		Taking $w1 damage every $t1 sec.
 118038		Parry chance increased by $s1%.
 Damage taken reduced by $w2%.
 118276		Warms the bones. Keeps the spirits up.
@@ -3002,6 +3035,7 @@ Damage taken reduced by $w2%.
 118874		Grants $s1 mastery.
 118875		Grants $s1 mastery.
 119085		Movement speed increased by $w1%.
+119381		Stunned.
 119432		Hidden and invisible units are revealed.
 119892		Drinking the nutritious yak's milk.
 120084		Captured!
@@ -3292,6 +3326,7 @@ Attacks indiscriminately when control is broken.
 130895		Ahhhhhhh!
 131171		Right Click to plant your Pandaren Scarecrow.
 131307		Size decreased by a magical treat.
+131347		Falling speed reduced.
 131361		Improved stealth.
 131364		Improved stealth.
 131493		Friends forever!
@@ -3700,6 +3735,10 @@ Healing for $s2% of maximum health every $t2 sec.
 161862		Flying.
 162056		Teleporting.
 162116		Disengage's cooldown reduced in half.
+162264		Chaos Strike and Blade Dance upgraded to $@spellname201427 and $@spellname210152.
+Haste increased by $w4%.$?s235893[
+Versatility increased by $w5%.][]$?s204909[
+Leech increased by $w3%.][]
 162313		Gender reversed.
 162402		You feel pretty.
 162568		Garrison forces summoned.
@@ -4184,7 +4223,11 @@ This effect is reset if you auto attack a different target.
 185785		Restores ${$w1/5} health and ${$w2/5} mana per second.
 185791		The cooldown of $?s217200[Barbed Shot][Dire Beast] is reset.
 186052		Target stunned for Granny Marl.
+186257		Movement speed increased by $w1%.$?a459455[
+You cannot be slowed below $w2% of your normal movement speed.][]
 186260		Stunned.
+186265		Attacks and spells targeting $@auracaster are missing.
+Damage taken reduced by $w4%.
 186289		The range of $?s259387[Mongoose Bite][Raptor Strike] and Mastery: Spirit Bond is increased to $265189r yds.
 186323		Maximum health increased by $w1.
 186367		Haste increased by $m1%.
@@ -4230,6 +4273,8 @@ $?s235893[Versatility increased by $w5%. ][]$?s263642[Fracture][Shear] generates
 188465		Sprayed with bug-attracting mist.
 188466		Spray drogbar with bug-attracting mist.
 188499		Dodge chance increased by $s2%.
+188501		Can see invisible and stealthed enemies.
+Can see enemies and treasures through physical barriers.
 188534		Chance while attacking to unleash a volley of Fel Bolts.
 188536		Restoring health and mana every second.
 188696		Phew! The musk is strong on this one.
@@ -5101,6 +5146,8 @@ Mouse Right-Click to remove this effect.
 234111		Speed increased by $w1.
 234115		Mortified, dealing $s1% less damage to the caster of this effect.
 234143		Increased chance for your Ring of Collapsing Futures to incur a $s1 min cooldown.
+234153		Suffering $s1 Shadow damage every $t1 seconds.
+Restoring health to the Warlock.
 234182		Wearing the evil robe of a Twilight cultist.
 234184		Wearing the evil cowl of a Twilight cultist.
 234185		Wearing the evil mantle of a Twilight cultist.
@@ -5461,6 +5508,9 @@ Intellect reduced by $w2.
 256828		Intellect increased by $w1.
 257044		Being targeted by Rapid Fire.
 257233		$w1
+257284		Damage taken increased by $s1%.
+
+Can always be seen and tracked by the Hunter.
 257294		Throw to a Runaway Macaw within 30yds.
 257408		Critical Strike increased by $w1.
 257409		Restoring health and mana every second.
@@ -6476,6 +6526,8 @@ By equipping the X-52 Personnel Armor, you agree to release the manufacturer (Ho
 315393		Draining anima.
 315496		Attack speed increased by $w1%.
 315508		Gained a random combat enhancement.
+315584		Each strike has a chance of poisoning the enemy, inflicting $315585s1 Nature damage.
+315585		Suffering $w1 Nature damage every $t1 seconds.
 316317		Tempted by juicy nibbler.
 316440		Damage of your next Mortal Strike increased by $w1%.
 316646		Disguised in shadows.
@@ -7083,6 +7135,11 @@ Use this tabard to simulate endgame Shards of Domination tuning.
 357922		A Swagsnout Gromit to help locate relics and treasures in Korthia.
 358090		Damaging finishing moves have a chance to deal $w1 Shadow damage per stack.
 358111		Enjoying a taste of the Ember Ward.
+358267		Movement speed increased by $w2%.$?e0[ Area damage taken reduced by $s1%.][]
+
+Evoker spells may be cast while moving. Does not affect empowered spells.$?e9[
+
+Less hindered by effects that reduce movement speed.][]
 358712		Reducing incoming damage by up to $s3 per attack from enemies in front of you.
 358878		Target faces the truth of their mistakes. Health reduced by $s2%.
 Damage dealt reduced by $s3%.
@@ -8929,6 +8986,7 @@ When the effect ends, all affected players are frozen in time for $356346d.][]
 462682		Cradled by Lil Wick.
 462683		Cradled by Lil Wick.
 462756		You are now a rock.
+462854		Mastery increased by $w1% and auto attacks have a $h% chance to instantly strike again.
 462924		You are now a rock.
 462934		You're transformed and terrifying!
 462958		Absorbing the next $w1 damage received and dealing $462532s3% of the amount absorbed as Nature damage back to attackers.
@@ -9802,6 +9860,7 @@ If dispelled, causes ${(($w2*$s1/100)*(1+($w3-$w4)/100))*$w4/$w3} damage to the 
 1261827		$@spelldesc1261823
 1261828		$@spelldesc1261822
 1261870		Calling down empowered falling stars on nearby enemies.
+1261872		Maximum health increased by $s1%.
 1262077		$@spelldesc1262076
 1262220		$@spelldesc1262112
 1262279		$@spelldesc1262278

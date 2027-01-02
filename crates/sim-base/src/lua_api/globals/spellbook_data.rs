@@ -383,7 +383,9 @@ fn known_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Ite
         .flat_map(|line| line.spells)
         .map(|entry| entry.spell_id)
         .filter(move |&spell_id| {
-            !is_of_abandoned_profession(sim, spell_id) && level_is_reached(sim, spell_id)
+            !is_of_abandoned_profession(sim, spell_id)
+                && level_is_reached(sim, spell_id)
+                && race_has_spell(sim, spell_id)
         })
 }
 
@@ -424,6 +426,18 @@ fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> boo
 
 #[cfg(not(feature = "retail-12-1-5"))]
 fn level_is_reached(_sim: &crate::lua_api::state::SimState, _spell_id: u32) -> bool {
+    true
+}
+
+/// Heroism is of the Alliance races and Bloodlust of the Horde races.
+#[cfg(feature = "retail-12-1-5")]
+fn race_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    retail::race_mask(spell_id)
+        .is_none_or(|mask| crate::use_requirements::player_is_of_races(sim, mask))
+}
+
+#[cfg(not(feature = "retail-12-1-5"))]
+fn race_has_spell(_sim: &crate::lua_api::state::SimState, _spell_id: u32) -> bool {
     true
 }
 

@@ -8,7 +8,8 @@ use crate::lua_api::globals::profession_data::skill_lines::{find_line, line_rank
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::use_requirements::{
-    AbilityRequirement, AllowedRaces, SkillRequirement, StandingRequirement, races,
+    AbilityRequirement, AllowedRaces, SkillRequirement, StandingRequirement, player_is_of_races,
+    races,
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -48,18 +49,10 @@ fn race_names(mask: u64) -> String {
 }
 
 fn allows_player(sim: &SimState, allowed: &AllowedRaces) -> bool {
-    let faction = sim.player.faction();
-    let mask = match allowed {
-        AllowedRaces::Side { faction: side, .. } => return *side == faction,
-        AllowedRaces::Mask(mask) => mask,
-    };
-    let name = crate::lua_api::game_data::RACE_DATA
-        .get(sim.player.race_index)
-        .map(|race| race.0);
-    races()
-        .filter(|race| Some(race.name) == name)
-        .filter(|race| race.faction.is_none_or(|side| side == faction))
-        .any(|race| mask & (1 << race.bit) != 0)
+    match allowed {
+        AllowedRaces::Side { faction, .. } => *faction == sim.player.faction(),
+        AllowedRaces::Mask(mask) => player_is_of_races(sim, *mask),
+    }
 }
 
 pub fn append_ability_line(

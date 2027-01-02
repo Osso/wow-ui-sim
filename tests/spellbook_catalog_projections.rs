@@ -270,3 +270,50 @@ const SUPPLEMENTAL_SPELLBOOK_LUA: &str = r#"
     assert(usable and not low)
     assert(not b.IsSpellBookItemUsable(PASSIVE, bank))
 "#;
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_class_knows_the_spells_of_its_skill_line() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local function check(classID, known, unknown)
+            A_Admin.SetPlayerClass(classID)
+            for _, spellID in ipairs(known) do
+                assert(C_SpellBook.IsSpellKnown(spellID), classID..' lacks '..spellID)
+            end
+            for _, spellID in ipairs(unknown) do
+                assert(not C_SpellBook.IsSpellKnown(spellID), classID..' has '..spellID)
+            end
+        end
+        A_Admin.SetPlayerLevel(90)
+        -- Shadow Mend is hidden; Power Infusion and Aimed Shot are talents.
+        check(5, {585, 2061, 17, 589, 2006}, {186440, 10060, 8936})
+        check(11, {8936, 5487, 768, 8921, 5176, 783}, {20719, 2061})
+        check(3, {56641, 185358, 883, 187650}, {19434, 1752})
+        check(4, {1752, 196819, 1784}, {56641})
+        A_Admin.SetPlayerLevel(2)
+        check(5, {585, 589}, {2061, 17})
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn a_shaman_knows_the_haste_spell_of_his_side() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetPlayerClass(7)
+        local draenei, orc = 9, 1
+        for race, spells in pairs({[draenei] = {32182, 2825}, [orc] = {2825, 32182}}) do
+            A_Admin.SetPlayerRace(race)
+            assert(C_SpellBook.IsSpellKnown(spells[1]), race)
+            assert(not C_SpellBook.IsSpellKnown(spells[2]), race)
+        end
+    "#,
+    )
+    .unwrap();
+}
