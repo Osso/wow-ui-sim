@@ -3,6 +3,7 @@
 
 use crate::common::event_log;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
 
 fn env_with_log() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
@@ -82,4 +83,19 @@ fn another_player_is_only_requested() {
     .unwrap();
     assert_eq!(event_log::take(&env), Vec::<String>::new());
     assert_eq!(env.state().borrow().spectate.change_requests, [true, false]);
+}
+
+/// Clean-room answer 311: only the game has the namespace.
+#[test]
+fn the_login_screen_has_no_spectating_namespace() {
+    let env = WowLuaEnv::new().unwrap();
+    let present = "local secure = debug.getregistry().__secureenv
+        return C_SpectatingUI ~= nil, rawget(secure, 'C_SpectatingUI') ~= nil";
+    for (screen, expected) in [(ScreenKind::Login, false), (ScreenKind::Game, true)] {
+        env.set_screen_mode(screen);
+        let found: (bool, bool) = env.eval(present).unwrap();
+        assert_eq!(found, (expected, expected), "{screen:?}");
+    }
+    env.exec("assert(C_SpectatingUI.IsSpectating() == false)")
+        .unwrap();
 }

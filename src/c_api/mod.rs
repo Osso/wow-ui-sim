@@ -839,6 +839,10 @@ pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> 
     game_mode_display::mode_selection::update_screen_registration(state)?;
     #[cfg(feature = "client-mists")]
     c_black_market::update_screen_registration(state)?;
+    let is_glue = crate::lua_api::methods::borrow_state(state)?
+        .screen_kind
+        .is_glue();
+    c_spectating_ui::update_screen_registration(state, is_glue)?;
     c_character_creation_trial_boost::update_screen_registration(state)
 }
 
