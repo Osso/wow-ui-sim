@@ -22,7 +22,7 @@ Forever 1.60.1.70707 uses the Camelot-specific trait, class, challenge, renown a
 
 - `src/c_api/forever_talents/` — Forever trait nodes, entries, definitions, spells, currency and class identity.
 - `src/lua_api/globals/missing_surface/traits*` — existing trait query projection over profile catalogs.
-- `crates/sim-data-profile/data/achievement_catalog_wowforever.rs` — Camelot challenge catalog.
+- `crates/sim-data-profile/data/blizzard/achievement_catalog_wowforever.rs` — Camelot challenge catalog.
 - `crates/sim-quests/src/lua_api/globals/missing_surface/achievement_info*` — challenge membership, ordering and search.
 - `crates/sim-base/src/c_api/c_major_factions/legacy_track.rs` — reward levels and reward metadata.
 - `crates/sim-base/src/lua_api/state/shipped_scenario.rs`, `src/lua_api/state/defaults/maps*`, `crates/sim-base/src/lua_api/sim_substates/quest_log.rs`, `src/items.rs` — example character and map/quest/equipment catalogs.

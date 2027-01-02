@@ -78,7 +78,7 @@ VERIFIED historical RED excerpts from the inventory's Era log (source `183edc381
 1. Claim one slot through `/var/tmp/osso/slot-claim.py`, retrying every two minutes. Keep a detached baseline checkout pinned to `75038d409`. Build/run each touched profile's full integration baseline in this lane's slot before switching that profile to changed sources. Include `optional-tests` so the historical modules remain covered. Run tests through `/var/tmp/osso/runtests.sh`.
 2. Commit each of the three fixes separately, formatted, with focused RED/GREEN receipts. Do not accumulate implementations while running checks.
 3. Run final full integration once for Era, Anniversary and Mists. Each failure set must be a strict subset of this lane's fresh master set, not just a lower count. New acceptance tests must pass.
-4. Run affected shared test files on Retail/PTR/Forever against fresh master comparisons. Run six `cargo check --all-targets` profiles with zero warnings and successful build-finished cargo JSON; compile Wrath. Rehash any edited file pinned by `data/patch-api/*.json` and run the manifest-artifact test if applicable.
+4. Run affected shared test files on Retail/PTR/Forever against fresh master comparisons. Run six `cargo check --all-targets` profiles with zero warnings and successful build-finished cargo JSON; compile Wrath. Rehash any edited file pinned by `data/project/patch-api/*.json` and run the manifest-artifact test if applicable.
 5. Record remaining clusters, native unknowns, SHAs and before/after names in the untracked lane report. No push, rebase, squash or stash; only no-ff merges if integration is requested.
 
 ## Open native questions and limits

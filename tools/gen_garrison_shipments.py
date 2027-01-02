@@ -2,7 +2,7 @@
 """Generate the catalogue of garrison work orders: containers, orders and what they cost.
 
 Usage: tools/gen_garrison_shipments.py [--cache DIR]
-Writes crates/sim-data/data/garrison_shipments.tsv (format: tools/garrison_rows.py).
+Writes crates/sim-data/data/blizzard/garrison_shipments.tsv (format: tools/garrison_rows.py).
 
   C  container: ID, description, pending text, texture kit, garrison type, building type,
      capacity, medium and large threshold, faction (-1 is both), container of the other faction

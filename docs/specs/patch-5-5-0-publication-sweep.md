@@ -1,6 +1,6 @@
 # Patch 5.5.0 publication sweep
 
-Audit the pinned Mists Classic launch page, not historical retail MoP. Source: `data/patch-api/sources/5.5.0-api-changes.wikitext`. See [audit](../wiki/investigations/patch-5-5-0-api-audit.md) for loader and evidence boundaries.
+Audit the pinned Mists Classic launch page, not historical retail MoP. Source: `data/third-party/warcraft-wiki/patch-api/sources/5.5.0-api-changes.wikitext`. See [audit](../wiki/investigations/patch-5-5-0-api-audit.md) for loader and evidence boundaries.
 
 ## What it must do
 
@@ -19,7 +19,7 @@ Audit the pinned Mists Classic launch page, not historical retail MoP. Source: `
 
 - `tests/patch_5_5_0_publication_sweep.rs`: Mists empty-inventory discovery boundary.
 - `tests/data/patch_5_5_0_sweep_known_gaps.json`: empty identity-gap fixture, not the broad prose gap.
-- `data/patch-api/sources/5.5.0-page-coverage.json`: five metadata rows and one problematic synchronization statement.
+- `data/project/patch-api/sources/5.5.0-page-coverage.json`: five metadata rows and one problematic synchronization statement.
 - `data/patch-api/evidence/5.5.0-session-2026-10-08/`: retained source response, receipts, reproduction and validator.
 
 ## Tests asserting this spec

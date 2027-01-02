@@ -284,10 +284,10 @@ def main():
         lines += render_sets(sets)
         counts["sets"] = len(sets)
     output = "\n".join([*lines, ""])
-    output_path = ROOT / f"crates/sim-data-profile/data/wardrobe_{client}.rs"
+    output_path = ROOT / f"crates/sim-data-profile/data/blizzard/wardrobe_{client}.rs"
     output_path.write_text(output, encoding="utf-8")
     record = provenance(client, directory, tables, output_path, output, counts)
-    record_path = ROOT / f"data/db2/{client}-{build}/wardrobe-provenance.json"
+    record_path = ROOT / f"data/blizzard/db2/{client}-{build}/wardrobe-provenance.json"
     record_path.parent.mkdir(parents=True, exist_ok=True)
     record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(client, counts)

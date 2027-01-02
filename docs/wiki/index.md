@@ -853,7 +853,7 @@ and the Mists baseline proving four unrelated position failures predate this cha
 
 The [item tooltip contract](../specs/tooltip-item-r80.md) records the VERIFIED admitted native stat helper without wiring it to the UNKNOWN ordinary item-mod producer. Shared item builders now omit unsupplied stats and accept final host amounts and optional top-level metadata. Retail 639 tooltip-related integration cases and all 2263 lib cases pass in bounded partitions, including unchanged standalone-Lua and serializer regressions. PTR/Forever exact proofs are recorded separately in the lane report.
 
-> Proof receipts live untracked under `~/.local/state/wow-ui-sim`. The `data/patch-api/evidence` and `data/test-perf/evidence` trees were removed on 2026-11-08; historical links below are records, not live paths. Recover a file with `git show c011c1d95:<path>`.
+> Proof receipts live untracked under `~/.local/state/wow-ui-sim`. The `data/patch-api/evidence` and `data/project/test-perf/evidence` trees were removed on 2026-11-08; historical links below are records, not live paths. Recover a file with `git show c011c1d95:<path>`.
 
 ## [2026-11-12] implementation | Enter World host handover
 
@@ -2772,11 +2772,11 @@ mapping remains unknown. Producer and tests staged only; no build/slot/runtime p
 
 ## [2026-10-07] evidence | 11.0.5 page audit
 
-[Audit](investigations/patch-11-0-5-api-audit.md) accounts for 48 inventory + 34 extract rows, five bounded publication closures and ten exact gaps. Thirteen isolated sweeps, exact negative control, three behavior tests and three prefork cases pass; Mists has zero non-vendor warnings and exit-0 startup returns `[]`. [Ledger](../../data/patch-api/sources/11.0.5-page-coverage.json) distinguishes publication/absence from 24 pending extract contracts. Cached boolean/alias deprecation surfaces and later inputs preserved; own target only.
+[Audit](investigations/patch-11-0-5-api-audit.md) accounts for 48 inventory + 34 extract rows, five bounded publication closures and ten exact gaps. Thirteen isolated sweeps, exact negative control, three behavior tests and three prefork cases pass; Mists has zero non-vendor warnings and exit-0 startup returns `[]`. [Ledger](../../data/project/patch-api/sources/11.0.5-page-coverage.json) distinguishes publication/absence from 24 pending extract contracts. Cached boolean/alias deprecation surfaces and later inputs preserved; own target only.
 
 ## [2026-10-07] evidence | 11.0.7 page audit
 
-[Audit](investigations/patch-11-0-7-api-audit.md) accounts for 98 inventory + 83 extract rows, five bounded publication closures and 28 exact retained gaps. Twelve isolated sweeps, negative control, cached secure clear-all and two deprecated-LFG prefork cases pass; Mists check has zero non-vendor warnings and startup returns `[]`. [Ledger](../../data/patch-api/sources/11.0.7-page-coverage.json) distinguishes publication/absence from pending behavior; artifact/reproduction validation passes, later inputs unchanged.
+[Audit](investigations/patch-11-0-7-api-audit.md) accounts for 98 inventory + 83 extract rows, five bounded publication closures and 28 exact retained gaps. Twelve isolated sweeps, negative control, cached secure clear-all and two deprecated-LFG prefork cases pass; Mists check has zero non-vendor warnings and startup returns `[]`. [Ledger](../../data/project/patch-api/sources/11.0.7-page-coverage.json) distinguishes publication/absence from pending behavior; artifact/reproduction validation passes, later inputs unchanged.
 
 ## [2026-10-07] evidence | 11.1.0 page audit
 
@@ -3004,7 +3004,7 @@ Eight per-slice specs own exact255/257/258/262/263/265/299/315/316/409, structur
 
 ## [2026-10-03] evidence | B81 bounded Debuff acceptance
 
-[Acceptance SSOT](../specs/tooltip-unit-debuff-security.md#independent-bounded-acceptance--2026-10-03) owns main-accepted707:71 distinct all-refreshed PASS (15 Debuff+18 Buff+24 instance+14 filter), current local startup `[]`/`casc=false`, scopedfmt/defaultcheck. [Audit follow-up](investigations/patch-12-0-5-api-audit.md#batch81--independent-bounded-acceptance) records shared indexed producer `d7d7b41fc` and accepted Buff preservation; old-profile body/wiring source-proven, not executed. [Current coverage](../../data/patch-api/sources/12.0.5-page-coverage.json):85 capabilities/362 ordered IDs, unchanged167 pending/177 bounded/11 partial/7 metadata; corrective713 metadata audit accepted64/64; original711 missing-report48/48 claim unaccepted ([audit artifact history](investigations/patch-12-0-5-api-audit.md#batch81--independent-bounded-acceptance)). Exact347 pending, access/restricted outputs UNMODELED; general-unit/native/GUI/CASC/all-profile/full-suite/globalfmt1 gaps retained. Test-helper length findings rejected under test-code classification below200; neutral callback naming deferred/nonblocking. Historical RED/input `d860ea62b`/producer `b07e860c8` pending checkpoints and B79/B80 terminal corrective proofs unchanged below.
+[Acceptance SSOT](../specs/tooltip-unit-debuff-security.md#independent-bounded-acceptance--2026-10-03) owns main-accepted707:71 distinct all-refreshed PASS (15 Debuff+18 Buff+24 instance+14 filter), current local startup `[]`/`casc=false`, scopedfmt/defaultcheck. [Audit follow-up](investigations/patch-12-0-5-api-audit.md#batch81--independent-bounded-acceptance) records shared indexed producer `d7d7b41fc` and accepted Buff preservation; old-profile body/wiring source-proven, not executed. [Current coverage](../../data/project/patch-api/sources/12.0.5-page-coverage.json):85 capabilities/362 ordered IDs, unchanged167 pending/177 bounded/11 partial/7 metadata; corrective713 metadata audit accepted64/64; original711 missing-report48/48 claim unaccepted ([audit artifact history](investigations/patch-12-0-5-api-audit.md#batch81--independent-bounded-acceptance)). Exact347 pending, access/restricted outputs UNMODELED; general-unit/native/GUI/CASC/all-profile/full-suite/globalfmt1 gaps retained. Test-helper length findings rejected under test-code classification below200; neutral callback naming deferred/nonblocking. Historical RED/input `d860ea62b`/producer `b07e860c8` pending checkpoints and B79/B80 terminal corrective proofs unchanged below.
 
 ## [2026-10-03] docs | B81 producer checkpoint, proof pending
 
@@ -4219,7 +4219,7 @@ Runtime `be0f5f54c` adds `/apicontract actions <slot> <label>` for one selected 
 
 ## [2026-09-14] audit | Expand preparation beyond the three initial probes
 
-Full snapshot inventory: 1,083 rows, 275 active / 282 retained plans. Shared recorders target 199 publication/CVar observations and 88 event registrations; these are not complete behavioral plans. Passive capture correction `d959372a3` passes 10/10 fixtures plus 21/21 independent checks. Preparation remains open: see [[api-contract-probes]] and [inventory](../baselines/native-probe-preparation.json).
+Full snapshot inventory: 1,083 rows, 275 active / 282 retained plans. Shared recorders target 199 publication/CVar observations and 88 event registrations; these are not complete behavioral plans. Passive capture correction `d959372a3` passes 10/10 fixtures plus 21/21 independent checks. Preparation remains open: see [[api-contract-probes]] and [inventory](../../data/project/baselines/native-probe-preparation.json).
 
 ## [2026-09-15] audit | Prepare bounded cast/channel identity recorder
 
@@ -4445,7 +4445,7 @@ Verified four metadata-only credits for the namespace cooldown query and observe
 
 ## [2026-09-12] audit | Preserve patch 12.1 historical cache input
 
-`6572d7b0e` snapshots the original PTR file list at `data/patch-api/sources/12.1.0-ptr-cache-manifest.txt` for the 12.1 behavior and FrameXML audits. Current runtime `data/blizzard-ui-files/ptr.txt` remains unchanged for PTR 12.1.5. This preserves source provenance only; it is not a historical runtime or native proof. See [[patch-12-1-api-audit]].
+`6572d7b0e` snapshots the original PTR file list at `data/project/patch-api/sources/12.1.0-ptr-cache-manifest.txt` for the 12.1 behavior and FrameXML audits. Current runtime `data/blizzard/blizzard-ui-files/ptr.txt` remains unchanged for PTR 12.1.5. This preserves source provenance only; it is not a historical runtime or native proof. See [[patch-12-1-api-audit]].
 
 ## [2026-09-12] audit | Credit bounded patch 12.1 binding and removal policies
 
@@ -4453,7 +4453,7 @@ Verified four metadata-only credits for the namespace cooldown query and observe
 
 ## [2026-09-12] audit | Record PTR remaining structure controls
 
-[Ptr125RemainingProbe](../addons/Ptr125RemainingProbe/README.md) captured non-secret region and timed-signal controls on PTR `12.1.5.69594`; the exact artifact is [ptr-12-1-5-remaining-structures.lua](../baselines/ptr-12-1-5-remaining-structures.lua). Positional region calls and the two-number `GetNextSignal()` tuple were observed; candidate options tables and public documentation-structure globals were not. This is bounded observation, not a public-structure contract or audit upgrade: `439 / 10` remains unchanged. See [[patch-12-1-5-api-audit]].
+[Ptr125RemainingProbe](../addons/Ptr125RemainingProbe/README.md) captured non-secret region and timed-signal controls on PTR `12.1.5.69594`; the exact artifact is [ptr-12-1-5-remaining-structures.lua](../../data/blizzard/baselines/ptr-12-1-5-remaining-structures.lua). Positional region calls and the two-number `GetNextSignal()` tuple were observed; candidate options tables and public documentation-structure globals were not. This is bounded observation, not a public-structure contract or audit upgrade: `439 / 10` remains unchanged. See [[patch-12-1-5-api-audit]].
 
 ## [2026-09-11] audit | Credit PTR channel and empower spellcast events
 

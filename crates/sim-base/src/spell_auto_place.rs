@@ -21,10 +21,16 @@ const NO_SLOT: u32 = 0;
 /// placed as its flyout.
 macro_rules! client_data {
     ($client:literal) => {
-        static PLACEABLE: &[u8] =
-            include_bytes!(concat!("../../../data/auto_place/", $client, ".bin"));
-        const PAGE_MASKS: &str =
-            include_str!(concat!("../../../data/auto_place/", $client, ".tsv"));
+        static PLACEABLE: &[u8] = include_bytes!(concat!(
+            "../../../data/blizzard/auto_place/",
+            $client,
+            ".bin"
+        ));
+        const PAGE_MASKS: &str = include_str!(concat!(
+            "../../../data/blizzard/auto_place/",
+            $client,
+            ".tsv"
+        ));
     };
     () => {
         static PLACEABLE: &[u8] = &[];

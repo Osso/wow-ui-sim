@@ -1,6 +1,6 @@
 # Patch 4.0.1 publication audit
 
-Account for the complete pinned historical retail page, revision 1271877, in `data/patch-api/sources/4.0.1-api-changes.wikitext`. [Audit implementation and evidence](../wiki/investigations/patch-4-0-1-api-audit.md).
+Account for the complete pinned historical retail page, revision 1271877, in `data/third-party/warcraft-wiki/patch-api/sources/4.0.1-api-changes.wikitext`. [Audit implementation and evidence](../wiki/investigations/patch-4-0-1-api-audit.md).
 
 ## What it must do
 
@@ -27,7 +27,7 @@ Account for the complete pinned historical retail page, revision 1271877, in `da
 - `tools/gen_patch_wikitext_register.py`: opt-in labeled inventory and typed prose references.
 - `tools/extract_patch_non_inventory.py`: opt-in inventory omission without losing prose/build context.
 - `tests/patch_4_0_1_publication_sweep.rs`: own retail sweep.
-- `data/patch-api/sources/4.0.1-*`: pinned input and generated fixtures.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/4.0.1-*`: pinned input and generated fixtures.
 - `data/patch-api/evidence/4.0.1-session-2026-10-09/validate.py`: historical-only own validator.
 - `data/patch-api/evidence/4.0.1-session-2026-10-09/pin-builder.py`: compact cryptographic snapshot capture.
 

@@ -25,7 +25,7 @@ Seven original Retail panel failures came from missing API behavior, incomplete 
 ## Sources
 
 - [LFG search and application contract](../../specs/lfg-search-results.md), [role-check inputs](../../admin-api/party.md) and [Quest Session controls](../../specs/quest-session-controls.md).
-- [Collection search contract](../../specs/pet-and-heirloom-search.md), [animation factory](../../specs/animation-factory.md), and `data/db2/retail-12.1.5.70783/pet-ability-catalog.provenance.json`.
+- [Collection search contract](../../specs/pet-and-heirloom-search.md), [animation factory](../../specs/animation-factory.md), and `data/blizzard/db2/retail-12.1.5.70783/pet-ability-catalog.provenance.json`.
 - `tests/retail_visible_ui_8.rs` and `tests/retail_visible_ui_56.rs` — original-consumer replays.
 
 ## See Also

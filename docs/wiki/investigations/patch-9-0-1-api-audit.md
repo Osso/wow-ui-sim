@@ -10,7 +10,7 @@ The extractor initially swallowed the deprecated 8.x table because spaced `== Gl
 
 135 nonblank extract occurrences retained, including summary behavior, deprecated identity/successor lines, bag-constant removal prose and examples, and editorial scaffolding. [Scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.1-session-2026-10-08/p901-extract-scout.json) maps every extract occurrence to exact raw and extract lines: 113 substantive targets remain audit-pending; 22 context/headings/table/fence/resource rows are metadata-only. Four historical comparison captions have separate [build-context IDs](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.1-session-2026-10-08/p901-build-context.json). Linked external pages and transitive native behavior are not expanded.
 
-[Coverage ledger](../../../data/patch-api/sources/9.0.1-page-coverage.json) accounts for all **894 unique IDs**: **147 bounded-coverage**, **335 partial-development-green**, **386 audit-pending**, **26 metadata-only**. Bounded rows prove current absence only, including later supersessions and cached deprecation fallback attribution under the shared probe. Partial rows prove current publication/event registration, not signatures, populated outputs, security, payloads, policies or native behavior parity. Pending rows comprise 273 exact publication gaps and 113 substantive extract targets.
+[Coverage ledger](../../../data/project/patch-api/sources/9.0.1-page-coverage.json) accounts for all **894 unique IDs**: **147 bounded-coverage**, **335 partial-development-green**, **386 audit-pending**, **26 metadata-only**. Bounded rows prove current absence only, including later supersessions and cached deprecation fallback attribution under the shared probe. Partial rows prove current publication/event registration, not signatures, populated outputs, security, payloads, policies or native behavior parity. Pending rows comprise 273 exact publication gaps and 113 substantive extract targets.
 
 ## Bounded retirements and retained gaps
 
@@ -97,7 +97,7 @@ Publication/absence only; passing requires exact fixture identities, not zero ga
 ## Sources
 
 - [Pinned MediaWiki response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.1-session-2026-10-08/p901-fetch.json).
-- [Register](../../../data/patch-api/sources/9.0.1-wikitext-register.json) and [provenance](../../../data/patch-api/sources/9.0.1-api-changes.provenance.json).
+- [Register](../../../data/project/patch-api/sources/9.0.1-wikitext-register.json) and [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/9.0.1-api-changes.provenance.json).
 - [Specification](../../specs/patch-9-0-1-publication-sweep.md).
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.1-session-2026-10-08/validate.py).
 

@@ -21,7 +21,7 @@ fn fixture(base: &Path) -> (PathBuf, PathBuf) {
         fs::write(file, path).unwrap();
     }
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../data/blizzard-ui-builds/wrath.json"
+        "../../../../data/blizzard/blizzard-ui-builds/wrath.json"
     ))
     .unwrap();
     let provenance = serde_json::json!({"gethe_revision": pin["gethe_revision"]});

@@ -1,4 +1,4 @@
-//! Upgrade levels, crafting qualities, locks, durations and disenchant loot of items: `data/item_states` from `tools/gen_item_states.py`.
+//! Upgrade levels, crafting qualities, locks, durations and disenchant loot of items: `data/blizzard/item_states` from `tools/gen_item_states.py`.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use std::collections::HashMap;
@@ -48,8 +48,11 @@ fn number(text: &str) -> u32 {
 
 /// The upgrade level of an item with these bonus lists. Only Retail and PTR have them.
 pub fn upgrade_level(bonus_lists: &[u32]) -> Option<UpgradeLevel> {
-    static LEVELS: LazyLock<HashMap<u32, Columns>> =
-        LazyLock::new(|| table(include_str!("../../../data/item_states/upgrade_levels.tsv")));
+    static LEVELS: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
+        table(include_str!(
+            "../../../data/blizzard/item_states/upgrade_levels.tsv"
+        ))
+    });
     if !ACTIVE.uses_retail_model() {
         return None;
     }
@@ -63,8 +66,11 @@ pub fn upgrade_level(bonus_lists: &[u32]) -> Option<UpgradeLevel> {
 
 /// The crafting quality of an item, without that of a crafted copy. Only Retail and PTR have them.
 pub fn item_crafting_quality(item_id: u32) -> Option<u32> {
-    static QUALITIES: LazyLock<HashMap<u32, Columns>> =
-        LazyLock::new(|| table(include_str!("../../../data/item_states/item_qualities.tsv")));
+    static QUALITIES: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
+        table(include_str!(
+            "../../../data/blizzard/item_states/item_qualities.tsv"
+        ))
+    });
     if !ACTIVE.uses_retail_model() {
         return None;
     }
@@ -75,7 +81,7 @@ pub fn item_crafting_quality(item_id: u32) -> Option<u32> {
 pub fn crafting_quality_atlas(quality: u32) -> Option<&'static str> {
     static ATLASES: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
         table(include_str!(
-            "../../../data/item_states/crafting_qualities.tsv"
+            "../../../data/blizzard/item_states/crafting_qualities.tsv"
         ))
     });
     ATLASES.get(&quality).map(|row| row[0])
@@ -83,11 +89,14 @@ pub fn crafting_quality_atlas(quality: u32) -> Option<&'static str> {
 
 /// The conditions of the lock of an item, empty without a lock.
 pub fn lock_of(item_id: u32) -> Vec<LockEntry> {
-    static RETAIL: LazyLock<HashMap<u32, Columns>> =
-        LazyLock::new(|| table(include_str!("../../../data/item_states/locks_retail.tsv")));
+    static RETAIL: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
+        table(include_str!(
+            "../../../data/blizzard/item_states/locks_retail.tsv"
+        ))
+    });
     static FOREVER: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
         table(include_str!(
-            "../../../data/item_states/locks_wowforever.tsv"
+            "../../../data/blizzard/item_states/locks_wowforever.tsv"
         ))
     });
     let locks = match ACTIVE {
@@ -122,14 +131,17 @@ fn lock_entry(text: &'static str) -> LockEntry {
 pub fn duration_of(item_id: u32) -> Option<u32> {
     static RETAIL: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
         table(include_str!(
-            "../../../data/item_states/durations_retail.tsv"
+            "../../../data/blizzard/item_states/durations_retail.tsv"
         ))
     });
-    static PTR: LazyLock<HashMap<u32, Columns>> =
-        LazyLock::new(|| table(include_str!("../../../data/item_states/durations_ptr.tsv")));
+    static PTR: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
+        table(include_str!(
+            "../../../data/blizzard/item_states/durations_ptr.tsv"
+        ))
+    });
     static FOREVER: LazyLock<HashMap<u32, Columns>> = LazyLock::new(|| {
         table(include_str!(
-            "../../../data/item_states/durations_wowforever.tsv"
+            "../../../data/blizzard/item_states/durations_wowforever.tsv"
         ))
     });
     let durations = match ACTIVE {
@@ -145,10 +157,10 @@ pub fn duration_of(item_id: u32) -> Option<u32> {
 pub fn is_disenchant_spell(spell_id: u32) -> bool {
     let spells = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => {
-            include_str!("../../../data/item_states/disenchant_spells_retail.tsv")
+            include_str!("../../../data/blizzard/item_states/disenchant_spells_retail.tsv")
         }
         ClientProfile::WowForever => {
-            include_str!("../../../data/item_states/disenchant_spells_wowforever.tsv")
+            include_str!("../../../data/blizzard/item_states/disenchant_spells_wowforever.tsv")
         }
         _ => return false,
     };
@@ -169,10 +181,10 @@ pub struct DisenchantKey {
 pub fn has_disenchant_loot(key: &DisenchantKey) -> bool {
     let rows = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => {
-            include_str!("../../../data/item_states/disenchant_loot_retail.tsv")
+            include_str!("../../../data/blizzard/item_states/disenchant_loot_retail.tsv")
         }
         ClientProfile::WowForever => {
-            include_str!("../../../data/item_states/disenchant_loot_wowforever.tsv")
+            include_str!("../../../data/blizzard/item_states/disenchant_loot_wowforever.tsv")
         }
         _ => return false,
     };

@@ -1,6 +1,6 @@
 # Quest log reward favor
 
-`C_QuestInfoSystem.GetQuestLogRewardFavor(questID, clampFavorToCycleCap)` queries explicit host-seeded quest favor amounts. Retail 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) line 293 changes `arg1.Nilable false -> true`; source ID `global api-C_QuestInfoSystem-GetQuestLogRewardFavor-293`. Cached retail `Blizzard_APIDocumentationGenerated/QuestInfoSystemDocumentation.lua:41–56` declares nullable numeric `questID`, nullable boolean `clampFavorToCycleCap`, `SecretArguments = "AllowedWhenUntainted"`, and one nonnil numeric `amount`. This declaration is not native behavioral evidence. See [Lua API architecture](../lua-api.md).
+`C_QuestInfoSystem.GetQuestLogRewardFavor(questID, clampFavorToCycleCap)` queries explicit host-seeded quest favor amounts. Retail 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) line 293 changes `arg1.Nilable false -> true`; source ID `global api-C_QuestInfoSystem-GetQuestLogRewardFavor-293`. Cached retail `Blizzard_APIDocumentationGenerated/QuestInfoSystemDocumentation.lua:41–56` declares nullable numeric `questID`, nullable boolean `clampFavorToCycleCap`, `SecretArguments = "AllowedWhenUntainted"`, and one nonnil numeric `amount`. This declaration is not native behavioral evidence. See [Lua API architecture](../lua-api.md).
 
 ## What it must do
 
@@ -40,7 +40,7 @@ Commit `a4cce2db1`. RED: 0 PASS / 8 FAIL at 92e4ea045's parent; the miss policy 
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b98-verify-events-commands.md) SHA256 `72c3dbad682b576a045792d498f279ba54e7ef7b6094d5364da3d8a5817b4ac3`. First review (b97-verify-quest-equipset.md) rejected the raising miss; zero-on-miss is inferred policy. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): global api-C_QuestInfoSystem-GetQuestLogRewardFavor-293 bounded-coverage under capability `quest-reward-favor`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): global api-C_QuestInfoSystem-GetQuestLogRewardFavor-293 bounded-coverage under capability `quest-reward-favor`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

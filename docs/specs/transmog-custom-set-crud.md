@@ -1,6 +1,6 @@
 # Transmog custom-set CRUD
 
-Bounded per-environment custom-set storage lives in `src/c_api/c_transmog_collection.rs`. Retail contracts come from `data/patch-api/sources/12.0.0-register.json`; Forever also documents this method group in `Blizzard_APIDocumentationGenerated/TransmogItemsDocumentation.lua`. See [C API architecture](../lua-api.md).
+Bounded per-environment custom-set storage lives in `src/c_api/c_transmog_collection.rs`. Retail contracts come from `data/project/patch-api/sources/12.0.0-register.json`; Forever also documents this method group in `Blizzard_APIDocumentationGenerated/TransmogItemsDocumentation.lua`. See [C API architecture](../lua-api.md).
 
 ## What it must do
 

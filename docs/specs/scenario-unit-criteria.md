@@ -1,6 +1,6 @@
 # Scenario unit criteria progress
 
-`C_ScenarioInfo.GetUnitCriteriaProgressValues(unit)` reads modeled M+ Enemy Forces credit at the C API boundary (`src/c_api/c_scenario_info.rs`). Official cached retail `ScenarioInfoDocumentation.lua` lines 121–138 specifies a required UnitToken, `MayReturnNothing`, `SecretWhenUnitIdentityRestricted`, and secret arguments `AllowedWhenUntainted`. [Patch source](../../data/patch-api/sources/12.0.5-api-changes.txt) line 220 describes integer credit, floating percentage, and display percentage.
+`C_ScenarioInfo.GetUnitCriteriaProgressValues(unit)` reads modeled M+ Enemy Forces credit at the C API boundary (`src/c_api/c_scenario_info.rs`). Official cached retail `ScenarioInfoDocumentation.lua` lines 121–138 specifies a required UnitToken, `MayReturnNothing`, `SecretWhenUnitIdentityRestricted`, and secret arguments `AllowedWhenUntainted`. [Patch source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) line 220 describes integer credit, floating percentage, and display percentage.
 
 ## What it must do
 

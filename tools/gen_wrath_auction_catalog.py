@@ -117,7 +117,7 @@ def main():
     parser.add_argument("dbc_directory", type=Path)
     parser.add_argument(
         "--output-directory", type=Path,
-        default=Path(__file__).resolve().parents[1] / "data",
+        default=Path(__file__).resolve().parents[1] / "data/blizzard",
     )
     args = parser.parse_args()
     catalog = derive_catalog(args.dbc_directory)

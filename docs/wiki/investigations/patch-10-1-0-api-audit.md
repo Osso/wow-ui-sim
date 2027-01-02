@@ -71,8 +71,8 @@ Artifact validator passes at `a487dc982`: [result](https://github.com/Osso/wow-u
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.1.0-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/10.1.0-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.1.0-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/10.1.0-page-coverage.json)
 - [Publication contract](../../specs/patch-10-1-0-publication-sweep.md)
 - [Preservation](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.1.0-session-2026-10-07/p1010-preservation.json)
 - [Register reproduction](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.1.0-session-2026-10-07/p1010-register-reproduction.json)

@@ -2,18 +2,18 @@
 """Fetch pinned-build race, faction and create screen icon DB2 CSVs.
 
 VERIFIED source: https://wago.tools/db2/<Table>/csv?build=<pinned build>,
-the same source recorded in data/character-creation/*-races.json
-(csv_url_template) and existing data/db2/*-provenance.json files.
+the same source recorded in data/blizzard/character-creation/*-races.json
+(csv_url_template) and existing data/blizzard/db2/*-provenance.json files.
 Writes byte-exact CSVs plus character-create-race-inputs-provenance.json
-into data/db2/<profile-build>/, matching the existing data/db2 convention.
-Also projects data/character-creation/<profile>-<build>-race-inputs.json
+into data/blizzard/db2/<profile-build>/, matching the existing data/blizzard/db2 convention.
+Also projects data/blizzard/character-creation/<profile>-<build>-race-inputs.json
 from columns already in the committed CSVs (Flags, UiDisplayOrder, FactionID,
 FactionTemplate.FactionGroup, FactionGroup rows, ChrRacesCreateScreenIcon
 rows), preserving DB2 export row order.
 
 Regenerate with: python3 tools/gen_character_creation_race_inputs.py
 --profile <retail|wowforever>. With --from-csv it reuses the committed
-CSVs under data/db2/<profile-build>/ and only rewrites the projection
+CSVs under data/blizzard/db2/<profile-build>/ and only rewrites the projection
 and provenance note (no network).
 """
 import argparse
@@ -25,9 +25,9 @@ import urllib.request
 from pathlib import Path
 
 PROFILES = {
-    "retail": ("12.1.5.70688", "data/db2/retail-12.1.5.70688"),
-    "ptr": ("12.1.7.70493", "data/db2/ptr-12.1.7.70493"),
-    "wowforever": ("1.60.1.71619", "data/db2/wowforever-1.60.1.71619"),
+    "retail": ("12.1.5.70688", "data/blizzard/db2/retail-12.1.5.70688"),
+    "ptr": ("12.1.7.70493", "data/blizzard/db2/ptr-12.1.7.70493"),
+    "wowforever": ("1.60.1.71619", "data/blizzard/db2/wowforever-1.60.1.71619"),
 }
 TABLES = ("ChrRaces", "FactionGroup", "FactionTemplate", "ChrRacesCreateScreenIcon")
 
@@ -129,7 +129,7 @@ def write_projection(root, profile, build, fetched):
         },
         **inputs,
     }
-    out_dir = root / "data/character-creation"
+    out_dir = root / "data/blizzard/character-creation"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{profile}-{build}-race-inputs.json").write_text(
         json.dumps(model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -143,7 +143,7 @@ def write_provenance(dest, profile, build, sources):
         "note": (
             "VERIFIED pinned-build exports for retire-workarounds-95c "
             "(faction/order inputs). ChrRaces sha256 matches "
-            "data/character-creation races.json source. Regenerate: "
+            "data/blizzard/character-creation races.json source. Regenerate: "
             "python3 tools/gen_character_creation_race_inputs.py "
             f"--profile {profile}"
         ),

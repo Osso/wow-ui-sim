@@ -1,6 +1,6 @@
 # Patch 5.5.4 API audit
 
-Verified source: 2026-10-08. Pageid `686958`, revision `6778083` (2026-07-22T05:41:22Z), refetched through MediaWiki. This is a **Mists of Pandaria Classic** resources-only stub, not a 2013 retail API inventory. Source: [pinned wikitext](../../../data/patch-api/sources/5.5.4-api-changes.wikitext), [provenance](../../../data/patch-api/sources/5.5.4-api-changes.provenance.json).
+Verified source: 2026-10-08. Pageid `686958`, revision `6778083` (2026-07-22T05:41:22Z), refetched through MediaWiki. This is a **Mists of Pandaria Classic** resources-only stub, not a 2013 retail API inventory. Source: [pinned wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.4-api-changes.wikitext), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.4-api-changes.provenance.json).
 
 ## Profile and register-chain decision
 
@@ -45,7 +45,7 @@ The portable historical validator is committed with Git-pinned shared inputs and
 ## Sources
 
 - [Evidence directory](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/5.5.4-session-2026-10-08).
-- [Coverage ledger](../../../data/patch-api/sources/5.5.4-page-coverage.json).
+- [Coverage ledger](../../../data/project/patch-api/sources/5.5.4-page-coverage.json).
 - [Spec](../../specs/patch-5-5-4-publication-sweep.md).
 - [Handoff procedure](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 

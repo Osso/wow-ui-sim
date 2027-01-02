@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/class_trainers/<client>.tsv from the client's DB2 tables.
+"""Generate data/blizzard/class_trainers/<client>.tsv from the client's DB2 tables.
 
 Usage: python3 tools/gen_classic_class_trainers.py CACHE_DIR
 
@@ -21,7 +21,7 @@ from classic_db2 import (
     cache_argument, is_seasonal, race_mask,
 )
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/class_trainers"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/class_trainers"
 TEXT_PROVENANCE = OUTPUT.parent / "item_effect_texts/provenance.json"
 CLIENT_PROFILE = Path(__file__).resolve().parents[1] / "crates/sim-base/src/client_profile.rs"
 

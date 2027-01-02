@@ -1,6 +1,6 @@
 # Retail Patch 5.2.0 publication sweep
 
-Audit the pinned [API page](../../data/patch-api/sources/5.2.0-api-changes.wikitext) and its [transcluded inventory](../../data/patch-api/sources/5.2.0-api-changes-diff.wikitext), not the Mists Classic 5.5.x line. [Audit](../wiki/investigations/patch-5-2-0-api-audit.md) records evidence and limits.
+Audit the pinned [API page](../../data/third-party/warcraft-wiki/patch-api/sources/5.2.0-api-changes.wikitext) and its [transcluded inventory](../../data/third-party/warcraft-wiki/patch-api/sources/5.2.0-api-changes-diff.wikitext), not the Mists Classic 5.5.x line. [Audit](../wiki/investigations/patch-5-2-0-api-audit.md) records evidence and limits.
 
 ## What it must do
 
@@ -20,7 +20,7 @@ Audit the pinned [API page](../../data/patch-api/sources/5.2.0-api-changes.wikit
 
 - `tools/gen_patch_wikitext_register.py`: master-owned opt-in 2013 table/transclusion parsers; 5.2.0-specific bare-handler normalization.
 - `tests/patch_5_2_0_publication_sweep.rs`: retail-only inventory discovery and known-gap fixture.
-- `data/patch-api/sources/5.2.0-*`: pinned source, provenance, inventory and coverage.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/5.2.0-*`: pinned source, provenance, inventory and coverage.
 - `data/patch-api/evidence/5.2.0-session-2026-10-08/`: retained execution and retirement proof.
 
 ## Tests asserting this spec

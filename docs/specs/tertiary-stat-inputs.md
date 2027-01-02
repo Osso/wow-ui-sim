@@ -1,6 +1,6 @@
 # Tertiary stat inputs
 
-Next55 covers exactly three pending 12.0.5 PlayerScript rows from the [retained GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) and [register](../../data/patch-api/sources/12.0.5-register.json). Existing typed character rating fields must supply meaningful current-snapshot outputs; [unit-stat output restriction](unit-stat-output-restriction.md) owns the shared secrecy contract. As of 2026-10-02: saved parent RED and GREEN reconciled below; minimal upstream producer fix observed in the compiled snapshot. Fresh independent acceptance, profile proof and accounting remain pending.
+Next55 covers exactly three pending 12.0.5 PlayerScript rows from the [retained GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) and [register](../../data/project/patch-api/sources/12.0.5-register.json). Existing typed character rating fields must supply meaningful current-snapshot outputs; [unit-stat output restriction](unit-stat-output-restriction.md) owns the shared secrecy contract. As of 2026-10-02: saved parent RED and GREEN reconciled below; minimal upstream producer fix observed in the compiled snapshot. Fresh independent acceptance, profile proof and accounting remain pending.
 
 | Exact retained ID | Literal added annotation | Existing input → getter expectation |
 |---|---|---|

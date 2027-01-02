@@ -1,4 +1,4 @@
-//! Host inputs. The ratings for one percent are the ones of level 90 in `data/combat_ratings.tsv`.
+//! Host inputs. The ratings for one percent are the ones of level 90 in `data/blizzard/combat_ratings.tsv`.
 #![cfg(feature = "retail-12-0-5")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;

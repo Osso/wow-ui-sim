@@ -4,7 +4,7 @@ use crate::lua_api::WowLuaEnv;
 
 fn pinned_housing_result(ptr: bool) -> serde_json::Value {
     let register: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../data/patch-api/sources/12.1.5-register.json"
+        "../../../../data/project/patch-api/sources/12.1.5-register.json"
     ))
     .unwrap();
     let parent = register["occurrences"]

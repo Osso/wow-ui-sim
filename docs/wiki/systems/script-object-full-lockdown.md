@@ -36,8 +36,8 @@ UNKNOWN: live native reproduction; whether arbitrary AddOns may use `fullLockdow
 
 - [ScriptObject full-lockdown contract](../../specs/script-object-full-lockdown.md)
 - [Duration text binding](../../specs/duration-text-binding.md)
-- [Pinned Retail manifest](../../../data/blizzard-ui-files/retail.txt) — AuthChallengeUI and UI.xsd entries at lines 871–872 and 3392.
-- [Pinned WowForever manifest](../../../data/blizzard-ui-files/wowforever.txt) — AuthChallengeUI and UI.xsd entries at lines 882–883 and 3723.
+- [Pinned Retail manifest](../../../data/blizzard/blizzard-ui-files/retail.txt) — AuthChallengeUI and UI.xsd entries at lines 871–872 and 3392.
+- [Pinned WowForever manifest](../../../data/blizzard/blizzard-ui-files/wowforever.txt) — AuthChallengeUI and UI.xsd entries at lines 882–883 and 3723.
 - Cached XSD and UI source: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_SharedXML/UI.xsd:1266` and `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_AuthChallengeUI/Blizzard_AuthChallengeUI.xml:5`.
 - `/home/osso/.local/state/wow-ui-sim/handoff/pr46-49-decomp-answers.md`, R18 Q1–Q3 — native predicates, creation paths, checked APIs, and UNKNOWN labels.
 

@@ -8,7 +8,7 @@ The ten-line summary names SOUNDKIT, C_ArtifactRelicForgeUI and C_Console. It al
 
 Existing inventory flags require template references, nested API sections or caption tables; none fits bare `New global table:` / `New API tables:` summaries. Separate `parse_legacy_summary_tables` function and additive `--legacy-summary-tables` option retain exactly those names under New. A behavioral fixture excludes addon/debug prose and similarly shaped lines outside New. No extractor change was needed.
 
-[Register](../../../data/patch-api/sources/7.3.0-wikitext-register.json): three inventory IDs. [Ledger](../../../data/patch-api/sources/7.3.0-page-coverage.json): eleven IDs, including eight extract rows. Three publication rows, four bounded prose rows, three editorial metadata rows and one pending prose row. [Per-line scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/7.3.0-session-2026-10-08/p730-extract-scout.json) preserves literal raw/extract coordinates and individual reasons. Counts derive from files.
+[Register](../../../data/project/patch-api/sources/7.3.0-wikitext-register.json): three inventory IDs. [Ledger](../../../data/project/patch-api/sources/7.3.0-page-coverage.json): eleven IDs, including eight extract rows. Three publication rows, four bounded prose rows, three editorial metadata rows and one pending prose row. [Per-line scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/7.3.0-session-2026-10-08/p730-extract-scout.json) preserves literal raw/extract coordinates and individual reasons. Counts derive from files.
 
 ## Concrete coverage matrix
 
@@ -71,7 +71,7 @@ Retail build and bounded no-addons startup pass with `[]`. Addons-enabled startu
 
 ## Sources
 
-- [Pinned source/provenance](../../../data/patch-api/sources/7.3.0-api-changes.provenance.json).
+- [Pinned source/provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/7.3.0-api-changes.provenance.json).
 - [Evidence directory](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/7.3.0-session-2026-10-08).
 - [Spec](../../specs/patch-7-3-0-publication-sweep.md).
 

@@ -1,6 +1,6 @@
 # Patch 7.2.0 publication sweep
 
-Audit the pinned [source](../../data/patch-api/sources/7.2.0-api-changes.provenance.json), revision 6767100. The [wiki audit](../wiki/investigations/patch-7-2-0-api-audit.md) records evidence and implementation details.
+Audit the pinned [source](../../data/third-party/warcraft-wiki/patch-api/sources/7.2.0-api-changes.provenance.json), revision 6767100. The [wiki audit](../wiki/investigations/patch-7-2-0-api-audit.md) records evidence and implementation details.
 
 ## What it must do
 
@@ -23,7 +23,7 @@ Audit the pinned [source](../../data/patch-api/sources/7.2.0-api-changes.provena
 
 - `tools/gen_patch_wikitext_register.py`: opt-in widget summaries and named namespace migration parsing.
 - `tests/common/publication_sweep.rs`: shared observable publication probes.
-- `data/patch-api/sources/7.2.0-*`: pinned source, register and occurrence ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/7.2.0-*`: pinned source, register and occurrence ledger.
 - `data/patch-api/evidence/7.2.0-session-2026-10-08/validate.py`: historical read-only evidence validation.
 - `data/patch-api/evidence/7.2.0-session-2026-10-08/validate_integrated.py`: fixed integrated register scope and exact-master row comparison.
 

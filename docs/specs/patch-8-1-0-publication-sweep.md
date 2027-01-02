@@ -26,7 +26,7 @@ The saved `983f02fbf` default prefork sweep failed only on resolved/stale entrie
 
 ## Implementation inventory
 
-- `data/patch-api/sources/8.1.0-*` — pinned source, extract, register and occurrence ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/8.1.0-*` — pinned source, extract, register and occurrence ledger.
 - `src/c_api/c_date_and_time.rs` — supplied civil-time value model and comparison.
 - `src/c_api/patch_retired_members.rs` — retail-only three-member list.
 - `tests/patch_8_1_0_*.rs`, `tests/data/patch_8_1_0_sweep_known_gaps.json` — bare/cached/classic behavior and exact publication gap enforcement.

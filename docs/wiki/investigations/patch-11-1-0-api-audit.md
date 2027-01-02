@@ -43,8 +43,8 @@ Two new behavioral tests GREEN after RED; two isolated prefork cases (Collection
 ## Sources
 
 - [Publication contract](../../specs/patch-11-1-0-publication-sweep.md)
-- [Source provenance](../../../data/patch-api/sources/11.1.0-api-changes.provenance.json)
-- [Page ledger](../../../data/patch-api/sources/11.1.0-page-coverage.json)
+- [Source provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/11.1.0-api-changes.provenance.json)
+- [Page ledger](../../../data/project/patch-api/sources/11.1.0-page-coverage.json)
 - [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.1.0-session-2026-10-06/p1110-extract-scout.md)
 - [Retirement consumer searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.1.0-session-2026-10-06/p1110-retirement-consumers.json)
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.1.0-session-2026-10-06/p1110-validate.py)

@@ -234,7 +234,7 @@ pub fn forever_scales_currency_rewards(id: i32) -> bool {
 #[cfg(feature = "client-wowforever")]
 pub fn forever_currency_flags(id: i32) -> Option<(u32, u32)> {
     const CATALOG: &str =
-        include_str!("../../../../../data/db2/wowforever-1.60.1.71619/CurrencyTypes.csv");
+        include_str!("../../../../../data/blizzard/db2/wowforever-1.60.1.71619/CurrencyTypes.csv");
     CATALOG.lines().skip(1).find_map(|row| {
         let (currency_id, _) = row.split_once(',')?;
         if currency_id.parse::<i32>().ok()? != id {
@@ -247,7 +247,7 @@ pub fn forever_currency_flags(id: i32) -> Option<(u32, u32)> {
     })
 }
 
-// See data/db2/wowforever-1.60.1.71619/currency-catalog-provenance.json.
+// See data/blizzard/db2/wowforever-1.60.1.71619/currency-catalog-provenance.json.
 pub static FOREVER_CURRENCY_TYPES: &[(i32, crate::currencies::CurrencyTypeInfo)] = &[
     (
         515,

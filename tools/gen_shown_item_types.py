@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/shown_item_types.rs: the tables of the slot row of an item tooltip.
+"""Write data/blizzard/shown_item_types.rs: the tables of the slot row of an item tooltip.
 
 Usage: gen_shown_item_types.py CACHE_DIR
 
@@ -19,7 +19,7 @@ from classic_db2 import Tables
 from gen_item_effect_texts import ROW
 from gen_item_use import ROOT, effect_build
 
-OUTPUT = ROOT / "data/shown_item_types.rs"
+OUTPUT = ROOT / "data/blizzard/shown_item_types.rs"
 CLIENTS = {
     "retail": "Retail",
     "ptr": "Ptr",
@@ -93,7 +93,7 @@ def item_list(name, text, items):
 
 
 def item_effects(client):
-    source = (ROOT / f"crates/sim-data-profile/data/item_effects_{client}.rs").read_text()
+    source = (ROOT / f"crates/sim-data-profile/data/blizzard/item_effects_{client}.rs").read_text()
     return [tuple(map(int, row)) for row in ROW.findall(source)]
 
 

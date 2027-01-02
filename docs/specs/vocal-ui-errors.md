@@ -18,7 +18,7 @@ Retail's original `UIErrorsFrame` selects a vocal error or ordinary sound kit fr
 
 - `src/c_api/c_sound/vocal_errors.rs` resolves the vocal catalog and sends eligible requests through the existing sound-kit model.
 - `src/lua_api/globals/real/game_message_info.rs` owns the host-supplied metadata query.
-- `data/db2/retail-12.1.5.70783/VocalUISounds.provenance.json` records the exact source and CSV digest.
+- `data/blizzard/db2/retail-12.1.5.70783/VocalUISounds.provenance.json` records the exact source and CSV digest.
 
 ## Tests asserting this spec
 

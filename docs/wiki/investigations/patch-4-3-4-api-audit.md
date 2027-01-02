@@ -18,7 +18,7 @@ Pinned historical retail page **389302**, revision **3743181**, timestamp **2021
 
 ## Historical development proof
 
-Own discovery at `5c3bccdf7` fails at the expected empty-gap boundary: seven missing globals. [Results](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.4-session-2026-10-09/discovery-results.json) account for every inventory row. [Coverage ledger](../../../data/patch-api/sources/4.3.4-page-coverage.json) records exact missing backing systems: account parental-control deadline, login-session clock, restoration service, ticket availability/throttle and report submission/target lifecycle. The change page supplies no units, reset/sentinel semantics or signatures. Initial identity-only development left the clock unmodeled; coordinator subsequently checked its separate primary API contract and existing client-start state.
+Own discovery at `5c3bccdf7` fails at the expected empty-gap boundary: seven missing globals. [Results](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.4-session-2026-10-09/discovery-results.json) account for every inventory row. [Coverage ledger](../../../data/project/patch-api/sources/4.3.4-page-coverage.json) records exact missing backing systems: account parental-control deadline, login-session clock, restoration service, ticket availability/throttle and report submission/target lifecycle. The change page supplies no units, reset/sentinel semantics or signatures. Initial identity-only development left the clock unmodeled; coordinator subsequently checked its separate primary API contract and existing client-start state.
 
 `GetNumSoRRemaining` is superseded by 8.2.5; `GMSubmitBug` and `GMSubmitSuggestion` by 9.0.1. Unqualified `ReportPlayer`/`SetPendingReportTarget` are not their similarly named retired C_* members. `ComplainChat` is absent without any new retirement. Reviewed seven-ID fixture committed before GREEN.
 
@@ -43,7 +43,7 @@ Own discovery at `5c3bccdf7` fails at the expected empty-gap boundary: seven mis
 ## Sources
 
 - [Publication spec](../../specs/patch-4-3-4-publication-sweep.md).
-- [Pinned wikitext](../../../data/patch-api/sources/4.3.4-api-changes.wikitext), [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.4-session-2026-10-09/source-response.json), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.4-session-2026-10-09/source-pin.json).
+- [Pinned wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/4.3.4-api-changes.wikitext), [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.4-session-2026-10-09/source-response.json), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.4-session-2026-10-09/source-pin.json).
 - [Exact page-agent instructions](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/page-agent-prompt.md).
 
 ## See Also

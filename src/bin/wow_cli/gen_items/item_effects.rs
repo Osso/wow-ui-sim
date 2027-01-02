@@ -101,7 +101,7 @@ pub(super) fn run(
     catalog.unresolved.sort_unstable();
     let metadata = sparse_metadata(&catalog.rows)?;
     let missing_effects: BTreeSet<u32> = catalog.unresolved.iter().map(|row| row.1).collect();
-    let output = format!("crates/sim-data-profile/data/item_effects_{profile_name}.rs");
+    let output = format!("crates/sim-data-profile/data/blizzard/item_effects_{profile_name}.rs");
     let command = format!("wow-cli generate items --profile {profile_name} --build {build}");
     let mut provenance = json!({
         "profile": profile_name,
@@ -134,7 +134,7 @@ pub(super) fn run(
     if let Some(baseline) = baseline {
         provenance["retail_preservation"] = baseline;
     }
-    std::fs::create_dir_all("crates/sim-data-profile/data")?;
+    std::fs::create_dir_all("crates/sim-data-profile/data/blizzard")?;
     write_catalog(
         &mut File::create(&output)?,
         profile_name,
@@ -142,9 +142,9 @@ pub(super) fn run(
         &catalog,
         &metadata,
     )?;
-    std::fs::create_dir_all("data/item-effects")?;
+    std::fs::create_dir_all("data/blizzard/item-effects")?;
     std::fs::write(
-        format!("data/item-effects/{profile_name}-provenance.json"),
+        format!("data/blizzard/item-effects/{profile_name}-provenance.json"),
         serde_json::to_string_pretty(&provenance)? + "\n",
     )?;
     println!(
@@ -167,7 +167,7 @@ fn resolve_build(profile: Profile, build_override: Option<&str>) -> Result<Strin
         .into()),
         None => {
             let pin: Value = serde_json::from_slice(&std::fs::read(format!(
-                "data/blizzard-ui-builds/{}.json",
+                "data/blizzard/blizzard-ui-builds/{}.json",
                 profile.name()
             ))?)?;
             Ok(pin["version"]

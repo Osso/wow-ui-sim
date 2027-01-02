@@ -4,11 +4,11 @@
 use crate::sorted_entries::Entries;
 
 #[cfg(any(feature = "profile-retail", feature = "client-ptr"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sockets_retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sockets_retail.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sockets_mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sockets_mists.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sockets_wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sockets_wrath.bin");
 
 const ENTRY_BYTES: usize = 7;
 

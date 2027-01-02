@@ -1,6 +1,6 @@
 # Downloaded Forever addon runtime coverage
 
-Overall compatibility remains **unverified**. The [per-project matrix](../data/forever-addon-audit/runtime-coverage.json) covers all 269 projects in the [cached archive inventory](../data/forever-addon-audit/cached-comparisons.json), not just previously selected candidates. The earlier [comparison audit](forever-addon-comparison.md) records static evidence; it is not runtime acceptance.
+Overall compatibility remains **unverified**. The [per-project matrix](../data/project/forever-addon-audit/runtime-coverage.json) covers all 269 projects in the [cached archive inventory](../data/project/forever-addon-audit/cached-comparisons.json), not just previously selected candidates. The earlier [comparison audit](forever-addon-comparison.md) records static evidence; it is not runtime acceptance.
 
 ## Current-local evidence, separate from archive inventory
 

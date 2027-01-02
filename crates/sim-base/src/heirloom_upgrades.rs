@@ -1,6 +1,6 @@
-//! The upgrade levels of the heirlooms: `data/heirloom_upgrades.tsv` from `tools/gen_heirloom_upgrades.py`.
+//! The upgrade levels of the heirlooms: `data/blizzard/heirloom_upgrades.tsv` from `tools/gen_heirloom_upgrades.py`.
 
-const TABLE: &str = include_str!("../../../data/heirloom_upgrades.tsv");
+const TABLE: &str = include_str!("../../../data/blizzard/heirloom_upgrades.tsv");
 
 /// One upgrade of an heirloom.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

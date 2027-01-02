@@ -1,34 +1,46 @@
 //! Native widget methods that an object of the simulator is known not to have.
 //!
-//! `data/missing_methods/<client>.txt` has the rows of `tests/method_diff_coverage.rs`.
-//! `data/widget_method_corrections.tsv` has methods that the wowless data gives to a type
+//! `data/project/missing_methods/<client>.txt` has the rows of `tests/method_diff_coverage.rs`.
+//! `data/project/widget_method_corrections.tsv` has methods that the wowless data gives to a type
 //! but the supported client build does not have. Wrath has no lists.
 
 use crate::native_widget::NativeWidget;
 use crate::widget_methods::WIDGETS;
 use std::collections::{BTreeMap, BTreeSet};
 
-const CORRECTIONS: &str = include_str!("../data/widget_method_corrections.tsv");
+const CORRECTIONS: &str = include_str!("../data/project/widget_method_corrections.tsv");
 
 /// The profile name in the corrections, and the rows of the active client.
 #[cfg(feature = "profile-retail")]
-const LISTS: (&str, &str) = ("retail", include_str!("../data/missing_methods/retail.txt"));
+const LISTS: (&str, &str) = (
+    "retail",
+    include_str!("../data/project/missing_methods/retail.txt"),
+);
 #[cfg(feature = "client-ptr")]
-const LISTS: (&str, &str) = ("ptr", include_str!("../data/missing_methods/ptr.txt"));
+const LISTS: (&str, &str) = (
+    "ptr",
+    include_str!("../data/project/missing_methods/ptr.txt"),
+);
 #[cfg(feature = "client-wowforever")]
 const LISTS: (&str, &str) = (
     "wowforever",
-    include_str!("../data/missing_methods/wowforever.txt"),
+    include_str!("../data/project/missing_methods/wowforever.txt"),
 );
 #[cfg(feature = "client-mists")]
-const LISTS: (&str, &str) = ("mists", include_str!("../data/missing_methods/mists.txt"));
+const LISTS: (&str, &str) = (
+    "mists",
+    include_str!("../data/project/missing_methods/mists.txt"),
+);
 #[cfg(feature = "client-era")]
-const LISTS: (&str, &str) = ("era", include_str!("../data/missing_methods/era.txt"));
+const LISTS: (&str, &str) = (
+    "era",
+    include_str!("../data/project/missing_methods/era.txt"),
+);
 // Anniversary uses the native lists of Era.
 #[cfg(feature = "client-anniversary")]
 const LISTS: (&str, &str) = (
     "era",
-    include_str!("../data/missing_methods/anniversary.txt"),
+    include_str!("../data/project/missing_methods/anniversary.txt"),
 );
 #[cfg(not(any(
     feature = "profile-retail",

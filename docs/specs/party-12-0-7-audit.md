@@ -1,6 +1,6 @@
 # Retail 12.0.7 party operations, solo formation and conditional target markers
 
-B11 replaces raid-wide assistant shortcuts with member-specific inputs; B25 publishes solo formation from explicit host entry state; B26 adds `/tm ~marker`. Source: [12.0.7 retained excerpt](../../data/patch-api/sources/12.0.7-api-changes.txt), rows 039/041/042/043/044/045 and prose015/017. Cached retail declarations may postdate 12.0.7: they establish candidate signatures, not historical/native execution proof. Default-Retail integration proves the bounded behaviors below; historical/native parity and alternate epochs remain unverified.
+B11 replaces raid-wide assistant shortcuts with member-specific inputs; B25 publishes solo formation from explicit host entry state; B26 adds `/tm ~marker`. Source: [12.0.7 retained excerpt](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt), rows 039/041/042/043/044/045 and prose015/017. Cached retail declarations may postdate 12.0.7: they establish candidate signatures, not historical/native execution proof. Default-Retail integration proves the bounded behaviors below; historical/native parity and alternate epochs remain unverified.
 
 | Source ID suffix | API / behavior | Live input | Returns |
 |---|---|---|---|

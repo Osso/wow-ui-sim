@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/allied-races/racial-abilities.json from the enUS client tables.
+"""Write data/blizzard/allied-races/racial-abilities.json from the enUS client tables.
 
 AlliedRace selects the races; ChrRaceRacialAbility gives name, long description,
 icon and order. Source: https://wago.tools/db2/<Table>/csv?build=<build>.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 BUILD = "12.1.5.70783"
 URL = "https://wago.tools/db2/{table}/csv?build={build}"
-OUTPUT = Path(__file__).resolve().parents[1] / "data/allied-races/racial-abilities.json"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/allied-races/racial-abilities.json"
 
 
 def fetch(table, build):

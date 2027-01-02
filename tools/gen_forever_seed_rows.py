@@ -2,7 +2,7 @@
 """Generate the small WoW Forever tables that the seeded collections and titles read.
 
 The outputs are column projections of the 1.60.1.71619 enUS tables Mount, BattlePetSpecies and CharTitles, with all
-rows, in data/db2/wowforever-1.60.1.71619. TABLES is a folder with `<Table>.csv` or `<Table>-71619.csv` as wago.tools
+rows, in data/blizzard/db2/wowforever-1.60.1.71619. TABLES is a folder with `<Table>.csv` or `<Table>-71619.csv` as wago.tools
 exports them.
 """
 
@@ -12,7 +12,7 @@ import hashlib
 from pathlib import Path
 
 BUILD = "1.60.1.71619"
-OUTPUT = Path(__file__).resolve().parents[1] / "data" / "db2" / f"wowforever-{BUILD}"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard" / "db2" / f"wowforever-{BUILD}"
 PROJECTIONS = {
     "Mount": ("ID", "SourceSpellID", "MountTypeID", "SourceTypeEnum"),
     "BattlePetSpecies": ("ID", "IconFileDataID", "PetTypeEnum"),

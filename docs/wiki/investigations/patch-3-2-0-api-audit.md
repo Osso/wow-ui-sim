@@ -18,7 +18,7 @@ Current sweep uses actual ordered 3.3.0, 3.3.3, 3.3.5 and 4.0.1 before 4.1.0 onw
 | Developer slash tools | Four literal claims: `/dump`, `/eventtrace`, `/framestack`, `/reload` | Handler/output/lifecycle behavior untested | Separate command IDs, not console-command aliases |
 | Negative publication control | Same 43-row boundary | Exactly one fabricated missing identity | Required failure; gaps 13 → 14 |
 
-[Ledger](../../../data/patch-api/sources/3.2.0-page-coverage.json): **145 IDs = 43 inventory + 74 extract + 24 signatures + 4 command claims**; **30 bounded / 88 pending / 27 metadata**. Sixty-eight actual later-retail registers are frozen separately from the four queued slots. Later removals permit current absence or unchanged loaded Blizzard deprecation aliases; neither counts as a backing model.
+[Ledger](../../../data/project/patch-api/sources/3.2.0-page-coverage.json): **145 IDs = 43 inventory + 74 extract + 24 signatures + 4 command claims**; **30 bounded / 88 pending / 27 metadata**. Sixty-eight actual later-retail registers are frozen separately from the four queued slots. Later removals permit current absence or unchanged loaded Blizzard deprecation aliases; neither counts as a backing model.
 
 **No backing-model gap closed.** Missing legacy quest-map index/POI semantics, recurring-calendar sequences, instance-lock extension state, GM response workflow and Wintergrasp eligibility lack established complete contracts. Existing player XP/flying/mail/GUID/cast models receive publication-only credit; this page does not establish remote-player identity, enemy interruptibility, Dalaran subarea transitions or unloaded-mail totals. `GetAbandonedQuestName` is not silently aliased to the distinct existing `GetAbandonQuestName`.
 
@@ -32,7 +32,7 @@ Current sweep uses actual ordered 3.3.0, 3.3.3, 3.3.5 and 4.0.1 before 4.1.0 onw
 
 ## Sources
 
-- [Pinned source](../../../data/patch-api/sources/3.2.0-api-changes.wikitext).
+- [Pinned source](../../../data/third-party/warcraft-wiki/patch-api/sources/3.2.0-api-changes.wikitext).
 - [Source pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.2.0-session-2026-10-09/source-pin.json).
 - [Spec](../../specs/patch-3-2-0-publication-sweep.md).
 

@@ -1,6 +1,6 @@
 # Housing catalog destruction
 
-Bounded 12.0.5 destruction slice for `C_HousingCatalog.DestroyEntry(entryVariantID, destroyAll)`, using the existing [catalog records](housing-catalog-variants.md) and independent [destroyable count](housing-destroyable-count.md). Retained [source register](../../data/patch-api/sources/12.0.5-register.json) IDs `global api-C_HousingCatalog-DestroyEntry-281` / `-282` rename the selector and change its type to `HousingCatalogEntryVariantID`. These parameter rows do not establish eligibility, mutation or native event timing. Parent reported actual compiled RED for input/tests `f94063616`: 15 cases, 2 PASS / 13 FAIL against the Lua no-op (`batch21-red-build/run*`). Producer implemented after that prerequisite; bounded independent acceptance at `67b44f2c3` is recorded below.
+Bounded 12.0.5 destruction slice for `C_HousingCatalog.DestroyEntry(entryVariantID, destroyAll)`, using the existing [catalog records](housing-catalog-variants.md) and independent [destroyable count](housing-destroyable-count.md). Retained [source register](../../data/project/patch-api/sources/12.0.5-register.json) IDs `global api-C_HousingCatalog-DestroyEntry-281` / `-282` rename the selector and change its type to `HousingCatalogEntryVariantID`. These parameter rows do not establish eligibility, mutation or native event timing. Parent reported actual compiled RED for input/tests `f94063616`: 15 cases, 2 PASS / 13 FAIL against the Lua no-op (`batch21-red-build/run*`). Producer implemented after that prerequisite; bounded independent acceptance at `67b44f2c3` is recorded below.
 
 ## What it must do
 
@@ -138,7 +138,7 @@ Accounting `c6b23304c` updates only existing capability and notes281/282; indepe
 | Taint, secret inputs and secured tables | Historical Behavioral PASS for ordinary addon taint and real host guards; historical conservative secure/tainted secret rejection belongs to the old fixture; superseded only for DestroyEntry by B72 bounded GREEN above, without native secret-semantics credit |
 | Publisher rooting and error cleanup | Source inspection only; no forced-GC or dispatch-error behavioral proof |
 
-Parent `batch21-green-startup-run.json` records exit **0**, stdout **[]**, 4.2461s; saved parent evidence, **not independent startup proof**. Exact [coverage](../../data/patch-api/sources/12.0.5-page-coverage.json) rows `global api-C_HousingCatalog-DestroyEntry-281`/`-282` alone link bounded selector rename/full variant-argument coverage. Their audit-pending classification is retained; all **362 IDs**, source hash and unrelated rows/counts remain **308 pending / 40 bounded / 14 partial**. No native/all-profile or whole-row/page closure.
+Parent `batch21-green-startup-run.json` records exit **0**, stdout **[]**, 4.2461s; saved parent evidence, **not independent startup proof**. Exact [coverage](../../data/project/patch-api/sources/12.0.5-page-coverage.json) rows `global api-C_HousingCatalog-DestroyEntry-281`/`-282` alone link bounded selector rename/full variant-argument coverage. Their audit-pending classification is retained; all **362 IDs**, source hash and unrelated rows/counts remain **308 pending / 40 bounded / 14 partial**. No native/all-profile or whole-row/page closure.
 
 ## Known gaps (current cycle)
 

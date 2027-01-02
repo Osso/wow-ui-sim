@@ -2,7 +2,7 @@
 
 Seven secure-CVar names have the combat protection. Since December 2026 the policy reads the captured flag `isSecure` in `src/c_api/cvar_write_policy.rs`, which has all seven ([rule](protected-globals.md)). Genuine Retail RED at `76cf33ef3` reached the first insecure-combat `autoStand` write; it succeeded instead of being denied. The predicate now includes the seven names; defaults and registrations remain unchanged. Bounded Retail GREEN passes. Tests are Retail-only, matching current policy.
 
-Accepted draft grounding: [local 10.2.5 publication source](../../data/patch-api/sources/10.2.5-api-changes.wikitext):67–76 attributes the hotfix to build 53441, February 23, 2024. Names: `autoStand`, `autoUnshift`, `SoftTargetEnemy`, `SoftTargetEnemyRange`, `SoftTargetForce`, `SoftTargetInteract`, `SoftTargetInteractRange`. Interpreting “secure” as denial of insecure writes only during player combat is an explicitly accepted simulator policy, not native security/error/timing or all-write-surface proof.
+Accepted draft grounding: [local 10.2.5 publication source](../../data/third-party/warcraft-wiki/patch-api/sources/10.2.5-api-changes.wikitext):67–76 attributes the hotfix to build 53441, February 23, 2024. Names: `autoStand`, `autoUnshift`, `SoftTargetEnemy`, `SoftTargetEnemyRange`, `SoftTargetForce`, `SoftTargetInteract`, `SoftTargetInteractRange`. Interpreting “secure” as denial of insecure writes only during player combat is an explicitly accepted simulator policy, not native security/error/timing or all-write-surface proof.
 
 ## What it must do
 

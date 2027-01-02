@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/areas: the areas of each client and those around the start place.
+"""Generate data/blizzard/areas: the areas of each client and those around the start place.
 
 CLIENT.tsv has the AreaTable rows: ID, parent ID, 1 for a subzone, name. Retail and PTR
 have their names in `sim_data_profile::area_names_retail`.

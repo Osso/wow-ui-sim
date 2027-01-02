@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / 'data/patch-api/source-cache/legacy-2026-10-09/2.0.1-wikitext.txt'
+RAW = ROOT / 'data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/2.0.1-wikitext.txt'
 
 
 class SourceTests(unittest.TestCase):

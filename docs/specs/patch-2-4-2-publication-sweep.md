@@ -1,6 +1,6 @@
 # Historical retail Patch 2.4.2 audit
 
-Frozen page 81145/revision 803933 (2021-12-28T02:03:05Z revision timestamp) documents 2008 retail, not TBC Classic. Source lives in committed `data/patch-api/source-cache/legacy-2026-10-09/`. [Audit](../wiki/investigations/patch-2-4-2-api-audit.md).
+Frozen page 81145/revision 803933 (2021-12-28T02:03:05Z revision timestamp) documents 2008 retail, not TBC Classic. Source lives in committed `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/`. [Audit](../wiki/investigations/patch-2-4-2-api-audit.md).
 
 ## What it must do
 - [x] Literally account every nonblank source line, API/widget occurrence, six constant names, eleven separate partial/unspecified signatures, contextual references, prose and headers; no linked-page expansion.
@@ -17,7 +17,7 @@ Frozen page 81145/revision 803933 (2021-12-28T02:03:05Z revision timestamp) docu
 - `tools/gen_patch_wikitext_register.py`, `tools/extract_patch_non_inventory.py`: opt-in historical retail summary/markup.
 - `tools/patch_2_4_2_accounting.py`: literal occurrence ledger with precise limits.
 - `tests/patch_2_4_2_factory.rs`, `tests/data/patch_2_4_2_factory_known_gaps.json`: supported bare current-retail measurement and existing currency-model probe; whole-file retail cfg.
-- `data/patch-api/sources/2.4.2-*`: register/extract/provenance and current bounded ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/2.4.2-*`: register/extract/provenance and current bounded ledger.
 - `data/patch-api/evidence/2.4.2-session-2026-10-09/`: immutable original snapshots/23 file seals, historical replay and separate portable receipt seals. No runtime source change.
 
 ## Tests asserting this spec

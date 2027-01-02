@@ -3,17 +3,17 @@
 
 /// Records of 8 bytes, sorted by spell ID: spell ID and milliseconds, little endian u32.
 #[cfg(feature = "client-retail")]
-static CAST_TIMES: &[u8] = include_bytes!("../../../data/cast_times/retail.bin");
+static CAST_TIMES: &[u8] = include_bytes!("../../../data/blizzard/cast_times/retail.bin");
 #[cfg(feature = "client-ptr")]
-static CAST_TIMES: &[u8] = include_bytes!("../../../data/cast_times/ptr.bin");
+static CAST_TIMES: &[u8] = include_bytes!("../../../data/blizzard/cast_times/ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CAST_TIMES: &[u8] = include_bytes!("../../../data/cast_times/wowforever.bin");
+static CAST_TIMES: &[u8] = include_bytes!("../../../data/blizzard/cast_times/wowforever.bin");
 #[cfg(feature = "client-wrath")]
-static CAST_TIMES: &[u8] = include_bytes!("../../../data/cast_times/wrath.bin");
+static CAST_TIMES: &[u8] = include_bytes!("../../../data/blizzard/cast_times/wrath.bin");
 #[cfg(feature = "client-mists")]
-static CAST_TIMES: &[u8] = include_bytes!("../../../data/cast_times/mists.bin");
+static CAST_TIMES: &[u8] = include_bytes!("../../../data/blizzard/cast_times/mists.bin");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CAST_TIMES: &[u8] = include_bytes!("../../../data/cast_times/era.bin");
+static CAST_TIMES: &[u8] = include_bytes!("../../../data/blizzard/cast_times/era.bin");
 
 fn records() -> &'static [[u8; 8]] {
     CAST_TIMES.as_chunks().0
@@ -43,9 +43,9 @@ pub fn player_cast_time_ms(sim: &crate::lua_api::SimState, spell_id: u32) -> i32
 
 /// The times that change with the level of the caster.
 #[cfg(feature = "client-wrath")]
-static LEVEL_TIMES: &str = include_str!("../../../data/cast_times/wrath-level.tsv");
+static LEVEL_TIMES: &str = include_str!("../../../data/blizzard/cast_times/wrath-level.tsv");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static LEVEL_TIMES: &str = include_str!("../../../data/cast_times/era-level.tsv");
+static LEVEL_TIMES: &str = include_str!("../../../data/blizzard/cast_times/era-level.tsv");
 
 /// INFERRED: base, plus the change for each level of the caster, but not below the minimum.
 /// `5125 - 125 * level` is 5 seconds at level 1.
@@ -97,7 +97,7 @@ mod tests {
 
     /// The record count that the generator wrote, so that a cut file fails here.
     fn generated_rows() -> u64 {
-        let provenance = include_str!("../../../data/cast_times/provenance.json");
+        let provenance = include_str!("../../../data/blizzard/cast_times/provenance.json");
         let provenance: serde_json::Value = serde_json::from_str(provenance).unwrap();
         let client = match ACTIVE {
             ClientProfile::Anniversary => ClientProfile::Era,

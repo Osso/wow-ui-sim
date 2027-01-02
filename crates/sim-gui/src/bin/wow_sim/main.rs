@@ -478,10 +478,10 @@ fn recover_missing_blizzard_ui_addons_path(
 
     let index = match ACTIVE {
         ClientProfile::Retail => Some(include_str!(
-            "../../../../../data/blizzard-ui-builds/retail.json"
+            "../../../../../data/blizzard/blizzard-ui-builds/retail.json"
         )),
         ClientProfile::Ptr => Some(include_str!(
-            "../../../../../data/blizzard-ui-builds/ptr.json"
+            "../../../../../data/blizzard/blizzard-ui-builds/ptr.json"
         )),
         _ => None,
     };

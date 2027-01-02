@@ -18,7 +18,7 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 - [ ] The checks of the item come first and send `UI_ERROR_MESSAGE` only. VERIFIED: a level that is too low gives `ERR_SCALING_STAT_ITEM_LEVEL_TOO_LOW` on Retail and `ERR_CANT_USE_ITEM` on Mists; a wrong class gives `ERR_CANT_USE_ITEM` (the simulator has classes only for Retail and PTR).
 - [ ] The checks of the cast come second and send `UI_ERROR_MESSAGE`, then `UNIT_SPELLCAST_FAILED`, without `UNIT_SPELLCAST_SENT` (VERIFIED).
 - [ ] An item on cooldown gives `ERR_POTION_COOLDOWN`, `ERR_FOOD_COOLDOWN` or `ERR_ITEM_COOLDOWN`. VERIFIED: the spell category selects the text. INFERRED: 4 and 79 are potions, 11 and 59 are food and drink. An item does not wait in the queue window.
-- [ ] A spell with bit 28 of `SpellMisc.Attributes_0` (`data/peaceful_spells/`) is refused in combat with `SPELL_FAILED_AFFECTING_COMBAT`, also without an item.
+- [ ] A spell with bit 28 of `SpellMisc.Attributes_0` (`data/blizzard/peaceful_spells/`) is refused in combat with `SPELL_FAILED_AFFECTING_COMBAT`, also without an item.
 - [ ] A second use while the same spell is cast does nothing and sends no event (VERIFIED on Mists).
 
 - [ ] An item with a positive `ItemEffect.Charges` and no charge left gives the text of `SPELL_FAILED_NO_CHARGES_REMAIN` in `UI_ERROR_MESSAGE` and no event of a cast (VERIFIED, answer 309).
@@ -51,9 +51,9 @@ A use of an item casts its use spell, as `CastSpellByID` casts a spell. The clea
 
 ## Sources
 
-- `tools/gen_item_use.py` writes `data/item_use/<client>.bin` from `ItemEffect`; `provenance.json` has the builds and hashes. Era and Anniversary share one file.
+- `tools/gen_item_use.py` writes `data/blizzard/item_use/<client>.bin` from `ItemEffect`; `provenance.json` has the builds and hashes. Era and Anniversary share one file.
 - `tools/gen_spell_recovery.py` writes the cooldowns of the use spells, as of all spells.
-- `tools/gen_cast_times.py` writes `data/peaceful_spells/`.
+- `tools/gen_cast_times.py` writes `data/blizzard/peaceful_spells/`.
 
 ## Implementation inventory
 

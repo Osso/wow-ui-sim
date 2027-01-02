@@ -1,6 +1,6 @@
 # Wrath Classic 3.4.1 source accounting
 
-Account frozen Warcraft Wiki page `379792`/revision `3656581` as Wrath Classic TOC 30401, preserving explicit inventory and unresolved prose/signatures without linked reconstruction. [Ledger](../../data/patch-api/sources/3.4.1-page-coverage.json); [audit](../wiki/investigations/patch-3-4-1-api-audit.md).
+Account frozen Warcraft Wiki page `379792`/revision `3656581` as Wrath Classic TOC 30401, preserving explicit inventory and unresolved prose/signatures without linked reconstruction. [Ledger](../../data/project/patch-api/sources/3.4.1-page-coverage.json); [audit](../wiki/investigations/patch-3-4-1-api-audit.md).
 
 ## What it must do
 
@@ -16,8 +16,8 @@ Account frozen Warcraft Wiki page `379792`/revision `3656581` as Wrath Classic T
 
 ## Implementation inventory
 
-- `data/patch-api/sources/3.4.1-api-changes.{wikitext,txt}` — frozen raw and reproducible limited extract.
-- `data/patch-api/sources/3.4.1-page-coverage.json` — inventory/source/prose/signature ledger, not runtime publication register.
+- `data/third-party/warcraft-wiki/patch-api/sources/3.4.1-api-changes.{wikitext,txt}` — frozen raw and reproducible limited extract.
+- `data/project/patch-api/sources/3.4.1-page-coverage.json` — inventory/source/prose/signature ledger, not runtime publication register.
 - `data/patch-api/evidence/3.4.1-session-2026-10-09/` — response/pin, own historical tooling, profile observation, validator/tests/seals/receipts.
 
 ## Tests asserting this spec

@@ -2,7 +2,7 @@
 """Generate the renown levels of `C_CovenantSanctumUI.GetRenownLevels`.
 
 Source: the client table RenownRewards. Retail and PTR come from https://wago.tools/db2 and are kept
-in the cache directory; Forever comes from the CSV in `data/db2`. The client gives one entry for
+in the cache directory; Forever comes from the CSV in `data/blizzard/db2`. The client gives one entry for
 each level that has a reward row. It tests a row with a PlayerConditionID against the player. Where
 a level has only such rows, they are the variants for the two sexes, factions or quest states, so
 one of them holds for each player and the level is always there.
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "crates/sim-quests/src/c_api/scenario_observations/renown_levels.rs"
 MAINLINE_BUILDS = {"retail": "12.1.5.70448", "ptr": "12.1.7.70493"}
 FOREVER_BUILD = "1.60.1.70707"
-FOREVER_CSV = ROOT / f"data/db2/wowforever-{FOREVER_BUILD}/RenownRewards.csv"
+FOREVER_CSV = ROOT / f"data/blizzard/db2/wowforever-{FOREVER_BUILD}/RenownRewards.csv"
 # Enum.RenownRewardsFlags: Milestone 1, Capstone 2.
 SHOWN_FLAGS = 3
 

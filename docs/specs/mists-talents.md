@@ -46,7 +46,7 @@ Rules below are VERIFIED code of clean room answer 637 (build 70631) where no ot
 - `src/c_api/talent_clear.rs`: the reagent
 - `crates/sim-base/src/lua_api/state/class_kit.rs`: the spells of the talents
 - `src/lua_api/frame/methods/widgets/tooltip/mists_glyphs.rs`: the glyph tooltips
-- `tools/gen_mists_talents.py`: `data/talents/mists.tsv`, `data/glyphs/mists.tsv`, `data/glyphs/mists-overrides.tsv`
+- `tools/gen_mists_talents.py`: `data/blizzard/talents/mists.tsv`, `data/blizzard/glyphs/mists.tsv`, `data/blizzard/glyphs/mists-overrides.tsv`
 - `src/lua_api/globals/real/talent_wipe.rs`: the reset
 - `crates/sim-combat/src/lua_api/globals/real/mists_pet_specialization.rs`: the pet specializations
 

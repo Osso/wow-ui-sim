@@ -9,7 +9,7 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 /// `tools/gen_wrath_map_overlays.py`: folder, texture, width, height, left and top.
-const AREAS: &str = include_str!("../../../../../../../../../data/wrath_map_overlays.tsv");
+const AREAS: &str = include_str!("../../../../../../../../../data/blizzard/wrath_map_overlays.tsv");
 
 /// The rows of a map folder without the folder.
 fn areas(folder: &str) -> impl Iterator<Item = &'static str> {

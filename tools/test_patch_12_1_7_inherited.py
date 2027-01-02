@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-MATRIX = Path("data/patch-api/sources/12.1.7-inherited-applicability.json")
+MATRIX = Path("data/project/patch-api/sources/12.1.7-inherited-applicability.json")
 VALIDATOR = ROOT / "tools/validate_patch_12_1_7_inherited.py"
 
 
@@ -19,9 +19,10 @@ class InheritedAccountingTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        shutil.copytree(ROOT / "data/patch-api/sources", self.root / "data/patch-api/sources")
-        (self.root / "data/patch-api").mkdir(exist_ok=True)
-        shutil.copy2(ROOT / "data/patch-api/patch-page-index.json", self.root / "data/patch-api")
+        for folder in ("data/project/patch-api/sources", "data/third-party/warcraft-wiki/patch-api/sources"):
+            shutil.copytree(ROOT / folder, self.root / folder)
+        (self.root / "data/project/patch-api").mkdir(exist_ok=True)
+        shutil.copy2(ROOT / "data/project/patch-api/patch-page-index.json", self.root / "data/project/patch-api")
         shutil.copytree(ROOT / "tests", self.root / "tests", ignore=shutil.ignore_patterns("*.png", "*.webp"))
         shutil.copytree(ROOT / "patch-tests", self.root / "patch-tests")
         path = self.root / MATRIX
@@ -142,7 +143,7 @@ class InheritedAccountingTests(unittest.TestCase):
         self.reject("header disagreements")
 
     def test_reject_i0_byte_changes(self):
-        path = self.root / "data/patch-api/sources/12.1.7-source-accounting.json"
+        path = self.root / "data/project/patch-api/sources/12.1.7-source-accounting.json"
         path.write_bytes(path.read_bytes() + b"\n")
         self.reject("immutable I0 bytes")
 
@@ -160,7 +161,7 @@ class InheritedAccountingTests(unittest.TestCase):
         self.reject("PTR/Forever/Retail")
 
     def test_reject_register_only_source_drift(self):
-        path = self.root / "data/patch-api/sources/2.4.0-wikitext-register.json"
+        path = self.root / "data/project/patch-api/sources/2.4.0-wikitext-register.json"
         register = json.loads(path.read_text())
         register["entries"] = [row for row in register["entries"]
                                if row["symbol"] != "GetArmorPenetration"]
@@ -168,7 +169,7 @@ class InheritedAccountingTests(unittest.TestCase):
         self.reject("register-only source")
 
     def test_accept_unrelated_later_patch(self):
-        path = self.root / "data/patch-api/sources/99.0.0-wikitext-register.json"
+        path = self.root / "data/project/patch-api/sources/99.0.0-wikitext-register.json"
         path.write_text(json.dumps({"entries": [{"id": "future", "symbol": "Unrelated"}]}))
         result = self.run_validator()
         self.assertEqual(result.returncode, 0, result.stderr)

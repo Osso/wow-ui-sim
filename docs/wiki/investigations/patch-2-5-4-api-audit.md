@@ -54,7 +54,7 @@ Actual same-line 2.5.5/2.5.6 sources are integrated; neither supplies explicit A
 
 ## Sources
 - [Spec](../../specs/patch-2-5-4-source-accounting.md) — scope and testable source contract.
-- [Literal ledger](../../../data/patch-api/sources/2.5.4-page-coverage.json) — complete rows/API/header/contract accounting.
+- [Literal ledger](../../../data/project/patch-api/sources/2.5.4-page-coverage.json) — complete rows/API/header/contract accounting.
 - [Frozen response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.5.4-session-2026-10-09/source-response.json) — original revision payload.
 - [Handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md) — historical registry/integration context; this bounded request excludes its broad gates/operations.
 

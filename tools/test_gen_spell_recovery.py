@@ -1,4 +1,4 @@
-"""Tests of data/spell_recovery and its generator: python3 -m unittest tools/test_gen_spell_recovery.py"""
+"""Tests of data/blizzard/spell_recovery and its generator: python3 -m unittest tools/test_gen_spell_recovery.py"""
 
 import hashlib
 import json
@@ -92,7 +92,7 @@ class SpellRecoveryTest(unittest.TestCase):
                 self.assertEqual(cost_name(tables, row), expected)
 
     def test_the_committed_files_agree_with_their_provenance(self):
-        folder = ROOT / "data/spell_recovery"
+        folder = ROOT / "data/blizzard/spell_recovery"
         provenance = json.loads((folder / "provenance.json").read_text())
         self.assertEqual(set(provenance), set(CLIENTS))
         for client, expected in provenance.items():

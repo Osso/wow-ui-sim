@@ -243,7 +243,7 @@ All lane logs live under `target/mists-release-proof/logs/`:
 
 The base `lua-errors` JSON snapshot for the proof run is
 `target/mists-release-proof/mists-release-lua-errors.json`; the passing value
-equals `docs/baselines/mists-lua-errors.json` (`scripts/check-mists-lua-errors.sh`).
+equals `data/project/baselines/mists-lua-errors.json` (`scripts/check-mists-lua-errors.sh`).
 
 ## Panel Artifact Directories
 

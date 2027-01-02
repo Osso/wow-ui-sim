@@ -10,7 +10,7 @@ historical workaround contract.
 
 ## Profile selection (VERIFIED by pinned caches and manifests)
 
-- **VERIFIED:** `data/blizzard-ui-files/retail.txt`, `ptr.txt` and `wowforever.txt`
+- **VERIFIED:** `data/blizzard/blizzard-ui-files/retail.txt`, `ptr.txt` and `wowforever.txt`
   contain `Blizzard_PlayerSpells` files and
   `Blizzard_FrameXMLUtil/Mainline/PlayerSpellsUtil.lua`. Mists, Era, Anniversary and
   Wrath manifests contain zero `Blizzard_PlayerSpells` entries and no

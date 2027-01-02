@@ -29,7 +29,7 @@ The combined post-startup Lua sequence opened and closed these panels through th
 
 All six transitions passed in one process; the trailing Lua error array was `[]`. Exit status alone is not this evidence: assertions, identity, and the error array were inspected. Runs were bounded by `timeout 90`, compilation was separate.
 
-Artifacts: `/tmp/pi-ptr125-metadata-{build,startup,panels}.{stdout,stderr}.log`; script `/tmp/pi-ptr125-panels-smoke.lua`. The earlier six ClassNameplate startup errors and Spellbook ClickBinding errors no longer occur in this sequence. [The committed startup baseline](ptr-lua-errors.json) is empty.
+Artifacts: `/tmp/pi-ptr125-metadata-{build,startup,panels}.{stdout,stderr}.log`; script `/tmp/pi-ptr125-panels-smoke.lua`. The earlier six ClassNameplate startup errors and Spellbook ClickBinding errors no longer occur in this sequence. [The committed startup baseline](../../data/project/baselines/ptr-lua-errors.json) is empty.
 
 ### Historical bounded verification
 

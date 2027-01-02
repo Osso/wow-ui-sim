@@ -4,7 +4,7 @@ Audit verified 2026-10-09. Pinned main revision 3706382 and separate diff 392376
 
 ## Coverage boundary
 
-626 unique occurrences: 77 main and 549 diff. The [ledger](../../../data/patch-api/sources/5.0.4-page-coverage.json) separately accounts for 73 main extract statements and five signatures: **704 IDs**, 469 bounded publication/absence, 223 pending, 12 metadata after integration. Historical accounting was 467 bounded/225 pending. Historical [gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.4-session-2026-10-08/gap-review.json) retains 159 sweep mismatches; [integrated review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.4-session-2026-10-08/integrated/gap-review.json) has 157. Both retain 61 pending prose statements and five pending signatures. Publication never credits argument/output/security parity or pre-existing placeholder behavior.
+626 unique occurrences: 77 main and 549 diff. The [ledger](../../../data/project/patch-api/sources/5.0.4-page-coverage.json) separately accounts for 73 main extract statements and five signatures: **704 IDs**, 469 bounded publication/absence, 223 pending, 12 metadata after integration. Historical accounting was 467 bounded/225 pending. Historical [gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.4-session-2026-10-08/gap-review.json) retains 159 sweep mismatches; [integrated review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.4-session-2026-10-08/integrated/gap-review.json) has 157. Both retain 61 pending prose statements and five pending signatures. Publication never credits argument/output/security parity or pre-existing placeholder behavior.
 
 The cheap meaningful gap is `C_PetBattles.GetPetType`: existing per-side `PetBattlePet.pet_type` now backs reads. Concrete RED returns `(nil,nil)` instead of `(7,9)`; GREEN proves ally/enemy, mutation to 8, cleared roster, nonpositive slot and invalid owner in the cached environment. Bare-environment proof is an independent acceptance boundary. Code stays in `src/c_api/`; no new state, synthetic species-to-display mapping or Lua shim. Full pet battle, journal filtering, old challenge/talent/map workflows, POI geometry and historical observed bugs remain unproved.
 
@@ -56,7 +56,7 @@ Default check, Mists check and format pass, zero non-vendor warnings. No-addons/
 
 ## Sources
 
-- [Pinned provenance](../../../data/patch-api/sources/5.0.4-api-changes.provenance.json).
+- [Pinned provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.0.4-api-changes.provenance.json).
 - [Session evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/5.0.4-session-2026-10-08).
 - [Sweep spec](../../specs/patch-5-0-4-publication-sweep.md).
 - [Pet-type spec](../../specs/pet-battle-pet-type.md).

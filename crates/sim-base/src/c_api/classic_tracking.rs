@@ -6,7 +6,7 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 /// Spells that turn on minimap tracking. Authored from the rows of
-/// `data/spellbook/{era,wrath,mists}.tsv` whose description names the minimap: these
+/// `data/blizzard/spellbook/{era,wrath,mists}.tsv` whose description names the minimap: these
 /// tables have no aura type column. Find Herbs, Find Minerals and Find Fish are in none.
 const TRACKING_SPELLS: [u32; 12] = [
     1494, 2481, 5225, 5500, 5502, 19878, 19879, 19880, 19882, 19883, 19884, 19885,

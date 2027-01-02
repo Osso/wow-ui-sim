@@ -1,6 +1,6 @@
 # Spell maximum cumulative aura applications — B95
 
-`C_Spell.GetSpellMaxCumulativeAuraApplications(spellID)` reports the maximum stack count a spell's aura can reach. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 314–316 carry two deltas: `# arg1.Type number -> SpellIdentifier` (source ID `global api-C_Spell-GetSpellMaxCumulativeAuraApplications-315`) and `# SecretWhenSpellAuraRestricted -> SecretWhenUnitAuraRestricted` (`-316`). Before this work the simulator did not register the function.
+`C_Spell.GetSpellMaxCumulativeAuraApplications(spellID)` reports the maximum stack count a spell's aura can reach. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 314–316 carry two deltas: `# arg1.Type number -> SpellIdentifier` (source ID `global api-C_Spell-GetSpellMaxCumulativeAuraApplications-315`) and `# SecretWhenSpellAuraRestricted -> SecretWhenUnitAuraRestricted` (`-316`). Before this work the simulator did not register the function.
 
 Cached retail `SpellDocumentation.lua` lines 461–475 declare nonnil `spellID: SpellIdentifier`, one nonnil `cumulativeAura: number`, `SecretWhenUnitAuraRestricted` and `SecretArguments = "AllowedWhenTainted"`. Contract context, not native execution evidence.
 
@@ -43,7 +43,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `c82a251027147d0fa6068c968bb8769cc466fb4634ffd683a37d2c7fe111561b`, scratchpad-only), own rerun 8/8 exit0. Secret identifiers are rejected for every caller; the cached declaration says `AllowedWhenTainted`. Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows 315, 316 under new capability `spell-max-cumulative-aura-applications`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows 315, 316 under new capability `spell-max-cumulative-aura-applications`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

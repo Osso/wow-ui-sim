@@ -12,7 +12,7 @@ shared slot.
 
 `ct-bins-utility.d` is a byte-exact copy of slot-2's `debug/bench_spellbook.d`,
 read on 2026-10-25 (SHA256
-`0ef167dd61700c87a97f9a4e50f80f44b54a53399369d0bfa59f10be8b81c45d`).
+`9235f5d6a87b4bd0112f5f05e88676a3b695380f05d12fd0d8f9e4876ddbc176`).
 The other three utility `.d` files have the same 1,247 inputs, all under
 `/home/osso/.cache/wow-ui-sim-srcmount/ct-bins-slot-2`. The test substitutes
 only target names and temporary roots. This reproduces the zero-input errors in

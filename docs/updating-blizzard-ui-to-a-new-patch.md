@@ -15,17 +15,17 @@ resolution.
 
 | Data | Source | Where it lives |
 |------|--------|----------------|
-| Per-profile file **list** (`retail.txt`, …) | Gethe branch tree; exact pinned revision for Wrath | `data/blizzard-ui-files/<profile>.txt` |
+| Per-profile file **list** (`retail.txt`, …) | Gethe branch tree; exact pinned revision for Wrath | `data/blizzard/blizzard-ui-files/<profile>.txt` |
 | File **content** | pinned Blizzard CDN ranges for Retail and PTR; local WoW CASC for other profiles except Wrath; pinned Gethe snapshot for Wrath | `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns`, plus sibling `FrameXML` for Wrath |
-| `path → FDID` map | community listfile + authoritative overrides | `data/wow-ui-sim-listfile.csv` (generated) |
-| Extra or canonicalized paths | hand-maintained overrides | `data/listfile-overrides.csv` |
+| `path → FDID` map | community listfile + authoritative overrides | `data/third-party/wow-listfile/wow-ui-sim-listfile.csv` (generated) |
+| Extra or canonicalized paths | hand-maintained overrides | `data/project/listfile-overrides.csv` |
 
 Profile → Gethe branch:
 
 | Profile | Branch |
 |---------|--------|
-| retail | `live` (immutable revision in `data/blizzard-ui-builds/retail.json`) |
-| ptr | `ptr` (immutable revision in `data/blizzard-ui-builds/ptr.json`; [selected identity](ptr-cdn-content-index.md#selected-identity-and-regeneration-evidence)) |
+| retail | `live` (immutable revision in `data/blizzard/blizzard-ui-builds/retail.json`) |
+| ptr | `ptr` (immutable revision in `data/blizzard/blizzard-ui-builds/ptr.json`; [selected identity](ptr-cdn-content-index.md#selected-identity-and-regeneration-evidence)) |
 | mists | `classic` (current Classic = Mists of Pandaria) |
 | era | `classic_era` |
 | anniversary | `classic_era` |
@@ -33,7 +33,7 @@ Profile → Gethe branch:
 
 ## Retail selected target — November 12, 2026
 
-Retail sync pins `wow` **12.1.5.70783** in `data/blizzard-ui-builds/retail.json`. The selected installed `.build.info` row and its hash-verified configs identify build key `bc493ecb2898766c0f8947a99b4b3d65`, CDN key `3363ac656da5f261cdc675ab28b2744c`, install content key `e58758dc26b4c93c71f5fb65054f90c4`, root content key `01a40491e0e9fd3d5e542bd7821cd499`, and encoding content key `6b8cf81a721a9eea0538c75a8eb7fc38`. Gethe `live` revision `297d7aaaa736f346b3e036f38ee088eaf7f8c07f` reports version 12.1.5.70783. The full manifest contains 4,026 paths; compared with 12.1.5.70575 it has zero path additions, zero removals, and zero case changes. The existing CDN runtime path remains authoritative; Gethe files supply the path inventory and source-key cross-check, never runtime fallback bytes.
+Retail sync pins `wow` **12.1.5.70783** in `data/blizzard/blizzard-ui-builds/retail.json`. The selected installed `.build.info` row and its hash-verified configs identify build key `bc493ecb2898766c0f8947a99b4b3d65`, CDN key `3363ac656da5f261cdc675ab28b2744c`, install content key `e58758dc26b4c93c71f5fb65054f90c4`, root content key `01a40491e0e9fd3d5e542bd7821cd499`, and encoding content key `6b8cf81a721a9eea0538c75a8eb7fc38`. Gethe `live` revision `297d7aaaa736f346b3e036f38ee088eaf7f8c07f` reports version 12.1.5.70783. The full manifest contains 4,026 paths; compared with 12.1.5.70575 it has zero path additions, zero removals, and zero case changes. The existing CDN runtime path remains authoritative; Gethe files supply the path inventory and source-key cross-check, never runtime fallback bytes.
 
 The generated Retail CDN index uses the installed build/CDN configs, decoded root and encoding files, resolution database, Gethe inventory, local community listfile, and the archive indexes named by the installed CDN config. The indexed file content keys must match Gethe bytes (including the accepted line-ending variants), and each encoding key must resolve to a validated configured archive index entry. Refresh the limited listfile after changing the manifest. The generator reads local installed files only; it does not fetch Blizzard content or use Gethe bytes as runtime fallback:
 
@@ -45,8 +45,8 @@ python3 tools/gen_blizzard_ui_retail_index.py \
   --decoded-root "$HOME/.cache/asset-resolver/casc/wow/<build-key>/root.bin" \
   --decoded-encoding "$HOME/.cache/asset-resolver/casc/wow/<build-key>/encoding.bin" \
   --resolution-db "$HOME/.cache/asset-resolver/casc/wow/<build-key>/resolution.sqlite" \
-  --manifest-output data/blizzard-ui-files/retail.txt \
-  --index-output data/blizzard-ui-builds/retail.json
+  --manifest-output data/blizzard/blizzard-ui-files/retail.txt \
+  --index-output data/blizzard/blizzard-ui-builds/retail.json
 python3 tools/gen_limited_listfile.py
 ```
 
@@ -60,7 +60,7 @@ The local community listfile used for the November 12, 2026 pin has SHA256 `486b
 
 **VERIFIED (regenerated inputs):** the refreshed community listfile is 153,950,356 bytes with SHA256 `c95a29658b1274d8c7cb33f1d629ffe8be8b6dcb2b7bb9177414dcd5a48e0e21`. Gethe `live` revision `297d7aaaa736f346b3e036f38ee088eaf7f8c07f` and the refreshed mappings regenerate the same 4,026-path Retail manifest, SHA256 `4c597e051c5162c6b0c33b61ceb7cc9927925e7d59eb938bf6c097a1f8af3e3b`; the limited listfile remains 147,015 rows and byte-identical.
 
-**VERIFIED (index diff):** `retail.json` changes only the CDN key and the archive/offset for `Blizzard_PlayerChoice/Blizzard_PlayerChoiceOptionBase.lua`: archive `57ce50e34891a0e2b94d52493dfbf6d0` / offset `268375954` becomes `94cc7ea780e99e2e5c5f06d1330e8608` / offset `54867714`. Its FileDataID `4070223`, content key `d92a0eeeae0965ee69ce9317a22e1b21`, encoding key and decoded size remain unchanged; the private cached bytes match that content key. The three Retail `data/patch-api/*.json` target cache hashes remain unchanged because the Retail path manifest is unchanged.
+**VERIFIED (index diff):** `retail.json` changes only the CDN key and the archive/offset for `Blizzard_PlayerChoice/Blizzard_PlayerChoiceOptionBase.lua`: archive `57ce50e34891a0e2b94d52493dfbf6d0` / offset `268375954` becomes `94cc7ea780e99e2e5c5f06d1330e8608` / offset `54867714`. Its FileDataID `4070223`, content key `d92a0eeeae0965ee69ce9317a22e1b21`, encoding key and decoded size remain unchanged; the private cached bytes match that content key. The three Retail `data/project/patch-api/*.json` target cache hashes remain unchanged because the Retail path manifest is unchanged.
 
 **VERIFIED (local Retail root):** FDID `8547105` has no resolution row, and the 70783 manifest still omits `Blizzard_ChatFrameBase/Shared/FloatingChatFrameGame.lua`. This pin does not add that file. **UNKNOWN:** the native Retail Glue Login chat visibility mechanism; see [the Glue Login contract](specs/glue-login-flow.md#r62-retail-chat-evidence-boundary) and follow-up `lt-0de8`.
 
@@ -107,7 +107,7 @@ previously existed; no other profile's baseline is rewritten.
 ### Explicit opt-out for a different installed Forever build
 
 By default, the installed Forever version must match
-`data/blizzard-ui-builds/wowforever.json`. For temporary development with a
+`data/blizzard/blizzard-ui-builds/wowforever.json`. For temporary development with a
 different installed build, explicitly opt out for each source-sync or simulator
 process:
 
@@ -254,7 +254,7 @@ only source that maps brand-new files (added this patch) to their FDIDs.
 
 `tools/gen_blizzard_ui_manifest.py` shallow-fetches the profile's Gethe branch to
 `~/.cache/wow-ui-sim/wow-ui-source/<branch>` and writes the **full** file list
-(no filtering) to `data/blizzard-ui-files/<profile>.txt`.
+(no filtering) to `data/blizzard/blizzard-ui-files/<profile>.txt`.
 
 ```bash
 python3 tools/gen_blizzard_ui_manifest.py retail          # refresh + regenerate
@@ -266,7 +266,7 @@ For non-pinned Classic products, sanity-check the reported version and active bu
 
 ### 3. Regenerate the bundled limited listfile
 
-Combines the refreshed community listfile with `data/listfile-overrides.csv` and
+Combines the refreshed community listfile with `data/project/listfile-overrides.csv` and
 filters to the assets the simulator needs (driven partly by the manifests from
 step 2).
 
@@ -275,7 +275,7 @@ python3 tools/gen_limited_listfile.py
 ```
 
 The generator stores ordinary community rows with normalized lowercase paths. An
-entry in `data/listfile-overrides.csv` is authoritative for its normalized path
+entry in `data/project/listfile-overrides.csv` is authoritative for its normalized path
 and FDID: it replaces the source display path while preserving slash-normalized
 canonical casing. Generated rows sort by normalized path, so canonical casing
 does not change output ordering. Every valid override FDID is included in the
@@ -304,7 +304,7 @@ mapping, and the local archive provides the 256×256 BLP2 texture.
 
 On September 20, 2026, refreshing the community listfile and regenerating this
 file added 592 `wowforever` path-to-FDID rows. Every one of the 4,398 paths in
-`data/blizzard-ui-files/wowforever.txt` then mapped, and the rebuilt
+`data/blizzard/blizzard-ui-files/wowforever.txt` then mapped, and the rebuilt
 `client-wowforever` sync extracted all 4,398 files from local `wow_classic_beta`
 CASC. On September 25, `692e36936`/`4eb32befa` made the same selected product's
 `.product.db` record authoritative for installed identity, so its absent `.build.info`
@@ -330,7 +330,7 @@ For each remaining miss:
 
 - **Missing from the listfile** (`path → FDID` unknown): look up the FDID (e.g.
   on <https://wago.tools>) and add a verified `FDID;interface/addons/<path>` line to
-  `data/listfile-overrides.csv`, then rerun step 3. Use an override as well when
+  `data/project/listfile-overrides.csv`, then rerun step 3. Use an override as well when
   the generated entry must retain a canonical path casing.
 - **Stale content-usability guard**: some entries have a content check in
   `crates/sim-loading/src/blizzard_ui_sync/profile_cache.rs` (`retail_cache_entry_is_usable`, the
@@ -356,7 +356,7 @@ TOC-required file.
 
 ```bash
 # After the runtime cache is synced, re-capture the Lua-error baseline:
-wow-sim --no-addons --no-saved-vars lua-errors 2>/dev/null > docs/baselines/retail-lua-errors.json
+wow-sim --no-addons --no-saved-vars lua-errors 2>/dev/null > data/project/baselines/retail-lua-errors.json
 ```
 
 Commit each manifest/listfile data regeneration separately with added/removed
@@ -364,7 +364,7 @@ counts and exact installed/source identity. Commit producer fixes with their
 regressions and owning specs, then document executed startup/preservation proof.
 Refresh an existing profile baseline only from the matching isolated runtime,
 not from source acquisition alone. PTR 12.1.7 also commits its
-regenerated `data/blizzard-ui-builds/ptr.json`; see [PTR CDN content index](ptr-cdn-content-index.md).
+regenerated `data/blizzard/blizzard-ui-builds/ptr.json`; see [PTR CDN content index](ptr-cdn-content-index.md).
 
 ## Notes
 

@@ -2,7 +2,7 @@
 """Generate the gem item of each gem enchantment of the Wrath client.
 
 Usage: tools/gen_wrath_gems.py [--cache DIR]
-Writes crates/sim-data-profile/data/gem_enchantments_wrath.rs. wago.tools has no
+Writes crates/sim-data-profile/data/blizzard/gem_enchantments_wrath.rs. wago.tools has no
 3.3.5 build, so the tables are those of 3.4.3.
 """
 
@@ -12,7 +12,7 @@ from pathlib import Path
 from classic_db2 import Tables
 from gen_socket_texts import gem_rows
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def gems_by_enchantment(tables, enchantments):

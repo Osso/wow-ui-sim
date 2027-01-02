@@ -46,7 +46,7 @@ Retail GroupFinder `Mainline/LFGList.lua:4536–4541` consumes a nil or array of
 ## Retail Group Finder language selection (R88h216)
 
 - VERIFIED: `Blizzard_GroupFinder/Mainline/LFGList.lua:2704–2725` enumerates available languages in result order; mandatory languages are independent of saved selections.
-- VERIFIED: ordinary Locale lookup filters by the supplied flavor and preserves provider order and duplicates. Without a provider it returns an empty array. `data/lfg_locale_retail_70688.rs` records the 13 verified base-file rows. UNKNOWN: selected flavor and actual hotfixed provider rows.
+- VERIFIED: ordinary Locale lookup filters by the supplied flavor and preserves provider order and duplicates. Without a provider it returns an empty array. `data/blizzard/lfg_locale_retail_70688.rs` records the 13 verified base-file rows. UNKNOWN: selected flavor and actual hotfixed provider rows.
 - VERIFIED: with a setting present, save replaces the selected mask and returns true. False and omitted values clear selection; the lane contract also treats non-boolean values as clear. UNKNOWN: restart persistence and complete candidate-bit enumeration.
 - INFERRED: the simulator uses known base-file and supplied provider locale codes for the selection mask; default-language policy remains separate and unchanged.
 - Tests: `tests/api_gaps_78_consumers.rs`.

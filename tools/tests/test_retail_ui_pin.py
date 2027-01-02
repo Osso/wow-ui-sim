@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class RetailUiPinTests(unittest.TestCase):
     def test_retail_content_index_selects_installed_70783(self):
-        index = json.loads((ROOT / "data/blizzard-ui-builds/retail.json").read_text())
+        index = json.loads((ROOT / "data/blizzard/blizzard-ui-builds/retail.json").read_text())
         self.assertEqual(index["product"], "wow")
         self.assertEqual(index["version"], "12.1.5.70783")
         self.assertEqual(index["build_key"], "bc493ecb2898766c0f8947a99b4b3d65")
@@ -20,8 +20,8 @@ class RetailUiPinTests(unittest.TestCase):
         )
 
     def test_retail_manifest_and_index_describe_the_same_unique_files(self):
-        index = json.loads((ROOT / "data/blizzard-ui-builds/retail.json").read_text())
-        manifest = (ROOT / "data/blizzard-ui-files/retail.txt").read_text().splitlines()
+        index = json.loads((ROOT / "data/blizzard/blizzard-ui-builds/retail.json").read_text())
+        manifest = (ROOT / "data/blizzard/blizzard-ui-files/retail.txt").read_text().splitlines()
         paths = [entry["path"] for entry in index["files"]]
         self.assertEqual(paths, sorted(set(paths)))
         self.assertEqual(paths, manifest)

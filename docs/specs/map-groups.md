@@ -15,7 +15,7 @@
 
 ## Implementation inventory
 
-- `crates/sim-quests/src/c_api/c_map/groups.rs` — the two queries; `data/ui_map_groups/*.tsv` — the rows, made with `tools/db2_csv.py` and `tools/gen_emotes_and_map_groups.py`.
+- `crates/sim-quests/src/c_api/c_map/groups.rs` — the two queries; `data/blizzard/ui_map_groups/*.tsv` — the rows, made with `tools/db2_csv.py` and `tools/gen_emotes_and_map_groups.py`.
 - `src/c_api/c_map.rs` — registers the map-group APIs and `A_Admin.SetMapGroupMember`.
 - `src/lua_api/state_types/collections.rs` — stores optional group identity and relative height on `MapData`.
 - `crates/sim-base/src/lua_api/state/defaults/maps.rs` — initializes ungrouped map records.

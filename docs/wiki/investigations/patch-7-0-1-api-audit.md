@@ -14,7 +14,7 @@ Fresh MediaWiki query for pageid **336026** on 2026-10-08 returned revision **32
 
 ## Source and discovery
 
-[Fetch](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/7.0.1-session-2026-10-08/p701-fetch.json) pins the full response without following redirects. [Provenance](../../../data/patch-api/sources/7.0.1-api-changes.provenance.json) retains request, response headers, revision, timestamp and SHA-256. [Register](../../../data/patch-api/sources/7.0.1-wikitext-register.json), [extract](../../../data/patch-api/sources/7.0.1-api-changes.txt), and [ledger](../../../data/patch-api/sources/7.0.1-page-coverage.json) preserve the literal redirect boundary.
+[Fetch](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/7.0.1-session-2026-10-08/p701-fetch.json) pins the full response without following redirects. [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/7.0.1-api-changes.provenance.json) retains request, response headers, revision, timestamp and SHA-256. [Register](../../../data/project/patch-api/sources/7.0.1-wikitext-register.json), [extract](../../../data/third-party/warcraft-wiki/patch-api/sources/7.0.1-api-changes.txt), and [ledger](../../../data/project/patch-api/sources/7.0.1-page-coverage.json) preserve the literal redirect boundary.
 
 No tool changes or additional flags are necessary. The prefork sweep uses the existing shared classifier with an empty register and empty known-gap set. It has the required one-line 7.0.3 placeholder first in `later_registers`, followed by 7.1.0 and every merged newer register. A passing empty sweep means the harness executed with zero publication observations; it is not API parity proof for the redirect destination.
 
@@ -40,7 +40,7 @@ Requested asynchronous discovery passes **1/1**, with **zero publication observa
 
 ## Sources
 
-- [Pinned source](../../../data/patch-api/sources/7.0.1-api-changes.wikitext).
+- [Pinned source](../../../data/third-party/warcraft-wiki/patch-api/sources/7.0.1-api-changes.wikitext).
 - [Publication contract](../../specs/patch-7-0-1-publication-sweep.md).
 - [Handoff integration procedure](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 

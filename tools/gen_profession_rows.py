@@ -6,7 +6,7 @@ import csv
 import hashlib
 from pathlib import Path
 
-OUTPUT = Path(__file__).resolve().parents[1] / "crates/sim-data/data/profession_rows.rs"
+OUTPUT = Path(__file__).resolve().parents[1] / "crates/sim-data/data/blizzard/profession_rows.rs"
 
 
 def generate(source):

@@ -16,8 +16,8 @@ Nine removed members must remain absent through repeated ordinary/raw lookup: th
 
 ## Sources
 
-- `data/patch-api/sources/11.0.0-api-changes.provenance.json`
-- `data/patch-api/sources/11.0.0-wikitext-register.json`
+- `data/third-party/warcraft-wiki/patch-api/sources/11.0.0-api-changes.provenance.json`
+- `data/project/patch-api/sources/11.0.0-wikitext-register.json`
 - `data/patch-api/evidence/11.0.0-session-2026-10-06/p1100-retirement-consumers.json`
 
 ## Local proof

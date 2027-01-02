@@ -550,7 +550,7 @@ Updated [the hero icon investigation](investigations/hero-spec-icon-bug.md) and 
 
 ## [2026-11-26] implementation | Documented API surface audit
 
-Added the [API surface audit contract](../specs/api-surface-audit.md) and marked the `docs/wow-client-diff` function/namespace diffs as stale in [their README](../wow-client-diff/README.md). **VERIFIED (exact Retail and Forever runs):** Retail has 2,802 documented functions without a raw runtime function or with only a temporary Lua workaround; Forever has 2,453. Each is listed with a category in `tests/data/api_surface/<profile>-missing.txt`. The test fails on a new gap, on a stale entry, and on a wrong workaround label.
+Added the [API surface audit contract](../specs/api-surface-audit.md) and marked the `data/blizzard/wow-client-diff` function/namespace diffs as stale in [their README](../../data/project/wow-client-diff/README.md). **VERIFIED (exact Retail and Forever runs):** Retail has 2,802 documented functions without a raw runtime function or with only a temporary Lua workaround; Forever has 2,453. Each is listed with a category in `tests/data/api_surface/<profile>-missing.txt`. The test fails on a new gap, on a stale entry, and on a wrong workaround label.
 
 ## [2026-11-26] investigation | Restricted environment item helper bindings
 
@@ -1238,7 +1238,7 @@ Recorded the [XML parent identity failure](investigations/mists-spellbook-size.m
 
 ## [2026-11-08] process | Evidence trees removed from the repository
 
-`data/patch-api/evidence` and `data/test-perf/evidence` are removed and ignored. They were agent proof receipts, not product data. Proof receipts now live untracked under `~/.local/state/wow-ui-sim`. A patch-audit manifest that must cite a removed receipt uses a `git:<commit>:<path>` reference, which `wow-cli audit-api` resolves from Git history. The factory tests keep their minimal fixtures under `tests/data/patch-factory/`. The receipt re-checking Python validators were retired with the trees.
+`data/patch-api/evidence` and `data/project/test-perf/evidence` are removed and ignored. They were agent proof receipts, not product data. Proof receipts now live untracked under `~/.local/state/wow-ui-sim`. A patch-audit manifest that must cite a removed receipt uses a `git:<commit>:<path>` reference, which `wow-cli audit-api` resolves from Git history. The factory tests keep their minimal fixtures under `tests/data/patch-factory/`. The receipt re-checking Python validators were retired with the trees.
 
 ## [2026-11-07] investigation | WowForever insecure SetForbidden no-op
 
@@ -4722,7 +4722,7 @@ buttons, and the stock idle target spell. Contracts updated:
 
 The [12.1 FrameXML inventory](investigations/patch-12-1-framexml-symbol-inventory.md) now
 classifies `HideItemUpgradeFrame` as vendor-present. The pinned 70493 PTR cache ships
-`Blizzard_ItemUpgradeUI_Bootstrap.lua` ([path pin](../../data/blizzard-ui-files/ptr.txt)), whose
+`Blizzard_ItemUpgradeUI_Bootstrap.lua` ([path pin](../../data/blizzard/blizzard-ui-files/ptr.txt)), whose
 line 13 defines the wrapper; the old reversed-name row described a stale local search list. The
 ItemUpgradeUI directory expectation follows the same pin: PTR ships four files and one unified
 `[Family]` TOC instead of Retail's five-entry flavor split.

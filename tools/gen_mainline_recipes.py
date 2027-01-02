@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/professions/{retail,ptr}.tsv: the Blacksmithing recipes of the character.
+"""Generate data/blizzard/professions/{retail,ptr}.tsv: the Blacksmithing recipes of the character.
 
 Usage: python3 tools/gen_mainline_recipes.py CACHE_DIR
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from classic_db2 import MINING, Tables, category_rows, profession_categories
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/professions"
 CLIENTS = ("retail", "ptr")
 BLACKSMITHING = "164"
 RECIPES = (

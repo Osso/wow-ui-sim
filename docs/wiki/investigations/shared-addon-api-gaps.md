@@ -82,7 +82,7 @@ association values take precedence over the CSV source.
 No historical table or supplement participates in runtime lookup.
 
 `wow-cli generate items --profile PROFILE --build VERSION [--csv-dir DIR]`
-generates the full mapping and `data/item-effects/<profile>-provenance.json`.
+generates the full mapping and `data/blizzard/item-effects/<profile>-provenance.json`.
 Retail can use `--retail-baseline PATH` for an offline copy of the same
 hash-checked historical input. Omitting `--profile` runs common-data generation
 without regenerating the moved mapping. Retail, PTR and Forever can omit the
@@ -125,7 +125,7 @@ retains its established legacy-global policy without modeling that alias lifetim
 - [Item generator](../../../src/bin/wow_cli/gen_items.rs) and
   [profile generation](../../../src/bin/wow_cli/gen_items/item_effects.rs) —
   raw joins, sparse metadata and preservation policy.
-- [Retail provenance](../../../data/item-effects/retail-provenance.json) and
+- [Retail provenance](../../../data/blizzard/item-effects/retail-provenance.json) and
   sibling profile records — source pins, hashes, counts and unresolved pairs.
 - [Historical Retail mapping](https://github.com/Osso/wow-ui-sim/blob/d1196bd7dd0e25de561d342055f92c6f51ab0dfb/crates/sim-data/data/item_effects.rs)
   — immutable data input retained during generation.

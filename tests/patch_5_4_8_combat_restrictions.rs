@@ -5,7 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn assert_cvar_combat_restrictions(env: &WowLuaEnv) {
     let register: serde_json::Value = serde_json::from_str(include_str!(
-        "../data/patch-api/sources/5.4.8-wikitext-register.json"
+        "../data/project/patch-api/sources/5.4.8-wikitext-register.json"
     ))
     .unwrap();
     let mut observations = serde_json::Map::new();

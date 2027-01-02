@@ -84,7 +84,7 @@ Scope: `2af49134fc` against first parent `2b7c881346`. Sources: ui-fix-82 `REPOR
 ## Retail WoW Token confirmations
 
 - **VERIFIED (Retail 70783):** the eager secure Game addon `Blizzard_WowTokenUI/Blizzard_WowTokenUI.toc:2–5` selects `Blizzard_WowTokenUI.xml:3–6,95,156,217,226–231,298–321`. The original Lua handles redemption, confirmation, cancellation, expiry and logout presentation. The auction cases also load the selected `Blizzard_AuctionHouseUI.toc:2,46–47` market-price refresh consumer.
-- **VERIFIED (Retail 70688):** `data/secure-publication/retail-12-1-5-70688.csv:4740–4754` records flag 3 for the ten selected functions. The Retail 70783 generated docs contain no declarations for those functions. The original cleanup at `Blizzard_EnvironmentCleanup/EnvironmentCleanup.lua:224,272–274` removes the ordinary namespace and redemption aliases; the secure dialogs still use them. The simulator copies existing alias values into the secure environment.
+- **VERIFIED (Retail 70688):** `data/project/secure-publication/retail-12-1-5-70688.csv:4740–4754` records flag 3 for the ten selected functions. The Retail 70783 generated docs contain no declarations for those functions. The original cleanup at `Blizzard_EnvironmentCleanup/EnvironmentCleanup.lua:224,272–274` removes the ordinary namespace and redemption aliases; the secure dialogs still use them. The simulator copies existing alias values into the secure environment.
 - **INFERRED:** [Retail token confirmations](../../specs/retail-wow-token-confirmations.md) use one supplied auction quote or pending redemption. The host supplies stock, subscription and game time; a local confirmation records a response but does not execute a server transaction. **UNKNOWN:** original no-result behavior, request timing, expiry checks, and fulfillment rules.
 
 ## Retail console, cinematics, campaign lore, report sender, and expansion locks
@@ -131,7 +131,7 @@ Scope: `2af49134fc` against first parent `2b7c881346`. Sources: ui-fix-82 `REPOR
 
 ## Runtime-selected consumers
 
-`data/blizzard-ui-files/<profile>.txt` defines synchronized cache inputs, not the implementation selected for a run. Trace the selected TOC, its filters/substitutions, and XML/Lua chain before claiming consumer applicability:
+`data/blizzard/blizzard-ui-files/<profile>.txt` defines synchronized cache inputs, not the implementation selected for a run. Trace the selected TOC, its filters/substitutions, and XML/Lua chain before claiming consumer applicability:
 
 - `src/loader/mod.rs`: `find_toc_file`, `active_profile_toc_suffixes` and `select_profile_specific_toc_suffix` select TOC flavor; `discover_blizzard_addon_toc_pools_for_screen` applies screen/game-type restrictions and separates startup roots from the dependency/LoD pool.
 - `src/toc/mod.rs`: `ParsedFileEntries::push_file_entry` applies `is_allowed_game_type`, substitutes `family_subdir`/`game_subdir`, then uses `selected_file_path`. `TocFile::is_game_type_restricted` handles addon-level restrictions.
@@ -209,7 +209,7 @@ This is static staging, not observed RED/GREEN or runtime selection proof. Histo
 
 ## Retail Azerite Essence tooltip consumers
 
-**VERIFIED (Retail 12.1.5 cache):** `data/blizzard-ui-files/retail.txt:879-882` lists the Azerite Essence UI files, `Blizzard_AzeriteEssenceUI.toc:1-3` marks the UI load-on-demand, and `retail.txt:3447` lists `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua`. Game-screen discovery includes `Blizzard_SharedXMLGame`; the Azerite test discovers the UI addon's TOC dependency closure with that addon as an explicit LOD root. **VERIFIED (pinned API docs):** `TooltipInfoDocumentation.lua:69-95` declares `GetAzeriteEssence` and `GetAzeriteEssenceSlot`. **VERIFIED (original Lua):** `Blizzard_AzeriteEssenceUI.lua:866-869` calls `SetAzeriteEssence`; its slot hover at `1256-1265` calls `SetAzeriteEssenceSlot`; `TooltipDataHandler.lua:564-565` maps both setters to those getters.
+**VERIFIED (Retail 12.1.5 cache):** `data/blizzard/blizzard-ui-files/retail.txt:879-882` lists the Azerite Essence UI files, `Blizzard_AzeriteEssenceUI.toc:1-3` marks the UI load-on-demand, and `retail.txt:3447` lists `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua`. Game-screen discovery includes `Blizzard_SharedXMLGame`; the Azerite test discovers the UI addon's TOC dependency closure with that addon as an explicit LOD root. **VERIFIED (pinned API docs):** `TooltipInfoDocumentation.lua:69-95` declares `GetAzeriteEssence` and `GetAzeriteEssenceSlot`. **VERIFIED (original Lua):** `Blizzard_AzeriteEssenceUI.lua:866-869` calls `SetAzeriteEssence`; its slot hover at `1256-1265` calls `SetAzeriteEssenceSlot`; `TooltipDataHandler.lua:564-565` maps both setters to those getters.
 
 **VERIFIED (Retail 12.1.5.70688, R88n.1/R88n.2):** successful composition requires the essence, exact selected-rank and rank-one records, preserves TooltipData type 8 and essence ID, and returns zero values on the listed missing-source/failure paths. The main block uses rank-one description only in the active major slot; the passive block uses rank-one description whenever active in any slot. Otherwise, both use selected-rank actual text. Slot zero includes both blocks; other slots omit the main block.
 
@@ -296,12 +296,12 @@ The historical deferred `api_shape_stable_active_list.rs` is absent from master 
 
 - [TOC resolver](../../../src/toc/mod.rs) and [loader selection](../../../src/loader/mod.rs) — selection rules verified against source.
 - [Addon execution](../../../src/loader/addon.rs) — parsed-file execution gates.
-- [Forever manifest](../../../data/blizzard-ui-files/wowforever.txt) — synchronized inputs, not runtime selection.
+- [Forever manifest](../../../data/blizzard/blizzard-ui-files/wowforever.txt) — synchronized inputs, not runtime selection.
 - [Forever constants](../../../crates/sim-system/src/c_api/forever_finite_constants.rs) — StableUI prerequisite mismatch.
 - [Profile fixtures](../../../tests/common/profile_fixtures.rs) — compile-time registration mechanism.
-- [Retail Blizzard UI manifest](../../../data/blizzard-ui-files/retail.txt) — source-file and addon selection inputs.
+- [Retail Blizzard UI manifest](../../../data/blizzard/blizzard-ui-files/retail.txt) — source-file and addon selection inputs.
 - [Round 7 tooltip contract](../../specs/tooltip-r7-getters.md) — API contract and bounded evidence.
-- [Azerite catalog provenance](../../../data/db2/retail-12.1.5.70391/tooltip-azerite-catalog-provenance.json) — exact-build DB2 inputs.
+- [Azerite catalog provenance](../../../data/blizzard/db2/retail-12.1.5.70391/tooltip-azerite-catalog-provenance.json) — exact-build DB2 inputs.
 - [Retail CharacterCreate probe](../../../tests/glue_character_select.rs) — selected Glue TOC and original consumer preservation.
 - [Texture inheritance resolver](../../../crates/sim-xml/src/template.rs) — inherited `parentArray` merge.
 
@@ -430,7 +430,7 @@ resolver test; this is not runtime Azerite consumer proof. The resolved
 
 ## Retail ColorManager and C_ColorOverrides
 
-**VERIFIED (Retail 12.1.5 cache):** `Blizzard_Colors/Blizzard_Colors.toc:3,8` sets `AllowLoad: Both` and selects `[Family]\\ColorManager.lua`. `data/blizzard-ui-files/retail.txt:1144-1146` includes the TOC and `Mainline/ColorManager.lua`; `src/toc/mod.rs:75-80` selects `mainline` for Retail. The full-environment helper loads `Blizzard_Colors` (`tests/tooltip_full_env_helpers.rs:12,94-111`), and the regression test observes the original `ColorManager` table.
+**VERIFIED (Retail 12.1.5 cache):** `Blizzard_Colors/Blizzard_Colors.toc:3,8` sets `AllowLoad: Both` and selects `[Family]\\ColorManager.lua`. `data/blizzard/blizzard-ui-files/retail.txt:1144-1146` includes the TOC and `Mainline/ColorManager.lua`; `src/toc/mod.rs:75-80` selects `mainline` for Retail. The full-environment helper loads `Blizzard_Colors` (`tests/tooltip_full_env_helpers.rs:12,94-111`), and the regression test observes the original `ColorManager` table.
 
 **VERIFIED (pinned Retail API documentation cache):** `ColorOverridesDocumentation.lua:5-74` declares the six `C_ColorOverrides` functions. `ColorOverrideConstantsDocumentation.lua:6-20` declares override types 0-7. `Blizzard_Colors/Mainline/ColorManager.lua:23,63-67,92-96` consumes `GetColorForQuality`, `GetDefaultColorForQuality`, and `GetColorOverrideInfo`.
 

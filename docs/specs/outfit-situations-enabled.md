@@ -1,6 +1,6 @@
 # Global outfit-situations setting
 
-`C_TransmogOutfitInfo` exposes a global boolean setting, not a per-outfit setting. Pinned signatures in `data/patch-api/sources/12.0.0-register.json` declare `GetOutfitSituationsEnabled() -> boolean` and `SetOutfitSituationsEnabled(enabled: boolean) -> no returns`.
+`C_TransmogOutfitInfo` exposes a global boolean setting, not a per-outfit setting. Pinned signatures in `data/project/patch-api/sources/12.0.0-register.json` declare `GetOutfitSituationsEnabled() -> boolean` and `SetOutfitSituationsEnabled(enabled: boolean) -> no returns`.
 
 ## What it must do
 

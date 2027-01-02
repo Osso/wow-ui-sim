@@ -6,7 +6,7 @@ Page 447309, revision 4298844 (May 6, 2021, 12:06:16 UTC), retrieved October 8, 
 
 28 inventory occurrences: 24 added and four removed. Global API 16/2, widgets 1/0, events 1/0, CVars 6/2. All four numeric headers match the parsed inventories. The older page uses `16 new functions` rather than `<small>(16)</small>`; generator already parses every row but does not store those headers. [Literal header accounting](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.5-session-2026-10-08/p905-header-accounting.json) retains lines/counts without changing shared generator behavior. Master and read-only p910-page generator were inspected, including its `--skip-plain-scripts-label`; no new flag or tool change needed. Provenance records `generator_flags: []`.
 
-Unchanged extractor retains four nonblank metadata occurrences: patch navigation, Summary heading, TOC and external diffs. No substantive summary or historical build caption occurs. [Scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.5-session-2026-10-08/p905-extract-scout.json) maps all four to exact source lines; linked pages are not expanded. [Coverage ledger](../../../data/patch-api/sources/9.0.5-page-coverage.json) accounts for all 32 unique IDs: six bounded-coverage, eight partial-development-green, fourteen audit-pending and four metadata-only. Publication/absence does not establish signatures, outputs, security, policies, event producers/payloads or native parity.
+Unchanged extractor retains four nonblank metadata occurrences: patch navigation, Summary heading, TOC and external diffs. No substantive summary or historical build caption occurs. [Scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.5-session-2026-10-08/p905-extract-scout.json) maps all four to exact source lines; linked pages are not expanded. [Coverage ledger](../../../data/project/patch-api/sources/9.0.5-page-coverage.json) accounts for all 32 unique IDs: six bounded-coverage, eight partial-development-green, fourteen audit-pending and four metadata-only. Publication/absence does not establish signatures, outputs, security, policies, event producers/payloads or native parity.
 
 Initial cached sweep: 13 OK / 15 gaps. Final: 14 OK / fourteen exact retained gaps. Later 9.1.5–12.1.0 registers supersede historical additions/removals. Current deprecated SpellIsPriorityAura wrapper is credited only as a cached deprecation fallback, never deleted or monkey-patched.
 
@@ -77,7 +77,7 @@ Publication/absence only; passing cases require exact fixture identities, not ze
 ## Sources
 
 - [Pinned MediaWiki response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.5-session-2026-10-08/p905-fetch.json).
-- [Register and provenance](../../../data/patch-api/sources/9.0.5-wikitext-register.json).
+- [Register and provenance](../../../data/project/patch-api/sources/9.0.5-wikitext-register.json).
 - [Specification](../../specs/patch-9-0-5-publication-sweep.md).
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.5-session-2026-10-08/validate.py).
 

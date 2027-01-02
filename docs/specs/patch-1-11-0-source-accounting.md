@@ -1,6 +1,6 @@
 # Historical Retail Patch 1.11.0 source accounting
 
-Bounded audit of the immutable [frozen redirect](../../data/patch-api/source-cache/legacy-2026-10-09/1.11.0-wikitext.txt), not reconstructed native API history. [Audit wiki](../wiki/investigations/patch-1-11-0-api-audit.md) describes evidence and epochs.
+Bounded audit of the immutable [frozen redirect](../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/1.11.0-wikitext.txt), not reconstructed native API history. [Audit wiki](../wiki/investigations/patch-1-11-0-api-audit.md) describes evidence and epochs.
 
 ## What it must do
 

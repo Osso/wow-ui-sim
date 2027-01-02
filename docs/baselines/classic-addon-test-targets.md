@@ -27,7 +27,7 @@ surface. The harness uses the committed fixtures under
 2. Symlinks `Interface/AddOns/<name>` to the resolved source.
 3. Builds `wow-sim` with `--features client-mists`.
 4. Runs `wow-sim lua-errors` and writes `target/addon-harness/<name>-lua-errors.json`.
-5. Diffs against `docs/baselines/mists-lua-errors.json` to report addon-induced errors.
+5. Diffs against `data/project/baselines/mists-lua-errors.json` to report addon-induced errors.
 6. Removes the symlink unless `--keep-symlinks` is passed.
 
 Usage:

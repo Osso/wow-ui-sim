@@ -17,7 +17,7 @@ The original Mount Journal previews an owned mount-equipment item until it gets 
 ## Implementation inventory
 
 - `src/c_api/scenario_observations/mount_equipment.rs` — bag-backed request, applied ID, and host completion.
-- `data/db2/retail-12.1.5.70783/MountEquipment.csv` — item membership.
+- `data/blizzard/db2/retail-12.1.5.70783/MountEquipment.csv` — item membership.
 
 ## Tests asserting this spec
 

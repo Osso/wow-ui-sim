@@ -1,6 +1,6 @@
 # Patch 12.1.7 source accounting
 
-Slice I0 freezes the public 12.1.7 source, its linked current 1.60.1 inventory and the TOC reference under `data/patch-api/sources/12.1.7-*`. Frozen page target: **12.1.7 build 70424, interface 120107**. The selected runtime source moved to **wowt 12.1.7.70493** on 2026-10-23; [source pin and regeneration](ptr-blizzard-ui-source.md) own that target. Frozen bodies/provenance remain historical, not 70493 evidence. Exact body SHA-256 identities replace unavailable MediaWiki revision IDs; no revision number is invented. [Investigation and reproduction](../wiki/investigations/patch-12-1-7-api-audit.md). This is source accounting, not implemented API coverage.
+Slice I0 freezes the public 12.1.7 source, its linked current 1.60.1 inventory and the TOC reference under `data/{project,third-party/warcraft-wiki}/patch-api/sources/12.1.7-*`. Frozen page target: **12.1.7 build 70424, interface 120107**. The selected runtime source moved to **wowt 12.1.7.70493** on 2026-10-23; [source pin and regeneration](ptr-blizzard-ui-source.md) own that target. Frozen bodies/provenance remain historical, not 70493 evidence. Exact body SHA-256 identities replace unavailable MediaWiki revision IDs; no revision number is invented. [Investigation and reproduction](../wiki/investigations/patch-12-1-7-api-audit.md). This is source accounting, not implemented API coverage.
 
 ## What it must do
 
@@ -32,7 +32,7 @@ The patch explicitly says GUID changes will be testable in a **future build of 1
 
 ### Inherited 1.60.1 linkage
 
-P01 links the current frozen 1.60.1 page, not the separately sealed historical audit. Its literal rows are retained without deduplication in `data/patch-api/sources/12.1.7-inherited-1.60.1.json`.
+P01 links the current frozen 1.60.1 page, not the separately sealed historical audit. Its literal rows are retained without deduplication in `data/project/patch-api/sources/12.1.7-inherited-1.60.1.json`.
 
 | Category | Added | Removed | Accounting boundary |
 |---|---:|---:|---|
@@ -46,7 +46,7 @@ No standalone enum table appears. **Every inherited row is UNKNOWN until I4** re
 
 ## I4a inherited applicability worklist
 
-The companion `data/patch-api/sources/12.1.7-inherited-applicability.json` extends accounting without changing any I0 source, ledger or status bytes. Base revision: `571284aaa8bb29f17d27e90110e4f863921d9330`. Its 1,876 records retain complete literal occurrences, all six opposite-direction PvPObjectiveBanner IDs, 816 additions/1,060 removals, header disagreements, 144 CVars and the distinct `dumpSmallAlloc` command.
+The companion `data/project/patch-api/sources/12.1.7-inherited-applicability.json` extends accounting without changing any I0 source, ledger or status bytes. Base revision: `571284aaa8bb29f17d27e90110e4f863921d9330`. Its 1,876 records retain complete literal occurrences, all six opposite-direction PvPObjectiveBanner IDs, 816 additions/1,060 removals, header disagreements, 144 CVars and the distinct `dumpSmallAlloc` command.
 
 - [x] Validate exact IDs and literal fields against the frozen source, not counts alone; retain independent PTR/Forever/Retail applicability, publication, behavior, original-consumer and native statuses.
 - [x] Retain 63 exact opposing-direction sweep intersections across 14 Retail modules, plus the register-only `GetArmorPenetration` reference. These provide no inherited-direction completion credit.
@@ -62,7 +62,7 @@ I3 has not accepted source revision `e30d17b106ce76a872c2bdfe69f95b4ec215fd06`: 
 
 ## I4b conditional static selection
 
-The separate `data/patch-api/sources/12.1.7-inherited-static.json` overlays **only static PTR applicability**. It does not rewrite the I0 or I4a ledgers. Its 1,876 exact occurrence IDs each retain independent PTR/Forever/Retail dispositions. On base `7e786472d`, effective resolutions remain **zero**. The staged `CONDITIONAL_APPLICABLE` cells take effect **only after p1217-source `e30d17b106ce76a872c2bdfe69f95b4ec215fd06` merges**. They do not assert I3 runtime acceptance.
+The separate `data/project/patch-api/sources/12.1.7-inherited-static.json` overlays **only static PTR applicability**. It does not rewrite the I0 or I4a ledgers. Its 1,876 exact occurrence IDs each retain independent PTR/Forever/Retail dispositions. On base `7e786472d`, effective resolutions remain **zero**. The staged `CONDITIONAL_APPLICABLE` cells take effect **only after p1217-source `e30d17b106ce76a872c2bdfe69f95b4ec215fd06` merges**. They do not assert I3 runtime acceptance.
 
 - [x] Bind to the exact I3 `wowt 12.1.7.70493` content-index SHA-256 `e84a8de626166c53d7cccbe0cba65e141488f8cf315d4b03a36c4f181585da00` and 4,578-path PTR manifest SHA-256 `ba4414999237ad7b50de73a2a61d7dd18fee31b2f2c3b70d5a21ad3cdc34d328`; authenticate every file's pinned size and content key plus cache provenance/completion before deriving any cells. Stale 69594 inputs and missing/changed files fail explicitly.
 - [x] Select PTR Standard/Mainline/bare TOCs in runtime order, including hyphen/underscore and case rules, Game/Family substitutions, game-type allow/exclude, enUS, public environment, Game/Glue/Both and LoD. Follow document-level XML includes/scripts, with relative/addon-root/case path resolution. Record each witness's exact symbol, file/line/text/hash, owner, selected TOC, include chain and screen/load group.
@@ -86,7 +86,7 @@ Reproduce with `python3 -B tools/test_patch_12_1_7_static.py`. Validate the real
 
 ## I4c: removal contradictions and excluded publishers
 
-`data/patch-api/sources/12.1.7-inherited-i4c.json` supersedes the I4b static dispositions without changing I0/I4a/I4b bytes. It uses the same exact authenticated 70493 corpus and I3 dependency. That dependency is an ancestor of the I4c base `08b423c5c`; this is source availability, not a fresh runtime acceptance claim.
+`data/project/patch-api/sources/12.1.7-inherited-i4c.json` supersedes the I4b static dispositions without changing I0/I4a/I4b bytes. It uses the same exact authenticated 70493 corpus and I3 dependency. That dependency is an ancestor of the I4c base `08b423c5c`; this is source availability, not a fresh runtime acceptance claim.
 
 - [x] Preserve all 1,876 occurrence IDs and three independent profile cells. Resolve only conditional static applicability; publication, behavior, native retirement and successful original-consumer execution remain unproved.
 - [x] Distinguish selected additions (`CONDITIONAL_APPLICABLE`), selected source contradicting a literal removal (`CONDITIONAL_REMOVAL_CONTRADICTED`), and explicitly excluded FrameXML publishers (`CONDITIONAL_UNSELECTED_PUBLISHER`). The last two are not new presence/absence assertions about the live native surface.
@@ -116,10 +116,10 @@ The 214 PTR UNKNOWN cells have reason codes and exact runtime questions: five ad
 
 ## Implementation inventory
 
-- `data/patch-api/sources/12.1.7-api-changes.provenance.json`: public fetch identities, body hashes and target; three matching frozen wikitext files.
-- `data/patch-api/sources/12.1.7-source-accounting.json`: direct prose, inherited linkage, source-only status and GUID hold.
-- `data/patch-api/sources/12.1.7-inherited-1.60.1.json`: all literal rows, header counts and UNKNOWN triage; repository-relative lexical candidates only.
-- `data/patch-api/patch-page-index.json`: supplemental 12.1.7 discovery, explicitly not a new allpages census.
+- `data/third-party/warcraft-wiki/patch-api/sources/12.1.7-api-changes.provenance.json`: public fetch identities, body hashes and target; three matching frozen wikitext files.
+- `data/project/patch-api/sources/12.1.7-source-accounting.json`: direct prose, inherited linkage, source-only status and GUID hold.
+- `data/project/patch-api/sources/12.1.7-inherited-1.60.1.json`: all literal rows, header counts and UNKNOWN triage; repository-relative lexical candidates only.
+- `data/project/patch-api/patch-page-index.json`: supplemental 12.1.7 discovery, explicitly not a new allpages census.
 - `tools/validate_patch_12_1_7_source.py`: Python-only validation using the existing literal parser; no shared generator changes or historical resealing.
 
 ## Tests asserting this spec

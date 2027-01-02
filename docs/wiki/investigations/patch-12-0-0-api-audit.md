@@ -6,7 +6,7 @@ Current 12.0.0 filter passes 21 tests with bytecode caching disabled for grouped
 
 ## Non-inventory extract supplement
 
-Verified: 2026-10-05. [Scout and proof batches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.0-session-2026-10-05/p1200-extract-scout.md) cover every retained non-inventory line from revision 6747189. [Extractor](../../../tools/extract_patch_non_inventory.py) produces [plaintext](../../../data/patch-api/sources/12.0.0-api-changes.txt) and seeds 143 supplemental rows: 32 ENUM, 56 STRUCT, 24 PROSE-MODELABLE remain audit-pending; 31 editorial/context rows are metadata-only. All 1,010 existing `wt-` row objects remain unchanged. This captured revision contains no Notes/Blue posts; linked pages are not expanded.
+Verified: 2026-10-05. [Scout and proof batches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.0-session-2026-10-05/p1200-extract-scout.md) cover every retained non-inventory line from revision 6747189. [Extractor](../../../tools/extract_patch_non_inventory.py) produces [plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/12.0.0-api-changes.txt) and seeds 143 supplemental rows: 32 ENUM, 56 STRUCT, 24 PROSE-MODELABLE remain audit-pending; 31 editorial/context rows are metadata-only. All 1,010 existing `wt-` row objects remain unchanged. This captured revision contains no Notes/Blue posts; linked pages are not expanded.
 
 Cached declarations and source-derived enum comparisons are frozen in the scout evidence. At scout time, historical test citations were reusable bounded evidence, not new acceptance: two enum seed conflicts required loaded-environment observation, while older no-producer notes for private-anchor/reward/appearance fields lagged inspected test bodies. The scout changed no simulator/test files and granted no runtime coverage credit. Its counts, classification and validation remain in the linked scout.
 
@@ -34,7 +34,7 @@ INFERRED None-preference omission, demo scheduler inputs, absent catalog metadat
 
 ## Wikitext supplement
 
-Verified: 2026-10-05. Raw MediaWiki revision **6747189** (revision timestamp `2026-06-18T08:59:26Z`) is retained with [provenance](../../../data/patch-api/sources/12.0.0-api-changes.provenance.json). [Spec](../../specs/patch-12-0-0-publication-sweep.md) owns the contract. This is supplemental publication/absence evidence, not signature, behavior, security, historical-epoch or native-client parity. Existing occurrence statuses and page-coverage JSON remain unchanged.
+Verified: 2026-10-05. Raw MediaWiki revision **6747189** (revision timestamp `2026-06-18T08:59:26Z`) is retained with [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/12.0.0-api-changes.provenance.json). [Spec](../../specs/patch-12-0-0-publication-sweep.md) owns the contract. This is supplemental publication/absence evidence, not signature, behavior, security, historical-epoch or native-client parity. Existing occurrence statuses and page-coverage JSON remain unchanged.
 
 ### Source comparison
 
@@ -293,7 +293,7 @@ Development proof at `24fe9d746` passed all seven historical 12.0.0 `duration_co
 
 `5e8fc3902` + `a9da1cf7f` reconcile all 538 stale references across 478 rows: 536 unsafe source-context references renewed as provenance only, plus two legacy rows with assertions explicitly scoped to PTR and backed by unchanged PTR proof. No test, assertion, implementation commit, classification, source pin, or behavioral credit changes. Classification remains **2244 best-effort / 1164 evidence-required / 2 exceptions**. Twenty-seven curve references now cite related userdata implementation rather than the former generic proxy: 24 method/base references and three `LuaColorCurvePoint` structure/field references. Internal point storage and existing methods do not establish the public structure or absent helper contracts. Duration rows describe the Lua table proxy and shared simulator clock. Encounter notes distinguish historical fixtures from later profile-specific implementations; indirect references no longer assert repository-wide absence or exact producer payloads.
 
-Independent verification passed at `9aa6f7ada` after correcting six unsupported source claims: elapsed duration-clock time, curve-point ownership/fields, and unit-duration producer absence. Canonical validation exits 0 for all 3410 rows; checklist/inventory order and classifications match exactly, with zero stale hashes. The final diff renews 538 hashes across 478 rows, moves 27 references, and changes 540 evidence entries (including two legacy test-summary clarifications). Proof ledger: `/tmp/verify-1200-context-ledger.json`. No runtime tests were rerun; unaffected profile proof was reused. Earlier entries below describe commit-time drift counts, not the current count. Native compatibility claims are unchanged, and the complete audit remains open regardless of hash freshness. Source-of-truth changes are in [the manifest](../../../data/patch-api/12.0.0.json); checklist and inventory classifications are unchanged.
+Independent verification passed at `9aa6f7ada` after correcting six unsupported source claims: elapsed duration-clock time, curve-point ownership/fields, and unit-duration producer absence. Canonical validation exits 0 for all 3410 rows; checklist/inventory order and classifications match exactly, with zero stale hashes. The final diff renews 538 hashes across 478 rows, moves 27 references, and changes 540 evidence entries (including two legacy test-summary clarifications). Proof ledger: `/tmp/verify-1200-context-ledger.json`. No runtime tests were rerun; unaffected profile proof was reused. Earlier entries below describe commit-time drift counts, not the current count. Native compatibility claims are unchanged, and the complete audit remains open regardless of hash freshness. Source-of-truth changes are in [the manifest](../../../data/project/patch-api/12.0.0.json); checklist and inventory classifications are unchanged.
 
 ## [2026-09-12] investigation | Credit bounded unit raid-target icons and sprite cells
 
@@ -877,7 +877,7 @@ This remains a bounded evidence-backed slice, not a compatibility or completion 
 
 ### Provenance and limits
 
-The wowless snapshot history is the historical source for this audit. The active retail cache manifest recorded in `data/patch-api/12.0.0.json` (`data/blizzard-ui-files/retail.txt`, hash `aa7dfec3fb3bc9440a8c737c2274363502cb3d22c7939b8a570a58e717202edd`) is only validation-environment metadata; it is not historical 12.0.0 source provenance.
+The wowless snapshot history is the historical source for this audit. The active retail cache manifest recorded in `data/project/patch-api/12.0.0.json` (`data/blizzard/blizzard-ui-files/retail.txt`, hash `aa7dfec3fb3bc9440a8c737c2274363502cb3d22c7939b8a570a58e717202edd`) is only validation-environment metadata; it is not historical 12.0.0 source provenance.
 
 The register does not claim:
 
@@ -889,9 +889,9 @@ The register does not claim:
 ## Sources
 
 - [12.0.0 register generator](../../../tools/gen_patch_12_0_0_register.py) — reproducible wowless-history snapshot diff.
-- [12.0.0 source register](../../../data/patch-api/sources/12.0.0-register.json) — normalized source/provenance register.
-- [12.0.0 manifest](../../../data/patch-api/12.0.0.json) — 3410-row audit manifest with the bounded classification slices and validation metadata.
-- [12.0.0 checklist](../../generated/patch-12-0-0-checklist.md) — generated one-line-per-occurrence checklist.
+- [12.0.0 source register](../../../data/project/patch-api/sources/12.0.0-register.json) — normalized source/provenance register.
+- [12.0.0 manifest](../../../data/project/patch-api/12.0.0.json) — 3410-row audit manifest with the bounded classification slices and validation metadata.
+- [12.0.0 checklist](../../../data/project/generated/patch-12-0-0-checklist.md) — generated one-line-per-occurrence checklist.
 - [12.0.0 occurrence inventory](patch-12-0-0-occurrence-inventory.md) — generated human-readable inventory.
 
 ## See Also
@@ -966,7 +966,7 @@ The three retail 12.0.0 changed globals `LE_GAME_ERR_HOUSING_RESULT_MISSING_EXPA
 
 ## Page ledger seeded from wikitext — 2026-10-05
 
-New per-page ledger [12.0.0-page-coverage.json](../../../data/patch-api/sources/12.0.0-page-coverage.json), same format as 12.0.5–12.1.0, seeded from the collapsed-table wikitext (revid 6747189, 1,010 rows). [Sweep](../../specs/patch-12-0-0-publication-sweep.md): 812 OK, 198 reviewed gaps; 64 autostub-fabricated removals retired. Prose/enumeration/structure rows of the page are not yet seeded; the occurrence audit above stays separate evidence. The old register derives from Wowless history: ~2,400 of its symbols are outside the page's tables.
+New per-page ledger [12.0.0-page-coverage.json](../../../data/project/patch-api/sources/12.0.0-page-coverage.json), same format as 12.0.5–12.1.0, seeded from the collapsed-table wikitext (revid 6747189, 1,010 rows). [Sweep](../../specs/patch-12-0-0-publication-sweep.md): 812 OK, 198 reviewed gaps; 64 autostub-fabricated removals retired. Prose/enumeration/structure rows of the page are not yet seeded; the occurrence audit above stays separate evidence. The old register derives from Wowless history: ~2,400 of its symbols are outside the page's tables.
 - **Transmog outfits (50) and `C_Secrets` (20) closed:** outfit model from simulator state (also fixed 4 pre-existing wardrobe prefork failures — `itemModifiedAppearanceID requires a number`); `C_Secrets` queries reuse the shared secrecy predicates. Sweep gaps 198 → 128. Full integration vs `d1a2a0250`: 0 new failures; `prefork_full_ui` 2015/3.
 
 ## Current prose proof — test boundaries and count model gate 2026-10-10

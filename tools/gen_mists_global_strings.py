@@ -9,8 +9,8 @@ import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "data/db2/mists-5.5.4.70268/GlobalStrings.csv"
-OUTPUT = ROOT / "crates/sim-data-profile/data/global_strings_mists.rs"
+SOURCE = ROOT / "data/blizzard/db2/mists-5.5.4.70268/GlobalStrings.csv"
+OUTPUT = ROOT / "crates/sim-data-profile/data/blizzard/global_strings_mists.rs"
 DB2_SHA256 = "e71f5424775e8911697db48e026ffbd25507a82902ba0a21a56ef40f9a6d36bf"
 CONTENT_KEY = "7feb3e49aa1d9ca1e0253ca7837ef750"
 COLUMNS = ["ID", "BaseTag", "TagText_lang", "Flags"]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the socket types of the items: `crates/sim-data-profile/data/item_sockets_<name>.bin`.
+"""Write the socket types of the items: `crates/sim-data-profile/data/blizzard/item_sockets_<name>.bin`.
 
 Usage: gen_item_sockets.py {retail,mists,wrath} --cache DIR [--out DIR]
 

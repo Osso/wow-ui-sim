@@ -18,7 +18,7 @@
 - `src/c_api/c_major_factions/data.rs`: optional packed color input.
 - `crates/sim-quests/src/c_api/c_major_factions.rs`: export projection.
 - `src/c_api/c_ui_color.rs`: profile-specific ARGB conversion.
-- `data/db2/retail-12.1.5.70783/MajorFactionFontColors.tsv`: projection of committed Covenant, UiCovenantDisplayInfo and GlobalColor CSV tables; absent joins omitted.
+- `data/blizzard/db2/retail-12.1.5.70783/MajorFactionFontColors.tsv`: projection of committed Covenant, UiCovenantDisplayInfo and GlobalColor CSV tables; absent joins omitted.
 
 ## Tests asserting this spec
 

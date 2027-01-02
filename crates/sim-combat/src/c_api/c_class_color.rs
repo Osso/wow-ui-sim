@@ -10,9 +10,9 @@ use rilua::{LuaResult, Val};
 fn rows() -> impl Iterator<Item = (&'static str, [u8; 3])> {
     // INFERRED: other profiles retain the Retail-based scenario palette.
     let data = if ACTIVE == ClientProfile::WowForever {
-        include_str!("../../../../data/db2/wowforever-1.60.1.70707/ClassColors.tsv")
+        include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.70707/ClassColors.tsv")
     } else {
-        include_str!("../../../../data/db2/retail-12.1.5.70783/ClassColors.tsv")
+        include_str!("../../../../data/blizzard/db2/retail-12.1.5.70783/ClassColors.tsv")
     };
     data.lines().skip(1).map(|row| {
         let mut fields = row.split('\t');

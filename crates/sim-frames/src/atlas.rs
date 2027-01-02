@@ -126,13 +126,13 @@ pub fn prefer_hires_atlases() -> bool {
     not(feature = "client-wowforever")
 ))]
 const ATLAS_MEMBERS: &str =
-    include_str!("../../../data/db2/retail-12.1.5.70575/UiTextureAtlasMember.csv");
+    include_str!("../../../data/blizzard/db2/retail-12.1.5.70575/UiTextureAtlasMember.csv");
 #[cfg(feature = "client-ptr")]
 const ATLAS_MEMBERS: &str =
-    include_str!("../../../data/db2/ptr-12.1.7.70493/UiTextureAtlasMember.csv");
+    include_str!("../../../data/blizzard/db2/ptr-12.1.7.70493/UiTextureAtlasMember.csv");
 #[cfg(feature = "client-wowforever")]
 const ATLAS_MEMBERS: &str =
-    include_str!("../../../data/db2/wowforever-1.60.1.70707/UiTextureAtlasMember.csv");
+    include_str!("../../../data/blizzard/db2/wowforever-1.60.1.70707/UiTextureAtlasMember.csv");
 
 /// The `UiTextureAtlasID` of the first member row of an element.
 #[cfg(modern_retail_api)]

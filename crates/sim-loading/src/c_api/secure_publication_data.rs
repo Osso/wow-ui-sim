@@ -1,4 +1,4 @@
-//! Generated from data/secure-publication/retail-12-1-5-70688.csv.
+//! Generated from data/project/secure-publication/retail-12-1-5-70688.csv.
 //! Source SHA-256: 3a8922d84756171f666fe79b61068d3344ce2db866250dede1de384fa9878f82.
 //! The CSV has 6763 rows: 6554 VERIFIED and 209 INFERRED. Evidence: pr46-49-decomp-answers.md, section R88y.y1.
 //! Runtime flag routing uses VERIFIED rows only; the source CSV keeps both labels. Evidence: pr46-49-decomp-answers.md, section R88y.y1.
@@ -7700,7 +7700,7 @@ pub const VERIFIED_MEMBERS: &[(&str, &str, u8, u8)] = &[
     ("table", "values", 3, 2),
 ];
 
-/// Generated from data/secure-publication/unrecovered-globals.csv: INFERRED on Retail and Forever.
+/// Generated from data/project/secure-publication/unrecovered-globals.csv: INFERRED on Retail and Forever.
 pub(crate) const UNRECOVERED_MEMBERS: &[(&str, &str, u8, u8)] = &[
     ("_G", "CanEjectPassengerFromSeat", 3, 0),
     ("_G", "CanPortGraveyard", 3, 0),
@@ -8179,7 +8179,7 @@ pub(crate) const RETAIL_INFERRED_MEMBERS: &[(&str, &str, u8, u8)] = &[
     ("table", "wipe", 1, 2),
 ];
 
-/// Generated from data/secure-publication/forever-1-60-1-70707-difference.csv. Flag 0: Forever does not have it.
+/// Generated from data/project/secure-publication/forever-1-60-1-70707-difference.csv. Flag 0: Forever does not have it.
 #[cfg(feature = "client-wowforever")]
 pub(crate) const FOREVER_DIFFERENCE: &[(&str, &str, u8, u8)] = &[
     (

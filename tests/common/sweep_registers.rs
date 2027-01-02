@@ -4,7 +4,7 @@ macro_rules! registers {
     ($($version:literal),* $(,)?) => {
         const VERSIONS: &[&str] = &[$($version),*];
         static REGISTERS: &[&str] = &[$(include_str!(concat!(
-            "../../data/patch-api/sources/", $version, "-wikitext-register.json"
+            "../../data/project/patch-api/sources/", $version, "-wikitext-register.json"
         ))),*];
     };
 }

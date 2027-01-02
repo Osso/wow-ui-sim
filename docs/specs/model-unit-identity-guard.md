@@ -1,6 +1,6 @@
 # Model unit identity guard
 
-Bounded non-3D observable behavior for retail 12.0.5 `prose-2026-04-10-194` and `prose-2026-04-10-195`, sourced from [API change text](../../data/patch-api/sources/12.0.5-api-changes.txt), lines 194–195. These rows are not wholly within the permanent 3D rendering gap: identity denial and one-nil/no-error results are observable without rendering.
+Bounded non-3D observable behavior for retail 12.0.5 `prose-2026-04-10-194` and `prose-2026-04-10-195`, sourced from [API change text](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), lines 194–195. These rows are not wholly within the permanent 3D rendering gap: identity denial and one-nil/no-error results are observable without rendering.
 
 ## What it must do
 
@@ -38,7 +38,7 @@ Commit `a4cce2db1`. RED: 1 PASS / 5 FAIL model cases. GREEN: 6/6 model cases ins
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b98-verify-identity.md) SHA256 `70f728554b59a734ba418b08dbe1c668e3fd38c851f8ca831e4f915357516b36`. Row 534 partial (PlayerModel itself untested); success/missing-unit returns inferred; other-profile SetUnit routing changed and untested. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): widgets-PlayerModel-SetUnit-534 partial-development-green, widgets-ModelSceneActorBase-SetModelByUnit-542 bounded-coverage, prose-2026-04-10-194 bounded-coverage, prose-2026-04-10-195 bounded-coverage under capability `model-unit-identity-guard`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): widgets-PlayerModel-SetUnit-534 partial-development-green, widgets-ModelSceneActorBase-SetModelByUnit-542 bounded-coverage, prose-2026-04-10-194 bounded-coverage, prose-2026-04-10-195 bounded-coverage under capability `model-unit-identity-guard`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

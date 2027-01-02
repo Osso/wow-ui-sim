@@ -12,7 +12,7 @@ Frozen page 95599/revision 947144, timestamp 2021-12-04T02:32:44Z. This page des
 | Full default extract | 57 nonblank rendered rows | Cross-reference metadata only; no duplicate behavior credit. Exact default extraction replay passes. |
 | Empty-handler HookScript | Existing `build_hooked_script` returns hook when old handler is nil | Fresh default-retail prefork test shows two hide/show cycles each call hook once with same Frame receiver. No new model, no universal ScriptObject/event-security/native comparison credit. |
 
-[Ledger](../../../data/patch-api/sources/3.0.8-page-coverage.json): 226 IDs (22 bounded, 97 pending, 107 metadata). Publication/absence never proves behavior. `ScriptObject` has no shared-classifier factory; that probe remains a precise gap despite the separately tested Frame subset. Secure FrameHandle/Control are not ordinary frames, and source removal must not retire normal Frame methods.
+[Ledger](../../../data/project/patch-api/sources/3.0.8-page-coverage.json): 226 IDs (22 bounded, 97 pending, 107 metadata). Publication/absence never proves behavior. `ScriptObject` has no shared-classifier factory; that probe remains a precise gap despite the separately tested Frame subset. Secure FrameHandle/Control are not ordinary frames, and source removal must not retire normal Frame methods.
 
 ## Literal identity and gaps
 
@@ -60,7 +60,7 @@ Actual retail 3.1.0, 3.2.0 and 3.3.0 now replace the queued placeholder. Exact s
 
 ## Sources
 
-- [Frozen literal page](../../../data/patch-api/sources/3.0.8-api-changes.wikitext).
+- [Frozen literal page](../../../data/third-party/warcraft-wiki/patch-api/sources/3.0.8-api-changes.wikitext).
 - [Source pin and attribution](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.0.8-session-2026-10-09/source-pin.json).
 - [Spec](../../specs/patch-3-0-8-publication-sweep.md).
 

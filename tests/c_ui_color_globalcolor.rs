@@ -11,7 +11,7 @@ struct PinnedGlobalColorSample {
 // Count and sample literals are pinned 70783 snapshot expectations, not native-catalog
 // parity.
 // The 361-row count follows the CSV under the inferred feed/dedup rules.
-// Source: data/db2/retail-12.1.5.70783/GlobalColor.csv
+// Source: data/blizzard/db2/retail-12.1.5.70783/GlobalColor.csv
 // SHA-256: e5fe982cf72c9d77af9d5a82360e0a06537b10daf9940c6a56705674029b38c2
 // Channel literals use the R88o.3 f32 conversion; applying it to 70783 is INFERRED.
 const PINNED_GLOBAL_COLOR_SAMPLES: &[PinnedGlobalColorSample] = &[

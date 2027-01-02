@@ -1,6 +1,6 @@
 # Delves API inputs
 
-`C_DelvesUI.HasActiveDelve`, `RequestPartyEligibilityForDelveTiers` and `GetCurioLink` use explicit per-environment host inputs. The 12.0.5 [Global API source](../../data/patch-api/sources/12.0.5-api-changes.txt) and [register](../../data/patch-api/sources/12.0.5-register.json) identify rows 257, 258, 262, 263 and 265:
+`C_DelvesUI.HasActiveDelve`, `RequestPartyEligibilityForDelveTiers` and `GetCurioLink` use explicit per-environment host inputs. The 12.0.5 [Global API source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) and [register](../../data/project/patch-api/sources/12.0.5-register.json) identify rows 257, 258, 262, 263 and 265:
 
 | Source ID | Delta |
 |---|---|
@@ -16,7 +16,7 @@ Cached retail `Blizzard_APIDocumentationGenerated/DelvesUIDocumentation.lua` dec
 
 ### Companions and friendships
 
-- [x] On Retail and PTR the companions come from `PlayerCompanionInfo` (`data/friendships.tsv`, `tools/gen_friendships.py`): faction, trait tree, display, model scene, data element, role subtrees, curio nodes, flavor node and its name, unlock text. An unknown companion gives 0 or an empty text.
+- [x] On Retail and PTR the companions come from `PlayerCompanionInfo` (`data/blizzard/friendships.tsv`, `tools/gen_friendships.py`): faction, trait tree, display, model scene, data element, role subtrees, curio nodes, flavor node and its name, unlock text. An unknown companion gives 0 or an empty text.
 - [x] A companion function without an ID reads the active companion. VERIFIED: the comment in the stock `DelvesCompanionConfigurationFrameMixin:OnHide` says so. INFERRED: the player has the companion of the newest season.
 - [x] The role node is the only node of the tree that selects a subtree. INFERRED: `TraitNodeID_DPS` and `TraitNodeID_Heal` are the Combat and the Utility curio node, because these nodes offer the curios.
 - [x] The companion has its own trait config: a selection, commit or rollback there does not change the class talents. The config exists only with an active companion. It starts without a role. The stock ability list then previews the first role and rolls it back.
@@ -80,7 +80,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `05e8b7e825db92730ba365323823df0beb7f693ce661837e2e932414e00f8a19`, scratchpad-only), own rerun 10/10 exit0. Row 258 earns the rarity `NeverSecret` policy only. Four requirements stay unchecked as partly untested (tainted invalid extra, initially empty map, validation order and rarity bounds, malformed UTF-8). Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows 262, 263, 265, 257, 258 under new capability `delves-api-inputs`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows 262, 263, 265, 257, 258 under new capability `delves-api-inputs`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

@@ -1574,7 +1574,7 @@ mod tests {
             r#"{{
               "id":"added:Fixture","symbol":"Fixture","change":"added",
               "status":"{status}","resolution":"{resolution}","owner":"source-register",
-              "evidence":[{{"kind":"{evidence_kind}","reference":"data/patch-api/sources/fixture.json","summary":"typedef source metadata"}}],
+              "evidence":[{{"kind":"{evidence_kind}","reference":"data/project/patch-api/sources/fixture.json","summary":"typedef source metadata"}}],
               "tests":{tests},"assertions":[],"commit":null,"approval_id":null,"scope_exception":null,
               "notes":"Provenance-only: no runtime behavior claimed."{provenance_only}
             }}"#
@@ -1899,7 +1899,7 @@ mod tests {
     }
 
     fn checked_in_patch_manifest_paths(root: &Path) -> Vec<PathBuf> {
-        let directory = root.join("data/patch-api");
+        let directory = root.join("data/project/patch-api");
         let mut manifests = Vec::new();
         for entry in std::fs::read_dir(&directory).expect("patch manifest directory should read") {
             let path = entry.expect("directory entry should read").path();

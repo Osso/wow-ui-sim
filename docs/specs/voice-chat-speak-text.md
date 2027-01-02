@@ -1,6 +1,6 @@
 # Voice-chat speech requests — row409
 
-`C_VoiceChat.SpeakText(voiceID, text, rate, volume, overlap)` records speech requests without audio playback. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) line 409 adds `arg1,3-5 NeverSecret`. Source ID: `global api-C_VoiceChat-SpeakText-409`.
+`C_VoiceChat.SpeakText(voiceID, text, rate, volume, overlap)` records speech requests without audio playback. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) line 409 adds `arg1,3-5 NeverSecret`. Source ID: `global api-C_VoiceChat-SpeakText-409`.
 
 Cached retail `Blizzard_APIDocumentationGenerated/VoiceChatDocumentation.lua` lines 823–836 declare nonnil `voiceID: number`, `text: cstring` (`ConditionalSecret`), `rate: number`, `volume: number`, and `overlap: bool` (default false), `SecretArguments = "AllowedWhenTainted"`, and no returns. Positions 1/3/4/5 carry `NeverSecret`. Contract context, not native execution evidence.
 
@@ -50,7 +50,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `a273fa728f03621dee89db3ef7ed675e9e1304b2ce29bcaaba88028d079800de`, scratchpad-only), own rerun 8/8 exit0. Secret text is rejected outright; cached Blizzard callers were inspected, not executed. Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows 409 under new capability `voice-chat-speak-text`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows 409 under new capability `voice-chat-speak-text`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

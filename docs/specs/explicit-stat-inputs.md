@@ -1,6 +1,6 @@
 # Explicit stat inputs for former constant producers — B88
 
-Ten stat queries returned a wrapped constant or an unrelated proxy. Each now reads its own explicit host input. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) gives every one the single delta `+ SecretWhenUnitStatsRestricted`; wrapping a constant earned no credit under the [output-restriction contract](unit-stat-output-restriction.md), so the rows stayed pending.
+Ten stat queries returned a wrapped constant or an unrelated proxy. Each now reads its own explicit host input. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) gives every one the single delta `+ SecretWhenUnitStatsRestricted`; wrapping a constant earned no credit under the [output-restriction contract](unit-stat-output-restriction.md), so the rows stayed pending.
 
 | Source ID suffix | Query | Input | Returns |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Main accepts an independent GPT-6.1-sol review of both commits: **ACCEPT WITH QU
 
 Checked requirements are bounded simulator proof. Independence and environment isolation are sampled, not exhaustive over all ten inputs. Older-profile compilation or execution, paper-doll panel interaction and `cargo check` were not run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows422/434/436/440/452/464/470/472/478/488 `bounded-coverage` under new capability `explicit-stat-inputs`; **92 capabilities/362 IDs; 109 pending /209 bounded /11 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows422/434/436/440/452/464/470/472/478/488 `bounded-coverage` under new capability `explicit-stat-inputs`; **92 capabilities/362 IDs; 109 pending /209 bounded /11 partial /33 metadata**.
 
 ## B92 `UnitAttackSpeed` swing-time inputs — row 504
 

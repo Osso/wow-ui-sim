@@ -66,7 +66,7 @@ Seven publication gaps, 14 inactive historical behavioral rows and exact native 
 
 ## Sources
 
-- [Pinned source/provenance](../../../data/patch-api/sources/5.4.8-api-changes.provenance.json).
+- [Pinned source/provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.8-api-changes.provenance.json).
 - [Own session evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/5.4.8-session-2026-10-08).
 - [Sweep spec](../../specs/patch-5-4-8-publication-sweep.md).
 

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Generate data/item_use/<client>.bin: the charges and cooldowns of the use effects of items.
+"""Generate data/blizzard/item_use/<client>.bin: the charges and cooldowns of the use effects of items.
 
 Usage: python3 tools/gen_item_use.py CACHE_DIR
 
 CACHE_DIR keeps the downloaded ItemEffect tables as <client>-ItemEffect.csv. The build is the
-one of crates/sim-data-profile/data/item_effects_<client>.rs, so that the effect IDs agree.
+one of crates/sim-data-profile/data/blizzard/item_effects_<client>.rs, so that the effect IDs agree.
 Era and Anniversary share the Era file.
 
 The file has one record of 16 bytes for each use effect (trigger type 0) with a charge count, a
 cooldown or a category, sorted by effect ID, little endian: effect ID (u32), cooldown in milliseconds (i32),
 category cooldown in milliseconds (i32), spell category (u16), charges (i16). A cooldown of -1 is
-absent. Builds, record counts and hashes: data/item_use/provenance.json.
+absent. Builds, record counts and hashes: data/blizzard/item_use/provenance.json.
 """
 
 import argparse
@@ -22,7 +22,7 @@ from pathlib import Path
 from classic_db2 import Tables
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / "data/item_use"
+OUTPUT = ROOT / "data/blizzard/item_use"
 CLIENTS = ("retail", "ptr", "wowforever", "wrath", "mists", "era")
 ON_USE = 0
 RECORD = struct.Struct("<IiiHh")
@@ -32,7 +32,7 @@ NO_CHANGE = (0, -1, -1, 0)
 
 def effect_build(client):
     """The client build of the committed item effects."""
-    path = ROOT / f"crates/sim-data-profile/data/item_effects_{client}.rs"
+    path = ROOT / f"crates/sim-data-profile/data/blizzard/item_effects_{client}.rs"
     with path.open() as source:
         return re.search(r"build ([\d.]+)", source.readline())[1]
 

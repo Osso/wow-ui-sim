@@ -4,7 +4,7 @@ Frozen page456653/revision4390984/timestamp2020-04-05T21:06:01Z contains exactly
 
 ## Identity and literal coverage
 
-Body SHA256 `96679828d7b158a7117a5123bcd91a92be223cfa2c285d6ba84beba2606a48b2`; response SHA256 `6708f8b8b010036268d546047646416fa45d9cf3347e392b90da47628a5c89db`; manifest SHA256 `b07fc204377842c8d5303f9cd4597acba02290bbe6874efe4ab160143c27d6ba`; manifest-linked registry SHA256 `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`. Exact identity/body/response/registry101 ending1.0.0 verified before derivation. Own base `4163299fac218bcd84057897cc4ffdc81a80e42a`.
+Body SHA256 `96679828d7b158a7117a5123bcd91a92be223cfa2c285d6ba84beba2606a48b2`; response SHA256 `6708f8b8b010036268d546047646416fa45d9cf3347e392b90da47628a5c89db`; manifest SHA256 `c915e18d8bcebf7c60486df3f7cae97cae295069cf79bfd38100d476b1c30682`; manifest-linked registry SHA256 `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`. Exact identity/body/response/registry101 ending1.0.0 verified before derivation. Own base `4163299fac218bcd84057897cc4ffdc81a80e42a`.
 
 | Boundary | Count | Proof/limit |
 |---|---:|---|

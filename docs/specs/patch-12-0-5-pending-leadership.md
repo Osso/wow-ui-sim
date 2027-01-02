@@ -1,6 +1,6 @@
 # 12.0.5 pending leadership combat restriction
 
-Bounded follow-up to source row `prose-2026-03-25-074` in [retained page text](../../data/patch-api/sources/12.0.5-api-changes.txt). Four modeled leadership operations receive the addon-in-combat restriction. The aggregate row stays pending: original global names and conversion operations are not restored. [Audit](../wiki/investigations/patch-12-0-5-api-audit.md) owns row accounting.
+Bounded follow-up to source row `prose-2026-03-25-074` in [retained page text](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt). Four modeled leadership operations receive the addon-in-combat restriction. The aggregate row stays pending: original global names and conversion operations are not restored. [Audit](../wiki/investigations/patch-12-0-5-api-audit.md) owns row accounting.
 
 ## What it must do
 

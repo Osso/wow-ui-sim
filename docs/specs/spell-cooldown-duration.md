@@ -13,7 +13,7 @@
 
 ## 12.0.5 ignoreGCD contract (GREEN pending)
 
-Retained `data/patch-api/sources/12.0.5-api-changes.txt:306–307` adds arg2 `ignoreGCD`. Selection semantics below are explicit simulator inferences, not native-verified behavior.
+Retained `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:306–307` adds arg2 `ignoreGCD`. Selection semantics below are explicit simulator inferences, not native-verified behavior.
 
 - [ ] On retail 12.0.5+, true excludes GCD and snapshots the active individual spell interval; expired/missing individual cooldowns produce a zero-span object.
 - [ ] Omitted/false retains the existing later-ending spell/GCD selector, including GCD for unknown numeric IDs; earlier profiles ignore the new argument.

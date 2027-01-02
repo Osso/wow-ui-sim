@@ -72,8 +72,8 @@ No runtime, Cargo/build, Interface/vendor, shared probe-factory or later-audit r
 
 ## Sources
 
-- [Pinned wikitext and provenance](../../../data/patch-api/sources/7.1.0-api-changes.provenance.json).
-- [Occurrence ledger](../../../data/patch-api/sources/7.1.0-page-coverage.json).
+- [Pinned wikitext and provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/7.1.0-api-changes.provenance.json).
+- [Occurrence ledger](../../../data/project/patch-api/sources/7.1.0-page-coverage.json).
 - [Gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/7.1.0-session-2026-10-08/p710-gap-review.json).
 - [Publication spec](../../specs/patch-7-1-0-publication-sweep.md).
 - [Binding procedure](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md#per-page-integration-procedure-main-thread).

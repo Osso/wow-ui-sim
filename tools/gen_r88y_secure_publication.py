@@ -18,11 +18,11 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
-FOREVER_SOURCE = ROOT / "data/secure-publication/forever-1-60-1-70707-difference.csv"
-UNRECOVERED_SOURCE = ROOT / "data/secure-publication/unrecovered-globals.csv"
+SOURCE = ROOT / "data/project/secure-publication/retail-12-1-5-70688.csv"
+FOREVER_SOURCE = ROOT / "data/project/secure-publication/forever-1-60-1-70707-difference.csv"
+UNRECOVERED_SOURCE = ROOT / "data/project/secure-publication/unrecovered-globals.csv"
 OUTPUT = ROOT / "crates/sim-loading/src/c_api/secure_publication_data.rs"
-PROVENANCE = ROOT / "data/secure-publication/provenance.json"
+PROVENANCE = ROOT / "data/project/secure-publication/provenance.json"
 SOURCE_SHA256 = "3a8922d84756171f666fe79b61068d3344ce2db866250dede1de384fa9878f82"
 EXPECTED_ROWS = 6_763
 EXPECTED_EVIDENCE_COUNTS = {"VERIFIED": 6_554, "INFERRED": 209}
@@ -127,7 +127,7 @@ def render_rust(rows):
         raise ValueError(f"unexpected verified flag-1 string members: {string_copy}")
 
     lines = [
-        "//! Generated from data/secure-publication/retail-12-1-5-70688.csv.",
+        "//! Generated from data/project/secure-publication/retail-12-1-5-70688.csv.",
         f"//! Source SHA-256: {SOURCE_SHA256}.",
         f"//! The CSV has {len(rows)} rows: {len(verified)} VERIFIED and {len(inferred)} INFERRED. Evidence: pr46-49-decomp-answers.md, section R88y.y1.",
         "//! Runtime flag routing uses VERIFIED rows only; the source CSV keeps both labels. Evidence: pr46-49-decomp-answers.md, section R88y.y1.",

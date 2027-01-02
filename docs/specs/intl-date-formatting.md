@@ -1,6 +1,6 @@
 # Intl date and time formatting
 
-PTR global/context `FormatDate`, `FormatTime`, and `FormatDateTime` use the ICU4C bridge. The [pinned API register](../../data/patch-api/sources/12.1.5-register.json) declares Unix seconds, date/time styles, an explicit timezone string, and `MayReturnNothing`; generated documentation does not establish native runtime semantics.
+PTR global/context `FormatDate`, `FormatTime`, and `FormatDateTime` use the ICU4C bridge. The [pinned API register](../../data/project/patch-api/sources/12.1.5-register.json) declares Unix seconds, date/time styles, an explicit timezone string, and `MayReturnNothing`; generated documentation does not establish native runtime semantics.
 
 ## Credited behavior
 

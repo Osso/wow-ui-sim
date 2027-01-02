@@ -723,7 +723,7 @@ def parse_warlords_diff(text):
             rows, headers = parse_section(section, normalized, legacy_column_headers=True)
             for row in rows:
                 row['id'] = 'diff-' + row['id']
-                row['source_path'] = 'data/patch-api/sources/6.0.2-api-changes.diff.wikitext'
+                row['source_path'] = 'data/third-party/warcraft-wiki/patch-api/sources/6.0.2-api-changes.diff.wikitext'
             entries.extend(rows)
             counts.extend(headers)
             section = None

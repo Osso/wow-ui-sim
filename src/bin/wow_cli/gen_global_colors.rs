@@ -6,10 +6,11 @@ use std::fs::File;
 use std::io::{BufReader, Write};
 use std::path::Path;
 
-const RETAIL_GLOBAL_COLOR_CSV: &str = "data/db2/retail-12.1.5.70783/GlobalColor.csv";
+const RETAIL_GLOBAL_COLOR_CSV: &str = "data/blizzard/db2/retail-12.1.5.70783/GlobalColor.csv";
 const RETAIL_GLOBAL_COLOR_PROVENANCE: &str =
-    "data/db2/retail-12.1.5.70783/GlobalColor.provenance.json";
-const RETAIL_GLOBAL_COLOR_OUTPUT: &str = "crates/sim-data-profile/data/global_colors_retail.rs";
+    "data/blizzard/db2/retail-12.1.5.70783/GlobalColor.provenance.json";
+const RETAIL_GLOBAL_COLOR_OUTPUT: &str =
+    "crates/sim-data-profile/data/blizzard/global_colors_retail.rs";
 const RETAIL_GLOBAL_COLOR_BUILD: &str = "12.1.5.70783";
 const RETAIL_GLOBAL_COLOR_FILE_DATA_ID: u32 = 4_328_468;
 
@@ -23,18 +24,18 @@ struct ClientCatalog {
 const CLIENT_CATALOGS: [ClientCatalog; 3] = [
     ClientCatalog {
         client: "Era and Anniversary",
-        csv: "data/db2/era-1.15.9.70003/GlobalColor.csv",
-        output: "crates/sim-data-profile/data/global_colors_era.rs",
+        csv: "data/blizzard/db2/era-1.15.9.70003/GlobalColor.csv",
+        output: "crates/sim-data-profile/data/blizzard/global_colors_era.rs",
     },
     ClientCatalog {
         client: "Mists",
-        csv: "data/db2/mists-5.5.4.70268/GlobalColor.csv",
-        output: "crates/sim-data-profile/data/global_colors_mists.rs",
+        csv: "data/blizzard/db2/mists-5.5.4.70268/GlobalColor.csv",
+        output: "crates/sim-data-profile/data/blizzard/global_colors_mists.rs",
     },
     ClientCatalog {
         client: "PTR",
-        csv: "data/db2/ptr-12.1.7.70493/GlobalColor.csv",
-        output: "crates/sim-data-profile/data/global_colors_ptr.rs",
+        csv: "data/blizzard/db2/ptr-12.1.7.70493/GlobalColor.csv",
+        output: "crates/sim-data-profile/data/blizzard/global_colors_ptr.rs",
     },
 ];
 

@@ -28,8 +28,8 @@ Every command uses explicit cwd p1027-page and its own target. Worktree creation
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.2.7-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/10.2.7-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.2.7-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/10.2.7-page-coverage.json)
 - [Publication contract](../../specs/patch-10-2-7-publication-sweep.md)
 - [Retirement searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.7-session-2026-10-07/p1027-retirement-consumers.json)
 - [Register reproduction](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.7-session-2026-10-07/p1027-register-reproduction.json)

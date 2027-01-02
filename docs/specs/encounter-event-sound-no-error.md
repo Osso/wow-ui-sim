@@ -1,6 +1,6 @@
 # Encounter-event sound lookup without errors
 
-Source `prose-2026-03-12-043` in [12.0.5 register](../../data/patch-api/sources/12.0.5-register.json):
+Source `prose-2026-03-12-043` in [12.0.5 register](../../data/project/patch-api/sources/12.0.5-register.json):
 
 > The C_EncounterEvents.GetEventSound API no longer errors when called.
 
@@ -74,7 +74,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `a273fa728f03621dee89db3ef7ed675e9e1304b2ce29bcaaba88028d079800de`, scratchpad-only), own rerun 4/4 exit0. Credit is for the existing stored-override model on public inputs; no producer changed. Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-12-043 under new capability `encounter-event-sound-no-error`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-12-043 under new capability `encounter-event-sound-no-error`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

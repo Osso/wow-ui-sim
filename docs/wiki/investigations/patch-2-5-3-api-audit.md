@@ -50,9 +50,9 @@ Only same TBC Classic history 2.5.4/2.5.5/2.5.6 is referenced, all `pending-main
 
 ## Sources
 
-- [Ledger](../../../data/patch-api/sources/2.5.3-page-coverage.json) — every literal row and precise UNPROVEN contracts.
-- [Local inventory](../../../data/patch-api/sources/2.5.3-wikitext-register.json) — exact source occurrences and eight headers.
-- [Frozen source cache](../../../data/patch-api/source-cache/legacy-2026-10-09/README.md) — capture/attribution boundary.
+- [Ledger](../../../data/project/patch-api/sources/2.5.3-page-coverage.json) — every literal row and precise UNPROVEN contracts.
+- [Local inventory](../../../data/project/patch-api/sources/2.5.3-wikitext-register.json) — exact source occurrences and eight headers.
+- [Frozen source cache](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/README.md) — capture/attribution boundary.
 - [Historical handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md) — integration background; current explicit bounded request overrides operations/delegation/broad gates.
 
 ## See Also

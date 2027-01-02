@@ -266,7 +266,7 @@ fn a_cvar_name_that_is_no_text_is_a_usage_error() {
         .unwrap();
 }
 
-/// The captures leave this native CVar out by name: `data/cvars-info/provenance.json`.
+/// The captures leave this native CVar out by name: `data/third-party/wowless/cvars-info/provenance.json`.
 #[cfg(not(feature = "client-wrath"))]
 #[test]
 fn the_character_speech_settings_cvar_is_registered() {

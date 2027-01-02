@@ -1,11 +1,11 @@
 //! Faction records of the Mists client.
 //!
-//! VERIFIED from client build 5.5.4.70268 (data/factions/mists*.tsv): every value here except
+//! VERIFIED from client build 5.5.4.70268 (data/blizzard/factions/mists*.tsv): every value here except
 //! the neutral standing. Which records `mists.tsv` has is a simulator choice.
 
 use crate::c_api::reputation_model::ReputationFaction;
 
-const CATALOG: &str = include_str!("../../../../data/factions/mists.tsv");
+const CATALOG: &str = include_str!("../../../../data/blizzard/factions/mists.tsv");
 /// Bit of `ReputationFlags_0`. INFERRED meaning, as on the Vanilla clients.
 const FLAG_PEACE_FORCED: u32 = 16;
 

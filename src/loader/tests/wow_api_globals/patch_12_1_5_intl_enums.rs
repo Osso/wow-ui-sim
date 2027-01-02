@@ -16,7 +16,7 @@ const ENUM_NAMES: [&str; 8] = [
 
 fn pinned_enums() -> Vec<Value> {
     let register: Value = serde_json::from_str(include_str!(
-        "../../../../data/patch-api/sources/12.1.5-register.json"
+        "../../../../data/project/patch-api/sources/12.1.5-register.json"
     ))
     .unwrap();
     ENUM_NAMES

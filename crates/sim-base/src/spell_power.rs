@@ -40,17 +40,17 @@ const fn power_type(
 }
 
 #[cfg(feature = "client-retail")]
-static POWER_TYPES: &[PowerType] = include!("../../../data/power_types/retail.rs");
+static POWER_TYPES: &[PowerType] = include!("../../../data/blizzard/power_types/retail.rs");
 #[cfg(feature = "client-ptr")]
-static POWER_TYPES: &[PowerType] = include!("../../../data/power_types/ptr.rs");
+static POWER_TYPES: &[PowerType] = include!("../../../data/blizzard/power_types/ptr.rs");
 #[cfg(feature = "client-wowforever")]
-static POWER_TYPES: &[PowerType] = include!("../../../data/power_types/wowforever.rs");
+static POWER_TYPES: &[PowerType] = include!("../../../data/blizzard/power_types/wowforever.rs");
 #[cfg(feature = "client-wrath")]
-static POWER_TYPES: &[PowerType] = include!("../../../data/power_types/wrath.rs");
+static POWER_TYPES: &[PowerType] = include!("../../../data/blizzard/power_types/wrath.rs");
 #[cfg(feature = "client-mists")]
-static POWER_TYPES: &[PowerType] = include!("../../../data/power_types/mists.rs");
+static POWER_TYPES: &[PowerType] = include!("../../../data/blizzard/power_types/mists.rs");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static POWER_TYPES: &[PowerType] = include!("../../../data/power_types/era.rs");
+static POWER_TYPES: &[PowerType] = include!("../../../data/blizzard/power_types/era.rs");
 
 /// The maximum of a power in displayed points, without the changes of the player.
 pub fn base_maximum(power_type: i8) -> i32 {

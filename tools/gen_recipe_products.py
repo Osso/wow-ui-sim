@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write what the recipe items make: `data/recipe_products/CLIENT.tsv`.
+"""Write what the recipe items make: `data/blizzard/recipe_products/CLIENT.tsv`.
 
 Usage: gen_recipe_products.py CACHE_DIR
 
@@ -17,14 +17,14 @@ from gen_item_use import effect_build
 from gen_mainline_recipes import BASIC_REAGENT, Recipes, grouped
 from classic_db2 import Tables
 
-OUTPUT = ROOT / "data/recipe_products"
+OUTPUT = ROOT / "data/blizzard/recipe_products"
 MODIFYING_REAGENT = "0"
 REQUIRED_SLOT = 4
 
 
 def taught_spells(client):
     """The first spell that each item teaches."""
-    source = (ROOT / f"crates/sim-data-profile/data/item_effects_{client}.rs").read_text()
+    source = (ROOT / f"crates/sim-data-profile/data/blizzard/item_effects_{client}.rs").read_text()
     effects = [tuple(map(int, row)) for row in ROW.findall(source)]
     taught = {}
     for item, effect, spell, trigger, slot in sorted(effects, key=lambda row: (row[0], row[4], row[1])):

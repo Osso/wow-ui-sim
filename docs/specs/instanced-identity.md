@@ -1,6 +1,6 @@
 # Instanced-map identity secrecy
 
-One rule on Retail, PTR and Forever (clean-room answer 644, static analysis; [retained 12.0.5 prose](../../data/patch-api/sources/12.0.5-api-changes.txt), lines 197–199). The classic clients have no secret identity. [Input-token rejection](unit-name-secret-tokens.md) is a separate contract.
+One rule on Retail, PTR and Forever (clean-room answer 644, static analysis; [retained 12.0.5 prose](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), lines 197–199). The classic clients have no secret identity. [Input-token rejection](unit-name-secret-tokens.md) is a separate contract.
 
 ## What it must do
 
@@ -50,7 +50,7 @@ Commit `a4cce2db1`. RED: 0 PASS / 6 FAIL. GREEN: 6/6 inside a 404/404 run with c
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b98-verify-identity.md) SHA256 `70f728554b59a734ba418b08dbe1c668e3fd38c851f8ca831e4f915357516b36`. Partial: raid/pet/vehicle identities unmodeled and precedence inferred; default party names changed from secret to public on retail 12.0.5. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-04-10-197 partial-development-green, prose-2026-04-10-198 partial-development-green, prose-2026-04-10-199 partial-development-green under capability `instanced-identity`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-04-10-197 partial-development-green, prose-2026-04-10-198 partial-development-green, prose-2026-04-10-199 partial-development-green under capability `instanced-identity`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

@@ -234,7 +234,11 @@ mod tests {
                 "era"
             };
             let mut recorded = Vec::new();
-            for dir in ["data", "crates/sim-data-profile/data"] {
+            for dir in [
+                "data/blizzard",
+                "data/third-party",
+                "crates/sim-data-profile/data",
+            ] {
                 collect_recorded_builds(root, &root.join(dir), client, &mut recorded);
             }
             assert!(!recorded.is_empty(), "no {client} table records a build");

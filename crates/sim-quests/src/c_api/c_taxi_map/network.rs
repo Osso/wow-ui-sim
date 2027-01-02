@@ -1,5 +1,5 @@
 //! The flight masters of the client's own `TaxiNodes` and `TaxiPath` rows
-//! (`data/taxi_network`, `tools/gen_taxi_network.py`).
+//! (`data/blizzard/taxi_network`, `tools/gen_taxi_network.py`).
 //!
 //! VERIFIED on Mists (answer 653), INFERRED for Era and Anniversary: slots follow the node
 //! ID; a direct path comes before the shortest total length over learned nodes; the fare is
@@ -21,9 +21,9 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{FromStack, stack_val};
 
 #[cfg(feature = "client-mists")]
-const NETWORK: &str = include_str!("../../../../../data/taxi_network/mists.tsv");
+const NETWORK: &str = include_str!("../../../../../data/blizzard/taxi_network/mists.tsv");
 #[cfg(not(feature = "client-mists"))]
-const NETWORK: &str = include_str!("../../../../../data/taxi_network/era.tsv");
+const NETWORK: &str = include_str!("../../../../../data/blizzard/taxi_network/era.tsv");
 
 /// `Enum.UIMapSystem.Taxi`.
 const TAXI_MAP_SYSTEM: i32 = 1;

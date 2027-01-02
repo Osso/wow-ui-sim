@@ -9,15 +9,13 @@ fn env() -> WowLuaEnv {
 
 fn diff_constants_missing_path() -> PathBuf {
     PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
-        .join("docs")
-        .join("wow-client-diff")
+        .join("data/blizzard/wow-client-diff")
         .join("diff_constants_missing.txt")
 }
 
 fn diff_constants_wrong_path() -> PathBuf {
     PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
-        .join("docs")
-        .join("wow-client-diff")
+        .join("data/blizzard/wow-client-diff")
         .join("diff_constants_wrong.txt")
 }
 

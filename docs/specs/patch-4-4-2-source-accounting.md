@@ -1,6 +1,6 @@
 # Cataclysm Classic 4.4.2 source accounting
 
-Account for the pinned Warcraft Wiki page `619773`, revision `6303388`, without claiming simulator compatibility. The [source-only ledger](../../data/patch-api/sources/4.4.2-page-coverage.json) records literal TOC `40402` and the named `C_AuctionHouse` contract. See the [audit](../wiki/investigations/patch-4-4-2-api-audit.md) for source/runtime boundaries.
+Account for the pinned Warcraft Wiki page `619773`, revision `6303388`, without claiming simulator compatibility. The [source-only ledger](../../data/project/patch-api/sources/4.4.2-page-coverage.json) records literal TOC `40402` and the named `C_AuctionHouse` contract. See the [audit](../wiki/investigations/patch-4-4-2-api-audit.md) for source/runtime boundaries.
 
 ## What it must do
 
@@ -15,9 +15,9 @@ Account for the pinned Warcraft Wiki page `619773`, revision `6303388`, without 
 
 ## Implementation inventory
 
-- `data/patch-api/sources/4.4.2-api-changes.wikitext`: pinned returned content, not a runtime surface.
-- `data/patch-api/sources/4.4.2-api-changes.txt`: plaintext extraction.
-- `data/patch-api/sources/4.4.2-page-coverage.json`: source-only ledger; not a publication register.
+- `data/third-party/warcraft-wiki/patch-api/sources/4.4.2-api-changes.wikitext`: pinned returned content, not a runtime surface.
+- `data/third-party/warcraft-wiki/patch-api/sources/4.4.2-api-changes.txt`: plaintext extraction.
+- `data/project/patch-api/sources/4.4.2-page-coverage.json`: source-only ledger; not a publication register.
 - `data/patch-api/evidence/4.4.2-session-2026-10-08/`: committed response/provenance and source-proof validator.
 
 ## Tests asserting this spec

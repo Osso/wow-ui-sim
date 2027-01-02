@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # Optional argument: "ptr"; default is Retail.
 PROFILE = sys.argv[1] if len(sys.argv) > 1 else "retail"
 BUILD = {"retail": "12.1.5.70688", "ptr": "12.1.7.70493"}[PROFILE]
-SOURCE = ROOT / "data/db2" / f"{PROFILE}-{BUILD}"
-OUTPUT = ROOT / f"crates/sim-data-profile/data/achievement_summary_{PROFILE}.rs"
+SOURCE = ROOT / "data/blizzard/db2" / f"{PROFILE}-{BUILD}"
+OUTPUT = ROOT / f"crates/sim-data-profile/data/blizzard/achievement_summary_{PROFILE}.rs"
 MISSING_SUMMARY_IDS = {7, 42, 116, 503, 513, 545, 948, 978, 1017, 6566, 7433}
 
 

@@ -86,8 +86,8 @@ Two item-link contracts remain pending because static item IDs/context clones la
 
 ## Sources
 
-- [Pinned provenance](../../../data/patch-api/sources/6.2.0-api-changes.provenance.json).
-- [Occurrence ledger](../../../data/patch-api/sources/6.2.0-page-coverage.json).
+- [Pinned provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/6.2.0-api-changes.provenance.json).
+- [Occurrence ledger](../../../data/project/patch-api/sources/6.2.0-page-coverage.json).
 - [Evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/6.2.0-session-2026-10-08).
 - [Spec](../../specs/patch-6-2-0-publication-sweep.md).
 

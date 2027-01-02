@@ -16,7 +16,7 @@ Historical reconstruction, placeholders, vendor/cache edits, canonical/sibling w
 
 ## Sources
 
-- `data/patch-api/sources/9.0.5-*`
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/9.0.5-*`
 - `tests/patch_9_0_5_publication_sweep.rs`
 
 ## Retained boundaries

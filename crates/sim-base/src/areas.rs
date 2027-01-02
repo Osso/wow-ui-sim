@@ -3,7 +3,7 @@
 
 macro_rules! area_table {
     ($file:literal) => {
-        include_str!(concat!("../../../data/areas/", $file))
+        include_str!(concat!("../../../data/blizzard/areas/", $file))
     };
 }
 

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data/character-service-info"
+DATA = ROOT / "data/blizzard/character-service-info"
 SOURCE = DATA / "retail-12.1.5.70783.csv"
 DEFINITION = DATA / "CharacterServiceInfo.dbd"
 PROVENANCE = DATA / "retail-12.1.5.70783.provenance.json"

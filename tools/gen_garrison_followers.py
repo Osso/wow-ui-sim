@@ -2,7 +2,7 @@
 """Generate the garrison follower catalogue: followers, classes, abilities and their links.
 
 Usage: tools/gen_garrison_followers.py [--cache DIR]
-Writes crates/sim-data/data/garrison_followers.tsv (format: tools/garrison_rows.py).
+Writes crates/sim-data/data/blizzard/garrison_followers.tsv (format: tools/garrison_rows.py).
 
   F  follower: ID, garrison type, follower type, title, quality, level, weapon and armor item
      level, ChrClasses ID, flags, gender, covenant, vitality, flavor text

@@ -1,6 +1,6 @@
 # Intl display names and transliteration
 
-PTR exposes `C_Intl.GetDisplayName(displayLocale)`, `LuaLocaleContext:GetDisplayName(displayLocale)`, and global `C_Intl.Transliterate(text, transliteratorID)`. The [pinned register](../../data/patch-api/sources/12.1.5-register.json) specifies required string arguments, string results, `MayReturnNothing`, and `AllowedWhenUntainted`. This implementation uses the existing ICU4C bridge; no locale-context transliteration method is added.
+PTR exposes `C_Intl.GetDisplayName(displayLocale)`, `LuaLocaleContext:GetDisplayName(displayLocale)`, and global `C_Intl.Transliterate(text, transliteratorID)`. The [pinned register](../../data/project/patch-api/sources/12.1.5-register.json) specifies required string arguments, string results, `MayReturnNothing`, and `AllowedWhenUntainted`. This implementation uses the existing ICU4C bridge; no locale-context transliteration method is added.
 
 ## What it must do
 

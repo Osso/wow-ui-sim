@@ -1,4 +1,4 @@
-"""Generate data/assisted_combat.tsv: the spells of the combat rotation of each specialization.
+"""Generate data/blizzard/assisted_combat.tsv: the spells of the combat rotation of each specialization.
 
 Retail and PTR have the same rows; Forever has none. A step with a rule of type 70 is not in
 `C_AssistedCombat.GetRotationSpells`. VERIFIED on Retail and Forever (clean-room answer 656, Q2).
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/assisted_combat.tsv"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/assisted_combat.tsv"
 HIDING_RULE = "70"
 
 

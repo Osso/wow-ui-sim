@@ -96,7 +96,7 @@ Item numbers are those of clean room answer 147.
   value has 0. `A_Admin.SetBaseMana(amount)` replaces it; without an argument the table applies again.
   INFERRED: the server of the client sends the values of these tables.
 - [ ] Wrath has its own table, `OCTBaseMPByClass` of 3.4.3.54261 (VERIFIED file). Era and Anniversary use the
-  table of Forever (INFERRED; evidence in `data/base_mana/provenance.json`).
+  table of Forever (INFERRED; evidence in `data/blizzard/base_mana/provenance.json`).
 - [ ] On Retail and Forever `GetSpellPowerCost` leaves out a cost with a type below 0 or from 30 on, thus
   the health costs (VERIFIED, clean room answer 326; INFERRED on PTR). It has no class test: a Forever
   Warrior gets the combo points. INFERRED: a spell with only such costs (1454) gives nil. The other
@@ -113,9 +113,9 @@ Item numbers are those of clean room answer 147.
 ## Sources
 
 - VERIFIED: `SpellCooldowns`, `SpellCategories` and `SpellPower`, difficulty 0, of the client build
-  that each file in `data/spell_recovery/` and `data/spell_power/` names
+  that each file in `data/blizzard/spell_recovery/` and `data/blizzard/spell_power/` names
   (`tools/gen_spell_recovery.py`).
-- The base mana: the tables that `data/base_mana/provenance.json` names
+- The base mana: the tables that `data/blizzard/base_mana/provenance.json` names
   (`tools/gen_base_mana.py`), read by `crates/sim-base/src/base_mana.rs`.
 - The generator compares the recovery table with the CSV files and stops if a spell with a cooldown,
   a category, charges or the global cooldown is absent. The table is binary; its layout is in the

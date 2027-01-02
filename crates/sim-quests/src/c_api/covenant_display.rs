@@ -21,13 +21,13 @@ struct Display {
 
 #[cfg(feature = "client-retail")]
 const DISPLAYS_JSON: &str =
-    include_str!("../../../../data/db2/retail-12.1.5.70783/covenant-display.json");
+    include_str!("../../../../data/blizzard/db2/retail-12.1.5.70783/covenant-display.json");
 #[cfg(feature = "client-ptr")]
 const DISPLAYS_JSON: &str =
-    include_str!("../../../../data/db2/ptr-12.1.7.70493/covenant-display.json");
+    include_str!("../../../../data/blizzard/db2/ptr-12.1.7.70493/covenant-display.json");
 #[cfg(feature = "client-wowforever")]
 const DISPLAYS_JSON: &str =
-    include_str!("../../../../data/db2/wowforever-1.60.1.70707/covenant-display.json");
+    include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.70707/covenant-display.json");
 
 static DISPLAYS: LazyLock<Vec<Display>> = LazyLock::new(|| {
     serde_json::from_str(DISPLAYS_JSON).expect("pinned covenant records must be valid")

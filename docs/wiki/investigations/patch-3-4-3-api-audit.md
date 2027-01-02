@@ -4,7 +4,7 @@ Bounded source/profile accounting, verified 2026-10-09 against base `23c930d8375
 
 ## Exact coverage matrix
 
-The [ledger](../../../data/patch-api/sources/3.4.3-page-coverage.json) preserves every nonblank wikitext/plaintext line; blank lines 2 and 6 create no capability rows.
+The [ledger](../../../data/project/patch-api/sources/3.4.3-page-coverage.json) preserves every nonblank wikitext/plaintext line; blank lines 2 and 6 create no capability rows.
 
 | Source ID | Line | Statement | Proof |
 |---|---:|---|---|
@@ -62,7 +62,7 @@ Earlier [portable gate](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/p
 
 ## Sources
 
-- [Frozen source](../../../data/patch-api/sources/3.4.3-api-changes.wikitext), [plaintext](../../../data/patch-api/sources/3.4.3-api-changes.txt), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.4.3-session-2026-10-09/source-pin.json), [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.4.3-session-2026-10-09/source-response.json).
+- [Frozen source](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.3-api-changes.wikitext), [plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.3-api-changes.txt), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.4.3-session-2026-10-09/source-pin.json), [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.4.3-session-2026-10-09/source-response.json).
 - [Spec](../../specs/patch-3-4-3-source-accounting.md), [evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/3.4.3-session-2026-10-09).
 
 ## See Also

@@ -12,10 +12,10 @@ this page records how the simulator implements and proves it.
 
 `crates/sim-base/src/cvars.rs` registers `onlyShowCollectedItemsInJournal` with the pinned dump
 default `1` and account scope for PTR and WowForever only. The pinned CVar dumps
-are `data/patch-api/source-cache/legacy-2026-10-09/1.60.1-wikitext.txt:2046` and
-`data/patch-api/sources/12.1.7-inherited-1.60.1.wikitext:1986`; the Wowless
+are `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/1.60.1-wikitext.txt:2046` and
+`data/third-party/warcraft-wiki/patch-api/sources/12.1.7-inherited-1.60.1.wikitext:1986`; the Wowless
 catalogs carry the same account flag at
-`crates/sim-data-profile/data/cvar_info_ptr.rs:1153` and
+`crates/sim-data-profile/data/third-party/wowless/cvar_info_ptr.rs:1153` and
 `cvar_info_wowforever.rs:1161`. The Retail 12.1.5 catalog omits the name, so the
 CVar stays unregistered on Retail, Wrath, Mists, Era and Anniversary.
 

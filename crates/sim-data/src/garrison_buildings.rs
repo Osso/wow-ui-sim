@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 pub static CATALOGUE: LazyLock<Catalogue> =
-    LazyLock::new(|| Catalogue::parse(include_str!("../data/garrison_buildings.tsv")));
+    LazyLock::new(|| Catalogue::parse(include_str!("../data/blizzard/garrison_buildings.tsv")));
 
 #[derive(Default)]
 pub struct Catalogue {

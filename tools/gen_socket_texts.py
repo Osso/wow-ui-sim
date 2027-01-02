@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the texts of the enchantments, the gems and the socket bonuses: `data/socket_texts/`.
+"""Write the texts of the enchantments, the gems and the socket bonuses: `data/blizzard/socket_texts/`.
 
 Usage: gen_socket_texts.py CACHE_DIR [CLIENT...]
 
@@ -26,7 +26,7 @@ from gen_item_effect_texts import MODERN_CLIENTS, ROOT, EffectText, NamedDuratio
 from gen_item_use import effect_build
 from spell_enchants import LOW_LEVEL
 
-OUTPUT = ROOT / "data/socket_texts"
+OUTPUT = ROOT / "data/blizzard/socket_texts"
 CLIENTS = ("retail", "mists", "wrath", "era", "wowforever")
 # Their builds have no table `GemProperties`.
 WITHOUT_GEMS = ("era", "wowforever")

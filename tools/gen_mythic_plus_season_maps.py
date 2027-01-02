@@ -9,8 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = "12.1.5.70391"
 URL = f"https://wago.tools/db2/MythicPlusSeasonTrackedMap/csv?build={BUILD}&locale=enUS"
-SOURCE = ROOT / "data/db2/retail-12.1.5.70391/MythicPlusSeasonTrackedMap.csv"
-OUTPUT = ROOT / "crates/sim-data/data/mythic_plus_season_maps.rs"
+SOURCE = ROOT / "data/blizzard/db2/retail-12.1.5.70391/MythicPlusSeasonTrackedMap.csv"
+OUTPUT = ROOT / "crates/sim-data/data/blizzard/mythic_plus_season_maps.rs"
 
 
 def read_rows(source):

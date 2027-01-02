@@ -36,7 +36,7 @@ The real ActionBarAuras RED in `/tmp/forever-addon-runtime/main-batch-000-032.js
 - [x] All four evaluators accept finite numeric seconds (including negative values) and return exactly one value. Invalid seconds/receivers raise errors. Milliseconds threshold, abbreviation, rounding, and final-unit flags do not affect these configuration queries.
 - [x] Evaluators share existing approximation state and proxy fields; instances remain independent. Existing accessors remain unchanged; profile-specific `Format` behavior is specified separately.
 
-The pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json) changes the four configuration accessor types and four evaluator argument types from `DurationSecondsDouble` to `Seconds`; it does not add the methods or specify default values or value bounds. Both setters retain `SecretArguments = AllowedWhenUntainted`; the four evaluators retain it and `ConstSecretAccessor = true`. Publication follows the existing cross-profile factory, not a new PTR-only gate.
+The pinned [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json) changes the four configuration accessor types and four evaluator argument types from `DurationSecondsDouble` to `Seconds`; it does not add the methods or specify default values or value bounds. Both setters retain `SecretArguments = AllowedWhenUntainted`; the four evaluators retain it and `ConstSecretAccessor = true`. Publication follows the existing cross-profile factory, not a new PTR-only gate.
 
 ## How it works
 

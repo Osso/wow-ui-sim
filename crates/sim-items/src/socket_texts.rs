@@ -8,19 +8,22 @@ use crate::spell_amounts::curve_value;
 macro_rules! tables {
     ($client:literal) => {
         pub const TEXTS: &str = include_str!(concat!(
-            "../../../data/socket_texts/",
+            "../../../data/blizzard/socket_texts/",
             $client,
             "-texts.tsv"
         ));
-        const GEMS: &str =
-            include_str!(concat!("../../../data/socket_texts/", $client, "-gems.tsv"));
+        const GEMS: &str = include_str!(concat!(
+            "../../../data/blizzard/socket_texts/",
+            $client,
+            "-gems.tsv"
+        ));
         const BONUSES: &str = include_str!(concat!(
-            "../../../data/socket_texts/",
+            "../../../data/blizzard/socket_texts/",
             $client,
             "-bonuses.tsv"
         ));
         const CONDITIONS: &[(u32, &[Condition])] = include!(concat!(
-            "../../../data/socket_texts/",
+            "../../../data/blizzard/socket_texts/",
             $client,
             "-conditions.rs"
         ));
@@ -54,7 +57,7 @@ pub fn gem(item_id: u32) -> Option<Gem> {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-const LEVELS: &str = include_str!("../../../data/socket_texts/retail-levels.tsv");
+const LEVELS: &str = include_str!("../../../data/blizzard/socket_texts/retail-levels.tsv");
 #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
 const LEVELS: &str = "";
 

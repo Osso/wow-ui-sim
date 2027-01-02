@@ -11,7 +11,7 @@
 
 ### March 31, 2026 / 12.0.5 permissions
 
-The final March 31 statements in [retained patch notes](../../data/patch-api/sources/12.0.5-api-changes.txt) supersede the earlier PTR 2/3 target-of-target secret-result rule: "All other comparisons are disallowed and return nil." The simulator implements denial as **zero return values**, per the bounded task contract; the notes alone do not establish return arity.
+The final March 31 statements in [retained patch notes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) supersede the earlier PTR 2/3 target-of-target secret-result rule: "All other comparisons are disallowed and return nil." The simulator implements denial as **zero return values**, per the bounded task contract; the notes alone do not establish return arity.
 
 - [x] With `modern_retail_api` (Retail, PTR and Forever), permit either base token: `player`, `pet`, `vehicle`, `mouseover`, `target`, `softenemy`, `softfriend`, `softinteract`, `focus`, `none`, `npc`, `questnpc`, regardless of the other token.
 - [x] Otherwise permit either canonical `party1..4`, `raid1..40`, `partypet1..4`, or `raidpet1..40` against a noncompound, non-nameplate counterpart. Deny all remaining pairs with zero return values, even identical tokens.
@@ -44,7 +44,7 @@ Commit `4d142e325`. RED: none for this row: the UnitIsUnit control passes on the
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun), [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b99-verify-auras-nav.md) SHA256 `c810ea3b9a7e3468a21bae71c13d18bedfe71c13c51e4438eb1f8a280ef11b20`. Regression coverage only. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-25-104 partial-development-green under capability `unit-comparison-same-name-guid`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-25-104 partial-development-green under capability `unit-comparison-same-name-guid`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 
@@ -68,7 +68,7 @@ Main accepts independent698 `/tmp/patch-12.0.5-unit-comparison-existing-independ
 | March31 prose144 | Nonbase6×6 matrix and eight invalid-group controls, both directions; nil expression and zero arity denial | Valid string-token/current lexical domain only; native zero arity unproven; missing/nil and auth policies separately inferred |
 | March31 prose141 | Introductory umbrella remains partial | Not whole UnitIsUnit/native/all-profile acceptance |
 
-Saved690 default check (exit0, zero diagnostics,16.881922s) and a282 startup (`[]`, exit0,5.617763s, local headless `casc=false`) are **inherited unchanged-production evidence**, not refreshed gates. Independent698 compares14 relevant inputs; global format exit1 at unowned `aura_duration.rs:44` remains, and prior tooltip-scoped format gives no new UnitIsUnit format credit. Historical RED/B5/GUID proof retained; native arity/errors/auth/token grammar, same-name distinct identities, SELF-menu integration, GUI/CASC, older profiles and full suite remain unverified. [Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json) owns statuses:142/143/144 bounded,141 partial;84 capabilities and362 ordered IDs remain.
+Saved690 default check (exit0, zero diagnostics,16.881922s) and a282 startup (`[]`, exit0,5.617763s, local headless `casc=false`) are **inherited unchanged-production evidence**, not refreshed gates. Independent698 compares14 relevant inputs; global format exit1 at unowned `aura_duration.rs:44` remains, and prior tooltip-scoped format gives no new UnitIsUnit format credit. Historical RED/B5/GUID proof retained; native arity/errors/auth/token grammar, same-name distinct identities, SELF-menu integration, GUI/CASC, older profiles and full suite remain unverified. [Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json) owns statuses:142/143/144 bounded,141 partial;84 capabilities and362 ordered IDs remain.
 
 ## Out of scope
 

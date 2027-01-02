@@ -1,4 +1,4 @@
-"""Generate data/creature_displays/<client>.bin from CreatureDisplayInfo.
+"""Generate data/blizzard/creature_displays/<client>.bin from CreatureDisplayInfo.
 
 One bit for each display ID, set for an ID of the client; bit 0 of byte 0 is ID 0.
 `C_CharacterCreation.CreateAuxModel` gives nil for the other IDs.
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from classic_db2 import Tables
 
-FOLDER = Path(__file__).resolve().parent.parent / "data/creature_displays"
+FOLDER = Path(__file__).resolve().parent.parent / "data/blizzard/creature_displays"
 CLIENTS = ("ptr", "retail", "wowforever")
 
 

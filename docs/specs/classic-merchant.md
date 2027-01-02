@@ -56,7 +56,7 @@ The repair buttons of the original `MerchantFrame.xml:217-275` use the repair mo
 
 ## Record flags
 
-VERIFIED from `data/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. `Currency_100_Scaler` is bit 8 (`CurrencyConstantsDocumentation.lua:50`).
+VERIFIED from `data/blizzard/db2/mists-5.5.4.70268/CurrencyTypes.csv`, column `Flags_0`. `Currency_100_Scaler` is bit 8 (`CurrencyConstantsDocumentation.lua:50`).
 
 | ID | Currency | `Flags_0` | Bit 8 |
 |---|---|---|---|

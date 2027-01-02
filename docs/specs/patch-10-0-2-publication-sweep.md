@@ -19,7 +19,7 @@ Account for Warcraft Wiki page 303146, revision 2926754 (2023-01-27T02:58:55Z), 
 
 ## Implementation inventory
 
-- `data/patch-api/sources/10.0.2-*` — pinned source, provenance, inventory and 583-ID coverage ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/10.0.2-*` — pinned source, provenance, inventory and 583-ID coverage ledger.
 - `src/c_api/patch_retired_members.rs` — separate 10.0.2 retirement constant, existing retail-only gate.
 - `tools/gen_patch_wikitext_register.py` — plain CVar inventory spelling, covered by a behavioral fixture.
 - `tests/common/publication_sweep.rs` — unchanged shared publication classifier and later supersession.

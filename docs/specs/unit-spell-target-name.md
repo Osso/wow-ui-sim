@@ -7,7 +7,7 @@ Bounded Mainline 12.0.5+ contract for `UnitSpellTargetName`, using an explicit o
 Criteria below apply to the modeled player caster with explicit snapshot input. Saved ten-case GREEN and independent bounded acceptance cover these criteria, not native or full API compatibility.
 
 - [x] Use only the current actual cast's explicit target snapshot (GUID, name, player classification), never the selected `current_target` or a deferred unit-token lookup.
-- [x] Return nil for no cast, no explicit cast target, or an NPC cast target. Retained [12.0.5 prose](../../data/patch-api/sources/12.0.5-api-changes.txt): “The UnitSpellTargetName API now only returns names for player units.”
+- [x] Return nil for no cast, no explicit cast target, or an NPC cast target. Retained [12.0.5 prose](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt): “The UnitSpellTargetName API now only returns names for player units.”
 - [x] Return exactly one secret string containing the explicit player recipient's name. Cached retail `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua:3056–3070` declares `SecretReturns = true`, `SecretArguments = "AllowedWhenUntainted"`, one required unit token, and one `targetName` string return.
 - [x] Preserve the cast snapshot when selected target changes or disappears. Removing or replacing the cast must remove its previous target; a replacement without explicit target returns nil.
 - [x] Public unit tokens from tainted callers resolve to opaque secret output without changing caller taint. Secret unit tokens are accepted untainted and rejected tainted through existing `unwrap_secret` policy; output inspection must never clear taint to bypass that policy.

@@ -4,99 +4,99 @@
 //! `rustfmt::skip` keeps cargo fmt from rewriting them; rustfmt also aborts
 //! on `item_spec_inputs.rs` with a terabyte allocation.
 
-#[path = "../data/class_talent_trees.rs"]
+#[path = "../data/blizzard/class_talent_trees.rs"]
 pub mod class_talent_trees;
-#[path = "../data/currencies.rs"]
+#[path = "../data/blizzard/currencies.rs"]
 pub mod currencies;
-#[path = "../data/currency_containers.rs"]
+#[path = "../data/blizzard/currency_containers.rs"]
 pub mod currency_containers;
 #[rustfmt::skip]
-#[path = "../data/currency_transfer.rs"]
+#[path = "../data/blizzard/currency_transfer.rs"]
 pub mod currency_transfer;
 #[rustfmt::skip]
-#[path = "../data/encounter_events.rs"]
+#[path = "../data/blizzard/encounter_events.rs"]
 pub mod encounter_events;
-#[path = "../data/encounter_journal.rs"]
+#[path = "../data/blizzard/encounter_journal.rs"]
 pub mod encounter_journal_data;
-#[path = "../data/garrison_auto_followers.rs"]
+#[path = "../data/blizzard/garrison_auto_followers.rs"]
 pub mod garrison_auto_followers;
-#[path = "../data/garrison_auto_spell.rs"]
+#[path = "../data/blizzard/garrison_auto_spell.rs"]
 pub mod garrison_auto_spell;
 pub mod garrison_buildings;
-#[path = "../data/garrison_currency.rs"]
+#[path = "../data/blizzard/garrison_currency.rs"]
 pub mod garrison_currency;
-#[path = "../data/garrison_follower_xp.rs"]
+#[path = "../data/blizzard/garrison_follower_xp.rs"]
 pub mod garrison_follower_xp;
 pub mod garrison_followers;
 pub mod garrison_missions;
 mod garrison_rows;
 pub mod garrison_shipments;
 #[rustfmt::skip]
-#[path = "../data/gem_items.rs"]
+#[path = "../data/blizzard/gem_items.rs"]
 pub mod gem_items;
 #[rustfmt::skip]
-#[path = "../data/item_categories.rs"]
+#[path = "../data/blizzard/item_categories.rs"]
 pub mod item_categories;
 #[rustfmt::skip]
-#[path = "../data/item_classifiers.rs"]
+#[path = "../data/blizzard/item_classifiers.rs"]
 pub mod item_classifiers;
 #[rustfmt::skip]
-#[path = "../data/item_children.rs"]
+#[path = "../data/blizzard/item_children.rs"]
 pub mod item_children;
 #[rustfmt::skip]
-#[path = "../data/item_cursor_grid.rs"]
+#[path = "../data/blizzard/item_cursor_grid.rs"]
 pub mod item_cursor_grid;
 #[rustfmt::skip]
-#[path = "../data/item_enchants.rs"]
+#[path = "../data/blizzard/item_enchants.rs"]
 pub mod item_enchants;
 #[rustfmt::skip]
-#[path = "../data/item_spell_metadata.rs"]
+#[path = "../data/blizzard/item_spell_metadata.rs"]
 pub mod item_spell_metadata;
 #[rustfmt::skip]
-#[path = "../data/item_spell_ranges.rs"]
+#[path = "../data/blizzard/item_spell_ranges.rs"]
 pub mod item_spell_ranges;
 #[rustfmt::skip]
 #[rustfmt::skip]
-#[path = "../data/item_spec_inputs.rs"]
+#[path = "../data/blizzard/item_spec_inputs.rs"]
 pub mod item_spec_inputs;
 #[rustfmt::skip]
-#[path = "../data/items.rs"]
+#[path = "../data/blizzard/items.rs"]
 pub mod items;
-#[path = "../data/manifest_interface_data.rs"]
+#[path = "../data/blizzard/manifest_interface_data.rs"]
 pub mod manifest_interface_data;
-#[path = "../data/map_art.rs"]
+#[path = "../data/blizzard/map_art.rs"]
 pub mod map_art;
-#[path = "../data/map_challenge_modes.rs"]
+#[path = "../data/blizzard/map_challenge_modes.rs"]
 pub mod map_challenge_modes;
-#[path = "../data/mythic_plus_season_maps.rs"]
+#[path = "../data/blizzard/mythic_plus_season_maps.rs"]
 pub mod mythic_plus_season_maps;
-#[path = "../data/perks_categories.rs"]
+#[path = "../data/blizzard/perks_categories.rs"]
 pub mod perks_categories;
-#[path = "../data/pet_talent_trees.rs"]
+#[path = "../data/blizzard/pet_talent_trees.rs"]
 pub mod pet_talent_trees;
 #[rustfmt::skip]
-#[path = "../data/profession_rows.rs"]
+#[path = "../data/blizzard/profession_rows.rs"]
 pub mod profession_rows;
 pub mod profession_item_overrides;
-#[path = "../data/profession_spec_reminders.rs"]
+#[path = "../data/blizzard/profession_spec_reminders.rs"]
 pub mod profession_spec_reminders;
-#[path = "../data/quest_ui_map.rs"]
+#[path = "../data/blizzard/quest_ui_map.rs"]
 pub mod quest_ui_map;
-#[path = "../data/spec_display_spells.rs"]
+#[path = "../data/blizzard/spec_display_spells.rs"]
 pub mod spec_display_spells;
-#[path = "../data/specializations.rs"]
+#[path = "../data/blizzard/specializations.rs"]
 pub mod specializations;
-#[path = "../data/spell_descriptions.rs"]
+#[path = "../data/blizzard/spell_descriptions.rs"]
 pub mod spell_descriptions;
-#[path = "../data/spell_effects.rs"]
+#[path = "../data/blizzard/spell_effects.rs"]
 pub mod spell_effects;
-#[path = "../data/traits.rs"]
+#[path = "../data/blizzard/traits.rs"]
 pub mod traits;
-#[path = "../data/ui_maps.rs"]
+#[path = "../data/blizzard/ui_maps.rs"]
 pub mod ui_maps;
 #[rustfmt::skip]
-#[path = "../data/ui_map_help_text_positions.rs"]
+#[path = "../data/blizzard/ui_map_help_text_positions.rs"]
 pub mod ui_map_help_text_positions;
 #[rustfmt::skip]
-#[path = "../data/ui_map_help_text_positions_forever.rs"]
+#[path = "../data/blizzard/ui_map_help_text_positions_forever.rs"]
 pub mod ui_map_help_text_positions_forever;

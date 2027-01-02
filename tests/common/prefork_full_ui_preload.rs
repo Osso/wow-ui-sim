@@ -124,17 +124,18 @@ fn ensure_no_new_lua_errors(
 }
 
 #[cfg(feature = "client-retail")]
-const APPROVED_BASELINE: Option<&str> =
-    Some(include_str!("../../docs/baselines/retail-lua-errors.json"));
+const APPROVED_BASELINE: Option<&str> = Some(include_str!(
+    "../../data/project/baselines/retail-lua-errors.json"
+));
 #[cfg(feature = "client-wowforever")]
 const APPROVED_BASELINE: Option<&str> = Some(include_str!(
-    "../../docs/baselines/wowforever-lua-errors.json"
+    "../../data/project/baselines/wowforever-lua-errors.json"
 ));
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const APPROVED_BASELINE: Option<&str> = None;
 
 /// Approved Blizzard-side startup errors recorded in the profile's
-/// `docs/baselines/<profile>-lua-errors.json`; the preload accepts exactly
+/// `data/project/baselines/<profile>-lua-errors.json`; the preload accepts exactly
 /// those and still rejects every other startup error.
 fn approved_baseline_headlines() -> Vec<String> {
     let Some(json) = APPROVED_BASELINE else {

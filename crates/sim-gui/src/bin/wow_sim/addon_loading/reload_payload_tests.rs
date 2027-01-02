@@ -40,7 +40,7 @@ fn cache_snapshot(root: &std::path::Path) -> Vec<(std::path::PathBuf, Vec<u8>)> 
 fn reload_startup_rejects_stale_or_missing_cache_without_writing() {
     let source = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../../data/blizzard-ui-builds/retail.json"
+        "../../../../../../data/blizzard/blizzard-ui-builds/retail.json"
     ))
     .unwrap();
     let version = pin["version"].as_str().unwrap();

@@ -55,7 +55,7 @@ fn set_taxi_map_texture(state: &mut LuaState) -> LuaResult<u32> {
 fn taxi_map_file_id(ui_map_id: i32) -> Option<u32> {
     // VERIFIED (answer 653): the texture is the last UiMapArtTile of the map's UiMapXMapArt.
     // INFERRED: phase 0. Anniversary runs as 1.15.9 and reads the Era rows.
-    const TEXTURES: &str = include_str!("../../../../../../data/taxi_map_art.tsv");
+    const TEXTURES: &str = include_str!("../../../../../../data/blizzard/taxi_map_art.tsv");
     let client = match ACTIVE {
         ClientProfile::Anniversary => ClientProfile::Era.cache_subdir(),
         _ => ACTIVE.cache_subdir(),

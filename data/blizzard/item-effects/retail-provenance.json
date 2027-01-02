@@ -1,0 +1,76 @@
+{
+  "association_source": "ItemXItemEffect",
+  "build": "12.1.5.70575",
+  "generator": "wow-cli generate items --profile retail --build 12.1.5.70575",
+  "metadata_columns": {
+    "ChrSpecializationID": true,
+    "PlayerConditionID": true
+  },
+  "missing_item_effect_ids": [],
+  "output": "crates/sim-data-profile/data/blizzard/item_effects_retail.rs",
+  "output_effect_rows": 60645,
+  "output_metadata_rows": 80,
+  "profile": "retail",
+  "resolved_source_effect_rows": 60644,
+  "retail_preservation": {
+    "merge": {
+      "historical_associations_added": 1,
+      "policy": "Preserve historical association values; retain all new source associations.",
+      "source_associations_restored": 0
+    },
+    "source": {
+      "bytes": 3948307,
+      "commit": "d1196bd7dd0e25de561d342055f92c6f51ab0dfb",
+      "effect_rows": 60638,
+      "git_blob": "edd4b70f0002179d463438df7ee1a60799fc37fc",
+      "normalization": "CRLF to LF",
+      "path": "crates/sim-data/data/item_effects.rs",
+      "sha256": "0c11a5ef78c3864c9adeb19000878c7ce7cc419279138fc47040cc94bb0ff1c2",
+      "url": "https://raw.githubusercontent.com/Osso/wow-ui-sim/d1196bd7dd0e25de561d342055f92c6f51ab0dfb/crates/sim-data/data/item_effects.rs"
+    }
+  },
+  "source_association_rows": 60644,
+  "sources": [
+    {
+      "bytes": 2012180,
+      "columns": [
+        "ID",
+        "LegacySlotIndex",
+        "TriggerType",
+        "Charges",
+        "CoolDownMSec",
+        "CategoryCoolDownMSec",
+        "SpellCategoryID",
+        "SpellID",
+        "ChrSpecializationID",
+        "PlayerConditionID"
+      ],
+      "rows": 62149,
+      "sha256": "d8f8e214c25e08722e34b66da57d29163211b206b4ce5aeee799163f454520f9",
+      "table": "ItemEffect",
+      "url": "https://wago.tools/db2/ItemEffect/csv?build=12.1.5.70575&locale=enUS"
+    },
+    {
+      "bytes": 1175163,
+      "columns": [
+        "ID",
+        "ItemEffectID",
+        "ItemID"
+      ],
+      "rows": 60644,
+      "sha256": "568e36454d6bbb8992d250c852cc43e8a8939806d367121ecb57ed97b6112729",
+      "table": "ItemXItemEffect",
+      "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=12.1.5.70575&locale=enUS"
+    }
+  ],
+  "sparse_metadata": {
+    "columns": [
+      "ChrSpecializationID",
+      "PlayerConditionID"
+    ],
+    "key": "ItemEffect.ID",
+    "omitted_available_values": 0,
+    "unavailable_columns": "See metadata_columns; zero placeholders are not captured values."
+  },
+  "unresolved_associations": []
+}

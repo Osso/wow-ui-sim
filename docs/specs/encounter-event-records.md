@@ -19,7 +19,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_encounter_events.rs`: records, queries and the `A_Admin` input.
-- `tools/gen_encounter_events.py`: writes `crates/sim-data/data/encounter_events.rs` from `EncounterEvent.csv` in `data/db2/<profile>-<build>/`.
+- `tools/gen_encounter_events.py`: writes `crates/sim-data/data/blizzard/encounter_events.rs` from `EncounterEvent.csv` in `data/blizzard/db2/<profile>-<build>/`.
 
 ## Tests asserting this spec
 

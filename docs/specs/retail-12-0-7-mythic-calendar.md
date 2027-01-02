@@ -1,6 +1,6 @@
 # Retail 12.0.7 Mythic+ CalendarTime — B22
 
-[Source row `prose-undated-016`](../../data/patch-api/sources/12.0.7-api-changes.txt) changes completion-date DTOs in three APIs. Cached `TimeDocumentation.lua` declares `monthDay`, `month`, `weekday`, `year`, `hour`, `minute`; cached MythicPlusInfo documentation gives tuple/record shapes. Cache may postdate 12.0.7; historical fields/indexing require authenticated pinned evidence before full acceptance.
+[Source row `prose-undated-016`](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) changes completion-date DTOs in three APIs. Cached `TimeDocumentation.lua` declares `monthDay`, `month`, `weekday`, `year`, `hour`, `minute`; cached MythicPlusInfo documentation gives tuple/record shapes. Cache may postdate 12.0.7; historical fields/indexing require authenticated pinned evidence before full acceptance.
 
 ## What it must do
 

@@ -8,7 +8,7 @@ Page 66933, revision **659986** (May 6, 2021, 09:01:47 UTC), retrieved October 8
 
 Unchanged extractor retains **eleven nonblank occurrences**. [Scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.2-session-2026-10-08/p902-extract-scout.json) links every literal to exact raw-source lines. Eight are editorial/navigation/release/source-link context; three substantive statements remain pending: help-frame overhaul, DeleteCursorItem hardware-event enforcement, and broad Shadowlands feature additions. Publication alone does not prove these contracts. Four historical inventory build captions receive separate metadata IDs.
 
-[Coverage ledger](../../../data/patch-api/sources/9.0.2-page-coverage.json) accounts for all **92 unique IDs**: **24 bounded-coverage**, **27 partial-development-green**, **29 audit-pending**, **twelve metadata-only**. Bounded rows prove current absence only. Partial rows prove publication or event registration only, not signatures, populated outputs, payloads, security, policies or native behavior parity. Pending rows comprise 26 exact publication gaps and three notable-change contracts.
+[Coverage ledger](../../../data/project/patch-api/sources/9.0.2-page-coverage.json) accounts for all **92 unique IDs**: **24 bounded-coverage**, **27 partial-development-green**, **29 audit-pending**, **twelve metadata-only**. Bounded rows prove current absence only. Partial rows prove publication or event registration only, not signatures, populated outputs, payloads, security, policies or native behavior parity. Pending rows comprise 26 exact publication gaps and three notable-change contracts.
 
 ## Bounded retirement and retained gaps
 
@@ -84,7 +84,7 @@ Publication/absence only. Passing cases require exact fixture identities, not ze
 ## Sources
 
 - [Pinned MediaWiki response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.2-session-2026-10-08/p902-fetch.json).
-- [Register](../../../data/patch-api/sources/9.0.2-wikitext-register.json) and [provenance](../../../data/patch-api/sources/9.0.2-api-changes.provenance.json).
+- [Register](../../../data/project/patch-api/sources/9.0.2-wikitext-register.json) and [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/9.0.2-api-changes.provenance.json).
 - [Specification](../../specs/patch-9-0-2-publication-sweep.md).
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.0.2-session-2026-10-08/validate.py).
 

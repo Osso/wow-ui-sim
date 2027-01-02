@@ -15,7 +15,7 @@ use sim_base::c_api::c_customer_order_favorites::customer_browse::RECIPES;
 use sim_base::c_api::c_customer_order_favorites::customer_browse::client_recipes;
 
 // VERIFIED IDs: CraftingOrder + SkillLineAbility + TradeSkillCategory 12.1.5.70783,
-// see data/db2/retail-12.1.5.70783/crafting-customer-catalog.tsv.
+// see data/blizzard/db2/retail-12.1.5.70783/crafting-customer-catalog.tsv.
 // INFERRED R88h119: customer categories are a local projection of eligible recipe categories.
 struct Category {
     id: i32,

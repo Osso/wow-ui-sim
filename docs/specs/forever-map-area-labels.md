@@ -5,7 +5,7 @@ The Forever World Map shows the first named explored area under the pointer when
 ## What it must do
 
 - [x] The original area-label `OnUpdate` displays Alexston Farmstead and The Dust Plains at their two Westfall overlay positions.
-- [ ] `C_Map.GetAreaInfo` gives the name of each ID in the `AreaTable` of Forever (`data/areas/wowforever.tsv`), and nil for an absent ID.
+- [ ] `C_Map.GetAreaInfo` gives the name of each ID in the `AreaTable` of Forever (`data/blizzard/areas/wowforever.tsv`), and nil for an absent ID.
 
 ## Evidence and applicability
 

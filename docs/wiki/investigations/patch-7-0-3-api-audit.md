@@ -10,7 +10,7 @@ Pinned page 549091, revision 5295335 (2017-09-18T11:16:26Z), fetched 2026-10-08.
 | Mount renames | Consumer-free GetMountInfo/GetMountInfoExtra absent on raw/ordinary/repeated lookup; ByID successors preserved | Summon retained for live callers; historical index/ID parity not inferred | Bare + cached tests; collection/diff regressions; complete scans |
 | Widget probes | Line through CreateLine; Alpha endpoints through CreateAnimation('Alpha') | Native 3D UiCamera/Model behavior; live SetChange retained | Factory test; all publication sweeps |
 | Current publication | 82/134 inventory observations pass, with no behavioral credit inferred from publication | 52 exact gaps: 32 missing historical profession producers, ten later-removal namespace lookups, four retained live removals, four old map/nameplate globals, two nameplate size methods | [Gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/7.0.3-session-2026-10-08/p703-gap-review.json) gives each ID's expected/observed state and reason |
-| Complete page | 134 inventory + 44 extract IDs = 178; 87 bounded, 86 pending, five metadata-only | 34 substantive extract contracts remain pending | [Occurrence ledger](../../../data/patch-api/sources/7.0.3-page-coverage.json), literal raw/extract mapping and validator |
+| Complete page | 134 inventory + 44 extract IDs = 178; 87 bounded, 86 pending, five metadata-only | 34 substantive extract contracts remain pending | [Occurrence ledger](../../../data/project/patch-api/sources/7.0.3-page-coverage.json), literal raw/extract mapping and validator |
 
 Initial discovery reports 57 gaps and a concrete failing name-filter test. Five closures: one modeled producer, two safe retirements and two corrected Alpha endpoint probes. No shim, guessed server data, vendor edit or 3D implementation was added. Existing table/function publication is never equated with historical or native behavior.
 
@@ -68,8 +68,8 @@ Historical proof remains pinned to the original `aa57dd8f8` base and recorded re
 
 ## Sources
 
-- [Pinned provenance](../../../data/patch-api/sources/7.0.3-api-changes.provenance.json).
-- [Publication register](../../../data/patch-api/sources/7.0.3-wikitext-register.json).
+- [Pinned provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/7.0.3-api-changes.provenance.json).
+- [Publication register](../../../data/project/patch-api/sources/7.0.3-wikitext-register.json).
 - [Spec](../../specs/patch-7-0-3-publication-sweep.md).
 - [Evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/7.0.3-session-2026-10-08).
 

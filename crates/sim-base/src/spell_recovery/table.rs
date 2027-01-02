@@ -7,17 +7,18 @@ const VALUES_BYTES: usize = 8 * WORD_BYTES;
 const INDEX_BYTES: usize = 2;
 
 #[cfg(feature = "client-retail")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/spell_recovery/retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/blizzard/spell_recovery/retail.bin");
 #[cfg(feature = "client-ptr")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/spell_recovery/ptr.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/blizzard/spell_recovery/ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/spell_recovery/wowforever.bin");
+static CLIENT_BYTES: &[u8] =
+    include_bytes!("../../../../data/blizzard/spell_recovery/wowforever.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/spell_recovery/wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/blizzard/spell_recovery/wrath.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/spell_recovery/mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/blizzard/spell_recovery/mists.bin");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/spell_recovery/era.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../../data/blizzard/spell_recovery/era.bin");
 
 /// The recovery of a spell. The times are milliseconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -94,7 +95,7 @@ mod tests {
 
     /// The spell count that the generator wrote, so that a cut file fails here.
     fn generated_spells() -> u64 {
-        let provenance = include_str!("../../../../data/spell_recovery/provenance.json");
+        let provenance = include_str!("../../../../data/blizzard/spell_recovery/provenance.json");
         let provenance: serde_json::Value = serde_json::from_str(provenance).unwrap();
         let client = match ACTIVE {
             ClientProfile::Anniversary => ClientProfile::Era,

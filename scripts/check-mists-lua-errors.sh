@@ -9,7 +9,7 @@ set -euo pipefail
 
 STATUS="$1"
 JSON="$2"
-BASELINE="$(cd "$(dirname "$0")/.." && pwd)/docs/baselines/mists-lua-errors.json"
+BASELINE="$(cd "$(dirname "$0")/.." && pwd)/data/project/baselines/mists-lua-errors.json"
 
 EXPECTED_STATUS="$(jq 'if length == 0 then 0 else 1 end' "$BASELINE")"
 if [ "$STATUS" -ne "$EXPECTED_STATUS" ]; then

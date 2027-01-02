@@ -1,6 +1,6 @@
 # Patch 1.9.0 frozen SOURCE accounting
 
-Bounded accounting of page278324/revision2690597/timestamp2020-04-05T21:06:37Z from `data/patch-api/source-cache/legacy-2026-10-09/manifest.json`. Revision date is not release date. [Audit](../wiki/investigations/patch-1-9-0-api-audit.md) records proof epochs.
+Bounded accounting of page278324/revision2690597/timestamp2020-04-05T21:06:37Z from `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json`. Revision date is not release date. [Audit](../wiki/investigations/patch-1-9-0-api-audit.md) records proof epochs.
 
 ## What it must do
 

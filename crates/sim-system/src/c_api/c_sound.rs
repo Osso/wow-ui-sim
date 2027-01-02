@@ -117,7 +117,8 @@ fn forever_vocal_kit(voice: u32, race: usize, sex: i32) -> Option<u32> {
         3 => 5,
         _ => return None,
     };
-    let data = include_str!("../../../../data/db2/wowforever-1.60.1.70707/VocalUISounds.tsv");
+    let data =
+        include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.70707/VocalUISounds.tsv");
     for row in data.lines().skip(1) {
         let fields: Vec<_> = row.split('\t').collect();
         if fields[1].parse::<u32>().ok() == Some(voice)

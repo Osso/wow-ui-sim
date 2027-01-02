@@ -14,7 +14,7 @@ CVar metadata uses generated PHF maps selected at compile time, with an empty ma
 for profiles without a pinned native snapshot. These maps contain only captured
 flags; current/default values remain in `CVarStorage`. The Python generator
 `tools/gen_cvar_info.py` uses only the standard library to read immutable Wowless native-query
-expectations and preserves provenance/license files in `data/cvars-info/`.
+expectations and preserves provenance/license files in `data/third-party/wowless/cvars-info/`.
 Its `--check` gate compares generated outputs without runtime JSON loading. See
 [CVar metadata](../investigations/cvar-metadata.md)
 for snapshot pins and behavior requirements.
@@ -29,7 +29,7 @@ captured zero. Keeping core rows flat avoids another lookup for the common query
 path; the sparse metadata avoids repeating mostly zero fields.
 
 `wow-cli generate items --profile PROFILE --build VERSION` owns these outputs and
-their provenance in `data/item-effects/`. The no-profile command continues to
+their provenance in `data/blizzard/item-effects/`. The no-profile command continues to
 generate common item data but no longer emits the moved effect mapping. The four
 official Classic profiles read associations from `ItemEffect.ParentItemID`, while
 Retail, PTR and Forever use `ItemXItemEffect`. Retail generation merges the pinned
@@ -79,7 +79,7 @@ Data unit tests now belong to their owning packages; run `cargo test -p sim-data
 - [Workspace manifest](../../../Cargo.toml)
 - [Root facade](../../../src/lib.rs)
 - [Client spell table](../../specs/client-spell-table.md)
-- [AreaTable generator](../../../crates/sim-data-profile/data/gen_area_table.rs) and [provenance](../../../crates/sim-data-profile/data/area_names_retail.provenance.json)
+- [AreaTable generator](../../../crates/sim-data-profile/data/project/gen_area_table.rs) and [provenance](../../../crates/sim-data-profile/data/blizzard/area_names_retail.provenance.json)
 
 ## See Also
 

@@ -6,7 +6,7 @@ Bounded Retail 12.0.5 contract for **row376 only**, `global api-C_UnitAuras-GetA
 
 ### Source-grounded argument boundary
 
-Retained [source extract](../../data/patch-api/sources/12.0.5-api-changes.txt), lines375–376, and [register](../../data/patch-api/sources/12.0.5-register.json) identify the single caller-policy delta. Source plaintext SHA256: `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`.
+Retained [source extract](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), lines375–376, and [register](../../data/project/patch-api/sources/12.0.5-register.json) identify the single caller-policy delta. Source plaintext SHA256: `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`.
 
 Actual retail cache: `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua`, lines207–222; cached file SHA256 `39405809f92e74a945034529d2a2962ebebe9a70fe581b2f411586fc2b72d5d5`. Complete declaration: required `unit: UnitTokenRestrictedForAddOns`, **`NeverSecret = true`**; required `slot: number`; one nullable `AuraData` return; `SecretArguments = "AllowedWhenUntainted"`, `RequiresUnitAuraAccess = true`, `SecretWhenUnitAuraRestricted = true`.
 
@@ -90,7 +90,7 @@ Independent verifier remains active; security/readability/Rust gates and parent 
 
 ## Independent bounded acceptance — 2026-10-02
 
-Parent fully reviewed and accepts independent353, `/tmp/patch-12.0.5-aura-slot-independent-proof.md`, for **exact row376 only**. This supersedes historical pending checkpoints above. Source plaintext SHA256 `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`; register SHA256 `eaea58ae8adf215587cea6de12349b3586fcb2520a4c8aefd4d7cee5406046ed`; cached declaration SHA256 `39405809f92e74a945034529d2a2962ebebe9a70fe581b2f411586fc2b72d5d5`. Unit retains NeverSecret; only slot AllowedWhenUntainted delta is credited.
+Parent fully reviewed and accepts independent353, `/tmp/patch-12.0.5-aura-slot-independent-proof.md`, for **exact row376 only**. This supersedes historical pending checkpoints above. Source plaintext SHA256 `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`; register SHA256 `c48dc7cc57f8fd1fb9a126e8da3ff32703e97690319e87893a315d6b8c8d2f15`; cached declaration SHA256 `39405809f92e74a945034529d2a2962ebebe9a70fe581b2f411586fc2b72d5d5`. Unit retains NeverSecret; only slot AllowedWhenUntainted delta is credited.
 
 Full ten saved runs: **150 unique PASS =12 slot +138 controls**, all exits0. Runs0–6 above supply106; supplemental7 `aura_refresh_duration::`18/3.7817744370549917s,8 `aura_spell_identifier::`12/2.4825490301009268s,9 `c_unit_auras_admin::`14/2.5201916430378333s. Same exact bound executable/argv and artifact pattern above; no duplicates or zero-selection runs. Runtime42.221559187048115s +startup13.061459569027647s =**55.28301875607576s**, below60–300s target. Retain missed target: no padding, reruns or invented minimum-duration pass. Bounded development acceptance **is not final whole-goal acceptance**.
 

@@ -7,7 +7,7 @@ stock Lua file defines or calls the name, the API documentation declares it, or 
 native registrations (Retail 70688) has it. `NOT_REGISTERED` corrects these sources.
 Without `--published`, the names of the present lists are examined again. A new name comes from
 `--published DIR`: `DIR/CLIENT.txt` has one published function per line (`Name` or `C_X.Name`).
-Sources of the reasons: the Blizzard UI cache and `data/secure-publication`.
+Sources of the reasons: the Blizzard UI cache and `data/project/secure-publication`.
 """
 # The present lists came from these dumps, which are not in the repository (SHA-256):
 #   retail.txt      eee08ca60e9a60af432caaeace399a9a0d0e73acef4fc8ae6ae07a6b8248958d
@@ -19,8 +19,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "crates/sim-data-profile/data"
-CENSUS = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
+DATA = ROOT / "crates/sim-data-profile/data/project"
+PROFILES = ROOT / "crates/sim-data-profile/data/third-party/wowless"
+CENSUS = ROOT / "data/project/secure-publication/retail-12-1-5-70688.csv"
 CLIENTS = ("retail", "ptr", "wowforever")
 GAME_TYPES = {
     "retail": {"mainline", "standard"},
@@ -281,7 +282,7 @@ def registered_reasons(wanted):
 
 
 def declared_names(client):
-    text = (DATA / f"api_profile_{client}.rs").read_text()
+    text = (PROFILES / f"api_profile_{client}.rs").read_text()
     return set(re.findall(r'"([\w.]+)"', text.split("API_NAMES")[1].split("];")[0]))
 
 

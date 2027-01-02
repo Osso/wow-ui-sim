@@ -140,7 +140,7 @@ def generate(csv_root, scaling_root, output):
 PROVENANCE = """# Descriptor data
 
 Pinned wago.tools exports: 12.1.5.70391. Item bonus/sparse records from the
-shared CSV export directory; scaling tables from `data/db2/70391` (commit
+shared CSV export directory; scaling tables from `data/blizzard/db2/70391` (commit
 `887cc18a5`).
 
 - ItemBonus.csv SHA256 `{bonus}`
@@ -175,5 +175,5 @@ if __name__ == "__main__":
     generate(
         args.csv_root,
         args.scaling_root,
-        Path(__file__).resolve().parents[1] / "data/item-descriptor/70391",
+        Path(__file__).resolve().parents[1] / "data/blizzard/item-descriptor/70391",
     )

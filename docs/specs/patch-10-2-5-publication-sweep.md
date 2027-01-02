@@ -20,7 +20,7 @@ Account for Warcraft Wiki page 564286, revision 5993852 (2024-03-24T16:20:32Z), 
 - `tests/common/publication_sweep.rs`: shared publication/absence classifier, real animation factory and cached-deprecation attribution.
 - `tests/patch_10_2_5_publication_sweep.rs`: current chronological register list and exact fixture.
 - `tools/extract_patch_non_inventory.py`: opt-in verbatim code blocks; default legacy extraction unchanged.
-- `data/patch-api/sources/10.2.5-page-coverage.json`: source-ID accounting and explicit proof limits.
+- `data/project/patch-api/sources/10.2.5-page-coverage.json`: source-ID accounting and explicit proof limits.
 
 ## Tests asserting this spec
 

@@ -37,4 +37,4 @@ Wrath consumers read scenario-supplied glyph sockets and unspent talent points. 
 
 ## Evidence
 
-Wrath `Blizzard_GlyphUI.lua:65` and `Blizzard_TalentUI.lua:499` are the selected consumer call sites. Historical signatures are in `data/patch-api/sources/3.0.2-wikitext-register.json` and `data/patch-api/sources/3.1.0-api-changes.txt:24,34`. Semantics are from the aso 3.3.5a decompilation comparison (`GlyphInfo_Scripts.cpp:31–75`, `TalentInfo_Scripts.cpp:150–155`, `TalentInfo.cpp:220–226,344–352`), not a native runtime capture. Other defaults are simulator scenario policy.
+Wrath `Blizzard_GlyphUI.lua:65` and `Blizzard_TalentUI.lua:499` are the selected consumer call sites. Historical signatures are in `data/project/patch-api/sources/3.0.2-wikitext-register.json` and `data/third-party/warcraft-wiki/patch-api/sources/3.1.0-api-changes.txt:24,34`. Semantics are from the aso 3.3.5a decompilation comparison (`GlyphInfo_Scripts.cpp:31–75`, `TalentInfo_Scripts.cpp:150–155`, `TalentInfo.cpp:220–226,344–352`), not a native runtime capture. Other defaults are simulator scenario policy.

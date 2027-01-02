@@ -1,6 +1,6 @@
 # Guild recipe replies
 
-INFERRED Retail 12.1.5 behavior from the selected original `Blizzard_Professions/Blizzard_ProfessionsGuildMemberList.lua:42,78–79`. VERIFIED game publication in `data/secure-publication/retail-12-1-5-70688.csv:5342–5343`.
+INFERRED Retail 12.1.5 behavior from the selected original `Blizzard_Professions/Blizzard_ProfessionsGuildMemberList.lua:42,78–79`. VERIFIED game publication in `data/project/secure-publication/retail-12-1-5-70688.csv:5342–5343`.
 
 ## What it must do
 

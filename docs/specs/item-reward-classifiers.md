@@ -9,7 +9,7 @@
 
 ## Data
 
-`wow-cli generate items` writes `crates/sim-data/data/item_classifiers.rs` from `ItemCurrencyValue.csv` and `SpellEffect.csv` (build 70391). In that build, spells 196499 and 196500 have type 240 at effect index 0, and no ItemEffect names them, so `IsArtifactPowerItem` is false for every catalog item. Example: 181544 (Confessions of Misdeed) is an anima item; 6948 (Hearthstone) is not.
+`wow-cli generate items` writes `crates/sim-data/data/blizzard/item_classifiers.rs` from `ItemCurrencyValue.csv` and `SpellEffect.csv` (build 70391). In that build, spells 196499 and 196500 have type 240 at effect index 0, and no ItemEffect names them, so `IsArtifactPowerItem` is false for every catalog item. Example: 181544 (Confessions of Misdeed) is an anima item; 6948 (Hearthstone) is not.
 
 ## Known gaps
 

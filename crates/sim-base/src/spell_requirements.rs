@@ -8,22 +8,22 @@ use crate::lua_api::SimState;
 macro_rules! tables {
     ($client:literal) => {
         const TOOLS: &str = include_str!(concat!(
-            "../../../data/spell_requirements/",
+            "../../../data/blizzard/spell_requirements/",
             $client,
             "-tools.tsv"
         ));
         const CATEGORIES: &str = include_str!(concat!(
-            "../../../data/spell_requirements/",
+            "../../../data/blizzard/spell_requirements/",
             $client,
             "-categories.tsv"
         ));
         const WORN: &str = include_str!(concat!(
-            "../../../data/spell_requirements/",
+            "../../../data/blizzard/spell_requirements/",
             $client,
             "-worn.tsv"
         ));
         const ITEM_TARGETS: &str = include_str!(concat!(
-            "../../../data/spell_requirements/",
+            "../../../data/blizzard/spell_requirements/",
             $client,
             "-item-targets.tsv"
         ));
@@ -31,7 +31,7 @@ macro_rules! tables {
     ($client:literal, with reagents) => {
         tables!($client);
         const REAGENTS: &str = include_str!(concat!(
-            "../../../data/spell_requirements/",
+            "../../../data/blizzard/spell_requirements/",
             $client,
             "-reagents.tsv"
         ));

@@ -9,8 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR = Path("tools/gen_mythic_plus_season_maps.py")
-SOURCE = Path("data/db2/retail-12.1.5.70391/MythicPlusSeasonTrackedMap.csv")
-OUTPUT = Path("crates/sim-data/data/mythic_plus_season_maps.rs")
+SOURCE = Path("data/blizzard/db2/retail-12.1.5.70391/MythicPlusSeasonTrackedMap.csv")
+OUTPUT = Path("crates/sim-data/data/blizzard/mythic_plus_season_maps.rs")
 
 
 class SeasonMapGeneratorTests(unittest.TestCase):

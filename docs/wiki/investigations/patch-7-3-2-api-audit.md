@@ -65,8 +65,8 @@ Source ledger has three bounded rows (both API occurrences and their compound pr
 
 ## Sources
 
-- [Pinned page provenance](../../../data/patch-api/sources/7.3.2-api-changes.provenance.json).
-- [Source ledger](../../../data/patch-api/sources/7.3.2-page-coverage.json).
+- [Pinned page provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/7.3.2-api-changes.provenance.json).
+- [Source ledger](../../../data/project/patch-api/sources/7.3.2-page-coverage.json).
 - [Evidence validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/7.3.2-session-2026-10-08/validate.py).
 - [Binding handoff procedure](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 

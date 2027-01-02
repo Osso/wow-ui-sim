@@ -74,7 +74,7 @@ mod class_table_book {
         "legacyName = GetSpellBookItemName"
     };
 
-    /// `data/spellbook/{era,wrath}.tsv`: a mage has Arcane, Fire and Frost; 133 is
+    /// `data/blizzard/spellbook/{era,wrath}.tsv`: a mage has Arcane, Fire and Frost; 133 is
     /// Fireball and 635 is the paladin's Holy Light.
     #[test]
     fn c_spell_book_and_the_legacy_slots_read_the_mage_table() {

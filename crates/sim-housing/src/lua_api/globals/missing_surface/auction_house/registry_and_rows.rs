@@ -366,7 +366,7 @@ fn retail_filter_groups() -> &'static [AuctionFilterGroup] {
     &CATALOG
         .get_or_init(|| {
             serde_json::from_str(include_str!(
-                "../../../../../../../data/auction-house/retail-filter-groups.json"
+                "../../../../../../../data/blizzard/auction-house/retail-filter-groups.json"
             ))
             .expect("Retail Auction House filter catalog")
         })

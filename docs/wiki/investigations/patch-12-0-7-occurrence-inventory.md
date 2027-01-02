@@ -1,8 +1,8 @@
 # Patch 12.0.7 Occurrence Inventory
 Occurrence-level register for the committed 12.0.7 API-change source. Every named occurrence has an evidence-backed classification; crawler-omitted unnamed claims remain source metadata and are not invented.
 ## Content
-- **Source:** `data/patch-api/sources/12.0.7-register.json`
-- **Source SHA-256:** `389e3b19174bf77c3646028f764cf186ccfe1b7dddaca2a3b3fcba75e3bdec60`
+- **Source:** `data/project/patch-api/sources/12.0.7-register.json`
+- **Source SHA-256:** `8565a949a8c136613036ec9ed42412414b145aa10727d231e52fd01bb63551ad`
 - **Target:** retail build `12.0.7`
 - **Rows:** 131 total — 29 implemented, 101 best-effort, 1 repository-scope-authorized impossible exception-requested, 0 untriaged
 - **Directions:** 79 added, 29 changed, 23 removed

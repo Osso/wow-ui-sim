@@ -1,6 +1,6 @@
 # Patch 5.5.3 API audit
 
-Verified source: 2026-10-08. Pageid `686957`, revision `6778082` (2026-07-22T05:40:25Z), pinned by commit `27c1712b2`. This Mists Classic resources-only stub lists no API identities. [Source](../../../data/patch-api/sources/5.5.3-api-changes.wikitext), [provenance](../../../data/patch-api/sources/5.5.3-api-changes.provenance.json).
+Verified source: 2026-10-08. Pageid `686957`, revision `6778082` (2026-07-22T05:40:25Z), pinned by commit `27c1712b2`. This Mists Classic resources-only stub lists no API identities. [Source](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.3-api-changes.wikitext), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.3-api-changes.provenance.json).
 
 ## Profile and register-chain decision
 
@@ -20,7 +20,7 @@ The [Mists test](../../../tests/patch_5_5_3_publication_sweep.rs) follows the [5
 | Linked comparisons | Unexpanded | External boundary, not silently covered |
 | Publisher loading | Mists SharedXMLBase and SharedXML | Not full-Game startup or native parity |
 
-The register uses `--client-line mists-classic`; extraction uses existing opt-in `--canonical-patch-navigation`. No tool behavior changes. [Coverage ledger](../../../data/patch-api/sources/5.5.3-page-coverage.json) accounts for every extract row.
+The register uses `--client-line mists-classic`; extraction uses existing opt-in `--canonical-patch-navigation`. No tool behavior changes. [Coverage ledger](../../../data/project/patch-api/sources/5.5.3-page-coverage.json) accounts for every extract row.
 
 ## Verification
 

@@ -47,7 +47,7 @@ Cached evidence (declarations/consumer, not native execution):
 
 - `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/ActionBarFrameDocumentation.lua`: Find “Returns the list of action bar slots that contain a specified spell.” Declares `slots: table<luaIndex>`, `MayReturnNothing=true`, and base-spell expectation. Has declares one non-nil bool. Both declare `SpellIdentifier` and `AllowedWhenTainted`; neither establishes the chosen result secrecy/validation/miss policy.
 - `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_ActionBar/Shared/ActionButtonUtil.lua`: passes Find results to `AddPlayerActionBarsContainingSlots`; separately checks special bars. Establishes slot representation, not exhaustive native coverage or ordering.
-- `data/patch-api/sources/12.0.5-api-changes.txt`: rows229/243 establish only argument-type delta, not this bounded model or security policy.
+- `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt`: rows229/243 establish only argument-type delta, not this bounded model or security policy.
 
 ## Tests asserting this spec
 

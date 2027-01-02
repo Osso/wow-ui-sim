@@ -64,8 +64,8 @@ Artifact validator passes at `2ecefbd7b`: [result](https://github.com/Osso/wow-u
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.1.5-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/10.1.5-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.1.5-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/10.1.5-page-coverage.json)
 - [Publication contract](../../specs/patch-10-1-5-publication-sweep.md)
 - [Retirement searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.1.5-session-2026-10-07/p1015-retirement-consumers.json)
 

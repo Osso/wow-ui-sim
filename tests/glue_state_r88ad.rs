@@ -343,7 +343,7 @@ fn reset_model_requests_glue_ambience() {
 }
 
 /// `glueMusicSoundKit` of expansion level 11
-/// (`data/db2/retail-12.1.5.70783/UIExpansionDisplayInfo.csv`, row 149).
+/// (`data/blizzard/db2/retail-12.1.5.70783/UIExpansionDisplayInfo.csv`, row 149).
 const EXPANSION_MUSIC: i32 = 325_423;
 
 const SET_LOGIN_SCREEN: &str = r#"

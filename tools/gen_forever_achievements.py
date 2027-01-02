@@ -11,7 +11,7 @@ from pathlib import Path
 from classic_db2 import Tables, cache_argument
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "crates/sim-data-profile/data/achievement_catalog_wowforever.rs"
+OUTPUT = ROOT / "crates/sim-data-profile/data/blizzard/achievement_catalog_wowforever.rs"
 FIRST_CATEGORY = 15568
 ADVENTURE = 15596
 

@@ -52,7 +52,7 @@ All shared validation inputs are historical Git blobs; register/sweep sets use t
 ## Sources
 
 - [Spec](../../specs/patch-5-4-7-publication-sweep.md).
-- [Pinned API wikitext](../../../data/patch-api/sources/5.4.7-api-changes.wikitext), [provenance](../../../data/patch-api/sources/5.4.7-api-changes.provenance.json), [register](../../../data/patch-api/sources/5.4.7-wikitext-register.json), [ledger](../../../data/patch-api/sources/5.4.7-page-coverage.json).
+- [Pinned API wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.7-api-changes.wikitext), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.7-api-changes.provenance.json), [register](../../../data/project/patch-api/sources/5.4.7-wikitext-register.json), [ledger](../../../data/project/patch-api/sources/5.4.7-page-coverage.json).
 - [Fetch, linked TOC source, scans and receipts](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/5.4.7-session-2026-10-08).
 - [Gap reasons](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.4.7-session-2026-10-08/p547-gap-review.json), [validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.4.7-session-2026-10-08/validate.py).
 

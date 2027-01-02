@@ -1,16 +1,19 @@
 use std::path::PathBuf;
 
 pub const RETAIL_BLIZZARD_UI_MANIFEST: &str =
-    include_str!("../../../data/blizzard-ui-files/retail.txt");
-pub const PTR_BLIZZARD_UI_MANIFEST: &str = include_str!("../../../data/blizzard-ui-files/ptr.txt");
+    include_str!("../../../data/blizzard/blizzard-ui-files/retail.txt");
+pub const PTR_BLIZZARD_UI_MANIFEST: &str =
+    include_str!("../../../data/blizzard/blizzard-ui-files/ptr.txt");
 pub const WRATH_BLIZZARD_UI_MANIFEST: &str =
-    include_str!("../../../data/blizzard-ui-files/wrath.txt");
-const MISTS_BLIZZARD_UI_MANIFEST: &str = include_str!("../../../data/blizzard-ui-files/mists.txt");
-const ERA_BLIZZARD_UI_MANIFEST: &str = include_str!("../../../data/blizzard-ui-files/era.txt");
+    include_str!("../../../data/blizzard/blizzard-ui-files/wrath.txt");
+const MISTS_BLIZZARD_UI_MANIFEST: &str =
+    include_str!("../../../data/blizzard/blizzard-ui-files/mists.txt");
+const ERA_BLIZZARD_UI_MANIFEST: &str =
+    include_str!("../../../data/blizzard/blizzard-ui-files/era.txt");
 const ANNIVERSARY_BLIZZARD_UI_MANIFEST: &str =
-    include_str!("../../../data/blizzard-ui-files/anniversary.txt");
+    include_str!("../../../data/blizzard/blizzard-ui-files/anniversary.txt");
 const WOWFOREVER_BLIZZARD_UI_MANIFEST: &str =
-    include_str!("../../../data/blizzard-ui-files/wowforever.txt");
+    include_str!("../../../data/blizzard/blizzard-ui-files/wowforever.txt");
 
 /// Root of the profile-scoped Blizzard UI cache, holding one subdirectory per profile.
 pub fn default_cache_root_path() -> crate::Result<PathBuf> {

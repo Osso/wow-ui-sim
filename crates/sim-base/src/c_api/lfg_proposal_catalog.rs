@@ -16,7 +16,7 @@ struct Dungeon {
 
 static CATALOG: LazyLock<Vec<Dungeon>> = LazyLock::new(|| {
     serde_json::from_str(include_str!(
-        "../../../../data/db2/retail-12.1.5.70688/LfgProposalEncounter-subset.json"
+        "../../../../data/blizzard/db2/retail-12.1.5.70688/LfgProposalEncounter-subset.json"
     ))
     .expect("valid pinned proposal encounter catalog")
 });

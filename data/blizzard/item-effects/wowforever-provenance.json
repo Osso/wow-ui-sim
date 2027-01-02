@@ -1,0 +1,66 @@
+{
+  "association_source": "ItemXItemEffect",
+  "build": "1.60.1.71619",
+  "generator": "wow-cli generate items --profile wowforever --build 1.60.1.71619",
+  "metadata_columns": {
+    "ChrSpecializationID": true,
+    "PlayerConditionID": true
+  },
+  "missing_item_effect_ids": [
+    112960
+  ],
+  "output": "crates/sim-data-profile/data/blizzard/item_effects_wowforever.rs",
+  "output_effect_rows": 12713,
+  "output_metadata_rows": 3,
+  "profile": "wowforever",
+  "resolved_source_effect_rows": 12713,
+  "source_association_rows": 12714,
+  "sources": [
+    {
+      "bytes": 413764,
+      "columns": [
+        "ID",
+        "LegacySlotIndex",
+        "TriggerType",
+        "Charges",
+        "CoolDownMSec",
+        "CategoryCoolDownMSec",
+        "SpellCategoryID",
+        "SpellID",
+        "ChrSpecializationID",
+        "PlayerConditionID"
+      ],
+      "rows": 12727,
+      "sha256": "418ea80f612afae5673f94a63619d5b36d33f9f71f7d6789a83328dac17458e4",
+      "table": "ItemEffect",
+      "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71619&locale=enUS"
+    },
+    {
+      "bytes": 255021,
+      "columns": [
+        "ID",
+        "ItemEffectID",
+        "ItemID"
+      ],
+      "rows": 12714,
+      "sha256": "270bff63a4f7a90a83aee95febb7f5d03caca57b44ad1af268352d903c736379",
+      "table": "ItemXItemEffect",
+      "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71619&locale=enUS"
+    }
+  ],
+  "sparse_metadata": {
+    "columns": [
+      "ChrSpecializationID",
+      "PlayerConditionID"
+    ],
+    "key": "ItemEffect.ID",
+    "omitted_available_values": 0,
+    "unavailable_columns": "See metadata_columns; zero placeholders are not captured values."
+  },
+  "unresolved_associations": [
+    [
+      167648,
+      112960
+    ]
+  ]
+}

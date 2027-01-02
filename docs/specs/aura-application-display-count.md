@@ -100,7 +100,7 @@ Before accounting snapshot `/tmp/patch-12.0.5-batch43-accounting-before.json`; p
 
 Actual runtime declaration verified at `/home/osso/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua:127–146`: `RequiresUnitAuraAccess`, `RequiresValidUnitAuraInstance`, `SecretWhenUnitAuraRestricted`, `SecretArguments = "AllowedWhenUntainted"`, required unit/ID, minimum default2/non-nil/NeverSecret, maximum nilable/NeverSecret and one nonnil string result. This supersedes the **wrong runtime citation** to `vendor/wow-ui-source-mists` in `/tmp/patch-12.0.5-display-count-provider-map.md`; that map is planning context only, not authoritative runtime provenance.
 
-Retained [source plaintext](../../data/patch-api/sources/12.0.5-api-changes.txt):366–369, [register](../../data/patch-api/sources/12.0.5-register.json) and [coverage](../../data/patch-api/sources/12.0.5-page-coverage.json) establish exactly:
+Retained [source plaintext](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt):366–369, [register](../../data/project/patch-api/sources/12.0.5-register.json) and [coverage](../../data/project/patch-api/sources/12.0.5-page-coverage.json) establish exactly:
 
 - `global api-C_UnitAuras-GetAuraApplicationDisplayCount-367`: `+ arg3 NeverSecret`.
 - `global api-C_UnitAuras-GetAuraApplicationDisplayCount-368`: `+ arg4 NeverSecret`.

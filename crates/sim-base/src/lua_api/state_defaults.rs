@@ -95,7 +95,7 @@ struct MountSeed {
 }
 
 // Retail 12.1.5.70688 Mount.csv joined to SpellMisc.csv (DifficultyID = 0).
-// Exact source subset and hashes: data/db2/retail-12.1.5.70688/mount-display-provenance.json.
+// Exact source subset and hashes: data/blizzard/db2/retail-12.1.5.70688/mount-display-provenance.json.
 const MOUNT_SEEDS: &[MountSeed] = &[
     MountSeed {
         mount_id: 6,
@@ -303,7 +303,8 @@ pub(super) fn default_mounts() -> Vec<MountData> {
 // VERIFIED (70688 R88h244 / mount-journal-links handoff): these are retained
 // base rows, not a live player's appearance. The zero mask is demo policy.
 pub(super) fn seed_retail_mount_displays(world: &mut WorldState) {
-    let displays = include_str!("../../../../data/db2/retail-12.1.5.70688/MountLinkDisplays.tsv");
+    let displays =
+        include_str!("../../../../data/blizzard/db2/retail-12.1.5.70688/MountLinkDisplays.tsv");
     for (mount_id, display_id) in mount_link_data_pairs(displays) {
         world
             .mount_display_rows
@@ -314,7 +315,8 @@ pub(super) fn seed_retail_mount_displays(world: &mut WorldState) {
                 condition_id: None,
             });
     }
-    let counts = include_str!("../../../../data/db2/retail-12.1.5.70688/MountLinkModelCounts.tsv");
+    let counts =
+        include_str!("../../../../data/blizzard/db2/retail-12.1.5.70688/MountLinkModelCounts.tsv");
     world.retail_mount_link.model_match_counts.extend(
         mount_link_data_pairs(counts).map(|(display_id, count)| (display_id, count as usize)),
     );
@@ -323,7 +325,8 @@ pub(super) fn seed_retail_mount_displays(world: &mut WorldState) {
 // INFERRED for 70707: use the user-approved, readable 71139 association
 // rows as demo selections. The encrypted rows and native selection order are unknown.
 pub(super) fn seed_forever_mount_links(world: &mut WorldState) {
-    let rows = include_str!("../../../../data/db2/wowforever-1.60.1.71139/MountLinkDisplays.tsv");
+    let rows =
+        include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.71139/MountLinkDisplays.tsv");
     for row in rows.lines().skip(1) {
         let columns: Vec<u32> = row
             .split('\t')
@@ -410,8 +413,9 @@ fn companion_species_name(species: u32, scenario_name: &'static str) -> &'static
 }
 
 fn forever_companion_name(species: u32) -> Option<&'static str> {
-    const ROWS: &str =
-        include_str!("../../../../data/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv");
+    const ROWS: &str = include_str!(
+        "../../../../data/blizzard/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv"
+    );
     ROWS.lines().skip(2).find_map(|row| {
         let mut fields = row.splitn(3, '\t');
         let id = fields.next()?.parse::<u32>().ok()?;

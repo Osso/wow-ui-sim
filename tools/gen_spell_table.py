@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the spell tables: `crates/sim-data-profile/data/spells_<client>.bin`.
+"""Write the spell tables: `crates/sim-data-profile/data/blizzard/spells_<client>.bin`.
 
 Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 
@@ -87,7 +87,7 @@ HELPFUL_TARGETS = {1, 3, 4, 5, 20, 21, 27, 29, 30, 31, 33, 34, 35, 45, 56, 57, 5
 HELPFUL_TARGETS |= {118, 119, 121, 128, 132, 133, 136}
 HARMFUL_EFFECT_ATTRIBUTE = 0x1000
 CLIENTS = (*BUILDS, *MAINLINE_BUILDS)
-DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 class Spell(NamedTuple):

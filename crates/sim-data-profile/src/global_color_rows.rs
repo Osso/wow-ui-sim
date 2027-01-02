@@ -39,7 +39,7 @@ fn client_rows() -> impl Iterator<Item = (&'static str, u32)> {
 
 #[cfg(feature = "client-wowforever")]
 fn client_rows() -> impl Iterator<Item = (&'static str, u32)> {
-    include_str!("../../../data/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
+    include_str!("../../../data/blizzard/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
         .lines()
         .skip(1)
         .map(|row| {

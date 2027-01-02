@@ -113,7 +113,7 @@ The bounded 12.0.0 `C_UnitAuras` slice covers nine added and one changed API row
 The bounded 12.0.0 `C_CombatLogSecure` slice classifies exactly nine added secure-only API rows as evidence-required/unsafe using checked-in source-register evidence and the permissive/fixture-backed `src/lua_api/workarounds/temporary/combat_log_state.rs` model; tests remain empty with null commit, approval, and scope exception. Secure/taint enforcement, filtering rules, event/message payload shape, navigation semantics, and entry lifecycle remain unproven, and no approval can close these rows. The audit remains open.
 
 ## Content
-- **Source:** `data/patch-api/sources/12.0.0-register.json`
+- **Source:** `data/project/patch-api/sources/12.0.0-register.json`
 - **Source SHA-256:** `6f26d194d0c3f721b3a071217cf69714f1278950512369272298735bdf44c863`
 - **Boundary:** retail 11.2.7 build 65299 → final explicit retail 12.0.0 build 65727
 - **Rows:** 3410 total — 0 implemented, 2351 best-effort, 1057 evidence-required, 2 exception-requested, 0 untriaged
@@ -3567,7 +3567,7 @@ The bounded remaining-removal slice classifies exactly 19 removed runtime API ro
 ## Sources
 
 - `tools/gen_patch_12_0_0_register.py` — reproducible wowless-history source generator.
-- `data/patch-api/sources/12.0.0-register.json` — normalized source/provenance register.
+- `data/project/patch-api/sources/12.0.0-register.json` — normalized source/provenance register.
 
 ## See Also
 

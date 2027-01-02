@@ -12,7 +12,7 @@ simulator publishes `""` for every non-usable argument.
 
 - [x] A fileDataID present in the bundled listfile publishes its stored
       path verbatim (INFERRED path form: case and separators exactly as
-      stored in `data/wow-ui-sim-listfile.csv`).
+      stored in `data/third-party/wow-listfile/wow-ui-sim-listfile.csv`).
 - [x] An unknown, zero, negative, or non-numeric ID publishes the empty
       string `""`, never nil (INFERRED from the non-nilable declaration;
       the native unknown-ID result is UNKNOWN).

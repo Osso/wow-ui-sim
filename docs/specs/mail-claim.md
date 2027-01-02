@@ -64,7 +64,7 @@ VERIFIED on Mists and Retail (clean room request 109) unless a line says otherwi
 
 ## Retail Copy Letter
 
-- VERIFIED (R88h214): `GetInboxHeaderInfo` positions 9 and 11 are independent Boolean flags; 11 reports copied text, not body presence. `GetInboxText` position 4 reports takeability. Retail publishes `TakeInboxTextItem` (`data/secure-publication/retail-12-1-5-70688.csv:6511`); the selected `Blizzard_MailFrame.toc:5–8`, `MailFrame.lua:403–426,530–546,752–756`, and `MailFrame.xml:1224–1239` consume these flags.
+- VERIFIED (R88h214): `GetInboxHeaderInfo` positions 9 and 11 are independent Boolean flags; 11 reports copied text, not body presence. `GetInboxText` position 4 reports takeability. Retail publishes `TakeInboxTextItem` (`data/project/secure-publication/retail-12-1-5-70688.csv:6511`); the selected `Blizzard_MailFrame.toc:5–8`, `MailFrame.lua:403–426,530–546,752–756`, and `MailFrame.xml:1224–1239` consume these flags.
 - INFERRED: reading marks the selected letter read without copying it; an eligible uncopied letter survives Close. Copy creates a readable owned Plain Letter, sets copied state only after insertion, and refreshes the reader; Close may then delete a payload-free copied letter. Ineligible text remains distinct from copied text and attachments. The Retail catalog identity for the copied letter and server settlement timing are UNKNOWN; reuse the existing Forever Plain Letter model.
 - Tests: `tests/retail_visible_ui_43.rs` exercises the original Close and Copy actions with distinct letters and attachment controls.
 

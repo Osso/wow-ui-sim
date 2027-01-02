@@ -1,6 +1,6 @@
 # Patch 5.4.2 publication audit
 
-Audit the 2013 retail Warcraft Wiki [pinned page](../../data/patch-api/sources/5.4.2-api-changes.wikitext), pageid 262849, revision 2543251. Parent revision 6441253 identifies TOC 50400, December 2013 and build 17688. This is not Mists Classic 5.5.x. See [audit](../wiki/investigations/patch-5-4-2-api-audit.md).
+Audit the 2013 retail Warcraft Wiki [pinned page](../../data/third-party/warcraft-wiki/patch-api/sources/5.4.2-api-changes.wikitext), pageid 262849, revision 2543251. Parent revision 6441253 identifies TOC 50400, December 2013 and build 17688. This is not Mists Classic 5.5.x. See [audit](../wiki/investigations/patch-5-4-2-api-audit.md).
 
 ## What it must do
 
@@ -20,7 +20,7 @@ Audit the 2013 retail Warcraft Wiki [pinned page](../../data/patch-api/sources/5
 
 - `tools/gen_patch_wikitext_register.py`: opt-in caption inventories and bare removal names.
 - `tools/extract_patch_non_inventory.py`: opt-in prose/enum preservation.
-- `data/patch-api/sources/5.4.2-page-coverage.json`: every source identity and bounded/pending reason.
+- `data/project/patch-api/sources/5.4.2-page-coverage.json`: every source identity and bounded/pending reason.
 - `data/patch-api/evidence/5.4.2-session-2026-10-08/validate.py`: sealed evidence and pinned shared-input proof.
 
 ## Tests asserting this spec

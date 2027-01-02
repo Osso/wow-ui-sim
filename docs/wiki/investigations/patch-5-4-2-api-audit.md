@@ -37,7 +37,7 @@ All 59 registers and 56 extracts reproduce using recorded flags; the same three 
 
 ## Sources
 
-- [Pinned provenance](../../../data/patch-api/sources/5.4.2-api-changes.provenance.json), [page](../../../data/patch-api/sources/5.4.2-api-changes.wikitext), [extract](../../../data/patch-api/sources/5.4.2-api-changes.txt), [register](../../../data/patch-api/sources/5.4.2-wikitext-register.json), [ledger](../../../data/patch-api/sources/5.4.2-page-coverage.json).
+- [Pinned provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.2-api-changes.provenance.json), [page](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.2-api-changes.wikitext), [extract](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.2-api-changes.txt), [register](../../../data/project/patch-api/sources/5.4.2-wikitext-register.json), [ledger](../../../data/project/patch-api/sources/5.4.2-page-coverage.json).
 - [Session evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/5.4.2-session-2026-10-08).
 - [Spec](../../specs/patch-5-4-2-publication-sweep.md).
 

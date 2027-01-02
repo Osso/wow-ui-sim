@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 const BOTH_FACTIONS: usize = 2;
 
 pub static CATALOGUE: LazyLock<Catalogue> =
-    LazyLock::new(|| Catalogue::parse(include_str!("../data/garrison_followers.tsv")));
+    LazyLock::new(|| Catalogue::parse(include_str!("../data/blizzard/garrison_followers.tsv")));
 
 #[derive(Default)]
 pub struct Catalogue {

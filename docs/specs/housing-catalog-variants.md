@@ -1,6 +1,6 @@
 # Housing catalog variants
 
-Bounded 12.0.5 catalog identity contract from [retained changes](../../data/patch-api/sources/12.0.5-api-changes.txt) and cached HousingCatalog/Searcher declarations. Empty-backed producers now replace overlapping temporary catalog/search outputs after actual parent RED 0/11 at input `05ca7dff0`. Producer `76f2ac88a`; follow-up restricts registration visibility to its owning `c_housing` module so the re-export is legal. Parent compilation and repaired bounded GREEN passed at `157d15cef`; saved startup exits 0 with `[]`. Independent batch18 bounded acceptance is recorded below; batch23 base-selector acceptance is separately revision-bound. [Ownership findings](../wiki/investigations/patch-12-0-5-api-audit.md#Housing catalog variants — bounded independent PASS) record integration boundaries.
+Bounded 12.0.5 catalog identity contract from [retained changes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) and cached HousingCatalog/Searcher declarations. Empty-backed producers now replace overlapping temporary catalog/search outputs after actual parent RED 0/11 at input `05ca7dff0`. Producer `76f2ac88a`; follow-up restricts registration visibility to its owning `c_housing` module so the re-export is legal. Parent compilation and repaired bounded GREEN passed at `157d15cef`; saved startup exits 0 with `[]`. Independent batch18 bounded acceptance is recorded below; batch23 base-selector acceptance is separately revision-bound. [Ownership findings](../wiki/investigations/patch-12-0-5-api-audit.md#Housing catalog variants — bounded independent PASS) record integration boundaries.
 
 ## What it must do
 
@@ -148,7 +148,7 @@ The repaired test explicitly registers pinned VM table security in its own envir
 
 Saved parent startup `/tmp/patch-12.0.5-batch18-guard-fixture-startup-run.json`: exit 0, 4.861724s, output `[]`; binary SHA-256 `7e673f2a0365ed5cc2e3127d26cd38f033844005d61e3cca674c185d79843578`. Not verifier-run. Earlier cart evidence remains valid because its test/producer/temporary-provider diff from `45f0d8b21` to `157d15cef` is empty. Zero-match filters and deprecated-wrapper source inspection are not runtime GREEN.
 
-Host-installed guard success/rejection is bounded simulator proof, not retail security registration or native AllowedWhenUntainted parity. Rooting/profile wiring are source-inspected, not exhaustive GC/all-profile execution. Filtering, full DTO, native security, count/events/placement remain open. Coverage `source_sha256` `eaea58ae8adf215587cea6de12349b3586fcb2520a4c8aefd4d7cee5406046ed` binds the retained register; the text hash below remains distinct.
+Host-installed guard success/rejection is bounded simulator proof, not retail security registration or native AllowedWhenUntainted parity. Rooting/profile wiring are source-inspected, not exhaustive GC/all-profile execution. Filtering, full DTO, native security, count/events/placement remain open. Coverage `source_sha256` `c48dc7cc57f8fd1fb9a126e8da3ff32703e97690319e87893a315d6b8c8d2f15` binds the retained register; the text hash below remains distinct.
 
 ## Known gaps (current cycle)
 
@@ -167,7 +167,7 @@ Host-installed guard success/rejection is bounded simulator proof, not retail se
 
 ## Source and accounting boundary
 
-Retained source SHA-256 `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`; [362-row register](../../data/patch-api/sources/12.0.5-register.json) is unchanged; [coverage register](../../data/patch-api/sources/12.0.5-page-coverage.json) links only eight bounded rows below. All 362 IDs and existing hash bindings remain unchanged. Coverage categories: audit-pending 320 → 312, bounded-coverage 28 → 36, partial-development-green 14 → 14; total 362 before/after. Register chronology/classification counts unchanged. No whole-row/catalog closure; batch19 count work remains separate and pending verifier/docs reconciliation.
+Retained source SHA-256 `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`; [362-row register](../../data/project/patch-api/sources/12.0.5-register.json) is unchanged; [coverage register](../../data/project/patch-api/sources/12.0.5-page-coverage.json) links only eight bounded rows below. All 362 IDs and existing hash bindings remain unchanged. Coverage categories: audit-pending 320 → 312, bounded-coverage 28 → 36, partial-development-green 14 → 14; total 362 before/after. Register chronology/classification counts unchanged. No whole-row/catalog closure; batch19 count work remains separate and pending verifier/docs reconciliation.
 
 | Exact accounting IDs | This slice |
 |---|---|

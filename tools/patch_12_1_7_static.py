@@ -16,7 +16,7 @@ from validate_patch_12_1_7_inherited import I0_HASHES, validate_i0_bytes
 DEPENDENCY = "e30d17b106ce76a872c2bdfe69f95b4ec215fd06"
 PIN_HASH = "e84a8de626166c53d7cccbe0cba65e141488f8cf315d4b03a36c4f181585da00"
 MANIFEST_HASH = "ba4414999237ad7b50de73a2a61d7dd18fee31b2f2c3b70d5a21ad3cdc34d328"
-SOURCES = Path("data/patch-api/sources")
+SOURCES = Path("data/project/patch-api/sources")
 INHERITED = SOURCES / "12.1.7-inherited-1.60.1.json"
 OVERLAY = SOURCES / "12.1.7-inherited-static.json"
 IDENTIFIER = r"[A-Za-z_]\w*(?:[.:][A-Za-z_]\w*)*"
@@ -463,8 +463,8 @@ def authenticate_files(index, manifest, cache):
 
 
 def load_pinned_files(source_root, cache):
-    pin = (source_root / "data/blizzard-ui-builds/ptr.json").read_bytes()
-    manifest = (source_root / "data/blizzard-ui-files/ptr.txt").read_bytes()
+    pin = (source_root / "data/blizzard/blizzard-ui-builds/ptr.json").read_bytes()
+    manifest = (source_root / "data/blizzard/blizzard-ui-files/ptr.txt").read_bytes()
     if sha256(pin) != PIN_HASH or sha256(manifest) != MANIFEST_HASH:
         raise ValueError("requires exact I3 70493 pin/manifest from " + DEPENDENCY)
     index = json.loads(pin)

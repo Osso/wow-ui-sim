@@ -2,7 +2,7 @@
 
 VERIFIED (R88h223, Retail 70688): `IsSpecializationActivateSpell(spellID)` returns one Boolean and compares the converted ID's low 32 bits with one current activation value. The native value and its transitions are UNKNOWN. INFERRED: the simulator's player activation ID drives both the predicate and the modeled activation cast; the prior ID 200749 remains the scenario seed, not a universal native constant. `Blizzard_PlayerSpells.toc:6` selects `ClassSpecializations/Blizzard_ClassSpecializationsFrame.xml:3`, which loads `Blizzard_ClassSpecializationsFrame.lua:185–189`. That handler releases the disabled overlay only for interruptions or failures of the activation spell. The test `retail_visible_ui_audit6::specialization_overlay_distinguishes_interrupted_spell` supplies two current values. No matching generated declaration was found.
 
-`C_SpecializationInfo.GetSpecializationInfo` accepts the optional seventh `classID` argument added by the pinned [12.0.0 source contract](../../data/patch-api/sources/12.0.0-register.json). `src/c_api/c_spec.rs` resolves explicit class selections using existing specialization records, without changing player state.
+`C_SpecializationInfo.GetSpecializationInfo` accepts the optional seventh `classID` argument added by the pinned [12.0.0 source contract](../../data/project/patch-api/sources/12.0.0-register.json). `src/c_api/c_spec.rs` resolves explicit class selections using existing specialization records, without changing player state.
 
 ## What it must do
 

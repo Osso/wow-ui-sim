@@ -1,6 +1,6 @@
 # Party map-position input
 
-Frozen [8.0.1 source](../../data/patch-api/sources/8.0.1-api-changes.txt) and current Retail `Blizzard_APIDocumentationGenerated/MapDocumentation.lua:436–451` explicitly say `C_Map.GetPlayerMapPosition` works for the player and party members; the result is a nilable `vector2`. Explicit simulator party input is **bounded default-Retail GREEN**, verified 2026-10-10: 30 probe + 51 API = 81 actual PASS. This supplies the party-positive path from simulator input, not native coordinate acquisition. [Map API architecture](../lua-api.md) describes the surrounding surface.
+Frozen [8.0.1 source](../../data/third-party/warcraft-wiki/patch-api/sources/8.0.1-api-changes.txt) and current Retail `Blizzard_APIDocumentationGenerated/MapDocumentation.lua:436–451` explicitly say `C_Map.GetPlayerMapPosition` works for the player and party members; the result is a nilable `vector2`. Explicit simulator party input is **bounded default-Retail GREEN**, verified 2026-10-10: 30 probe + 51 API = 81 actual PASS. This supplies the party-positive path from simulator input, not native coordinate acquisition. [Map API architecture](../lua-api.md) describes the surrounding surface.
 
 ## What it must do
 

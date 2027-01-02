@@ -17,7 +17,7 @@ Account for the pinned historical retail page without inventing missing signatur
 
 ## Implementation inventory
 
-- `data/patch-api/sources/4.2.0-*` — pinned inventory, provenance, extract and per-ID ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/4.2.0-*` — pinned inventory, provenance, extract and per-ID ledger.
 - `tests/patch_4_2_0_publication_sweep.rs` — own retail prefork case.
 - `tests/patch_4_2_0_behavior.rs` — concrete friend-list mutation tests.
 - `crates/sim-social/src/lua_api/globals/real/bnet_friend_index.rs` — modeled legacy global, retail-only registration via `real/mod.rs` and `globals/register.rs`.

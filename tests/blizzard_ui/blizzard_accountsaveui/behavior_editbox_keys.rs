@@ -64,7 +64,7 @@ fn enter_pressed_triggers_save_account_data_only_when_lock_string_matches() {
                 r#"
                 assert(AccountSaveFrame, "AccountSaveFrame global must exist after Blizzard_AccountSaveUI load")
                 assert(ACCOUNT_SAVE_CONFIRM_STRING == "LOCK ACCOUNT",
-                       "ACCOUNT_SAVE_CONFIRM_STRING must equal `LOCK ACCOUNT` (crates/sim-data-profile/data/global_strings.rs)")
+                       "ACCOUNT_SAVE_CONFIRM_STRING must equal `LOCK ACCOUNT` (crates/sim-data-profile/data/blizzard/global_strings.rs)")
 
                 AccountSaveFrame:UpdateAccountState()
 

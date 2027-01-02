@@ -70,8 +70,8 @@ Changed Rust manually audited: flat retirement data, one registration call and b
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.0.7-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/10.0.7-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.0.7-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/10.0.7-page-coverage.json)
 - [Publication contract](../../specs/patch-10-0-7-publication-sweep.md)
 - [Before extraction checks](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.0.7-session-2026-10-07/p1007-extract-before.json)
 

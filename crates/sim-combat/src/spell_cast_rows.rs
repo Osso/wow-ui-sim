@@ -4,17 +4,17 @@
 pub use sim_base::spell_cast_rows::PassiveLine;
 /// Records of 4 bytes, sorted by spell ID: `spell ID << 11 | flags`, little endian u32.
 #[cfg(feature = "client-retail")]
-static CAST_ROWS: &[u8] = include_bytes!("../../../data/spell_cast_rows/retail.bin");
+static CAST_ROWS: &[u8] = include_bytes!("../../../data/blizzard/spell_cast_rows/retail.bin");
 #[cfg(feature = "client-ptr")]
-static CAST_ROWS: &[u8] = include_bytes!("../../../data/spell_cast_rows/ptr.bin");
+static CAST_ROWS: &[u8] = include_bytes!("../../../data/blizzard/spell_cast_rows/ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CAST_ROWS: &[u8] = include_bytes!("../../../data/spell_cast_rows/wowforever.bin");
+static CAST_ROWS: &[u8] = include_bytes!("../../../data/blizzard/spell_cast_rows/wowforever.bin");
 #[cfg(feature = "client-wrath")]
-static CAST_ROWS: &[u8] = include_bytes!("../../../data/spell_cast_rows/wrath.bin");
+static CAST_ROWS: &[u8] = include_bytes!("../../../data/blizzard/spell_cast_rows/wrath.bin");
 #[cfg(feature = "client-mists")]
-static CAST_ROWS: &[u8] = include_bytes!("../../../data/spell_cast_rows/mists.bin");
+static CAST_ROWS: &[u8] = include_bytes!("../../../data/blizzard/spell_cast_rows/mists.bin");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CAST_ROWS: &[u8] = include_bytes!("../../../data/spell_cast_rows/era.bin");
+static CAST_ROWS: &[u8] = include_bytes!("../../../data/blizzard/spell_cast_rows/era.bin");
 
 /// One rule. The values are those of the generator.
 #[derive(Clone, Copy, Debug)]
@@ -77,7 +77,7 @@ mod tests {
 
     /// The record count that the generator wrote, so that a cut file fails here.
     fn generated_rows() -> u64 {
-        let provenance = include_str!("../../../data/spell_cast_rows/provenance.json");
+        let provenance = include_str!("../../../data/blizzard/spell_cast_rows/provenance.json");
         let provenance: serde_json::Value = serde_json::from_str(provenance).unwrap();
         let client = match ACTIVE {
             ClientProfile::Anniversary => ClientProfile::Era,

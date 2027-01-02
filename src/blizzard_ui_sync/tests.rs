@@ -49,8 +49,10 @@ fn sync_retail_fixture_and_assert_cache(root: &std::path::Path) {
     let install = std::env::var("WOW_INSTALL_PATH").unwrap();
     let installed =
         super::read_active_build_identity(std::path::Path::new(&install), "wow").unwrap();
-    let index: serde_json::Value =
-        serde_json::from_str(include_str!("../../data/blizzard-ui-builds/retail.json")).unwrap();
+    let index: serde_json::Value = serde_json::from_str(include_str!(
+        "../../data/blizzard/blizzard-ui-builds/retail.json"
+    ))
+    .unwrap();
     let pinned_version = index["version"].as_str().unwrap();
     assert_ne!(installed.version, pinned_version);
     let entry = "Blizzard_ArchaeologyUI/Blizzard_ArchaeologyUI.lua";

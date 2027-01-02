@@ -46,9 +46,9 @@ Original 16 seals, historical manifest bytes and all eight source ledger IDs ver
 
 ## Sources
 
-- [Exact page](../../../data/patch-api/sources/3.0.3-api-changes.wikitext).
+- [Exact page](../../../data/third-party/warcraft-wiki/patch-api/sources/3.0.3-api-changes.wikitext).
 - [Spec](../../specs/patch-3-0-3-source-accounting.md).
-- [Ledger](../../../data/patch-api/sources/3.0.3-page-coverage.json).
+- [Ledger](../../../data/project/patch-api/sources/3.0.3-page-coverage.json).
 - [Frozen evidence](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.0.3-session-2026-10-09/source-pin.json).
 
 ## See Also

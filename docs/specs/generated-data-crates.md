@@ -27,12 +27,12 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `src/lib.rs`, `src/c_api/c_secrets.rs`: compatibility re-exports.
 - `Cargo.toml`, `Dockerfile`: dependency and build context wiring.
 - `tools/gen*.py`: Python generator paths, including `tools/gen_mythic_plus_season_maps.py` for the pinned Retail 12.1.5.70391 `MythicPlusSeasonTrackedMap` export.
-- `crates/sim-data/data/traits.rs`: generated trait catalog and Paladin tree regression; the pinned input hashes are in `data/spell-catalog/70391-refresh-source.json`.
-- `crates/sim-data-profile/data/gen_area_table.rs`: Rust name-index generator. `tools/gen_spell_table.py`: names, icons and attributes of all spells of each client ([client spell table](client-spell-table.md)).
-- `crates/sim-data/data/spell_descriptions.rs`: generated description rows. The [Retail mount tooltip spec](tooltip-spell-mount-identifiers.md#retail-ui74-mount-regression) defines the consumer checks for `23227` and `171850`.
+- `crates/sim-data/data/blizzard/traits.rs`: generated trait catalog and Paladin tree regression; the pinned input hashes are in `data/project/spell-catalog/70391-refresh-source.json`.
+- `crates/sim-data-profile/data/project/gen_area_table.rs`: Rust name-index generator. `tools/gen_spell_table.py`: names, icons and attributes of all spells of each client ([client spell table](client-spell-table.md)).
+- `crates/sim-data/data/blizzard/spell_descriptions.rs`: generated description rows. The [Retail mount tooltip spec](tooltip-spell-mount-identifiers.md#retail-ui74-mount-regression) defines the consumer checks for `23227` and `171850`.
 - `src/bin/wow_cli/direct_maps.rs`: writes `phf_map!` tables as direct data (`wow-cli generate direct-maps FILE…`); `generate atlas` uses it. The Classic tables still use the macro.
 - `src/bin/wow_cli/main.rs`: path-based generator module registration.
-- `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/items.rs`: include default heirloom IDs and their pinned DB2 rows.
+- `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/blizzard/items.rs`: include default heirloom IDs and their pinned DB2 rows.
 - `src/c_api/c_spell.rs`, `src/c_api/c_map.rs`: Retail public name lookups.
 
 ## Tests asserting this spec
@@ -41,8 +41,8 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 
 - `tests/c_item_probes.rs`, `tests/c_spell_probes.rs`, `tests/texture_atlas_regressions.rs`: 52 integration preservation cases passed.
 - `tests/generated_data_refresh_coverage.rs`: one Lua refresh-manifest preservation case passed; it did not exercise Rust catalogs.
-- `crates/sim-data/data/*.rs`: 37 common catalog unit tests passed.
-- `crates/sim-data-profile/data/global_strings_retail.rs`: four selected-string unit tests passed.
+- `crates/sim-data/blizzard/data/*.rs`: 37 common catalog unit tests passed.
+- `crates/sim-data-profile/data/blizzard/global_strings_retail.rs`: four selected-string unit tests passed.
 - Six Python generator tests passed. See the [extraction proof summary](../wiki/design/generated-data-crates.md#proof-status) for the original build, hash, feature, and Docker COPY checks.
 
 ### Client selection regressions
@@ -65,7 +65,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `tests/spell_api.rs::test_retail_spell_name_overrides_match_db2_rows` and `test_spell_get_spell_name_unknown`: Retail SpellName values and missing-ID behavior.
 - `tests/c_map_api.rs::retail_area_names_match_db2_rows`: AreaTable values and unknown/nil behavior.
 - `mythic_plus_season_maps.rs` is checked through the original ChallengesFrame integration test.
-- `crates/sim-data/data/traits.rs::tests::test_paladin_tree_790`: VERIFIED on `a6e60ae754`: the regenerated test passed alone and the other 41 common catalog tests passed separately.
+- `crates/sim-data/data/blizzard/traits.rs::tests::test_paladin_tree_790`: VERIFIED on `a6e60ae754`: the regenerated test passed alone and the other 41 common catalog tests passed separately.
 
 **VERIFIED (`f9368d72ee` build and test receipts):** The common catalog run passed 41 of 42 cases. The Paladin test expected the old count of 237 and found 233. Retail built the common tests without client features; PTR, Forever, Mists, and Wrath reused the same common test executable. Selected catalog tests passed for Retail (13/13), PTR (8/8), Forever (8/8), and Mists (7/7); Wrath was compile-only. The selected dependency files record atlas, global-string, and aura inputs. A compile-only harness for the root profile selector accepted five single-profile cases and rejected zero profiles and all ten pairs among those five.
 

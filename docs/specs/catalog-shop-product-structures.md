@@ -1,6 +1,6 @@
 # Catalog shop product structures
 
-`C_CatalogShop.GetProductInfo(productID)` and `C_CatalogShop.GetCatalogShopProductDisplayInfo(catalogShopProductID)` expose explicit, per-environment product and display records. This bounded contract covers six [12.0.5 structure deltas](../../data/patch-api/sources/12.0.5-api-changes.txt), not shop restrictions or purchases. Cached retail `Blizzard_APIDocumentationGenerated/CatalogShopDocumentation.lua` supplies the complete DTO shapes: product at lines 727–776, display at 686–724, nested subitem/currency/quantity at 801–836. Cache declarations are shape evidence, not native execution proof.
+`C_CatalogShop.GetProductInfo(productID)` and `C_CatalogShop.GetCatalogShopProductDisplayInfo(catalogShopProductID)` expose explicit, per-environment product and display records. This bounded contract covers six [12.0.5 structure deltas](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), not shop restrictions or purchases. Cached retail `Blizzard_APIDocumentationGenerated/CatalogShopDocumentation.lua` supplies the complete DTO shapes: product at lines 727–776, display at 686–724, nested subitem/currency/quantity at 801–836. Cache declarations are shape evidence, not native execution proof.
 
 ## What it must do
 
@@ -43,7 +43,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `caf669b3a28143b86dd45ae1f8eeca25e4b0a66992b5ce70640e3520ee1432bf`, scratchpad-only), own rerun 16/16 exit0. Secret-selector requirement stays unchecked (only malformed public selectors are tested). Panels were not opened. Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows 631, 632, 634, 635, 636, 637 under new capability `catalog-shop-product-structures`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows 631, 632, 634, 635, 636, 637 under new capability `catalog-shop-product-structures`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

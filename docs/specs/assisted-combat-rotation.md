@@ -12,7 +12,7 @@
 
 ## Implementation inventory
 
-- `crates/sim-combat/src/c_api/c_assisted_combat_action.rs`, `data/assisted_combat.tsv`, `tools/gen_assisted_combat.py`
+- `crates/sim-combat/src/c_api/c_assisted_combat_action.rs`, `data/blizzard/assisted_combat.tsv`, `tools/gen_assisted_combat.py`
 - `crates/sim-combat/src/c_api/c_action_bar_spell_slots.rs`
 
 ## Tests asserting this spec

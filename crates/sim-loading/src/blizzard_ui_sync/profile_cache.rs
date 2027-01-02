@@ -657,7 +657,7 @@ mod tests {
     #[cfg(feature = "client-mists")]
     fn mists_required_entries_match_current_source_manifest() {
         let manifest: std::collections::HashSet<_> =
-            include_str!("../../../../data/blizzard-ui-files/mists.txt")
+            include_str!("../../../../data/blizzard/blizzard-ui-files/mists.txt")
                 .lines()
                 .filter(|line| !line.is_empty() && !line.starts_with('#'))
                 .collect();

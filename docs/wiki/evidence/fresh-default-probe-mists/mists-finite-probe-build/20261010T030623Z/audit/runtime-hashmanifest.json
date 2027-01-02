@@ -26,7 +26,7 @@
     {
       "bytes": 3565,
       "path": "/home/osso/.local/state/wow-ui-sim/verification/mists-finite-probe-build/20261010T030623Z/audit/hash-report.json",
-      "sha256": "f31bd32a46a334fb18d8ef2e7e9492751dcd8103eccd1af09ab348587e753cb7",
+      "sha256": "d4313062ab22db34a055755ca259eccc8f8bde9d3bf239b8418cabb3242694ab",
       "stable_during_read": true
     },
     {
@@ -44,7 +44,7 @@
     {
       "bytes": 479928,
       "path": "/home/osso/.local/state/wow-ui-sim/verification/mists-finite-probe-build/20261010T030623Z/audit/scoped-manifest.json",
-      "sha256": "007f77ea8ccbc0e2370140c7660b68c37ee2baeda7d143a78f0a48d73d0bc298",
+      "sha256": "05232898c301c96d9ba5d6f955c4589e38df159680e851adbfb124bf42d4ec99",
       "stable_during_read": true
     },
     {

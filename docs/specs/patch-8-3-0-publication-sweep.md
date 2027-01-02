@@ -1,6 +1,6 @@
 # Patch 8.3.0 publication sweep
 
-Audit Warcraft Wiki page 109654 revision 6471393 against current retail 12.1.0. Source lives in `data/patch-api/sources/8.3.0-*`; [audit](../wiki/investigations/patch-8-3-0-api-audit.md) records mechanisms and proof boundaries.
+Audit Warcraft Wiki page 109654 revision 6471393 against current retail 12.1.0. Source lives in `data/{project,third-party/warcraft-wiki}/patch-api/sources/8.3.0-*`; [audit](../wiki/investigations/patch-8-3-0-api-audit.md) records mechanisms and proof boundaries.
 
 ## What it must do
 

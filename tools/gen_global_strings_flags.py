@@ -19,11 +19,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DB2 = ROOT / "data/db2"
-DATA = ROOT / "crates/sim-data-profile/data"
+DB2 = ROOT / "data/blizzard/db2"
+DATA = ROOT / "crates/sim-data-profile/data/blizzard"
 OUTPUT = DATA / "global_strings_flags"
 
-# Client: (PHF table, CSV exports under data/db2). Era takes its CSV as argument.
+# Client: (PHF table, CSV exports under data/blizzard/db2). Era takes its CSV as argument.
 CLIENTS = {
     "retail": (
         "global_strings_retail.rs",

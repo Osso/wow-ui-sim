@@ -70,11 +70,11 @@ The full Retail macro / Store artifact verification report records bounded runti
 - Original and closure manifests seal 24 files and 166 archived code/source files across separate archives. Counts, register sets, gap sets, signatures and receipt summaries are derived dynamically. No broad/profile/startup/full-suite/final acceptance gates run; no push/merge/deploy/delegation/rebase.
 
 ## Sources
-- [Frozen source](../../../data/patch-api/sources/3.3.0-api-changes.wikitext)
+- [Frozen source](../../../data/third-party/warcraft-wiki/patch-api/sources/3.3.0-api-changes.wikitext)
 - [Spec](../../specs/patch-3-3-0-publication-sweep.md)
 - [Handoff and reproduction](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.3.0-session-2026-10-09/handoff.md)
 - [Original ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.3.0-session-2026-10-09/historical-page-coverage.json)
-- [Current ledger](../../../data/patch-api/sources/3.3.0-page-coverage.json)
+- [Current ledger](../../../data/project/patch-api/sources/3.3.0-page-coverage.json)
 - [Portable summary](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.3.0-session-2026-10-09/validator-summary.json)
 
 ## See Also

@@ -61,7 +61,7 @@ struct ItemSubclass {
 static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     serde_json::from_str(include_str!(concat!(
         env!("WOW_UI_SIM_SOURCE_ROOT"),
-        "/data/wrath-auction-catalog.json"
+        "/data/blizzard/wrath-auction-catalog.json"
     )))
     .expect("committed Wrath auction catalog must decode")
 });

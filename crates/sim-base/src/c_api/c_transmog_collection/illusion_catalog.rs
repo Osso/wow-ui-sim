@@ -15,7 +15,7 @@ pub struct Illusion {
 }
 
 pub static ILLUSIONS: LazyLock<Vec<Illusion>> = LazyLock::new(|| {
-    let rows = include_str!("../../../../../data/illusions.tsv").lines();
+    let rows = include_str!("../../../../../data/blizzard/illusions.tsv").lines();
     rows.filter(|line| !line.starts_with('#'))
         .map(|line| parse_row(line).expect("generated illusion row"))
         .collect()

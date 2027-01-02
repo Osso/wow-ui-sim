@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/blizzard-ui-files/<profile>.txt from a Gethe wow-ui-source branch.
+"""Generate data/blizzard/blizzard-ui-files/<profile>.txt from a Gethe wow-ui-source branch.
 
 Each per-profile Blizzard UI manifest is the *full* file list of the matching
 Gethe branch's `Interface/AddOns` tree — no filtering. A Gethe branch already
@@ -13,7 +13,7 @@ is the per-client dump, so the branch tree maps 1:1 to a profile manifest:
     wowforever  -> forever
     wrath       -> immutable pinned snapshot in wow-ui-source/wrath
 
-Wrath's pin lives in data/blizzard-ui-builds/wrath.json. Its snapshot has
+Wrath's pin lives in data/blizzard/blizzard-ui-builds/wrath.json. Its snapshot has
 AddOns and FrameXML roots rather than Interface/AddOns. Wrath enumeration
 validates that local snapshot; it never refreshes another profile's branch.
 
@@ -111,7 +111,7 @@ def enumerate_files(branch: str) -> list[str]:
 def enumerate_wrath_files() -> list[str]:
     snapshot = CACHE_ROOT / "wrath"
     try:
-        pin_path = REPO_ROOT / "data/blizzard-ui-builds/wrath.json"
+        pin_path = REPO_ROOT / "data/blizzard/blizzard-ui-builds/wrath.json"
         revision = json.loads(pin_path.read_text())["gethe_revision"]
         provenance = json.loads(
             (snapshot / ".wow-ui-sim-wrath-source.json").read_text()
@@ -136,7 +136,7 @@ def enumerate_wrath_files() -> list[str]:
 
 
 def write_manifest(profile: str, entries: list[str]) -> Path:
-    out = REPO_ROOT / "data/blizzard-ui-files" / f"{profile}.txt"
+    out = REPO_ROOT / "data/blizzard/blizzard-ui-files" / f"{profile}.txt"
     out.write_text("\n".join(entries) + "\n", encoding="utf-8")
     return out
 
@@ -157,7 +157,7 @@ def main() -> None:
         if not args.no_refresh:
             revision = None
             if profile in ("retail", "ptr"):
-                pin_path = REPO_ROOT / f"data/blizzard-ui-builds/{profile}.json"
+                pin_path = REPO_ROOT / f"data/blizzard/blizzard-ui-builds/{profile}.json"
                 pin = json.loads(pin_path.read_text())
                 revision = pin["gethe_revision"]
             refresh_branch(branch, revision)

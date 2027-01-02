@@ -17,7 +17,7 @@ import struct
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1] / "data/db2"
+ROOT = Path(__file__).resolve().parents[1] / "data/blizzard/db2"
 CLIENTS = {
     "era-1.15.9.70003": "1.15.9.70003",
     "wowforever-1.60.1.70707": "1.60.1.70707",

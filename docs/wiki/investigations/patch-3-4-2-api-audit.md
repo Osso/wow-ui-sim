@@ -4,7 +4,7 @@ Bounded frozen-source audit against `f0baf34d43ea6d6eb1ef0aef2a85efae9f7d55f5`, 
 
 ## Literal coverage matrix
 
-The [source inventory](../../../data/patch-api/sources/3.4.2-source-inventory.json) preserves original spelling/owner, direction and source line for every occurrence. The [ledger](../../../data/patch-api/sources/3.4.2-page-coverage.json) accounts for all **208 nonblank lines**: **155 inventory**, **2 substantive prose**, **51 metadata/table-context**. At source-audit time all 157 substantive rows were **UNPROVEN for runtime**, not diagnosed missing APIs. Historical accounting remains unchanged; the separate current bare-factory measurement below does not manufacture native compatibility gaps.
+The [source inventory](../../../data/project/patch-api/sources/3.4.2-source-inventory.json) preserves original spelling/owner, direction and source line for every occurrence. The [ledger](../../../data/project/patch-api/sources/3.4.2-page-coverage.json) accounts for all **208 nonblank lines**: **155 inventory**, **2 substantive prose**, **51 metadata/table-context**. At source-audit time all 157 substantive rows were **UNPROVEN for runtime**, not diagnosed missing APIs. Historical accounting remains unchanged; the separate current bare-factory measurement below does not manufacture native compatibility gaps.
 
 | Section | Added | Removed | Proof |
 |---|---:|---:|---|
@@ -52,7 +52,7 @@ Measurement base `990dae19c30b7b71c0ae3e1a4dfcd0a444546d84`, branch `p342-source
 | Events (8) | 4 / 0 | 0 / 4 | Registration accepts any nonempty name; weak discrimination |
 | CVars (35) | 12 / 14 | 9 / 0 | Current value/default queried; metadata/effects not modeled |
 
-**155 observations: 72 publication-direction matches, 83 strict mismatches.** The [current fixture](../../../data/patch-api/3.4.2-factory-known-gaps.json) pinned the exact 83 IDs; on 2026-12-23 it has 68, with `GetRewardSpell` and `GetQuestLogRewardSpell`, which the Wrath profile publishes because FrameXML `QuestInfo.lua:272,285` calls them. On 2026-12-25 it has 70, with `GameTooltip:SetQuestRewardSpell` and `GameTooltip:SetQuestLogRewardSpell` for the same reason (`QuestInfo.xml:20,22`). These are not “83 native missing APIs”: among 43 added-global mismatches, 27 have raw nil / lookup function, 11 both nil, five raw-absent parents / lookup function. Sixteen removed globals have raw nil / lookup function; `GetAddOnMetadata` remains raw/lookup function. Simulator lookup behavior is retained, not replaced with production fixes or stubs.
+**155 observations: 72 publication-direction matches, 83 strict mismatches.** The [current fixture](../../../data/project/patch-api/3.4.2-factory-known-gaps.json) pinned the exact 83 IDs; on 2026-12-23 it has 68, with `GetRewardSpell` and `GetQuestLogRewardSpell`, which the Wrath profile publishes because FrameXML `QuestInfo.lua:272,285` calls them. On 2026-12-25 it has 70, with `GameTooltip:SetQuestRewardSpell` and `GameTooltip:SetQuestLogRewardSpell` for the same reason (`QuestInfo.xml:20,22`). These are not “83 native missing APIs”: among 43 added-global mismatches, 27 have raw nil / lookup function, 11 both nil, five raw-absent parents / lookup function. Sixteen removed globals have raw nil / lookup function; `GetAddOnMetadata` remains raw/lookup function. Simulator lookup behavior is retained, not replaced with production fixes or stubs.
 
 All 18 widget owners construct and probe without errors; 13 method-direction matches and five added-method nil lookups. Literal `EditBox` owners remain unchanged. This proves simulator factory access only, not native widget identity, arguments, results or transitions. All eight event names register, including four source removals; the independent nonsense-name control also registers. Added-event matches cannot establish native event existence, emission, payload or removal enforcement.
 
@@ -82,7 +82,7 @@ Separate [execution](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patc
 
 ## Sources
 
-- [Frozen wikitext](../../../data/patch-api/sources/3.4.2-api-changes.wikitext), [plaintext](../../../data/patch-api/sources/3.4.2-api-changes.txt), [source inventory](../../../data/patch-api/sources/3.4.2-source-inventory.json), [ledger](../../../data/patch-api/sources/3.4.2-page-coverage.json).
+- [Frozen wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.2-api-changes.wikitext), [plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.2-api-changes.txt), [source inventory](../../../data/project/patch-api/sources/3.4.2-source-inventory.json), [ledger](../../../data/project/patch-api/sources/3.4.2-page-coverage.json).
 - [Spec](../../specs/patch-3-4-2-source-accounting.md), [owned evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/3.4.2-session-2026-10-09).
 
 ## See Also

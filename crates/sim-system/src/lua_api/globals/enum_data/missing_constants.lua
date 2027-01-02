@@ -1,5 +1,5 @@
 -- Auto-generated: missing WoW client constants
--- Source: docs/wow-client-diff/diff_constants_missing.txt
+-- Source: data/blizzard/wow-client-diff/diff_constants_missing.txt
 -- DO NOT EDIT MANUALLY
 
 if ITEM_ARTIFACT_COLOR_CODE == nil then ITEM_ARTIFACT_COLOR_CODE = "|cffe6cc80" end

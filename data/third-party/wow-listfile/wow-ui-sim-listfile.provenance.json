@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "source": {
+    "repository": "wowdev/wow-listfile",
+    "release": "202611141741",
+    "url": "https://github.com/wowdev/wow-listfile/releases/download/202611141741/community-listfile.csv",
+    "fetched_at": "2026-11-16T21:28:56.966498+00:00",
+    "bytes": 153950356,
+    "sha256": "c95a29658b1274d8c7cb33f1d629ffe8be8b6dcb2b7bb9177414dcd5a48e0e21"
+  },
+  "extra_sources": [
+    {
+      "path": "data/project/listfile-overrides.csv",
+      "bytes": 22902,
+      "sha256": "dbc5fccd9d2a28a888c89f6dcfb4a0f6ffdd6c212547084a790adada6541f0fd"
+    }
+  ],
+  "requests": {
+    "path_candidates": {
+      "count": 3154,
+      "sha256": "af28c2a78cf7f7dccb2b15defbcebeee4cb558c33b6b54a256973c9dd5bce57a"
+    },
+    "file_data_ids": {
+      "count": 141539,
+      "sha256": "f67d09f4ffa9c4855c8cdd6e4cf8adb2383f36ad5b3067dcde10303509d74748"
+    },
+    "blizzard_ui_files": {
+      "count": 5967,
+      "sha256": "648777d9a50016fb79eafceb86ef542a901160e81334919e28129415866f5bea"
+    }
+  },
+  "output": {
+    "path": "data/third-party/wow-listfile/wow-ui-sim-listfile.csv",
+    "rows": 147714,
+    "bytes": 9627441,
+    "sha256": "608a895bc9ff365b78120b7d29ba584c5fdd4af6585358842b2518eb5ca1a947"
+  },
+  "format": "UTF-8; semicolon-separated FileDataID/path; LF; normalized-path sort; canonical override casing preserved"
+}

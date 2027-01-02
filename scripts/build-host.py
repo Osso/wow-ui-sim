@@ -141,7 +141,7 @@ def compile_references(root, relative):
 
 def runtime_sources(root):
     tracked = git_files(
-        root, ["Interface", "data/blizzard-ui-files"], tracked_only=True
+        root, ["Interface", "data/blizzard/blizzard-ui-files"], tracked_only=True
     )
     owned_addons = {
         path.parts[2]

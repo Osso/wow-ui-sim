@@ -1,6 +1,6 @@
 # Retail 12.0.7 remaining audit rows
 
-Eighteen source rows in the [12.0.7 retained excerpt](../../data/patch-api/sources/12.0.7-api-changes.txt) cover duration helper objects, race discovery, model-unit identity, club events, timeline notification, mouse simulation and debugger secrecy. Round 10 integrates only rows 137 and 145 against master `55eb92602a379496a6de9d4fa4d90215c97c2f7d`; proof remains bounded by the feature set and inferred policies below. Later cached declarations are contract context, not authenticated build-68182 execution evidence. One row is modeled, one has an existing later producer needing proof, sixteen require missing authority/capability before implementation.
+Eighteen source rows in the [12.0.7 retained excerpt](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) cover duration helper objects, race discovery, model-unit identity, club events, timeline notification, mouse simulation and debugger secrecy. Round 10 integrates only rows 137 and 145 against master `55eb92602a379496a6de9d4fa4d90215c97c2f7d`; proof remains bounded by the feature set and inferred policies below. Later cached declarations are contract context, not authenticated build-68182 execution evidence. One row is modeled, one has an existing later producer needing proof, sixteen require missing authority/capability before implementation.
 
 | Source suffix | Decision | Bounded contract |
 |---|---|---|

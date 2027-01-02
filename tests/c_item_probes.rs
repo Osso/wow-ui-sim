@@ -1,5 +1,5 @@
 //! Tests for `C_Item` probe methods backed by the static `ITEM_DB`
-//! (seeded item-db table in `crates/sim-data/data/items.rs`):
+//! (seeded item-db table in `crates/sim-data/data/blizzard/items.rs`):
 //!
 //! - `C_Item.GetItemIconByID(itemID)` — returns the icon fileDataID
 //!   or the generic-placeholder `134400` when unknown.
@@ -212,7 +212,7 @@ fn get_item_num_sockets_counts_the_record_sockets() {
 /// Round 2 of the native decomp (`pr46-49-decomp-answers.md`, Q2.e) counts the
 /// non-zero entries of the record's three fixed socket slots, so a record can
 /// never report more than three. The simulator stores exactly those three slots
-/// (`crates/sim-data/data/items.rs`: `pub socket_types: [u8; 3]`), which makes a
+/// (`crates/sim-data/data/blizzard/items.rs`: `pub socket_types: [u8; 3]`), which makes a
 /// wider record unrepresentable rather than countable-then-clamped.
 #[cfg(not(feature = "client-wrath"))]
 #[test]

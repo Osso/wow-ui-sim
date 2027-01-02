@@ -116,7 +116,7 @@ class BuildHostTests(unittest.TestCase):
             "data/owned.rs": 'const TEXT: &str = include_str!("profile.txt");',
             "data/profile.txt": "owned compile manifest",
             "data/runtime.csv": "not compile input",
-            "data/blizzard-ui-files/mists.txt": "Blizzard_Test/Test.lua",
+            "data/blizzard/blizzard-ui-files/mists.txt": "Blizzard_Test/Test.lua",
             "Interface/AddOns/Admin/Admin.lua": "tracked addon",
             "Interface/AddOns/Admin/Admin.toc": "Admin.lua",
             "Interface/AddOns/Admin/icon.webp": "tracked texture",
@@ -152,7 +152,7 @@ class BuildHostTests(unittest.TestCase):
             "Interface/AddOns/Admin/SavedVariables/state.lua",
             "Interface/AddOns/Admin/.env",
             "Interface/AddOns/Admin/unknown.bin",
-            "data/blizzard-ui-files/private.txt",
+            "data/blizzard/blizzard-ui-files/private.txt",
             "SavedVariables/session.lua",
         ):
             self.put(name, "SECRET")
@@ -297,7 +297,7 @@ class BuildHostTests(unittest.TestCase):
             "Interface/AddOns/Admin/new.lua",
             "Interface/AddOns/Admin/new.toc",
             "Interface/TestAddOns/Wowless/tests/owned.lua",
-            "data/blizzard-ui-files/mists.txt",
+            "data/blizzard/blizzard-ui-files/mists.txt",
         ):
             self.assertEqual(
                 (self.output / "wow-ui-sim" / relative).read_bytes(),
@@ -315,7 +315,7 @@ class BuildHostTests(unittest.TestCase):
             "Interface/AddOns/Admin/SavedVariables/state.lua",
             "Interface/AddOns/Admin/.env",
             "Interface/AddOns/Admin/unknown.bin",
-            "data/blizzard-ui-files/private.txt",
+            "data/blizzard/blizzard-ui-files/private.txt",
             "Interface/BlizzardUI/private.lua",
             "Interface/TestAddOns/Wowless/external/private.lua",
             "SavedVariables/session.lua",

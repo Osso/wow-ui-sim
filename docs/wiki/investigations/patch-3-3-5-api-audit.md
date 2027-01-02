@@ -10,7 +10,7 @@ Existing section/bullet flags do not parse `New API functions`, `New FrameXML AP
 
 ## Sources
 
-- [Frozen source](../../../data/patch-api/sources/3.3.5-api-changes.wikitext).
+- [Frozen source](../../../data/third-party/warcraft-wiki/patch-api/sources/3.3.5-api-changes.wikitext).
 - [Literal source receipt](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.3.5-session-2026-10-09/source-response.json).
 - [Spec](../../specs/patch-3-3-5-publication-sweep.md).
 
@@ -33,7 +33,7 @@ Parser RED fails on the missing opt-in flag; GREEN fixture passes at 1658d0e36. 
 | Removals | UIFrameFlashSwitch / ToggleCombatLog already absent | No new runtime removal or non-retail parity claim | Full cached-retail/src/tests whole-word scans, no consumers |
 | Cheap modeled closures | Zero | Legacy presence/toon identities, friend-of-friend/block/invite/selection/service lifecycles, authentication and saved account chat settings | Existing source/state examined; plausible constants or account IDs are not 2010 contracts |
 
-[Ledger](../../../data/patch-api/sources/3.3.5-page-coverage.json): 324 IDs = 124 inventory + 130 full-extract + 70 signature/return. Dispositions: 32 publication-only, two absence-only, 46 superseded-publication, 44 publication-gap, 129 metadata-only, one semantic-gap, 70 signature-gap. Later-removal credit explains current absence, not historical behavior. Existing BNGetFriendInfo inert binding remains a later-removal mismatch; it is not a removal on this page, and no existing wrapper/default is deleted. Existing chat geometry remains temporary session-local Lua state, not account persistence.
+[Ledger](../../../data/project/patch-api/sources/3.3.5-page-coverage.json): 324 IDs = 124 inventory + 130 full-extract + 70 signature/return. Dispositions: 32 publication-only, two absence-only, 46 superseded-publication, 44 publication-gap, 129 metadata-only, one semantic-gap, 70 signature-gap. Later-removal credit explains current absence, not historical behavior. Existing BNGetFriendInfo inert binding remains a later-removal mismatch; it is not a removal on this page, and no existing wrapper/default is deleted. Existing chat geometry remains temporary session-local Lua state, not account persistence.
 
 [Consumer scans](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.3.5-session-2026-10-09/consumer-scans.json) retain Lua/Rust source/test/cache hits for every inventory identity. Separate [whole-tree removal scans](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.3.5-session-2026-10-09/whole-tree-retirement-scans.json) read all UTF-8 files without extension filters: 1,653 src, 2,159 tests, 4,040 cache files; binary filenames are explicitly recorded. Both removed names have zero consumers. All identities are unqualified, so qualified/bare searches coincide. No vendor/cache or runtime writes. Current sweep uses actual retail 4.0.1+ successors only. Main added 4.0.1 after rebase onto `9b932d3f8`; its inventory has no section/symbol overlap with this page. Original 4.1.0+ capture and all historical seals remain unchanged. Native 2010-client parity and current coordinator acceptance remain unproven.
 

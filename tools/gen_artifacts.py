@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/artifacts.tsv: the Legion artifacts with their items, appearances, powers and links.
+"""Generate data/blizzard/artifacts.tsv: the Legion artifacts with their items, appearances, powers and links.
 
 Retail and PTR have the same rows; another build that differs stops the generator. Forever has no Artifact table. The ranks, flags and tiers of the powers are in tooltip_power_catalog_data.rs (tools/gen_tooltip_power_catalog.py).
 """
@@ -10,7 +10,7 @@ from classic_db2 import Tables, cache_argument
 from gen_friendships import text
 from gen_item_use import effect_build
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/artifacts.tsv"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/artifacts.tsv"
 CLIENTS = ("retail", "ptr")
 COLUMNS = {
     "artifact": ("ID", "Name_lang", "UiNameColor", "UiBarOverlayColor", "UiBarBackgroundColor", "ChrSpecializationID", "Flags", "ArtifactCategoryID", "UiModelSceneID", "SpellVisualKitID"),

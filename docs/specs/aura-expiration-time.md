@@ -1,6 +1,6 @@
 # Aura expiration-time query — B86
 
-`C_UnitAuras.DoesAuraHaveExpirationTime(auraInstanceUnit, auraInstanceID)` reports whether a stored aura record has an expiration time. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 364–365 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-DoesAuraHaveExpirationTime-365`. Mists, Era and Anniversary publish it too: their `UnitAuraDocumentation.lua` declares the same arguments and returns, and the wowless lists have the name (VERIFIED). Wrath has none. Test on those clients: `classic_client_gaps::aura_duration_queries_read_the_stored_aura`.
+`C_UnitAuras.DoesAuraHaveExpirationTime(auraInstanceUnit, auraInstanceID)` reports whether a stored aura record has an expiration time. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 364–365 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-DoesAuraHaveExpirationTime-365`. Mists, Era and Anniversary publish it too: their `UnitAuraDocumentation.lua` declares the same arguments and returns, and the wowless lists have the name (VERIFIED). Wrath has none. Test on those clients: `classic_client_gaps::aura_duration_queries_read_the_stored_aura`.
 
 Cached retail `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua` lines 107–125 declare nonnil `auraInstanceUnit: UnitToken`, nonnil `auraInstanceID: number`, one nonnil `hasExpirationTime: bool`, `SecretArguments = "AllowedWhenUntainted"`, `RequiresUnitAuraAccess`, `RequiresValidUnitAuraInstance` and `SecretWhenUnitAuraRestricted`. Contract context, not native execution evidence.
 
@@ -51,7 +51,7 @@ Main accepts independent GPT-6.1-sol re-verification of `d1bbdc8e8`: **ACCEPT WI
 
 Seven requirements are checked as bounded simulator proof. Two stay unchecked because parts are unasserted: blocked and `target` records, and immutability beyond player `(instance, expiration)` pairs. Checked means bounded development proof on the tested fixtures, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): row365 `bounded-coverage` under new capability `aura-expiration-time-arguments`; **91 capabilities/362 ordered IDs; 150 pending/194 bounded/11 partial/7 metadata**. Startup after the reorder, `cargo check`, older profiles, aura access and restricted output remain unverified or unmodeled.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): row365 `bounded-coverage` under new capability `aura-expiration-time-arguments`; **91 capabilities/362 ordered IDs; 150 pending/194 bounded/11 partial/7 metadata**. Startup after the reorder, `cargo check`, older profiles, aura access and restricted output remain unverified or unmodeled.
 
 ## Known gaps (current cycle)
 

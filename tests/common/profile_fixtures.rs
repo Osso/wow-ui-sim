@@ -184,7 +184,7 @@ macro_rules! tooltip_selection_getters_fixture {
 
 /// `Blizzard_TimerunningUtil/Blizzard_TimerunningUtil.toc:5` declares
 /// `## AllowLoadGameType: mainline`. The files are listed on the classic
-/// profiles (`data/blizzard-ui-files/mists.txt:2544`,
+/// profiles (`data/blizzard/blizzard-ui-files/mists.txt:2544`,
 /// `era.txt:2545`, `anniversary.txt:2545`) but `toc::active_game_types`
 /// only matches `mainline`/`standard` for Retail and PTR, and `camelot`
 /// for WowForever, so the panel fixtures cannot select the addon there.
@@ -203,7 +203,7 @@ macro_rules! timerunning_util_panel_fixture {
 }
 
 /// `Blizzard_ClickBindingUI` has no entry in the classic manifests
-/// (`data/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0), so
+/// (`data/blizzard/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0), so
 /// `Blizzard_ClickBindingUI_Bootstrap.lua` cannot be read there.
 #[macro_export]
 macro_rules! click_binding_ui_fixture {
@@ -299,7 +299,7 @@ macro_rules! timerunning_util_panel_or_wrath_fixture {
     };
 }
 
-/// `Blizzard_POIButton` has no entry in `data/blizzard-ui-files/mists.txt`,
+/// `Blizzard_POIButton` has no entry in `data/blizzard/blizzard-ui-files/mists.txt`,
 /// `era.txt`, `anniversary.txt` or `wrath.txt` (grep count 0), so the panel
 /// fixtures that require the addon root cannot load it on a classic profile.
 /// Use this form for a post-Wrath probe that must stay excluded on Wrath, and
@@ -318,7 +318,7 @@ macro_rules! poi_button_panel_fixture {
     };
 }
 
-/// `Blizzard_POIButton` has no entry in `data/blizzard-ui-files/mists.txt`,
+/// `Blizzard_POIButton` has no entry in `data/blizzard/blizzard-ui-files/mists.txt`,
 /// `era.txt`, `anniversary.txt` or `wrath.txt` (grep count 0), so the panel
 /// fixtures that require the addon root cannot load it on a classic profile.
 /// Wrath is included, so use this only where the probe already ran on Wrath,
@@ -392,9 +392,9 @@ macro_rules! pvp_ui_toc_fixture {
 }
 
 /// Only the Retail-era caches list `Blizzard_PVPUI_Mists.toc`
-/// (`data/blizzard-ui-files/retail.txt:2617`). PTR 12.1.7 and WowForever pin one
-/// bare TOC and no flavor variants (`data/blizzard-ui-files/ptr.txt:2931`,
-/// `data/blizzard-ui-files/wowforever.txt:2901`), so the Mists-variant cases are
+/// (`data/blizzard/blizzard-ui-files/retail.txt:2617`). PTR 12.1.7 and WowForever pin one
+/// bare TOC and no flavor variants (`data/blizzard/blizzard-ui-files/ptr.txt:2931`,
+/// `data/blizzard/blizzard-ui-files/wowforever.txt:2901`), so the Mists-variant cases are
 /// inapplicable there.
 #[macro_export]
 macro_rules! pvp_ui_variant_toc_fixture {
@@ -417,7 +417,7 @@ macro_rules! pvp_ui_variant_toc_fixture {
 /// profiles can assert the addon's surface and behaviour.
 ///
 /// Retail and PTR ship the addon (`Blizzard_AccountStore/Blizzard_AccountStore.toc`
-/// in `data/blizzard-ui-files/{retail,ptr}.txt`) with no `## AllowLoadGameType`
+/// in `data/blizzard/blizzard-ui-files/{retail,ptr}.txt`) with no `## AllowLoadGameType`
 /// header, so the closure walker loads it as a LoadOnDemand dependency pool entry.
 ///
 /// WowForever ships the addon too, but its pinned TOC carries
@@ -431,7 +431,7 @@ macro_rules! pvp_ui_variant_toc_fixture {
 /// Forever-only rejection test lives in `tests/startup_warnings/late.rs`.
 ///
 /// Mists, Era, Anniversary and Wrath pin no `Blizzard_AccountStore/` entry
-/// (`data/blizzard-ui-files/{mists,era,anniversary,wrath}.txt` list only
+/// (`data/blizzard/blizzard-ui-files/{mists,era,anniversary,wrath}.txt` list only
 /// `Blizzard_APIDocumentationGenerated/AccountStoreDocumentation.lua`), so the
 /// addon directory does not exist in their caches.
 #[macro_export]
@@ -463,7 +463,7 @@ macro_rules! character_create_ui_fixture {
 }
 
 /// Wrath's manifest is the pinned 3.3.5 FrameXML/AddOns snapshot
-/// (`data/blizzard-ui-builds/wrath.json`), synced by
+/// (`data/blizzard/blizzard-ui-builds/wrath.json`), synced by
 /// `src/blizzard_ui_sync.rs::sync_wrath_ui_to` -> `sync_from_snapshot`; it never
 /// resolves through the CASC listfile. Every other profile's manifest is a CASC
 /// file list, so only those can assert listfile resolution.
@@ -567,7 +567,7 @@ macro_rules! classic_secret_values_fixture {
 // classic-pvp-residue
 
 /// Era and Anniversary pin `Blizzard_PVPUI/Blizzard_PVPUI_Mainline.toc`
-/// (`## AllowLoadGameType: mainline`, `data/blizzard-ui-files/era.txt:1880`,
+/// (`## AllowLoadGameType: mainline`, `data/blizzard/blizzard-ui-files/era.txt:1880`,
 /// `anniversary.txt:1880`) and `Blizzard_PVPUI_Mists.toc`
 /// (`## AllowLoadGameType: mists`, `era.txt:1881`, `anniversary.txt:1881`) with no
 /// bare TOC. `find_toc_file` (`src/loader/mod.rs:296`) tries
@@ -593,7 +593,7 @@ macro_rules! classic_pvp_residue_pvp_ui_fixture {
 }
 
 /// Only the Retail-era caches pin `Blizzard_PVPUI_Mists.toc`
-/// (`data/blizzard-ui-files/retail.txt:2617`, `mists.txt:1880`). PTR 12.1.7 ships
+/// (`data/blizzard/blizzard-ui-files/retail.txt:2617`, `mists.txt:1880`). PTR 12.1.7 ships
 /// one bare TOC (`ptr.txt:2931`), so the `_Mists` variant cases cannot resolve
 /// there.
 #[macro_export]
@@ -626,7 +626,7 @@ macro_rules! classic_pvp_residue_pvp_ui_inventory_fixture {
 }
 
 /// `Blizzard_PVPMatch` has no entry in the classic manifests
-/// (`data/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0), so its
+/// (`data/blizzard/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0), so its
 /// TOC, eager-discovery and inventory fixtures cannot read or discover it there.
 #[macro_export]
 macro_rules! classic_pvp_residue_pvp_match_fixture {
@@ -643,7 +643,7 @@ macro_rules! classic_pvp_residue_pvp_match_fixture {
 }
 
 /// `Blizzard_PlayerSpells` has no entry in the classic manifests
-/// (`data/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0). The
+/// (`data/blizzard/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0). The
 /// PvP-talent and Warmode mixins live only in that addon's
 /// `PvPTalents/Blizzard_PvPTalentListTemplates.lua` and
 /// `PvPTalents/Blizzard_WarmodeButtonTemplate.lua`, so
@@ -713,7 +713,7 @@ macro_rules! classic_target_frame_fixture {
 
 /// `Blizzard_MapCanvasSecureUtil`, `Blizzard_PingUI` and
 /// `Blizzard_SubscriptionInterstitialUI` ship only to the Mainline cache
-/// (`data/blizzard-ui-files/retail.txt:2381-2382`, `:2672-2674`, `:3567-3569`;
+/// (`data/blizzard/blizzard-ui-files/retail.txt:2381-2382`, `:2672-2674`, `:3567-3569`;
 /// PTR and WowForever list them too). Mists, Era, Anniversary and Wrath list
 /// none of the three (grep count 0) and the directories are absent from those
 /// caches, so no TOC or frame of theirs exists to inspect there.
@@ -735,7 +735,7 @@ macro_rules! classic_secur_residue_mainline_cache_fixture {
 /// (`tests/blizzard_map_lane.rs`), so Wrath stays enabled here. The addon
 /// assertions below it describe `Blizzard_MapCanvasSecureUtil`, which has no
 /// entry in the Mists/Era/Anniversary manifests
-/// (`data/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0).
+/// (`data/blizzard/blizzard-ui-files/{mists,era,anniversary}.txt` grep count 0).
 #[macro_export]
 macro_rules! classic_secur_residue_map_lane_secure_util_fixture {
     ($($item:item)*) => {

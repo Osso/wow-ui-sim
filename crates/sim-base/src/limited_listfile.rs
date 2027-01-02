@@ -6,7 +6,8 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-const BUNDLED_LISTFILE: &str = include_str!("../../../data/wow-ui-sim-listfile.csv");
+const BUNDLED_LISTFILE: &str =
+    include_str!("../../../data/third-party/wow-listfile/wow-ui-sim-listfile.csv");
 
 static BY_PATH: LazyLock<HashMap<String, ListfileEntry>> = LazyLock::new(parse_bundled_listfile);
 

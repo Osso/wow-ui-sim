@@ -136,7 +136,7 @@ pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn default_colors() -> Vec<(String, [f64; 4])> {
     let mut names = std::collections::HashSet::new();
-    include_str!("../../../../data/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
+    include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
         .lines()
         .skip(1)
         .map(|row| {

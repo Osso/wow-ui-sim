@@ -1,4 +1,4 @@
-"""Tests of data/cast_times and its generator: python3 -m unittest tools/test_gen_cast_times.py"""
+"""Tests of data/blizzard/cast_times and its generator: python3 -m unittest tools/test_gen_cast_times.py"""
 
 import hashlib
 import json
@@ -44,7 +44,7 @@ class CastTimesTest(unittest.TestCase):
             self.assertEqual(provenance["rows"], 3)
 
     def test_the_committed_files_agree_with_their_provenance(self):
-        folder = ROOT / "data/cast_times"
+        folder = ROOT / "data/blizzard/cast_times"
         provenance = json.loads((folder / "provenance.json").read_text())
         self.assertEqual(set(provenance), {*BUILDS, *MAINLINE_BUILDS})
         for client, expected in provenance.items():

@@ -1,5 +1,5 @@
 //! Mists wardrobe showcase: exact 5.5.4 source rows, authored collection membership.
-//! Rows: data/db2/mists-5.5.4.70268/wardrobe-provenance.json.
+//! Rows: data/blizzard/db2/mists-5.5.4.70268/wardrobe-provenance.json.
 use super::*;
 use crate::c_api::c_transmog_sets::{
     TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo, inventory_slot_for_type,

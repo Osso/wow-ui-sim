@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Join Covenant.FactionID -> UiCovenantDisplayInfo.FactionFontColor -> GlobalColor.
 
-Usage: gen_major_faction_font_colors.py data/db2/<build>
+Usage: gen_major_faction_font_colors.py data/blizzard/db2/<build>
 Writes MajorFactionFontColors.tsv there; factions without a complete join are omitted.
 """
 import csv

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/emote_texts/CLIENT.tsv and data/ui_map_groups/CLIENT.tsv from the CSV tables of one client build.
+"""Write data/blizzard/emote_texts/CLIENT.tsv and data/blizzard/ui_map_groups/CLIENT.tsv from the CSV tables of one client build.
 
 Usage: gen_emotes_and_map_groups.py CLIENT CSV_DIR SOURCE
 
@@ -32,7 +32,7 @@ def write(folder, client, title, source, used, rows):
         if any("\t" in field or "\n" in field for field in fields):
             raise ValueError(f"separator in {row}")
         lines.append("\t".join(fields))
-    path = ROOT / "data" / folder / f"{client}.tsv"
+    path = ROOT / "data/blizzard" / folder / f"{client}.tsv"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(path.relative_to(ROOT), len(rows))

@@ -1,6 +1,6 @@
 # Cast-bar identity returns
 
-`UnitCastingInfo` and `UnitChannelInfo` expose existing simulator cast identity in their query tuples. The source contract is the committed [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json), comparing Gethe `a89e9d0ceb7f6cd31e8fc5ca7df1a338ac0b1b58` with `49b69918fcdc77e109813281e4f537d45ec7dcbf`.
+`UnitCastingInfo` and `UnitChannelInfo` expose existing simulator cast identity in their query tuples. The source contract is the committed [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json), comparing Gethe `a89e9d0ceb7f6cd31e8fc5ca7df1a338ac0b1b58` with `49b69918fcdc77e109813281e4f537d45ec7dcbf`.
 
 ## What it must do
 

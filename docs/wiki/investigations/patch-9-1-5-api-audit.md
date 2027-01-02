@@ -6,7 +6,7 @@ Page 219137, revision 5920444 (January 1, 2024, 01:31:49 UTC), retrieved October
 
 169 inventory occurrences: 109 added, 60 removed; no changed inventory. Global API 70/46, widgets 8/0, events 8/9, CVars including commands 23/5. Every published header count matches. Register provenance records `--expand-shared-changes --capture-span-defaults` (plain inline Commands labels are recognized by default since the 9.2.0 integration; the opt-in flag was removed at integration). Plain inline Commands recognition reuses p920-page's markup interpretation, behind a new opt-in flag so prior registers do not change. Twenty-eight master later registers supersede; a one-line 9.2.0 integration placeholder precedes the later-register list.
 
-The unchanged extractor retains 18 nonblank occurrences: ten metadata and eight substantive pending statements. [Ledger](../../../data/patch-api/sources/9.1.5-page-coverage.json) accounts for all 188 unique IDs: 169 inventory, 18 extract and one historical build-caption context. Statuses: 111 bounded-coverage, eleven partial-development-green, 55 audit-pending and eleven metadata-only. Publication/absence is not signature, DTO, security or runtime policy proof. Initial sweep is 111 OK / 58 gaps; final is 122 OK / 47 gaps.
+The unchanged extractor retains 18 nonblank occurrences: ten metadata and eight substantive pending statements. [Ledger](../../../data/project/patch-api/sources/9.1.5-page-coverage.json) accounts for all 188 unique IDs: 169 inventory, 18 extract and one historical build-caption context. Statuses: 111 bounded-coverage, eleven partial-development-green, 55 audit-pending and eleven metadata-only. Publication/absence is not signature, DTO, security or runtime policy proof. Initial sweep is 111 OK / 58 gaps; final is 122 OK / 47 gaps.
 
 [Literal extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.1.5-session-2026-10-07/p915-extract-scout.json) assigns precise boundaries to tooltip inheritance, guild-bank mixin migration, legacy guild UI removal, Communities guild finder, hidden event trace logging, item-upgrade migration, hardware-event cursor deletion budget and NOSCRIPT protection. No static or unrelated test receives behavior credit. Two serialized historical CVar defaults differ: CameraFollowGamepadAdjustDelay and CameraFollowGamepadAdjustEaseIn `1.0` versus current `1.000000`. TTSUseCharacterSettings has neither value nor default (page default `1`); that remains an exact gap. Historical defaults are not overwritten.
 
@@ -83,7 +83,7 @@ Publication/absence only; exact known-gap fixtures match each passing case.
 ## Sources
 
 - [Pinned API response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.1.5-session-2026-10-07/p915-fetch.json).
-- [Register](../../../data/patch-api/sources/9.1.5-wikitext-register.json).
+- [Register](../../../data/project/patch-api/sources/9.1.5-wikitext-register.json).
 - [Qualified/bare scan](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.1.5-session-2026-10-07/p915-removal-consumers.json).
 - [Exact-name scan](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.1.5-session-2026-10-07/p915-removal-exact-consumers.json).
 - [Spec](../../specs/patch-9-1-5-publication-sweep.md).

@@ -19,10 +19,10 @@ fn pvp_ui_mainline_toc() -> PathBuf {
     pvp_ui_dir().join("Blizzard_PVPUI_Mainline.toc")
 }
 
-/// PTR 12.1.7 (`data/blizzard-ui-files/ptr.txt:2931`) ships one bare
+/// PTR 12.1.7 (`data/blizzard/blizzard-ui-files/ptr.txt:2931`) ships one bare
 /// `Blizzard_PVPUI.toc` whose `[Family]` entries resolve to `Mainline/`. The
 /// Retail-era caches pin flavor-split `_Mainline`/`_Mists` variants instead
-/// (`data/blizzard-ui-files/retail.txt:2616-2617`).
+/// (`data/blizzard/blizzard-ui-files/retail.txt:2616-2617`).
 fn pvp_ui_uses_single_toc_layout() -> bool {
     !pvp_ui_mainline_toc().exists()
 }
@@ -39,7 +39,7 @@ fn pvp_ui_mists_toc() -> PathBuf {
 /// `_Mainline` first for Retail and `_Mists` first for Mists, and
 /// `find_toc_file` (`:296`) returns the first existing suffix. The classic
 /// variant caches pin the Retail-era flavor TOCs
-/// (`data/blizzard-ui-files/mists.txt:1879-1880`) without the Retail-only
+/// (`data/blizzard/blizzard-ui-files/mists.txt:1879-1880`) without the Retail-only
 /// `*_Bootstrap.lua` files (`retail.txt:2621,2624`).
 fn pvp_ui_classic_variant() -> bool {
     wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Mists
@@ -169,7 +169,7 @@ fn blizzard_pvp_ui_find_toc_resolves_profile_toc() {
         assert_eq!(
             resolved, bare,
             "PTR 12.1.7 ships one bare `Blizzard_PVPUI.toc` and no `_Mainline`/\
-             `_Mists` variants (data/blizzard-ui-files/ptr.txt:2931). The\
+             `_Mists` variants (data/blizzard/blizzard-ui-files/ptr.txt:2931). The\
              `_Mainline` tier misses, so `find_toc_file` (src/loader/mod.rs:296)\
              falls through to the bare tier"
         );
@@ -287,7 +287,7 @@ fn blizzard_pvp_ui_mainline_declares_profile_dependencies() {
         deps, expected,
         "Retail 12.1.0 `_Mainline.toc` adds Blizzard_FrameXMLUtil; the classic \
          variant caches pin the same TOC without it \
-         (`data/blizzard-ui-files/mists.txt:1879`)"
+         (`data/blizzard/blizzard-ui-files/mists.txt:1879`)"
     );
 
     if pvp_ui_classic_variant() {
@@ -404,7 +404,7 @@ fn blizzard_pvp_ui_mainline_toc_declares_metadata_in_raw_bytes() {
             !raw.contains("## OptionalDeps"),
             "The classic variant caches pin `_Mainline.toc` without the Retail-only \
              `## OptionalDeps: Blizzard_Plunderstorm` line \
-             (`data/blizzard-ui-files/mists.txt:1879`)"
+             (`data/blizzard/blizzard-ui-files/mists.txt:1879`)"
         );
     } else {
         assert!(raw.contains(
@@ -453,7 +453,7 @@ fn blizzard_pvp_ui_mainline_lists_profile_files_with_variant_subdirectory() {
         "Retail 12.1.0.69497 Mainline TOC lists its bootstrap before the Lua, XML, \
          and shared localization files; the classic variant caches pin the same \
          TOC without the Retail-only `Mainline/Blizzard_PVPUI_Bootstrap.lua` \
-         (`data/blizzard-ui-files/mists.txt:1882-1883`)"
+         (`data/blizzard/blizzard-ui-files/mists.txt:1882-1883`)"
     );
 }
 }
@@ -477,7 +477,7 @@ fn blizzard_pvp_ui_mists_lists_profile_files_with_mists_subdirectory() {
         "Retail 12.1.0.69497 Mists TOC lists its bootstrap before the flavor files \
          and shared localization; the classic variant caches pin the same TOC \
          without the Retail-only `Mists/Blizzard_PVPUI_Bootstrap.lua` \
-         (`data/blizzard-ui-files/mists.txt:1884-1885`)"
+         (`data/blizzard/blizzard-ui-files/mists.txt:1884-1885`)"
     );
 }
 }

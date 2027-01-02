@@ -10,7 +10,7 @@ use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-const TABLE: &str = include_str!("../../../../data/aura_stat_changes.tsv");
+const TABLE: &str = include_str!("../../../../data/blizzard/aura_stat_changes.tsv");
 static CHANGES: LazyLock<HashMap<u32, Changes>> = LazyLock::new(read_table);
 
 #[derive(Default)]

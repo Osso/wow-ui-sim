@@ -1,6 +1,6 @@
 # Equipment-set slash command
 
-Retail 12.0.5 prose rows `prose-2026-03-25-121` and `prose-2026-03-31-178` in [source notes](../../data/patch-api/sources/12.0.5-api-changes.txt) state: “Using the /equipset command with an unknown or invalid set name no longer causes Lua errors.” This bounded slice connects the existing macro text dispatcher to the existing equipment-manager records and equip transition.
+Retail 12.0.5 prose rows `prose-2026-03-25-121` and `prose-2026-03-31-178` in [source notes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) state: “Using the /equipset command with an unknown or invalid set name no longer causes Lua errors.” This bounded slice connects the existing macro text dispatcher to the existing equipment-manager records and equip transition.
 
 ## What it must do
 
@@ -32,7 +32,7 @@ Inputs and producer landed together in `92e4ea045`. RED with producers withheld:
 
 Main accepts an independent GPT-6.1-sol source review (it did not rerun tests): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b97-verify-quest-equipset.md) SHA256 `bc83a97ae035ad51aef209367c4fb540040549f7710865e75e2d521d77470a01`. Name-resolution policy is inferred and only partly tested (casing, names with spaces). Checked requirements are bounded simulator proof on the tested fixtures, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-25-121, prose-2026-03-31-178 under new capability `equipment-set-command`; **110 capabilities/362 IDs; 71 pending /243 bounded /15 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-25-121, prose-2026-03-31-178 under new capability `equipment-set-command`; **110 capabilities/362 IDs; 71 pending /243 bounded /15 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

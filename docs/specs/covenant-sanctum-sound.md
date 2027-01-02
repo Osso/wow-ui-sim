@@ -14,7 +14,7 @@ The original Sanctum retrieves the active Covenant's display data on opening. Th
 ## Implementation inventory
 
 - `crates/sim-quests/src/c_api/covenant_display.rs` — publishes the pinned Retail fields.
-- `data/db2/retail-12.1.5.70783/covenant-display.provenance.json` — source hashes, join inputs, and sound column order.
+- `data/blizzard/db2/retail-12.1.5.70783/covenant-display.provenance.json` — source hashes, join inputs, and sound column order.
 
 ## Tests asserting this spec
 

@@ -1,6 +1,6 @@
 # Private-aura sound Add context
 
-Bounded simulator model for the remaining Add clause in `data/patch-api/sources/12.0.5-api-changes.txt:168` (prose-2026-03-31-168). The source limits restrictions to encounters/M+/PvP matches. Existing [sound removal](private-aura-sound-removal.md) is a separate accepted slice. Cached later-client `UnitAuraDocumentation.lua`, `UnitConstantsDocumentation.lua` and the complete actual deprecated 12.1 chunk establish the modern signature, sound fields and legacy delegation; not native 12.0.5 parity. See [Lua API architecture](../wiki/systems/lua-api.md).
+Bounded simulator model for the remaining Add clause in `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:168` (prose-2026-03-31-168). The source limits restrictions to encounters/M+/PvP matches. Existing [sound removal](private-aura-sound-removal.md) is a separate accepted slice. Cached later-client `UnitAuraDocumentation.lua`, `UnitConstantsDocumentation.lua` and the complete actual deprecated 12.1 chunk establish the modern signature, sound fields and legacy delegation; not native 12.0.5 parity. See [Lua API architecture](../wiki/systems/lua-api.md).
 
 All registration, allocator, input-validation, error, secure-caller and context-mapping policies below are **INFERRED**. No native probe or compiled proof has been run by this authoring slice.
 
@@ -49,7 +49,7 @@ Commit `4d142e325`. RED: 0 PASS / 8 FAIL. GREEN: 8/8. This section supersedes wo
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun), [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b99-verify-auras-nav.md) SHA256 `c810ea3b9a7e3468a21bae71c13d18bedfe71c13c51e4438eb1f8a280ef11b20`. Secure-caller permission inferred; PvP flag has no runtime writer; row 117 superseded for Remove. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-31-168 bounded-coverage, prose-2026-03-25-117 partial-development-green under capability `private-aura-sound-add-context`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-31-168 bounded-coverage, prose-2026-03-25-117 partial-development-green under capability `private-aura-sound-add-context`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

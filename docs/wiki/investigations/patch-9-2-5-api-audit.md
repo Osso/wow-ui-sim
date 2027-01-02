@@ -10,7 +10,7 @@ Page 237255, revision 2301036 (September 3, 2022, 02:10:47 UTC), retrieved Octob
 
 84 inventory occurrences: 55 added, 18 removed, 11 changed. Global API 44/16/11, widgets 1/0/0, events 7/2/0, CVars 3/0/0. All published counts match. All 27 later registers, 9.2.7 through 12.1.0, supersede this page.
 
-[Ledger](../../../data/patch-api/sources/9.2.5-page-coverage.json) accounts for 220 unique IDs: 84 inventory, 135 nonblank extract and one historical build-caption context. Statuses: 33 bounded-coverage, 17 partial-development-green, 154 audit-pending, 16 metadata-only. The 154 pending IDs comprise 34 exact publication gaps and 120 substantive extract occurrences. Seventeen partially covered inventory rows retain explicit annotation, payload, creating-source or historical-default boundaries. Publication credit is not full behavior or compatibility credit.
+[Ledger](../../../data/project/patch-api/sources/9.2.5-page-coverage.json) accounts for 220 unique IDs: 84 inventory, 135 nonblank extract and one historical build-caption context. Statuses: 33 bounded-coverage, 17 partial-development-green, 154 audit-pending, 16 metadata-only. The 154 pending IDs comprise 34 exact publication gaps and 120 substantive extract occurrences. Seventeen partially covered inventory rows retain explicit annotation, payload, creating-source or historical-default boundaries. Publication credit is not full behavior or compatibility credit.
 
 [Literal scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.5-session-2026-10-07/p925-extract-scout.json) records every extract ID, literal and exact raw line. UnitPopup examples and warning, cross-faction policy, filter dropdowns, recent-player autocomplete, hidden-aura exclusion, historical UNIT_AURA fields, enum identities/values/aliases and populated calendar/club/LFG/widget DTO changes remain pending. Example fences and editorial labels have no runtime credit. No monkey-patching of Blizzard menu behavior or placeholder API added.
 
@@ -93,8 +93,8 @@ All commands explicitly used this worktree cwd and its own target directory. Ini
 ## Sources
 
 - [Pinned API response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.5-session-2026-10-07/p925-fetch.json) — exact revision and wikitext.
-- [Provenance](../../../data/patch-api/sources/9.2.5-api-changes.provenance.json) — retrieval and generation flags.
-- [Register](../../../data/patch-api/sources/9.2.5-wikitext-register.json) — inventory identities, defaults and annotations.
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/9.2.5-api-changes.provenance.json) — retrieval and generation flags.
+- [Register](../../../data/project/patch-api/sources/9.2.5-wikitext-register.json) — inventory identities, defaults and annotations.
 - [Spec](../../specs/patch-9-2-5-publication-sweep.md) — required proof and exclusions.
 
 ## See Also

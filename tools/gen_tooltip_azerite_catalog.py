@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = "12.1.5.70391"
 LOCALE = "enUS"
-DB2_DIR = ROOT / "data" / "db2" / f"retail-{BUILD}"
+DB2_DIR = ROOT / "data/blizzard" / "db2" / f"retail-{BUILD}"
 OUTPUT = ROOT / "crates/sim-items/src/c_api/tooltip_azerite_catalog_data.rs"
 PROVENANCE = DB2_DIR / "tooltip-azerite-catalog-provenance.json"
 ESSENCE_COLUMNS = ("ID", "Name_lang")

@@ -14,8 +14,8 @@ for how to distinguish client strings and tables from third-party data and proje
 
 ## Community listfile
 
-- File: `data/wow-ui-sim-listfile.csv`, a part of the list; the release is in
-  `data/wow-ui-sim-listfile.provenance.json`.
+- File: `data/third-party/wow-listfile/wow-ui-sim-listfile.csv`, a part of the list; the release is in
+  `data/third-party/wow-listfile/wow-ui-sim-listfile.provenance.json`.
 - Source: https://github.com/wowdev/wow-listfile. The project states no license.
 
 ## WoWDBDefs
@@ -37,7 +37,7 @@ for how to distinguish client strings and tables from third-party data and proje
 - Commits that the file headers name: `69a3654e08305de6fd5ce3533faf7e5597135109`,
   `74352f0cca5771652346baf862081ec87ebbe129`, `3f355e4de3b285280555d8f2d140e9b508cf1c2c`,
   `10b4a6c1b19c05ca0e0742b8d904038bcf001b67`. The other files name no commit.
-- License: MIT, also in `data/cvars-info/LICENSE.wowless`:
+- License: MIT, also in `data/third-party/wowless/cvars-info/LICENSE.wowless`:
 
 ```text
 MIT License

@@ -22,7 +22,7 @@ Audit the pinned retail 2013 API page and its separately pinned diff. [Audit](..
 - `tests/patch_5_3_0_publication_sweep.rs`: register-driven cached discovery.
 - `tests/patch_5_3_0_behavior.rs`: bounded existing role backing and absence assertions.
 - `tools/gen_patch_wikitext_register.py`: opt-in caption/transclusion/handler parsers.
-- `data/patch-api/sources/5.3.0-*`: source pins, register, extract and accounting.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/5.3.0-*`: source pins, register, extract and accounting.
 
 ## Tests asserting this spec
 

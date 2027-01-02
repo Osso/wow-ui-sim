@@ -11,7 +11,7 @@ The character pane of the Classic clients names the health and the mana that Spi
 
 ## How it works
 
-The coefficients are those of the class and level in the game tables `data/game-tables/` (sources in `provenance.json`). INFERRED: the 3.4.3 tables are those of 3.3.5.
+The coefficients are those of the class and level in the game tables `data/blizzard/game-tables/` (sources in `provenance.json`). INFERRED: the 3.4.3 tables are those of 3.3.5.
 
 ## Implementation inventory
 

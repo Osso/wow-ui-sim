@@ -48,14 +48,17 @@ impl ClassInfo {
 fn catalog() -> &'static HashMap<i64, ClassInfo> {
     static CATALOG: OnceLock<ClassCatalog> = OnceLock::new();
     #[cfg(feature = "client-retail")]
-    const DATA: &str =
-        include_str!("../../../../../data/character-creation/retail-12.1.5.70688-classes.json");
+    const DATA: &str = include_str!(
+        "../../../../../data/blizzard/character-creation/retail-12.1.5.70688-classes.json"
+    );
     #[cfg(feature = "client-ptr")]
-    const DATA: &str =
-        include_str!("../../../../../data/character-creation/ptr-12.1.7.70493-classes.json");
+    const DATA: &str = include_str!(
+        "../../../../../data/blizzard/character-creation/ptr-12.1.7.70493-classes.json"
+    );
     #[cfg(feature = "client-wowforever")]
-    const DATA: &str =
-        include_str!("../../../../../data/character-creation/wowforever-1.60.1.71619-classes.json");
+    const DATA: &str = include_str!(
+        "../../../../../data/blizzard/character-creation/wowforever-1.60.1.71619-classes.json"
+    );
     &CATALOG
         .get_or_init(|| serde_json::from_str(DATA).expect("valid character creation class catalog"))
         .classes

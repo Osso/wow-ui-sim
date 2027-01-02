@@ -2,7 +2,7 @@
 """Generate the durability cost tables of each client.
 
 Usage: tools/gen_repair_costs.py [--cache DIR]
-Writes crates/sim-data-profile/data/repair_costs_<client>.rs for each client.
+Writes crates/sim-data-profile/data/blizzard/repair_costs_<client>.rs for each client.
 """
 
 import argparse
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import BUILDS, MODERN_BUILDS, Tables
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 WEAPON_COLUMNS = [f"WeaponSubClassCost_{index}" for index in range(21)]
 ARMOR_COLUMNS = [f"ArmorSubClassCost_{index}" for index in range(8)]
 

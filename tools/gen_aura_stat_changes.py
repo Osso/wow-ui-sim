@@ -1,4 +1,4 @@
-"""Generate data/aura_stat_changes.tsv: the fixed amounts of `C_Spell.GetAuraStatChanges`.
+"""Generate data/blizzard/aura_stat_changes.tsv: the fixed amounts of `C_Spell.GetAuraStatChanges`.
 
 Rows: the Apply Aura effects of SpellEffect at difficulty 0. The aura types and the truncation are VERIFIED
 (clean-room answer 647, K). Only PTR has the maximum power type 418 and the stat changes. Amounts that depend on
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/aura_stat_changes.tsv"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/aura_stat_changes.tsv"
 CLIENTS = ("retail", "ptr", "wowforever")
 APPLY_AURA = "6"
 HEALTH_AURA = "34"

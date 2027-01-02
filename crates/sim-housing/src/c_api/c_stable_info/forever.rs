@@ -11,7 +11,7 @@ use sim_base::lua_api::globals::real::usage_errors::usage_error;
 // Native 70707 evidence: the retained row mask selects food ID minus one.
 // The TSV is in food-ID order, which is an INFERRED presentation order.
 const FAMILY_DIETS: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.70707/FamilyDiet.tsv");
+    include_str!("../../../../../data/blizzard/db2/wowforever-1.60.1.70707/FamilyDiet.tsv");
 
 fn family_foods(family: &str) -> Vec<&'static str> {
     for row in FAMILY_DIETS.lines().skip(1) {

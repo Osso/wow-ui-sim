@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/combat_ratings.tsv, the combat rating for one percent at each level.
+"""Write data/blizzard/combat_ratings.tsv, the combat rating for one percent at each level.
 
 See docs/specs/combat-rating-indices.md.
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 from classic_db2 import Tables, cache_argument
 from spell_amounts import read_game_table
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/combat_ratings.tsv"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/combat_ratings.tsv"
 # The order of `Rating` in crates/sim-base/src/combat_ratings.rs.
 COLUMNS = [
     "Crit - Melee",

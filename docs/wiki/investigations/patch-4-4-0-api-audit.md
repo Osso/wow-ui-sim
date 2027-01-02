@@ -4,7 +4,7 @@ Verified source accounting 2026-10-08, not runtime compatibility. Pinned **CLASS
 
 ## Exact occurrence/capability proof matrix
 
-[Ledger](../../../data/patch-api/sources/4.4.0-page-coverage.json) retains each nonblank source line literally. Wikitext and plaintext line numbers coincide; blank lines 2, 7, 11 and 13 remain in both files, without capability rows.
+[Ledger](../../../data/project/patch-api/sources/4.4.0-page-coverage.json) retains each nonblank source line literally. Wikitext and plaintext line numbers coincide; blank lines 2, 7, 11 and 13 remain in both files, without capability rows.
 
 | Source ID suffix / line | Literal subject | Status / exact proof limit |
 |---|---|---|
@@ -45,7 +45,7 @@ Final validator adds two acceptance tests (eleven total) that seal this receipt 
 
 ## Sources
 
-- [Wikitext](../../../data/patch-api/sources/4.4.0-api-changes.wikitext), [plaintext](../../../data/patch-api/sources/4.4.0-api-changes.txt), [ledger](../../../data/patch-api/sources/4.4.0-page-coverage.json).
+- [Wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/4.4.0-api-changes.wikitext), [plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/4.4.0-api-changes.txt), [ledger](../../../data/project/patch-api/sources/4.4.0-page-coverage.json).
 - [Response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.0-session-2026-10-08/source-response.json), [provenance](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.0-session-2026-10-08/source-pin.json), [spec](../../specs/patch-4-4-0-source-accounting.md).
 
 ## See Also

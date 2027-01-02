@@ -202,13 +202,13 @@ fn a_collected_mount_is_a_known_spell_name() {
 }
 
 /// Forever: the spell that a bare name gives the seeded level 60 paladin, from the ranks of
-/// `data/spellbook/wowforever.tsv` (DB2 1.60.1.70707) and the rule of clean room answer 243
+/// `data/blizzard/spellbook/wowforever.tsv` (DB2 1.60.1.70707) and the rule of clean room answer 243
 /// section 4, the highest number in the subtext: Flash of Light Rank 6 and Hammer of Justice
 /// Rank 4.
 #[cfg(feature = "client-wowforever")]
 const PALADIN_NAME_SPELLS: &str = "FLASH, HAMMER = 19943, 10308";
 /// Retail: one paladin spell per name. The IDs and names are in
-/// `data/db2/retail-12.1.5.70783/SpellName.csv`. PTR has no SpellName table here: INFERRED same.
+/// `data/blizzard/db2/retail-12.1.5.70783/SpellName.csv`. PTR has no SpellName table here: INFERRED same.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 const PALADIN_NAME_SPELLS: &str = "FLASH, HAMMER = 19750, 853";
 

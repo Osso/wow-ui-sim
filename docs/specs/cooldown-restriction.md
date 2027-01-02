@@ -18,13 +18,13 @@ Implemented below; historical batch11/default-profile gates and [saved bounded R
 
 ### Source grounding
 
-Retained [12.0.5 register](../../data/patch-api/sources/12.0.5-register.json) IDs:
+Retained [12.0.5 register](../../data/project/patch-api/sources/12.0.5-register.json) IDs:
 
 - `global api-C_ActionBar-GetActionCharges-231`
 - `global api-C_Spell-GetSpellCharges-303`
 - `global api-C_SpellBook-GetSpellBookItemCharges-320`
 
-Each changes the former action/spell restriction annotation to `SecretWhenCooldownsRestricted`. The predicate is also retained in [12.0.0 register](../../data/patch-api/sources/12.0.0-register.json), symbol `C_Secrets.ShouldCooldownsBeSecret` (added API, null inputs, one boolean output); its [audit identifier](../../data/patch-api/12.0.0.json) is `added:C_Secrets.ShouldCooldownsBeSecret`.
+Each changes the former action/spell restriction annotation to `SecretWhenCooldownsRestricted`. The predicate is also retained in [12.0.0 register](../../data/project/patch-api/sources/12.0.0-register.json), symbol `C_Secrets.ShouldCooldownsBeSecret` (added API, null inputs, one boolean output); its [audit identifier](../../data/project/patch-api/12.0.0.json) is `added:C_Secrets.ShouldCooldownsBeSecret`.
 
 Exact local source directory: `/home/osso/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/`:
 
@@ -63,7 +63,7 @@ Executed source `b0b2bb5193ce7085c0045e04a5fe5d4f0a3c9201`, based on `10606898e`
 
 The new case executes the unchanged cached PTR ActionButton defaults/update/apply block (SHA-256 `1c4f8e4eca223d1b277b0ad4c044b40e2116afdaf708b4ee7dceb3db78b6390e`), real APIs and real Cooldown widgets. Public/authentic numeric-secret spell19750 selects normal `(12,80,1)`, charge `(12,40,2)`, LoC `(14,24,2)`; replacement clears normal/charge while retaining LoC. Unrestricted secure/tainted and restricted secure contexts preserve selector opacity and caller taint. Restricted-tainted widget setters remain excluded.
 
-Separate normal PTR `sound,gui,casc,client-ptr` startup exits0 with stdout byte-exact against `docs/baselines/ptr-lua-errors.json` (`[]` plus newline). `WOW_SIM_CASC`/`WOW_SIM_NO_SOUND` unset; child-only XDG storage starts with a byte-exact current persisted CVar copy; original before/after stat/hash unchanged (`startup-guards.json`). Whole-workspace fmt check and PTR package `cargo check --locked -j1` exit0 without diagnostics. Cargo/rustc1.99.0; async user units capped at9G.
+Separate normal PTR `sound,gui,casc,client-ptr` startup exits0 with stdout byte-exact against `data/project/baselines/ptr-lua-errors.json` (`[]` plus newline). `WOW_SIM_CASC`/`WOW_SIM_NO_SOUND` unset; child-only XDG storage starts with a byte-exact current persisted CVar copy; original before/after stat/hash unchanged (`startup-guards.json`). Whole-workspace fmt check and PTR package `cargo check --locked -j1` exit0 without diagnostics. Cargo/rustc1.99.0; async user units capped at9G.
 
 Post-proof rebase onto `032a3e7d8` yields test commits `3a10bce23` + `677247c03`, byte-identical test sources. Parent explicitly waived reruns: branch changes no timed-signal or text-column files; added base changes cover timed-signal source/test/spec and PTR text-column tests/spec. Evidence remains attributed to the executed revision, not fresh post-rebase execution. No native parity, live secret-ID provenance, rendered/full-suite/all-profile acceptance, secret-string support, action/book/shared-selector widening or Retail behavior change.
 

@@ -3,7 +3,7 @@
 hero tree and the node prices that are not 1.
 
 Usage: tools/gen_class_talent_trees.py [--cache DIR] [--check]
-Writes crates/sim-data/data/class_talent_trees.rs. Retail and PTR must give the same rows.
+Writes crates/sim-data/data/blizzard/class_talent_trees.rs. Retail and PTR must give the same rows.
 The tables come from wago.tools or from --cache; no installed client is needed, for --check too.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from classic_db2 import Tables
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data/data/class_talent_trees.rs"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data/data/blizzard/class_talent_trees.rs"
 
 
 def class_trees(tables):

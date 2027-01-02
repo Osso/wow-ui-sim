@@ -63,7 +63,7 @@ Validator reads shared source/test/tool/register inputs from recorded Git revisi
 ## Sources
 
 - [Spec](../../specs/patch-6-0-2-publication-sweep.md).
-- [Register](../../../data/patch-api/sources/6.0.2-wikitext-register.json), [ledger](../../../data/patch-api/sources/6.0.2-page-coverage.json).
+- [Register](../../../data/project/patch-api/sources/6.0.2-wikitext-register.json), [ledger](../../../data/project/patch-api/sources/6.0.2-page-coverage.json).
 - [Historical evidence gate](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/6.0.2-session-2026-10-08/validate.py), [integrated validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/6.0.2-session-2026-10-08/integrated/validate.py).
 - [Exact integrated commands and proof scope](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/6.0.2-session-2026-10-08/integrated/command-ledger.md).
 

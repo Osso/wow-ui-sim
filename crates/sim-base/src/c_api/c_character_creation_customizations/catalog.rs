@@ -11,14 +11,17 @@ const SUBCATEGORY: u32 = 2;
 const CHECKBOX: u32 = 1;
 
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
-const CATALOG_JSON: &str =
-    include_str!("../../../../../data/db2/retail-12.1.5.70688/character-creation-catalog.json");
+const CATALOG_JSON: &str = include_str!(
+    "../../../../../data/blizzard/db2/retail-12.1.5.70688/character-creation-catalog.json"
+);
 #[cfg(feature = "client-ptr")]
-const CATALOG_JSON: &str =
-    include_str!("../../../../../data/db2/ptr-12.1.7.70493/character-creation-catalog.json");
+const CATALOG_JSON: &str = include_str!(
+    "../../../../../data/blizzard/db2/ptr-12.1.7.70493/character-creation-catalog.json"
+);
 #[cfg(feature = "client-wowforever")]
-const CATALOG_JSON: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.71619/character-creation-catalog.json");
+const CATALOG_JSON: &str = include_str!(
+    "../../../../../data/blizzard/db2/wowforever-1.60.1.71619/character-creation-catalog.json"
+);
 
 pub static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
     serde_json::from_str(CATALOG_JSON).expect("invalid character creation DB2 projection")

@@ -15,7 +15,7 @@ use sim_base::lua_api::globals::missing_surface::encounter_journal::loot::LootRo
 use sim_base::lua_api::globals::missing_surface::encounter_journal::loot::drops_at;
 use sim_base::lua_api::globals::missing_surface::encounter_journal::loot::one_row_per_item;
 
-// Display labels (enUS): data/db2/retail-12.1.5.70783/GlobalStrings-ej-slot-subset.csv.
+// Display labels (enUS): data/blizzard/db2/retail-12.1.5.70783/GlobalStrings-ej-slot-subset.csv.
 // INFERRED R88h119: EncounterJournalItemMixin consumes slot as display-ready text.
 const INVENTORY_TYPE_SLOTS: &[(u8, &str)] = &[
     (1, "Head"),

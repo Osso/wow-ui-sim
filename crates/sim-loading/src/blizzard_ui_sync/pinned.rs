@@ -5,8 +5,8 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::sync::OnceLock;
 
-const INDEX: &str = include_str!("../../../../data/blizzard-ui-builds/ptr.json");
-const RETAIL_INDEX: &str = include_str!("../../../../data/blizzard-ui-builds/retail.json");
+const INDEX: &str = include_str!("../../../../data/blizzard/blizzard-ui-builds/ptr.json");
+const RETAIL_INDEX: &str = include_str!("../../../../data/blizzard/blizzard-ui-builds/retail.json");
 
 #[cfg(feature = "client-ptr")]
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -20,7 +20,7 @@ pub mod lua_api;
 pub use sim_lua_bridge as lua_bridge;
 pub mod recipe_products;
 pub mod screen;
-#[path = "../../../data/shown_item_types.rs"]
+#[path = "../../../data/blizzard/shown_item_types.rs"]
 mod shown_item_types;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::specializations;

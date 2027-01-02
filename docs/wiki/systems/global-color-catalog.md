@@ -6,7 +6,7 @@
 
 ### Source data
 
-**VERIFIED (authenticated local Retail 12.1.5.70783 CASC):** FileDataID 4328468 is WDC5, 14,262 bytes, table hash `B8BA5FB3`, layout `760E0516`, SHA-256 `aa23f7f48bf490e24f6dcb3c11b525279c0575f050ccc04682cb4f1af1159ef8`, and its MD5 matches the active local root. **VERIFIED (existing WDC5 reader):** the DB2 has 362 physical records and 5 copy records; all records decode, and the CSV contains 367 rows. The raw DB2 payload is not committed. Its copy pairs are preserved in [`GlobalColor.provenance.json`](../../../data/db2/retail-12.1.5.70783/GlobalColor.provenance.json).
+**VERIFIED (authenticated local Retail 12.1.5.70783 CASC):** FileDataID 4328468 is WDC5, 14,262 bytes, table hash `B8BA5FB3`, layout `760E0516`, SHA-256 `aa23f7f48bf490e24f6dcb3c11b525279c0575f050ccc04682cb4f1af1159ef8`, and its MD5 matches the active local root. **VERIFIED (existing WDC5 reader):** the DB2 has 362 physical records and 5 copy records; all records decode, and the CSV contains 367 rows. The raw DB2 payload is not committed. Its copy pairs are preserved in [`GlobalColor.provenance.json`](../../../data/blizzard/db2/retail-12.1.5.70783/GlobalColor.provenance.json).
 
 **VERIFIED (existing CSV exporter):** the export sorts the merged physical and copy rows by ID, so the CSV alone does not preserve the native feed phases. **VERIFIED (raw WDC5 section and copy table):** the decoded physical row IDs are ascending; copy pairs are `(173,56)`, `(174,57)`, `(175,58)`, `(148,145)`, `(355,328)`. **VERIFIED (generator source):** the generator separates the copy rows, sorts each phase by ID, visits main rows first, and visits auxiliary copies second.
 
@@ -35,7 +35,7 @@ The simulator formerly created an opaque white color for each unknown `*_COLOR` 
 ## Sources
 
 - [Retail `C_UIColor.GetColors` contract](../../specs/c-ui-color-get-colors.md) — versioned requirements and test scope.
-- [GlobalColor data provenance](../../../data/db2/retail-12.1.5.70783/GlobalColor.provenance.json) — build, CASC identity, hashes, DB2 copy pairs, and CSV row count.
+- [GlobalColor data provenance](../../../data/blizzard/db2/retail-12.1.5.70783/GlobalColor.provenance.json) — build, CASC identity, hashes, DB2 copy pairs, and CSV row count.
 - [Blizzard UI loading pipeline](../../addon-loading-pipeline.md) — TOC and addon load-order rules.
 - Local native evidence: `pr46-49-decomp-answers.md`, sections `C_UIColor.GetColors` (12414–12439) and R88o.3 (13036 onward), Retail 12.1.5.70688.
 

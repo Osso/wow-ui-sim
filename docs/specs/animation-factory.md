@@ -1,6 +1,6 @@
 # Animation factory
 
-`SimpleAnimGroup:CreateAnimation(animationType?, name?, templateName?)` returns an owned animation. Both pinned revisions have the same optional arguments; PTR adds an `AddAnimations` forbidden-aspect check. [Pinned register](../../data/patch-api/sources/12.1.5-register.json). The factory uses the requested animation type and resolves the template as an XML node; see [item 43 evidence](../wiki/systems/xml-template-system.md#createanimation-inherited-nodes-item-43).
+`SimpleAnimGroup:CreateAnimation(animationType?, name?, templateName?)` returns an owned animation. Both pinned revisions have the same optional arguments; PTR adds an `AddAnimations` forbidden-aspect check. [Pinned register](../../data/project/patch-api/sources/12.1.5-register.json). The factory uses the requested animation type and resolves the template as an XML node; see [item 43 evidence](../wiki/systems/xml-template-system.md#createanimation-inherited-nodes-item-43).
 
 ## What it must do
 

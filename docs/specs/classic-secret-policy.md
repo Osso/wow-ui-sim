@@ -1,6 +1,6 @@
 # Classic secret policy
 
-The 12.0.5 [source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 213–215 state that on Classic builds the secret value system is disabled, Midnight chat/guild restrictions are inactive, pre-Midnight taint and restricted actions stay active, and duration objects and curves are available.
+The 12.0.5 [source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 213–215 state that on Classic builds the secret value system is disabled, Midnight chat/guild restrictions are inactive, pre-Midnight taint and restricted actions stay active, and duration objects and curves are available.
 
 ## What it must do
 
@@ -34,7 +34,7 @@ Commit `ce418cbe4`. RED: 4 PASS / 3 FAIL under client-mists. GREEN: 7/7 new + 46
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun), [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/classic-secrets-review.md) SHA256 `edae62bd107133e94808f39f7015ff1fe3cd032a3edb4778387da80e09eb1333`. One Classic profile executed; line 214's chat/guild/combat-log clauses untested. Row 215 (documentation cleanup) stays pending. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-04-17-213 partial-development-green, prose-2026-04-17-214 partial-development-green under capability `classic-secret-policy`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-04-17-213 partial-development-green, prose-2026-04-17-214 partial-development-green under capability `classic-secret-policy`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

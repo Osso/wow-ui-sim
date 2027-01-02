@@ -1,6 +1,6 @@
 # PTR aura caster GUID
 
-`C_UnitAuras.GetAuraCasterGUID` queries the caster of an aura on a specific unit. The pinned contract is in [the 12.1.5 register](../../data/patch-api/sources/12.1.5-register.json); implementation is in [c_unit_auras.rs](../../crates/sim-combat/src/c_api/c_unit_auras.rs).
+`C_UnitAuras.GetAuraCasterGUID` queries the caster of an aura on a specific unit. The pinned contract is in [the 12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json); implementation is in [c_unit_auras.rs](../../crates/sim-combat/src/c_api/c_unit_auras.rs).
 
 ## What it must do
 

@@ -218,7 +218,7 @@ Independent historical audit `20366` is complete (`independent-report.md` in the
 - `Blizzard_APIDocumentationGenerated/BagIndexConstantsDocumentation.lua` in the pinned Forever 1.60.1.69913 cache — authoritative enum values
 - BetterBags `411a6f6ee1ea40eca8ac96927ccdd49a6aab3941` — motivating consumer loop
 - `/tmp/forever-bag-index-development-ledger.json` — RED/GREEN command and revision evidence
-- `data/forever-addon-audit/deep-dispositions.json` — offline Carbonite, EpicDamageMeter, and parked-runtime dispositions
+- `data/project/forever-addon-audit/deep-dispositions.json` — offline Carbonite, EpicDamageMeter, and parked-runtime dispositions
 - `/tmp/forever-addon-runtime/cvarsbackup-current-k5wyhwr5/ledger.json` — frozen CVarsBackup `GetNumBattlefieldScores` failure
 - `/tmp/forever-addon-audit/verify-datamine-catalog-ledger.json` — independent Datamine CVar/catalog proof
 - `/tmp/forever-addon-runtime/datamine-catalog-startup-b4hktcva/ledger.json` — invalidated false-negative `[]` startup observation

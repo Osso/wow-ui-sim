@@ -1,6 +1,6 @@
 # Patch 12.1 FrameXML Symbol Inventory
 
-Exhaustive human-readable status inventory for the local 12.1 FrameXML API snapshot. The machine SSOT is `data/patch-api/12.1-framexml.json`; its generated compact checklist is `docs/generated/patch-12-1-framexml-checklist.md`. This page prevents the broad 12.1 audit from silently treating parsed global APIs as the whole source scope.
+Exhaustive human-readable status inventory for the local 12.1 FrameXML API snapshot. The machine SSOT is `data/project/patch-api/12.1-framexml.json`; its generated compact checklist is `data/project/generated/patch-12-1-framexml-checklist.md`. This page prevents the broad 12.1 audit from silently treating parsed global APIs as the whole source scope.
 
 ## Content
 
@@ -174,7 +174,7 @@ Exhaustive human-readable status inventory for the local 12.1 FrameXML API snaps
 | `HideGuildBankFrame` | best-effort | Classified as snapshot/runtime mismatch: no definition exists in local PTR Blizzard Lua sources; focused PTR test explicitly loads `Blizzard_GuildBankUI` and verifies the wrapper remains absent. |
 | `HideInstanceBootDialog` | best-effort | VERIFIED (runtime): Full PTR loading confirms HideInstanceBootDialog callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
 | `HideInstanceLockDialog` | best-effort | VERIFIED (runtime): Full PTR loading confirms HideInstanceLockDialog callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
-| `HideItemUpgradeFrame` | best-effort | Classified as vendor-present: the pinned 70493 PTR cache ships `Blizzard_ItemUpgradeUI/Blizzard_ItemUpgradeUI_Bootstrap.lua` (`data/blizzard-ui-files/ptr.txt:2537`), whose line 13 defines `function HideItemUpgradeFrame()` guarding on `C_AddOns.IsAddOnLoaded` and delegating to `ItemUpgradeFrame_Hide`; the focused PTR test loads the full game UI plus the LoD addon, checks the global's debug source, invokes it, and confirms `ItemUpgradeFrame` stays hidden. The earlier reversed-name classification came from a stale local PTR snapshot. |
+| `HideItemUpgradeFrame` | best-effort | Classified as vendor-present: the pinned 70493 PTR cache ships `Blizzard_ItemUpgradeUI/Blizzard_ItemUpgradeUI_Bootstrap.lua` (`data/blizzard/blizzard-ui-files/ptr.txt:2537`), whose line 13 defines `function HideItemUpgradeFrame()` guarding on `C_AddOns.IsAddOnLoaded` and delegating to `ItemUpgradeFrame_Hide`; the focused PTR test loads the full game UI plus the LoD addon, checks the global's debug source, invokes it, and confirms `ItemUpgradeFrame` stays hidden. The earlier reversed-name classification came from a stale local PTR snapshot. |
 | `HideProfessionsCustomerOrdersFrame` | best-effort | Classified as snapshot/runtime mismatch: recursive local PTR source scan finds no definition; focused PTR test loads the required ProfessionsTemplates/AuctionHouse dependencies plus `Blizzard_ProfessionsCustomerOrders`, verifies the frame exists, and confirms the wrapper remains absent. |
 | `HideSummonConfirmationDialogs` | best-effort | VERIFIED (runtime): Full PTR loading confirms HideSummonConfirmationDialogs callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
 | `HouseFinderFrame_LoadUI` | best-effort | VERIFIED (runtime): Full PTR loading confirms HouseFinderFrame_LoadUI callable; a byte scan finds its token in pinned PTR source, but the source owner is not mapped. |
@@ -456,9 +456,9 @@ Exhaustive human-readable status inventory for the local 12.1 FrameXML API snaps
 
 ## Sources
 
-- [Raw 12.1 FrameXML patch list](../../../data/patch-api/sources/12.1-framexml.json) — checked-in exact added/removed symbol arrays.
-- [12.1 FrameXML audit register](../../../data/patch-api/12.1-framexml.json) — per-row machine SSOT and lifecycle/evidence metadata.
-- [Generated compact checklist](../../generated/patch-12-1-framexml-checklist.md) — one itemized line per patch-list occurrence.
+- [Raw 12.1 FrameXML patch list](../../../data/project/patch-api/sources/12.1-framexml.json) — checked-in exact added/removed symbol arrays.
+- [12.1 FrameXML audit register](../../../data/project/patch-api/12.1-framexml.json) — per-row machine SSOT and lifecycle/evidence metadata.
+- [Generated compact checklist](../../../data/project/generated/patch-12-1-framexml-checklist.md) — one itemized line per patch-list occurrence.
 - [PTR compatibility bootstrap](../../../src/ptr/compat_bootstrap.lua) — current CooldownManagerLayout wrappers and post-load dynamic `DifficultyUtil` color delegates.
 - [Global-function regressions](../../../src/loader/tests/wow_api_globals/global_functions.rs) — original `LoadAddOnWithErrorHandling` owner preservation test.
 - [PTR compatibility tests](../../../src/ptr/compat_bootstrap.rs) — focused reset, argument/return, hot-swap, missing-global, and preservation coverage for the five `DifficultyUtil` delegates.

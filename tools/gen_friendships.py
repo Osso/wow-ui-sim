@@ -1,4 +1,4 @@
-"""Generate data/friendships.tsv: the friendship factions with their ranks, and the Delves companions.
+"""Generate data/blizzard/friendships.tsv: the friendship factions with their ranks, and the Delves companions.
 
 Retail and PTR have the same rows; another build that differs stops the generator. Forever is left out: no faction of build 70707 has a friendship, and it has no PlayerCompanionInfo rows.
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 from classic_db2 import Tables, cache_argument
 from gen_item_use import effect_build
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/friendships.tsv"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/friendships.tsv"
 CLIENTS = ("retail", "ptr")
 COMPANION_COLUMNS = (
     "ID",

@@ -1,11 +1,11 @@
-"""Generate data/spell_ranges/<client>.bin: the range of a spell in its tooltip, and the rules of its costs.
+"""Generate data/blizzard/spell_ranges/<client>.bin: the range of a spell in its tooltip, and the rules of its costs.
 
 Little endian: u32 record count, u32 set count, the records, the sets.
 A record is a u32, sorted: the spell ID << 11 | the index of its set.
 A set is five u16: the flags, the hostile minimum and maximum, the friendly minimum and maximum, in whole
 yards. A maximum of 0 has no text. A spell without a range and without a flag has no record.
 Tables: SpellMisc at difficulty 0, SpellRange and SpellPower.
-Anniversary uses the file of Era. Builds, record counts and hashes: data/spell_ranges/provenance.json.
+Anniversary uses the file of Era. Builds, record counts and hashes: data/blizzard/spell_ranges/provenance.json.
 See docs/specs/spell-tooltip-cost.md.
 """
 
@@ -114,7 +114,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cache", help="directory of the DB2 CSV files; missing files are downloaded")
     cache = parser.parse_args().cache
-    folder = ROOT / "data/spell_ranges"
+    folder = ROOT / "data/blizzard/spell_ranges"
     folder.mkdir(exist_ok=True)
     provenance = {client: write_client(client, cache, folder) for client in (*BUILDS, *MAINLINE_BUILDS)}
     (folder / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")

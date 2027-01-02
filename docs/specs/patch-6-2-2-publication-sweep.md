@@ -19,7 +19,7 @@ Audit the pinned Warcraft Wiki pageid 122147, revision 6209268. Source contains 
 
 - `tests/patch_6_2_2_publication_sweep.rs` — zero-row prefork case; 6.2.4 and 7.0.1 placeholders precede 7.0.3 and later registers.
 - `tests/data/patch_6_2_2_sweep_known_gaps.json` — empty expected gap set.
-- `data/patch-api/sources/6.2.2-*` — source, provenance, extract, register, and metadata ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/6.2.2-*` — source, provenance, extract, register, and metadata ledger.
 - `data/patch-api/evidence/6.2.2-session-2026-10-08/validate.py` — read-only historical evidence gate.
 
 ## Tests asserting this spec

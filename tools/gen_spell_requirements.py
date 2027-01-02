@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the tools, the worn items and the reagents that a spell needs: `data/spell_requirements/`.
+"""Write the tools, the worn items and the reagents that a spell needs: `data/blizzard/spell_requirements/`.
 
 Usage: gen_spell_requirements.py CACHE_DIR [CLIENT...]
 
@@ -25,7 +25,7 @@ from pathlib import Path
 from classic_db2 import Tables
 from gen_item_effect_texts import write_rows
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/spell_requirements"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/spell_requirements"
 BUILDS = {
     "retail": "12.1.5.70783",
     "ptr": "12.1.7.70493",

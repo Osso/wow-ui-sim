@@ -40,7 +40,7 @@ PROFILES = {
 FLAG_BITS = {"account": 1, "character": 2, "locked": 4, "secure": 8, "readonly": 16}
 ROOT = Path(__file__).resolve().parents[1]
 BASE_URL = "https://raw.githubusercontent.com/wowless/wowless"
-LICENSE_PATH = "data/cvars-info/LICENSE.wowless"
+LICENSE_PATH = "data/third-party/wowless/cvars-info/LICENSE.wowless"
 
 
 def digest(data):
@@ -125,7 +125,7 @@ def encode_rust_flags(profile, version, flags):
         f"//! Native CVar flags for {profile}, snapshot {version}.",
         f"//! Source: wowless/wowless at {REVISION}.",
         "//! Regenerate with `python tools/gen_cvar_info.py`.",
-        "//! MIT-licensed data; see `data/cvars-info/LICENSE.wowless`.",
+        "//! MIT-licensed data; see `data/third-party/wowless/cvars-info/LICENSE.wowless`.",
         "",
         "#[rustfmt::skip]",
         "pub static CVAR_FLAGS: phf::Map<&'static str, u8> = phf::phf_map! {",
@@ -150,7 +150,7 @@ def generate(cache_dir):
         version = validate_snapshot(profile, build)
         flags = parse_flags(raw)
         encoded = encode_rust_flags(profile, version, flags)
-        output_path = f"crates/sim-data-profile/data/cvar_info_{profile}.rs"
+        output_path = f"crates/sim-data-profile/data/third-party/wowless/cvar_info_{profile}.rs"
         outputs[output_path] = encoded
         profiles[profile] = {
             "product": product,
@@ -176,7 +176,7 @@ def generate(cache_dir):
             "sha256": digest(raw),
         }
     outputs[LICENSE_PATH] = source("LICENSE", REVISION, cache_dir)
-    outputs["data/cvars-info/provenance.json"] = encode_json({
+    outputs["data/third-party/wowless/cvars-info/provenance.json"] = encode_json({
         "schema": 2,
         "source_repository": "https://github.com/wowless/wowless",
         "source_revision": REVISION,
@@ -234,7 +234,7 @@ def main():
     mismatches = write_outputs(outputs, args.check)
     if mismatches:
         parser.exit(1, "Out of date: " + ", ".join(mismatches) + "\n")
-    provenance = json.loads(outputs["data/cvars-info/provenance.json"])
+    provenance = json.loads(outputs["data/third-party/wowless/cvars-info/provenance.json"])
     counts = ", ".join(
         f"{profile}={provenance['profiles'][profile]['entries']}" for profile in PROFILES
     )

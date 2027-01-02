@@ -27,8 +27,8 @@ class WrathManifestTests(unittest.TestCase):
         self.repo = self.root / 'repo'
         self.snapshot = self.cache / 'wrath'
         self.receipt = self.snapshot / '.wow-ui-sim-wrath-source.json'
-        self.pin = self.repo / 'data/blizzard-ui-builds/wrath.json'
-        self.manifest = self.repo / 'data/blizzard-ui-files/wrath.txt'
+        self.pin = self.repo / 'data/blizzard/blizzard-ui-builds/wrath.json'
+        self.manifest = self.repo / 'data/blizzard/blizzard-ui-files/wrath.txt'
         self.write(self.snapshot / 'AddOns/Blizzard_Test/Test.lua', b'-- wrath addon\n')
         self.write(self.snapshot / 'FrameXML/FrameXML.toc', b'UIPanelTemplates.lua\n')
         self.write(self.snapshot / 'FrameXML/UIPanelTemplates.lua', b'-- wrath framexml\n')
@@ -42,7 +42,7 @@ class WrathManifestTests(unittest.TestCase):
             self.write(snapshot / 'Interface/AddOns/Blizzard_Test/Test.lua',
                        f'-- {profile} snapshot sentinel\r\n'.encode())
             self.write(snapshot / 'version.txt', f'{profile}-sentinel\n'.encode())
-            manifest = self.repo / f'data/blizzard-ui-files/{profile}.txt'
+            manifest = self.repo / f'data/blizzard/blizzard-ui-files/{profile}.txt'
             self.write(manifest, f'{profile}/Keep.lua\r\n'.encode())
             self.protected_roots.extend([snapshot, manifest])
         self.protected_before = self.protected_bytes()

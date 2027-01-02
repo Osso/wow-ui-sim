@@ -30,18 +30,21 @@ pub fn mana_per_second(sim: &SimState) -> f64 {
     let spirit = sim.player.stats.spirit.max(0.0);
     #[cfg(feature = "client-wrath")]
     {
-        let per_point = include_str!("../../../../../../data/game-tables/wrath/RegenMPPerSpt.txt");
+        let per_point =
+            include_str!("../../../../../../data/blizzard/game-tables/wrath/RegenMPPerSpt.txt");
         spirit * sim.player.stats.intellect.max(0.0).sqrt() * coefficient(per_point, sim)
     }
     #[cfg(feature = "client-mists")]
     {
-        let per_point = include_str!("../../../../../../data/game-tables/mists/RegenMPPerSpt.txt");
+        let per_point =
+            include_str!("../../../../../../data/blizzard/game-tables/mists/RegenMPPerSpt.txt");
         spirit * coefficient(per_point, sim)
     }
     #[cfg(vanilla_client_api)]
     {
-        let first = include_str!("../../../../../../data/game-tables/era/OCTRegenMP.txt");
-        let rest = include_str!("../../../../../../data/game-tables/era/RegenMPPerSpt.txt");
+        let first = include_str!("../../../../../../data/blizzard/game-tables/era/OCTRegenMP.txt");
+        let rest =
+            include_str!("../../../../../../data/blizzard/game-tables/era/RegenMPPerSpt.txt");
         in_two_parts(spirit, coefficient(first, sim), coefficient(rest, sim))
     }
 }
@@ -68,8 +71,10 @@ pub fn get_unit_mana_rate(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "client-wrath")]
 pub fn get_unit_health_rate(state: &mut LuaState) -> LuaResult<u32> {
     push_for_player(state, |sim| {
-        let first = include_str!("../../../../../../data/game-tables/wrath/OCTRegenHP.txt");
-        let rest = include_str!("../../../../../../data/game-tables/wrath/RegenHPPerSpt.txt");
+        let first =
+            include_str!("../../../../../../data/blizzard/game-tables/wrath/OCTRegenHP.txt");
+        let rest =
+            include_str!("../../../../../../data/blizzard/game-tables/wrath/RegenHPPerSpt.txt");
         let spirit = sim.player.stats.spirit.max(0.0);
         in_two_parts(spirit, coefficient(first, sim), coefficient(rest, sim))
     })

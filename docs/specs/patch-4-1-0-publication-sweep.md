@@ -1,6 +1,6 @@
 # Patch 4.1.0 publication and source accounting
 
-Account for the pinned historical retail [source](../../data/patch-api/sources/4.1.0-api-changes.wikitext), revision 4094671. Publication, prose/signature contracts and native parity are separate claims. See [audit](../wiki/investigations/patch-4-1-0-api-audit.md).
+Account for the pinned historical retail [source](../../data/third-party/warcraft-wiki/patch-api/sources/4.1.0-api-changes.wikitext), revision 4094671. Publication, prose/signature contracts and native parity are separate claims. See [audit](../wiki/investigations/patch-4-1-0-api-audit.md).
 
 ## What it must do
 
@@ -20,7 +20,7 @@ Account for the pinned historical retail [source](../../data/patch-api/sources/4
 
 - `tools/gen_patch_wikitext_register.py`: opt-in Cataclysm change-bullet parser.
 - `tools/test_patch_4_1_register.py`: concrete output and default-byte compatibility fixture.
-- `data/patch-api/sources/4.1.0-*`: frozen source, register, extraction and accounting.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/4.1.0-*`: frozen source, register, extraction and accounting.
 
 ## Tests asserting this spec
 

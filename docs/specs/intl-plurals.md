@@ -1,6 +1,6 @@
 # Intl plural selection
 
-PTR `C_Intl.SelectPlural` and `LuaLocaleContext:SelectPlural` select CLDR plural categories. Source contracts are pinned in `data/patch-api/sources/12.1.5-register.json`; implementation lives in `crates/sim-system/src/c_api/c_intl/plurals.rs`.
+PTR `C_Intl.SelectPlural` and `LuaLocaleContext:SelectPlural` select CLDR plural categories. Source contracts are pinned in `data/project/patch-api/sources/12.1.5-register.json`; implementation lives in `crates/sim-system/src/c_api/c_intl/plurals.rs`.
 
 ## What it must do
 

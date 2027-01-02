@@ -598,7 +598,7 @@ fn assert_retail_provenance_in_child() {
     )
     .unwrap();
     let index: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../data/blizzard-ui-builds/retail.json"
+        "../../../../data/blizzard/blizzard-ui-builds/retail.json"
     ))
     .unwrap();
     let pinned_version = index["version"].as_str().unwrap();

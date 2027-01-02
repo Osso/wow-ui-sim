@@ -53,13 +53,13 @@
 
 ## Implementation Inventory
 
-- `data/db2/retail-12.1.5.70783/GlobalColor.csv` — pinned source rows.
-- `data/db2/retail-12.1.5.70783/GlobalColor.provenance.json` — CASC, DB2, schema, copy-pair, and CSV provenance.
+- `data/blizzard/db2/retail-12.1.5.70783/GlobalColor.csv` — pinned source rows.
+- `data/blizzard/db2/retail-12.1.5.70783/GlobalColor.provenance.json` — CASC, DB2, schema, copy-pair, and CSV provenance.
 - `src/bin/wow_cli/gen_global_colors.rs` — `wow-cli generate global-colors` generator and feed/dedup/order rules.
-- `crates/sim-data-profile/data/global_colors_retail.rs` — **VERIFIED (generator output):** generated 361-row Retail export under the inferred 70688-to-70783 mapping.
+- `crates/sim-data-profile/data/blizzard/global_colors_retail.rs` — **VERIFIED (generator output):** generated 361-row Retail export under the inferred 70688-to-70783 mapping.
 - `src/c_api/c_ui_color.rs` — C API implementation; dual publication on Retail and PTR.
-- `data/db2/{era-1.15.9.70003,mists-5.5.4.70268}/GlobalColor.csv` and `global-color-provenance.json` — Classic rows. `wow-cli generate global-colors` writes `crates/sim-data-profile/data/global_colors_{era,mists}.rs` from them.
-- `data/db2/ptr-12.1.7.70493/GlobalColor.csv` and `provenance.json` — PTR rows; output `crates/sim-data-profile/data/global_colors_ptr.rs`.
+- `data/blizzard/db2/{era-1.15.9.70003,mists-5.5.4.70268}/GlobalColor.csv` and `global-color-provenance.json` — Classic rows. `wow-cli generate global-colors` writes `crates/sim-data-profile/data/blizzard/global_colors_{era,mists}.rs` from them.
+- `data/blizzard/db2/ptr-12.1.7.70493/GlobalColor.csv` and `provenance.json` — PTR rows; output `crates/sim-data-profile/data/blizzard/global_colors_ptr.rs`.
 - `src/lua_api/globals/font_strings_collection/colors.rs` — the Wrath startup globals; the other clients get theirs from `Color.lua`.
 
 ## Tests

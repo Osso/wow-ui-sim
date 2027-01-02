@@ -36,7 +36,7 @@ architecture or distro requires re-proving this explicit runtime closure.
 The UI source stage checks out Gethe revision
 `b9be9379719047977fca4dba1bb1d9988e8840b3` (selected Retail `12.1.5.70448`),
 compares its complete AddOns path set against the committed
-[Retail manifest](../data/blizzard-ui-files/retail.txt), and checks every file
+[Retail manifest](../data/blizzard/blizzard-ui-files/retail.txt), and checks every file
 before stamping completion/provenance. Provenance records the revision and
 manifest SHA256. It does not claim CASC origin. Future profile updates must
 move the source revision and manifest together; mismatches fail the image build.

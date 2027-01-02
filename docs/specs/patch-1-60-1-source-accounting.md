@@ -1,6 +1,6 @@
 # Patch 1.60.1 full literal SOURCE accounting
 
-Frozen page 707613/revision 6902509 (`2026-10-07T05:30:51Z`) lives in `data/patch-api/source-cache/legacy-2026-10-09`. The literal page identifies Forever/Camelot and TOC 16001, not an epoch inferred from the version number. [Audit/proof matrix](../wiki/investigations/patch-1-60-1-api-audit.md).
+Frozen page 707613/revision 6902509 (`2026-10-07T05:30:51Z`) lives in `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09`. The literal page identifies Forever/Camelot and TOC 16001, not an epoch inferred from the version number. [Audit/proof matrix](../wiki/investigations/patch-1-60-1-api-audit.md).
 
 ## What it must do
 - [x] Validate exact response/body bytes and manifest membership against the 101-page registry ending at 1.0.0, entirely offline.

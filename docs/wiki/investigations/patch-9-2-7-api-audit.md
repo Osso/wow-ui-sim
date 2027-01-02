@@ -6,7 +6,7 @@ Page 542130, revision 5227425 (September 4, 2022, 12:19:59 UTC), retrieved Octob
 
 Three inventory occurrences: two added events, one changed event. Added header count matches; no removals or retirement candidates. All 26 later registers, 10.0.0 through 12.1.0, supersede this page. Initial extraction retained only eight rows and silently lost the enumeration and structure sections because the page has no Global API heading. Event-only fixture reproduces the loss; level-two Events recognition restores 23 nonblank extract rows without changing previous extraction-mode outcomes. The audited extract has nine metadata rows (including documentation relocation) and fourteen substantive pending rows.
 
-[Ledger](../../../data/patch-api/sources/9.2.7-page-coverage.json) accounts for 27 unique IDs: three inventory, 23 extract and one historical build caption. Statuses: one bounded-coverage (current absence), two partial-development-green (event registration), fourteen audit-pending and ten metadata-only. The changed notification annotation stays attached to its inventory row with an explicit pending payload boundary. No metadata, static declaration or unrelated round-trip test receives runtime behavior credit.
+[Ledger](../../../data/project/patch-api/sources/9.2.7-page-coverage.json) accounts for 27 unique IDs: three inventory, 23 extract and one historical build caption. Statuses: one bounded-coverage (current absence), two partial-development-green (event registration), fourteen audit-pending and ten metadata-only. The changed notification annotation stays attached to its inventory row with an explicit pending payload boundary. No metadata, static declaration or unrelated round-trip test receives runtime behavior credit.
 
 ## Proof boundaries
 
@@ -67,7 +67,7 @@ All 138 pre-existing source/register/ledger inputs remain byte-identical. Every 
 ## Sources
 
 - [Retained API response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.7-session-2026-10-07/p927-fetch.json) — revision and original wikitext.
-- [Register](../../../data/patch-api/sources/9.2.7-wikitext-register.json) — exact inventory identities and lines.
+- [Register](../../../data/project/patch-api/sources/9.2.7-wikitext-register.json) — exact inventory identities and lines.
 - [Spec](../../specs/patch-9-2-7-publication-sweep.md) — required proof boundaries.
 - [Caller scan](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.7-session-2026-10-07/p927-whole-caller-scan.txt) — untruncated simulator callers.
 - [Cached source scan](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.7-session-2026-10-07/p927-cached-source-scan.txt) — read-only retail references.

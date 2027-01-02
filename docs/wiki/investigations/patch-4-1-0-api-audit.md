@@ -8,7 +8,7 @@ Existing flags produce an empty register for the page's `API changes` / `Event c
 
 ## Sources
 
-- [Pinned source](../../../data/patch-api/sources/4.1.0-api-changes.wikitext).
+- [Pinned source](../../../data/third-party/warcraft-wiki/patch-api/sources/4.1.0-api-changes.wikitext).
 - [Source receipt](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.1.0-session-2026-10-09/source-response.json).
 - [Spec](../../specs/patch-4-1-0-publication-sweep.md).
 
@@ -31,7 +31,7 @@ Existing flags produce an empty register for the page's `API changes` / `Event c
 | Combat-log signatures | Four named occurrences, both events on source lines 4/86 | hideCaster position 3 and following-argument shift native contract | Source only; current retail intentionally rejects script registrations |
 | Negative publication control | 31 → 32 gaps, exact fabricated global | No missing-case acceptance | Required exit 1; committed fixture unchanged |
 
-[Ledger](../../../data/patch-api/sources/4.1.0-page-coverage.json): **171 IDs = 81 inventory + 86 full-extract + 4 signature**; **50 bounded-coverage / 78 metadata-only / 43 audit-pending**. Callable no-ops, defaults and vendor deprecation wrappers receive publication-only credit, never modeled behavior. Precise per-row gap notes identify missing producer/state or unpinned input/output contracts; no speculative aliases, constants or shims added.
+[Ledger](../../../data/project/patch-api/sources/4.1.0-page-coverage.json): **171 IDs = 81 inventory + 86 full-extract + 4 signature**; **50 bounded-coverage / 78 metadata-only / 43 audit-pending**. Callable no-ops, defaults and vendor deprecation wrappers receive publication-only credit, never modeled behavior. Precise per-row gap notes identify missing producer/state or unpinned input/output contracts; no speculative aliases, constants or shims added.
 
 [Command ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.1.0-session-2026-10-09/command-ledger.json) pins revisions, commands, scopes, exits and retained logs. Development proof at `4f806105b`: parser fixture 1/1 at `84564092e`, own prefork 1/1, retail pet absence 1/1, supported Mists pet tests 2/2, negative exit 1. Headless attempts fail in pre-existing GUI-dependent harness construction; supported profiles subsequently pass. Formatting ran before code commits. No check/lint/readability/coverage/broad/all-publication/smoke/full-suite/final gate was run; main owns acceptance. Six inherited iced manifest warnings retained and unsuppressed. Native 2011 client receipts are absent.
 

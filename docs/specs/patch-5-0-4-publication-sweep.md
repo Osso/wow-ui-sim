@@ -20,7 +20,7 @@
 
 - `tests/patch_5_0_4_publication_sweep.rs`
 - `tests/patch_5_0_4_behavior.rs`
-- [Occurrence ledger](../../data/patch-api/sources/5.0.4-page-coverage.json)
+- [Occurrence ledger](../../data/project/patch-api/sources/5.0.4-page-coverage.json)
 - [Audit](../wiki/investigations/patch-5-0-4-api-audit.md)
 
 ## Out of scope

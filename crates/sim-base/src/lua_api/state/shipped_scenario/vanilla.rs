@@ -1,6 +1,6 @@
 //! Default reputation list of the Vanilla clients (Era and Anniversary).
 //!
-//! VERIFIED from client build 1.15.9.70003 (data/factions/era.tsv): faction IDs,
+//! VERIFIED from client build 1.15.9.70003 (data/blizzard/factions/era.tsv): faction IDs,
 //! headers, names, descriptions and base reputations. Which factions the list has
 //! is a simulator choice. Each standing is the base reputation of the record for
 //! the race and class of the player, also a simulator choice, not native evidence.
@@ -8,7 +8,7 @@
 use super::*;
 use crate::global_strings::get_global_string;
 
-const CATALOG: &str = include_str!("../../../../../../data/factions/era.tsv");
+const CATALOG: &str = include_str!("../../../../../../data/blizzard/factions/era.tsv");
 
 const ALLIANCE: u32 = 469;
 const HORDE: u32 = 67;

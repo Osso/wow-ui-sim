@@ -50,7 +50,7 @@ A separate source-accounting ledger retains direct prose and the full linked inv
 
 ## Frozen identities and scope
 
-Three byte-exact raw bodies were imported after matching SHA-256 against the fetch receipts. [Provenance](../../../data/patch-api/sources/12.1.7-api-changes.provenance.json) records each public URL, body size/hash, retrieval date and target. MediaWiki revision IDs were not observed and remain null; body hashes are the identities, not fabricated revision IDs. Direct HTTP requests returned 403; browser raw fetching succeeded without authentication. The optional `/notes` raw fetch returned 404 and is not imported as patch text.
+Three byte-exact raw bodies were imported after matching SHA-256 against the fetch receipts. [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/12.1.7-api-changes.provenance.json) records each public URL, body size/hash, retrieval date and target. MediaWiki revision IDs were not observed and remain null; body hashes are the identities, not fabricated revision IDs. Direct HTTP requests returned 403; browser raw fetching succeeded without authentication. The optional `/notes` raw fetch returned 404 and is not imported as patch text.
 
 The patch-page index gains a supplemental raw-page discovery entry. Its original allpages date/count/batches remain historical; the addition is not represented as a fresh exhaustive census or an observed page ID.
 
@@ -77,7 +77,7 @@ No Cargo, simulator startup, native execution, vendor synchronization or profile
 
 ## I4a: immutable companion, not applicability acceptance
 
-Verified static accounting: 2026-10-24. The [I4a contract](../../specs/patch-12-1-7-source-accounting.md#i4a-inherited-applicability-worklist) owns counts, pending source identity and acceptance limits. The [companion](../../../data/patch-api/sources/12.1.7-inherited-applicability.json) retains every literal occurrence with three independent profile records. No I0 bytes or historical seals change. No source-cache, decompiled-source or runtime observations were used.
+Verified static accounting: 2026-10-24. The [I4a contract](../../specs/patch-12-1-7-source-accounting.md#i4a-inherited-applicability-worklist) owns counts, pending source identity and acceptance limits. The [companion](../../../data/project/patch-api/sources/12.1.7-inherited-applicability.json) retains every literal occurrence with three independent profile records. No I0 bytes or historical seals change. No source-cache, decompiled-source or runtime observations were used.
 
 The validator first verifies frozen I0 hashes and reuses its raw-text reparse, then compares exact occurrence records, kind/domain, header disagreements, profile/proof states and historical joins. Source identity fields include optional defaults verbatim. Candidate test references require exact full-symbol occurrence at the recorded line and carry `LEXICAL_ONLY`; neither those references nor the old source candidates establish behavior, registration or selected ownership. Existing narrower behavior tests are not erased, but they receive no new inherited acceptance credit here.
 
@@ -99,7 +99,7 @@ These candidate publisher groups overlap until ownership is resolved; they are n
 
 ## I4b: conditional selected-source obligations
 
-Verified static staging: 2026-10-24. The [conditional contract](../../specs/patch-12-1-7-source-accounting.md#i4b-conditional-static-selection) owns counts and limitations. The [I4b overlay](../../../data/patch-api/sources/12.1.7-inherited-static.json) supplements, rather than mutates, I0/I4a. Its applicability decisions depend on unmerged I3 commit `e30d17b106ce76a872c2bdfe69f95b4ec215fd06`; no decision is effective on the stale 69594 I4b base.
+Verified static staging: 2026-10-24. The [conditional contract](../../specs/patch-12-1-7-source-accounting.md#i4b-conditional-static-selection) owns counts and limitations. The [I4b overlay](../../../data/project/patch-api/sources/12.1.7-inherited-static.json) supplements, rather than mutates, I0/I4a. Its applicability decisions depend on unmerged I3 commit `e30d17b106ce76a872c2bdfe69f95b4ec215fd06`; no decision is effective on the stale 69594 I4b base.
 
 The initial blocker was source identity, not missing simulator APIs. The parent authorized read-only use of I3's committed 70493 pin/manifest and private cache. Every one of its 4,578 files matched the pinned content size and MD5 content key. `tools/patch_12_1_7_static.py` requires exact pin/manifest SHA-256 values, matching cache provenance/completion and unchanged I0 hashes. An incomplete cache fails with exact missing paths instead of producing an empty scan or false absence result. Prefix-style `[AllowLoadTextLocale: zhCN]` browser entries are locale exclusions, not missing paths; a focused RED fixture prevents that diagnostic confusion.
 
@@ -111,7 +111,7 @@ The [static fixtures](../../../tools/test_patch_12_1_7_static.py) reject constan
 
 ## I4c: distinguish removal intent from selected source
 
-Verified static classification: 2026-10-24. The [I4c contract](../../specs/patch-12-1-7-source-accounting.md#i4c-removal-contradictions-and-excluded-publishers) owns counts and status meanings. Its [overlay](../../../data/patch-api/sources/12.1.7-inherited-i4c.json) is now the static disposition source; the earlier overlays remain immutable historical evidence. I3's exact source dependency is present in the I4c base, and every pinned cache file was authenticated again. No runtime was launched.
+Verified static classification: 2026-10-24. The [I4c contract](../../specs/patch-12-1-7-source-accounting.md#i4c-removal-contradictions-and-excluded-publishers) owns counts and status meanings. Its [overlay](../../../data/project/patch-api/sources/12.1.7-inherited-i4c.json) is now the static disposition source; the earlier overlays remain immutable historical evidence. I3's exact source dependency is present in the I4c base, and every pinned cache file was authenticated again. No runtime was launched.
 
 The main UNKNOWN class was not a missing implementation: most inherited FrameXML removals still have original selected Mainline definitions. Those definitions contradict a literal-source retirement obligation on PTR. Two extra surviving names use direct assignments rather than function declaration syntax. These observations cannot identify why a historical diff called a name removed, nor establish actual post-load globals. A repeated added/removed occurrence therefore receives separate source applicability rather than contradictory simultaneous runtime assertions.
 
@@ -123,14 +123,14 @@ A complete authenticated text inventory also records whether each exact literal 
 
 ## Sources
 
-- [12.1.7 raw patch text](../../../data/patch-api/sources/12.1.7-api-changes.wikitext) — direct prose, target and inherited link.
-- [TOC reference raw text](../../../data/patch-api/sources/12.1.7-toc-format.wikitext) — file variables, RegionalTextLocale and metadata restriction.
-- [Current linked 1.60.1 raw text](../../../data/patch-api/sources/12.1.7-inherited-1.60.1.wikitext) — inherited literal inventory and unchanged header disagreements.
-- [Source ledger](../../../data/patch-api/sources/12.1.7-source-accounting.json) — P01–P12 and deferred/UNKNOWN statuses.
-- [Inherited occurrence triage](../../../data/patch-api/sources/12.1.7-inherited-1.60.1.json) — full per-occurrence linkage and bounded lexical candidates.
+- [12.1.7 raw patch text](../../../data/third-party/warcraft-wiki/patch-api/sources/12.1.7-api-changes.wikitext) — direct prose, target and inherited link.
+- [TOC reference raw text](../../../data/third-party/warcraft-wiki/patch-api/sources/12.1.7-toc-format.wikitext) — file variables, RegionalTextLocale and metadata restriction.
+- [Current linked 1.60.1 raw text](../../../data/third-party/warcraft-wiki/patch-api/sources/12.1.7-inherited-1.60.1.wikitext) — inherited literal inventory and unchanged header disagreements.
+- [Source ledger](../../../data/project/patch-api/sources/12.1.7-source-accounting.json) — P01–P12 and deferred/UNKNOWN statuses.
+- [Inherited occurrence triage](../../../data/project/patch-api/sources/12.1.7-inherited-1.60.1.json) — full per-occurrence linkage and bounded lexical candidates.
 - [I4a validator](../../../tools/validate_patch_12_1_7_inherited.py) and [disposable controls](../../../tools/test_patch_12_1_7_inherited.py) — accounting/proof-separation boundary only.
-- [I4b classifier/validator](../../../tools/patch_12_1_7_static.py) and [static overlay](../../../data/patch-api/sources/12.1.7-inherited-static.json) — exact I3-dependent selected-source obligations, not runtime credit.
-- [I4c classifier/validator](../../../tools/patch_12_1_7_i4c.py) and [static dispositions](../../../data/patch-api/sources/12.1.7-inherited-i4c.json) — source survival, explicit publisher exclusions and exact unresolved questions; no native retirement credit.
+- [I4b classifier/validator](../../../tools/patch_12_1_7_static.py) and [static overlay](../../../data/project/patch-api/sources/12.1.7-inherited-static.json) — exact I3-dependent selected-source obligations, not runtime credit.
+- [I4c classifier/validator](../../../tools/patch_12_1_7_i4c.py) and [static dispositions](../../../data/project/patch-api/sources/12.1.7-inherited-i4c.json) — source survival, explicit publisher exclusions and exact unresolved questions; no native retirement credit.
 - [Runtime TOC selection](../../../src/loader/mod.rs), [TOC filters](../../../src/toc/mod.rs) and [XML path resolution](../../../src/loader/helpers.rs) — current simulator source-selection semantics.
 
 ## See Also

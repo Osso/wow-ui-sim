@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate data/recipe_sources/{retail,ptr}.tsv: where the recipes of the character come from.
+"""Generate data/blizzard/recipe_sources/{retail,ptr}.tsv: where the recipes of the character come from.
 
 Usage: python3 tools/gen_recipe_sources.py CACHE_DIR
 
-The recipes are those of data/professions/<client>.tsv. A row is: spell ID, faction (-1 both,
+The recipes are those of data/blizzard/professions/<client>.tsv. A row is: spell ID, faction (-1 both,
 0 Horde, 1 Alliance), source type from 0, source text. A recipe without a source has no row.
 """
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-DATA = Path(__file__).resolve().parents[1] / "data"
+DATA = Path(__file__).resolve().parents[1] / "data/blizzard"
 CLIENTS = ("retail", "ptr")
 NO_SOURCE = "-1"
 

@@ -16,7 +16,7 @@ All eight added/removed inventory header counts match. Existing 12.0.0/12.0.5/12
 | Extract prose | 110 | Audit-pending | 74 spell-policy/data plus 36 security/cooldown/model statements |
 | Extract editorial context | 51 | Metadata-only | Individual source-context rationale |
 
-[New page ledger](../../../data/patch-api/sources/12.0.1-page-coverage.json): **477 unique IDs**, **120 partial-development-green / 38 bounded-coverage / 252 audit-pending / 67 metadata-only**. Added/changed inventory greens mean publication only. Removed inventory greens bound absence or exact cached deprecation fallback attribution; they do not claim successor behavior. Existing page ledgers were not modified.
+[New page ledger](../../../data/project/patch-api/sources/12.0.1-page-coverage.json): **477 unique IDs**, **120 partial-development-green / 38 bounded-coverage / 252 audit-pending / 67 metadata-only**. Added/changed inventory greens mean publication only. Removed inventory greens bound absence or exact cached deprecation fallback attribution; they do not claim successor behavior. Existing page ledgers were not modified.
 
 ## Root causes and fixes
 
@@ -84,8 +84,8 @@ UnitCreatureID parsed a public numeric identifier even when the existing name/GU
 
 ## Sources
 
-- [Source provenance](../../../data/patch-api/sources/12.0.1-api-changes.provenance.json).
-- [Inventory register](../../../data/patch-api/sources/12.0.1-wikitext-register.json).
+- [Source provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/12.0.1-api-changes.provenance.json).
+- [Inventory register](../../../data/project/patch-api/sources/12.0.1-wikitext-register.json).
 - [Sweep contract](../../specs/patch-12-0-1-publication-sweep.md).
 - [Extract row scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.1-session-2026-10-06/p1201-extract-row-scout.json).
 

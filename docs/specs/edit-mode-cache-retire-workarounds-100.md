@@ -32,7 +32,7 @@ Registration matches shipped declarations/consumers: the 11 cache members are pu
 Retail, PTR, Forever, Mists, and also Era/Anniversary (their shipped
 `EditModeManagerDocumentation.lua` declares them and their cached consumers call them;
 PRESERVATION, no native byte evidence). Wrath has no Edit Mode entry in
-`data/blizzard-ui-files/wrath.txt`, no cached Edit Mode consumer and no shipped Edit Mode
+`data/blizzard/blizzard-ui-files/wrath.txt`, no cached Edit Mode consumer and no shipped Edit Mode
 declarations, so it publishes no `C_EditMode` members. `GetEditModeDefaultLayout` is
 PTR/Forever only; `OnEditModeExit` saves [the simulator copies](edit-mode-save.md) on the six
 profiles and does nothing without a saving session.

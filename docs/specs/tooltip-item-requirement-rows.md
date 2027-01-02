@@ -4,7 +4,7 @@ VERIFIED on Retail, PTR, Forever and Mists by the clean room answers 587, 591, 5
 
 ## Data
 
-- `tools/gen_use_requirements.py CACHE_DIR [CLIENT...]` writes `data/use_requirements/<client>-*.tsv` from `ItemSparse`, `ItemSet`, `SpellItemEnchantment`, `ChrRaces`, `SkillLine`, `SpellName` and `Faction`. `provenance.json` has the build and the hash of each table. Anniversary uses the files of Era.
+- `tools/gen_use_requirements.py CACHE_DIR [CLIENT...]` writes `data/blizzard/use_requirements/<client>-*.tsv` from `ItemSparse`, `ItemSet`, `SpellItemEnchantment`, `ChrRaces`, `SkillLine`, `SpellName` and `Faction`. `provenance.json` has the build and the hash of each table. Anniversary uses the files of Era.
 
 ## What it must do
 

@@ -1,6 +1,6 @@
 # Patch 7.2.5 publication sweep
 
-Audit [pinned Warcraft Wiki source](../../data/patch-api/sources/7.2.5-api-changes.wikitext), revision 4311256. Publication is not native behavior parity; see [audit](../wiki/investigations/patch-7-2-5-api-audit.md).
+Audit [pinned Warcraft Wiki source](../../data/third-party/warcraft-wiki/patch-api/sources/7.2.5-api-changes.wikitext), revision 4311256. Publication is not native behavior parity; see [audit](../wiki/investigations/patch-7-2-5-api-audit.md).
 
 ## What it must do
 

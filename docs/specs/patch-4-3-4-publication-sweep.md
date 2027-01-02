@@ -14,7 +14,7 @@ Audit only historical retail page 389302, revision 3743181 (2021-08-22T03:09:40Z
 
 ## Implementation inventory
 
-`data/patch-api/sources/4.3.4-*`, `tests/patch_4_3_4_publication_sweep.rs`, `tests/data/patch_4_3_4_sweep_known_gaps.json`, and `data/patch-api/evidence/4.3.4-session-2026-10-09/`. Retail clock binding: `src/lua_api/globals/register.rs`; behavioral tests: `tests/patch_4_3_4_session_clock.rs`.
+`data/{project,third-party/warcraft-wiki}/patch-api/sources/4.3.4-*`, `tests/patch_4_3_4_publication_sweep.rs`, `tests/data/patch_4_3_4_sweep_known_gaps.json`, and `data/patch-api/evidence/4.3.4-session-2026-10-09/`. Retail clock binding: `src/lua_api/globals/register.rs`; behavioral tests: `tests/patch_4_3_4_session_clock.rs`.
 
 ## Tests
 

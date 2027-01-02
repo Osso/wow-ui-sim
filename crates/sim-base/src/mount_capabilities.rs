@@ -9,7 +9,7 @@ use crate::spell_description_resolver::has_aura;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-const TABLE: &str = include_str!("../../../data/mount_capabilities.tsv");
+const TABLE: &str = include_str!("../../../data/blizzard/mount_capabilities.tsv");
 static CAPABILITIES: LazyLock<Capabilities> = LazyLock::new(read_table);
 
 /// The bits of `MountCapability.Flags`. VERIFIED on Retail, PTR, Forever and Mists (clean room answer 501, 3).

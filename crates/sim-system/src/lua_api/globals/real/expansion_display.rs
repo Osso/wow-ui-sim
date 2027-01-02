@@ -11,22 +11,26 @@ pub(super) use sim_base::lua_api::globals::real::expansion_display::ExpansionDis
 
 /// The client's own records.
 #[cfg(feature = "client-retail")]
-const CLIENT_RECORDS: &str =
-    include_str!("../../../../../../data/db2/retail-12.1.5.70783/expansion-display-records.json");
+const CLIENT_RECORDS: &str = include_str!(
+    "../../../../../../data/blizzard/db2/retail-12.1.5.70783/expansion-display-records.json"
+);
 #[cfg(feature = "client-ptr")]
-const CLIENT_RECORDS: &str =
-    include_str!("../../../../../../data/db2/ptr-12.1.7.70493/expansion-display-records.json");
+const CLIENT_RECORDS: &str = include_str!(
+    "../../../../../../data/blizzard/db2/ptr-12.1.7.70493/expansion-display-records.json"
+);
 #[cfg(feature = "client-wowforever")]
 const CLIENT_RECORDS: &str = include_str!(
-    "../../../../../../data/db2/wowforever-1.60.1.70707/expansion-display-records.json"
+    "../../../../../../data/blizzard/db2/wowforever-1.60.1.70707/expansion-display-records.json"
 );
 #[cfg(feature = "client-mists")]
-const CLIENT_RECORDS: &str =
-    include_str!("../../../../../../data/db2/mists-5.5.4.70268/expansion-display-records.json");
+const CLIENT_RECORDS: &str = include_str!(
+    "../../../../../../data/blizzard/db2/mists-5.5.4.70268/expansion-display-records.json"
+);
 // INFERRED: Anniversary uses the Era pin, as the rest of the simulator does.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const CLIENT_RECORDS: &str =
-    include_str!("../../../../../../data/db2/era-1.15.9.70003/expansion-display-records.json");
+const CLIENT_RECORDS: &str = include_str!(
+    "../../../../../../data/blizzard/db2/era-1.15.9.70003/expansion-display-records.json"
+);
 
 pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetExpansionDisplayInfo", query_expansion_display_info)

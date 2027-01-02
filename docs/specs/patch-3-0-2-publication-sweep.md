@@ -1,6 +1,6 @@
 # Retail Patch 3.0.2 frozen source audit
 
-Frozen page 482353/revision 4638841 (`2020-02-23T21:55:29Z`) is historical retail, not Wrath Classic. Source input lives in `data/patch-api/source-cache/legacy-2026-10-09`. [Audit](../wiki/investigations/patch-3-0-2-api-audit.md).
+Frozen page 482353/revision 4638841 (`2020-02-23T21:55:29Z`) is historical retail, not Wrath Classic. Source input lives in `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09`. [Audit](../wiki/investigations/patch-3-0-2-api-audit.md).
 
 ## What it must do
 - [x] Opt-in launch parser retains labeled NEW/UPDATED/MODIFIED/REMOVED, bare unknowns, template-linked calls, missing bullet, handlers and literal summary references; default bytes remain unchanged.
@@ -16,7 +16,7 @@ Frozen page 482353/revision 4638841 (`2020-02-23T21:55:29Z`) is historical retai
 
 ## Implementation inventory
 - `tools/gen_patch_wikitext_register.py`: opt-in `--wrath-launch-inventory`.
-- `data/patch-api/sources/3.0.2-*`: convenient frozen register, extract, coverage ledger and provenance.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/3.0.2-*`: convenient frozen register, extract, coverage ledger and provenance.
 - `data/patch-api/evidence/3.0.2-session-2026-10-09/accounting.py`: deterministic source ledger and precise limits.
 - Evidence `validate.py`: sealed original replay, independent of mutable sources/target/Git.
 - Evidence `original/` and `closures/`: distinct source-accounting and empty behavioral-claim archives.

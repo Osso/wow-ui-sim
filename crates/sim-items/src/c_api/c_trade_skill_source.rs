@@ -23,8 +23,10 @@ struct Source {
 /// Forever has no such table.
 static SOURCES: LazyLock<Vec<Source>> = LazyLock::new(|| {
     let table = match ACTIVE {
-        ClientProfile::Retail => include_str!("../../../../data/recipe_sources/retail.tsv"),
-        ClientProfile::Ptr => include_str!("../../../../data/recipe_sources/ptr.tsv"),
+        ClientProfile::Retail => {
+            include_str!("../../../../data/blizzard/recipe_sources/retail.tsv")
+        }
+        ClientProfile::Ptr => include_str!("../../../../data/blizzard/recipe_sources/ptr.tsv"),
         _ => "",
     };
     let rows = table.lines().filter(|row| !row.starts_with('#'));

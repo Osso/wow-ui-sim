@@ -1,6 +1,6 @@
 # CreateFrameWithOptions
 
-PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argument. Its declared fields and profile introduction come from the pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json). Implementation lives in `src/lua_api/globals/create_frame/`; lifecycle architecture is documented in [addon loading](../addon-loading-pipeline.md).
+PTR `CreateFrameWithOptions(options)` constructs a frame from a structured argument. Its declared fields and profile introduction come from the pinned [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json). Implementation lives in `src/lua_api/globals/create_frame/`; lifecycle architecture is documented in [addon loading](../addon-loading-pipeline.md).
 
 ## What it must do
 

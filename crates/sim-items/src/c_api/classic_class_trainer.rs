@@ -13,12 +13,12 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::LazyLock;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const TABLE: &str = include_str!("../../../../data/class_trainers/era.tsv");
+const TABLE: &str = include_str!("../../../../data/blizzard/class_trainers/era.tsv");
 /// Mists characters learn class spells by level; no trainer sells them.
 #[cfg(feature = "client-mists")]
 const TABLE: &str = "";
 #[cfg(feature = "client-wrath")]
-const TABLE: &str = include_str!("../../../../data/class_trainers/wrath.tsv");
+const TABLE: &str = include_str!("../../../../data/blizzard/class_trainers/wrath.tsv");
 
 /// INFERRED: copper for each square of the required level.
 const COPPER_PER_SQUARE_LEVEL: u32 = 12;

@@ -1,6 +1,6 @@
 # Calendar event identity lookup
 
-`C_Calendar.GetEventIndexInfo` exposes simulator-owned event-ID-to-position records. User selected generated test data in normal simulator sessions and location inputs as filters. [Dataset](../../data/calendar/demo-event-indices.json) uses numeric **simulator fixture IDs**, not native Calendar data. Current generated Calendar documentation declares required `eventID: CalendarEventID`, optional numeric `monthOffset`/`monthDay`, and a nilable DTO with `offsetMonths`, `monthDay`, `eventIndex`; it does not establish concrete native ID representation or hint outcomes. [Source boundary](../wiki/investigations/patch-8-1-0-api-audit.md#current-retail-calendar-query-contract--2026-10-10).
+`C_Calendar.GetEventIndexInfo` exposes simulator-owned event-ID-to-position records. User selected generated test data in normal simulator sessions and location inputs as filters. [Dataset](../../data/project/calendar/demo-event-indices.json) uses numeric **simulator fixture IDs**, not native Calendar data. Current generated Calendar documentation declares required `eventID: CalendarEventID`, optional numeric `monthOffset`/`monthDay`, and a nilable DTO with `offsetMonths`, `monthDay`, `eventIndex`; it does not establish concrete native ID representation or hint outcomes. [Source boundary](../wiki/investigations/patch-8-1-0-api-audit.md#current-retail-calendar-query-contract--2026-10-10).
 
 ## What it must do
 
@@ -18,7 +18,7 @@
 
 ## Implementation inventory
 
-- `data/calendar/demo-event-indices.json`: generated fixture source.
+- `data/project/calendar/demo-event-indices.json`: generated fixture source.
 - `src/c_api/c_calendar.rs`: modeled DTO/query/registration.
 - `SimState.calendar_event_indices`: owned positions, seeded from the demo dataset in normal defaults.
 

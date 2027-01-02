@@ -16,7 +16,8 @@ use crate::lua_api::globals::unit_stats::weapon_skill::slot_line;
 
 /// Names and descriptions of the weapon and defense lines of client build 1.15.9.70003.
 #[cfg(vanilla_client_api)]
-const SKILL_LINES: &str = include_str!("../../../../../../data/db2/era-1.15.9.70003/SkillLine.csv");
+const SKILL_LINES: &str =
+    include_str!("../../../../../../data/blizzard/db2/era-1.15.9.70003/SkillLine.csv");
 
 pub(super) fn header(name: &str) -> Skill {
     Skill {

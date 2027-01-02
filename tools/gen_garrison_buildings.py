@@ -2,7 +2,7 @@
 """Generate the garrison building catalogue: buildings, plots, specializations and site levels.
 
 Usage: tools/gen_garrison_buildings.py [--cache DIR]
-Writes crates/sim-data/data/garrison_buildings.tsv (format: tools/garrison_rows.py).
+Writes crates/sim-data/data/blizzard/garrison_buildings.tsv (format: tools/garrison_rows.py).
 
   B  building: ID, Horde name, Alliance name, description, tooltip, garrison type, building type,
      level, build seconds, currency, currency cost, gold cost, Horde and Alliance texture kit,

@@ -17,7 +17,7 @@ Account for Warcraft Wiki page 75033, revision 742761 (2023-02-01T00:52:10Z), ag
 
 ## Implementation inventory
 
-- `data/patch-api/sources/10.0.5-*` — pinned source, provenance, inventory and 160-ID coverage ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/10.0.5-*` — pinned source, provenance, inventory and 160-ID coverage ledger.
 - `src/c_api/patch_retired_members.rs` — separate 10.0.5 retirement constant under existing retail-only gate.
 - `tests/common/publication_sweep.rs` — shared current-publication classifier and later supersession.
 - `tests/data/patch_10_0_5_sweep_known_gaps.json` — exact reviewed gap IDs.

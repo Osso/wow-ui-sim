@@ -20,9 +20,9 @@ pub struct Flyout {
 }
 
 #[cfg(feature = "retail-12-1-5")]
-const ROWS: &str = include_str!("../../../../../../data/spellbook/flyouts-retail.tsv");
+const ROWS: &str = include_str!("../../../../../../data/blizzard/spellbook/flyouts-retail.tsv");
 #[cfg(feature = "client-wowforever")]
-const ROWS: &str = include_str!("../../../../../../data/spellbook/flyouts-wowforever.tsv");
+const ROWS: &str = include_str!("../../../../../../data/blizzard/spellbook/flyouts-wowforever.tsv");
 /// Not read for the other clients.
 #[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 const ROWS: &str = "";

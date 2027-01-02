@@ -16,7 +16,7 @@
 
 - Standing user authorization: delete binary artifacts from merged or superseded epochs under `~/.local/state/wow-ui-sim/{verification,handoff}`. Binary artifacts are ELF executables, rlib/rmeta/so/a files, and copied target/deps/incremental trees. Keep all text evidence and hashes. Record each deleted path, size and sha256 in a manifest. Skip epochs that active agents use and epochs modified in the last 6 hours.
 
-- Proof receipts live in `~/.local/state/wow-ui-sim` and are untracked. Never commit evidence trees such as `data/patch-api/evidence` or `data/test-perf/evidence`; `.gitignore` rejects both. A manifest that must cite removed evidence uses a `git:<commit>:<path>` reference.
+- Proof receipts live in `~/.local/state/wow-ui-sim` and are untracked. Never commit evidence trees such as `data/project/patch-api/evidence` or `data/project/test-perf/evidence`; `.gitignore` rejects both. A manifest that must cite removed evidence uses a `git:<commit>:<path>` reference.
 
 - Reuse the canonical `target/` by default. Alternate `CARGO_TARGET_DIR` caches are limited to four reusable slots: `~/.cache/wow-ui-sim-targets/slot-{0,1,3,4}` (slot 2 retired 2026-10-27; slot 4 restored 2026-12-05). Never create per-task, per-revision, or per-worktree target directories. Slot builds must use `scripts/slot-build.py`, which claims the lease with `--slot auto` (or omitted `--slot`) by exclusive `.owner` create, sets `CARGO_INCREMENTAL=0` by default, with opt-in bounded caching through `--incremental` (user decision 2026-12-04: lanes discarded the incremental cache after each compile, so it cost about 4 GiB per slot without reuse), and releases the lease when the supervised build exits; use `--run` or `--release --slot N --owner X` for tests outside cargo. The launcher prunes owned slots above a configurable cap; see [slot limits and usage](docs/remote-builds.md#local-slot-builds). Check active use before reassigning or pruning a slot; preserve proof logs and sealed artifacts outside build caches.
 
@@ -148,8 +148,8 @@ The image supports headless tests and `screenshot` using Mesa software Vulkan. I
 
 ## WoW Game Files
 
-- `~/.cache/wow-ui-sim/blizzard-ui` - Blizzard UI source cache used by profile runtime loading. Populate with `wow-cli casc sync-blizzard-ui`; the active profile's file list comes from `data/blizzard-ui-files/<profile>.txt`.
-- `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns` - Profile-scoped Blizzard UI runtime cache. Populate with `wow-cli casc sync-blizzard-ui` or `./scripts/init-worktree.sh`; the active Cargo `client-*` feature selects both the cache subdirectory (`retail`, `ptr`, `wrath`, `mists`, `era`, `anniversary`, `wowforever`) and the matching manifest in `data/blizzard-ui-files/`.
+- `~/.cache/wow-ui-sim/blizzard-ui` - Blizzard UI source cache used by profile runtime loading. Populate with `wow-cli casc sync-blizzard-ui`; the active profile's file list comes from `data/blizzard/blizzard-ui-files/<profile>.txt`.
+- `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns` - Profile-scoped Blizzard UI runtime cache. Populate with `wow-cli casc sync-blizzard-ui` or `./scripts/init-worktree.sh`; the active Cargo `client-*` feature selects both the cache subdirectory (`retail`, `ptr`, `wrath`, `mists`, `era`, `anniversary`, `wowforever`) and the matching manifest in `data/blizzard/blizzard-ui-files/`.
 - WoW install (default `/syncthing/World of Warcraft`, override via `WOW_INSTALL_PATH` or `WOW_DATA_PATH`; `asset_resolver::wow_install_path()` also tries common Linux/Wine/Lutris/WSL/macOS paths). The simulator reads textures and fonts directly from CASC via the `asset-resolver` crate (gated behind the `casc` feature, on by default). Set `WOW_SIM_CASC=0` to disable.
 
 ## Reference Implementations
@@ -284,7 +284,7 @@ If you find yourself writing `#[cfg(any(...))]` on a third site to gate the same
 
 ### Vendor pinning
 
-The Blizzard UI runtime cache is populated from the committed per-profile manifests and records a provenance file beside the completion marker. Manifest or listfile-source changes are deliberate changes — they tend to surface new gaps (or fix old ones) in the matching baseline at `docs/baselines/<profile>-lua-errors.json`. Re-capture the baseline after such a change and commit both together.
+The Blizzard UI runtime cache is populated from the committed per-profile manifests and records a provenance file beside the completion marker. Manifest or listfile-source changes are deliberate changes — they tend to surface new gaps (or fix old ones) in the matching baseline at `data/project/baselines/<profile>-lua-errors.json`. Re-capture the baseline after such a change and commit both together.
 
 ## Performance
 

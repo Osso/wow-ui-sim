@@ -16,7 +16,7 @@
 - `src/c_api/c_quest_log.rs` — query and admin input.
 - `crates/sim-base/src/lua_api/state/sim_state.rs` — supplied map-story relations.
 - `src/lua_api/state.rs` — empty initial state.
-- `tools/gen_zone_stories.py` — `data/zone_stories.tsv` from the client table.
+- `tools/gen_zone_stories.py` — `data/blizzard/zone_stories.tsv` from the client table.
 
 ## Tests asserting this spec
 

@@ -6,7 +6,7 @@
 //!   - ItemModifiedAppearance.csv
 //!   - ItemAppearance.csv
 //!
-//! Generates: crates/sim-data/data/items.rs
+//! Generates: crates/sim-data/data/blizzard/items.rs
 
 mod item_effects;
 
@@ -46,7 +46,7 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     run_shared()
 }
 
-const ITEM_DATA_OUTPUT_PATH: &str = "crates/sim-data/data/items.rs";
+const ITEM_DATA_OUTPUT_PATH: &str = "crates/sim-data/data/blizzard/items.rs";
 
 fn run_shared() -> Result<(), Box<dyn std::error::Error>> {
     let wow_data = wow_data_dir()?;
@@ -135,7 +135,7 @@ fn write_item_classifiers(wow_data: &Path) -> Result<(), Box<dyn std::error::Err
             spells.insert(field(&fields, &idx, "SpellID").parse::<u32>()?);
         }
     }
-    let mut out = File::create("crates/sim-data/data/item_classifiers.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/item_classifiers.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."
@@ -175,7 +175,7 @@ fn write_item_cursor_grid(wow_data: &Path) -> Result<(), Box<dyn std::error::Err
     })?;
     equipment_slotted.sort_unstable();
     battle_pets.sort_unstable();
-    let mut out = File::create("crates/sim-data/data/item_cursor_grid.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/item_cursor_grid.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."
@@ -204,7 +204,7 @@ fn collapse_id_ranges(ids: &[u32]) -> Vec<(u32, u32)> {
 }
 
 fn write_item_spell_metadata(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let mut out = File::create("crates/sim-data/data/item_spell_metadata.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/item_spell_metadata.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."
@@ -271,7 +271,7 @@ fn write_item_spell_ranges(wow_data: &Path) -> Result<(), Box<dyn std::error::Er
     let restrictions = collect_spell_target_restrictions(wow_data, &spells)?;
     let fallbacks = collect_difficulty_fallbacks(wow_data)?;
     let effects = collect_effect_targets(wow_data, &spells)?;
-    let mut out = File::create("crates/sim-data/data/item_spell_ranges.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/item_spell_ranges.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."
@@ -462,7 +462,7 @@ fn write_item_enchant_spells(wow_data: &Path) -> Result<(), Box<dyn std::error::
         }
     }
     spells.sort_unstable();
-    let mut out = File::create("crates/sim-data/data/item_enchants.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/item_enchants.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."
@@ -486,7 +486,7 @@ fn write_item_children(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>
     let records = open_records(&wow_data.join("ItemChildEquipment.csv"))?;
     let mut iter = records.iter();
     let idx = header_index(iter.next().ok_or("empty ItemChildEquipment.csv")?);
-    let mut out = File::create("crates/sim-data/data/item_children.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/item_children.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV export, build 12.1.5.70391 (enUS)."
@@ -558,7 +558,7 @@ fn write_gem_catalog(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> 
         }
     }
     gems.sort_unstable_by_key(|gem| gem.0);
-    let mut out = File::create("crates/sim-data/data/gem_items.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/gem_items.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."
@@ -574,7 +574,7 @@ fn write_gem_catalog(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> 
 
 /// Generate the localized class names used by item-type queries.
 fn write_item_categories(wow_data: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let mut out = File::create("crates/sim-data/data/item_categories.rs")?;
+    let mut out = File::create("crates/sim-data/data/blizzard/item_categories.rs")?;
     writeln!(
         out,
         "//! Generated from wago.tools DB2 CSV exports, build 12.1.5.70391 (enUS)."

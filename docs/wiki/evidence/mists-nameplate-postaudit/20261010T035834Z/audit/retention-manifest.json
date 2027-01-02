@@ -21,9 +21,9 @@
       "byte_identical": true,
       "file": "hashmanifest.json",
       "retained_bytes": 11748,
-      "retained_sha256": "835230d2fe7584abbd3cb34216b5d6074cb93f6b88f2b05b3224b3c471cf403b",
+      "retained_sha256": "720c4ca85da82100efe215f2feb8d86018730e90930611da0a17a73268e5472e",
       "source": "/home/osso/.local/state/wow-ui-sim/verification/mists-nameplate-current-postaudit/20261010T035834Z/audit/hashmanifest.json",
-      "source_sha256": "835230d2fe7584abbd3cb34216b5d6074cb93f6b88f2b05b3224b3c471cf403b"
+      "source_sha256": "720c4ca85da82100efe215f2feb8d86018730e90930611da0a17a73268e5472e"
     }
   ],
   "scope": "sanitized saved audit evidence only; no raw streams, source snapshots, vendor payloads or executable copies",

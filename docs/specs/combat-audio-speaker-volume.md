@@ -1,6 +1,6 @@
 # Combat-audio speaker-volume state
 
-Historical retail 12.0.0 contracts declare `C_CombatAudioAlert.GetSpeakerVolume() -> number` and `SetSpeakerVolume(newVal: number) -> success: boolean`, without a category argument. The pinned declarations live in `data/patch-api/sources/12.0.0-register.json`.
+Historical retail 12.0.0 contracts declare `C_CombatAudioAlert.GetSpeakerVolume() -> number` and `SetSpeakerVolume(newVal: number) -> success: boolean`, without a category argument. The pinned declarations live in `data/project/patch-api/sources/12.0.0-register.json`.
 
 ## What it must do
 

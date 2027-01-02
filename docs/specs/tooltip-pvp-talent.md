@@ -52,7 +52,7 @@ VERIFIED: Retail `C_TooltipInfo.GetPvpTalent` uses the PvP talent row to build s
 
 - `src/c_api/c_tooltip_info_pvp_talent.rs` — argument parsing, Retail catalog/producer, and Forever's supplied spell-tooltip path.
 - `crates/sim-base/src/c_api/c_tooltip_info_pvp_talent_data.rs` — generated Retail catalog rows.
-- `tools/gen_pvp_talent_catalog.py` and `data/pvp-talents/retail-12.1.5.70783/` — projection generator, CSV and source provenance.
+- `tools/gen_pvp_talent_catalog.py` and `data/blizzard/pvp-talents/retail-12.1.5.70783/` — projection generator, CSV and source provenance.
 - `src/c_api/tooltip_getter_args.rs` — shared numeric readers and Forever's numeric-string `luaIndex` conversion.
 - `src/lua_api/globals/missing_surface/tooltip_info/mod.rs` — C_TooltipInfo registration and existing spell-tooltip bridge.
 - `src/lua_api/globals/missing_surface/tooltip_info/spell.rs` — shared spell tooltip producer.

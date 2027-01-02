@@ -23,7 +23,7 @@ Frozen page 233195, revision 2259594, timestamp 2013-05-22T17:34:42Z. [Implement
 - `crates/sim-base/src/lua_api/state_types/character_world.rs`: existing nullable player-orientation field shared in player state, radians documented; initial unknown is simulator policy.
 - `crates/sim-system/src/lua_api/globals/real/player_facing.rs`, `real/mod.rs`, `globals/register.rs`: existing real getter now registered for retail; existing WowForever-only admin setter unchanged.
 - `tests/patch_3_1_0_publication_sweep.rs`: own publication and concrete radians-state cases.
-- `data/patch-api/sources/3.1.0-*`: source/register/full extract/current ledger/signature fixtures.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/3.1.0-*`: source/register/full extract/current ledger/signature fixtures.
 - `data/patch-api/evidence/3.1.0-session-2026-10-09/`: immutable original historical archive/validator; separate `current/` receipts.
 
 ## Tests asserting this spec

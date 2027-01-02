@@ -10,7 +10,7 @@
 
 ## Profile data and provenance
 
-Compile-time-selected catalogs live in `crates/sim-data-profile/data/item_effects_<profile>.rs`. Each catalog contains:
+Compile-time-selected catalogs live in `crates/sim-data-profile/data/blizzard/item_effects_<profile>.rs`. Each catalog contains:
 
 - `ITEM_EFFECTS`: `(item_id, effect_id, signed_spell_id, trigger, legacy_slot)` for every resolvable item/effect association.
 - `ITEM_EFFECT_METADATA`: sparse `(effect_id, specialization_id, player_condition_id)` rows, emitted only when an available metadata field is nonzero.
@@ -22,7 +22,7 @@ The pinned CSV builds are Retail 12.1.5.70575, PTR 12.1.7.70493, Wrath 3.4.3.542
 
 Retail additionally preserves every association value from the [historical mapping](https://github.com/Osso/wow-ui-sim/blob/d1196bd7dd0e25de561d342055f92c6f51ab0dfb/crates/sim-data/data/item_effects.rs). The generator merges that immutable, hash-checked input with all associations from the pinned CSVs. Historical values win for existing associations, while new associations remain. This retains item `285065` without a second runtime catalog or supplement lookup. The historical source is an input to generation; the old shared mapping is no longer compiled.
 
-`wow-cli generate items --profile PROFILE --build VERSION [--csv-dir DIR] [--retail-baseline PATH]` writes the selected catalog and `data/item-effects/<profile>-provenance.json`. The optional Retail baseline path supplies a local copy of the same immutable input and must pass its canonical-LF hash check. Other profiles reject that option. Retail, PTR and Forever can omit `--build` to use the current UI pin; the other four Classic profiles require an explicit item-data build. Omitting `--profile` runs the common-data generator, which no longer owns item-effect output.
+`wow-cli generate items --profile PROFILE --build VERSION [--csv-dir DIR] [--retail-baseline PATH]` writes the selected catalog and `data/blizzard/item-effects/<profile>-provenance.json`. The optional Retail baseline path supplies a local copy of the same immutable input and must pass its canonical-LF hash check. Other profiles reject that option. Retail, PTR and Forever can omit `--build` to use the current UI pin; the other four Classic profiles require an explicit item-data build. Omitting `--profile` runs the common-data generator, which no longer owns item-effect output.
 
 Retail, PTR and Forever join the `ItemEffect` and `ItemXItemEffect` CSVs. The other four Classic profiles use `ItemEffect.ParentItemID`. The names of the spells come from the [client spell table](client-spell-table.md). Provenance records source URLs, hashes and byte counts, association sources, resolved/output counts, sparse metadata columns, unresolved associations and the generation command. Retail also records the immutable historical source and merge policy.
 

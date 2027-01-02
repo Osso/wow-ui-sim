@@ -1,6 +1,6 @@
 # Area POI 12.0.5 boolean publication
 
-`C_AreaPoiInfo.GetAreaPOIInfo` must publish the two AreaPOIInfo additions in [retained 12.0.5 changes](../../data/patch-api/sources/12.0.5-api-changes.txt), lines 627–629. Cached retail `Blizzard_APIDocumentationGenerated/AreaPoiInfoDocumentation.lua`, lines 177–178, declares both fields nonnil booleans and `isLocked` default false. It does not declare an `isSuppressible` default. See [Lua API architecture](../lua-api.md).
+`C_AreaPoiInfo.GetAreaPOIInfo` must publish the two AreaPOIInfo additions in [retained 12.0.5 changes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), lines 627–629. Cached retail `Blizzard_APIDocumentationGenerated/AreaPoiInfoDocumentation.lua`, lines 177–178, declares both fields nonnil booleans and `isLocked` default false. It does not declare an `isSuppressible` default. See [Lua API architecture](../lua-api.md).
 
 ## What it must do
 

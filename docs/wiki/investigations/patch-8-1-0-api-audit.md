@@ -6,9 +6,9 @@ Verified source on 2026-10-08: Warcraft Wiki page **464337**, revision **4462737
 
 ## Source accounting
 
-[Raw source, provenance, extract, register and ledger](../../../data/patch-api/sources/8.1.0-page-coverage.json) retain **145 API occurrences and 28 extract occurrences: 173 ledger identities**. Both sides of two calendar renames count separately. The CVar table has 18 additions and 14 removals; parsed counts match the source headers. The build/citation caption lives in the extract, not a duplicated ledger context row. Two literal `?` statements remain source uncertainty; 26 extract rows are metadata, including namespace notes, headings and unexpanded references/links.
+[Raw source, provenance, extract, register and ledger](../../../data/project/patch-api/sources/8.1.0-page-coverage.json) retain **145 API occurrences and 28 extract occurrences: 173 ledger identities**. Both sides of two calendar renames count separately. The CVar table has 18 additions and 14 removals; parsed counts match the source headers. The build/citation caption lives in the extract, not a duplicated ledger context row. Two literal `?` statements remain source uncertainty; 26 extract rows are metadata, including namespace notes, headings and unexpanded references/links.
 
-Integration reuses master's `--legacy-api-bullets` and `--legacy-api-tables`; the duplicate bullet-parser commit was dropped. New tooling remains opt-in: generator `--legacy-api-renames`; extractor `--legacy-cvar-tables` retains captions while excluding table markup. [Provenance](../../../data/patch-api/sources/8.1.0-api-changes.provenance.json) records all flags. The sweep uses the real **8.1.5 then 8.2.0** registers before 8.2.5/later registers, not placeholders.
+Integration reuses master's `--legacy-api-bullets` and `--legacy-api-tables`; the duplicate bullet-parser commit was dropped. New tooling remains opt-in: generator `--legacy-api-renames`; extractor `--legacy-cvar-tables` retains captions while excluding table markup. [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.1.0-api-changes.provenance.json) records all flags. The sweep uses the real **8.1.5 then 8.2.0** registers before 8.2.5/later registers, not placeholders.
 
 ## Coverage matrix
 
@@ -118,9 +118,9 @@ Targeted integrated gates are recorded in `p810-proof.json`; acceptance is retai
 
 - [Live Retail GUI publication packet — 2026-10-12](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/live-retail-gui-providers-2026-10-12/README.md).
 
-- [Pinned page/provenance](../../../data/patch-api/sources/8.1.0-api-changes.provenance.json).
+- [Pinned page/provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.1.0-api-changes.provenance.json).
 - [Retained Blizzard DateAndTime documentation](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.1.0-session-2026-10-08/DateAndTimeDocumentation.lua) and its fetch receipt.
-- [Occurrence ledger](../../../data/patch-api/sources/8.1.0-page-coverage.json).
+- [Occurrence ledger](../../../data/project/patch-api/sources/8.1.0-page-coverage.json).
 - [Handoff procedure](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 
 ## See Also

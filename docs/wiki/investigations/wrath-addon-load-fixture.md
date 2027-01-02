@@ -86,7 +86,7 @@ Residual failures must be traced after the corrected fixture executes; missing-c
 
 ## Sources
 
-- [Derived auction data](../../../data/wrath-auction-catalog.json) and [provenance](../../../data/wrath-auction-catalog.provenance.json) — authenticated enUS projection with physical subclass order; raw DBCs are not committed.
+- [Derived auction data](../../../data/blizzard/wrath-auction-catalog.json) and [provenance](../../../data/blizzard/wrath-auction-catalog.provenance.json) — authenticated enUS projection with physical subclass order; raw DBCs are not committed.
 - [Read-only generator](../../../tools/gen_wrath_auction_catalog.py) — pinned raw hashes and record/string validation.
 - [Legacy LoD contract](../../specs/wrath-legacy-lod-apis.md) — native-evidence follow-up, held catalogs, INFERRED inputs and producer proof scope.
 - [Production startup](../../../src/bin/wow_sim/addon_loading.rs) — optional profile FrameXML precedes Blizzard addon iteration.

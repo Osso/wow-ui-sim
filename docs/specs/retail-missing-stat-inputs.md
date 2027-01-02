@@ -1,6 +1,6 @@
 # Retail stat inputs
 
-Ten previously absent retail globals from the [12.0.5 source](../../data/patch-api/sources/12.0.5-api-changes.txt) expose explicit simulator inputs, with [unit-stat output restriction](unit-stat-output-restriction.md). Generated `PlayerScriptDocumentation.lua` and `UnitDocumentation.lua` in the profile cache establish return names, order, and secrecy, not native numeric formulas.
+Ten previously absent retail globals from the [12.0.5 source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) expose explicit simulator inputs, with [unit-stat output restriction](unit-stat-output-restriction.md). Generated `PlayerScriptDocumentation.lua` and `UnitDocumentation.lua` in the profile cache establish return names, order, and secrecy, not native numeric formulas.
 
 ## What it must do
 
@@ -88,4 +88,4 @@ Restriction behavior is asserted by `character_stats::missing_apis::missing_stat
 
 Limits: one seeded value per row under restriction. Divisor130, percentage and flat-amount interpretations, `None` → 0 and missing-row zeros are simulator policy, not native formulas. R1–R5, pet haste and weapon attack power register only under `explicit-stat-inputs` (Retail and Forever); PTR and older profiles get no credit, and the Forever variants of 454/456/490 push plain numbers. Cached `AllowedWhenUntainted` selector policy for 418 and 516 is not a delta in these rows. Activation and native parity unverified. The unchecked requirements above keep their own status.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): eight rows `bounded-coverage` under new capability `existing-stat-models-restricted-outputs`; **90 capabilities/362 ordered IDs; 151 pending/193 bounded/11 partial/7 metadata**. The other eleven scouted rows (422, 434, 436, 440, 452, 464, 470, 472, 478, 488, 504) are constants or proxies and stay pending until real inputs exist.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): eight rows `bounded-coverage` under new capability `existing-stat-models-restricted-outputs`; **90 capabilities/362 ordered IDs; 151 pending/193 bounded/11 partial/7 metadata**. The other eleven scouted rows (422, 434, 436, 440, 452, 464, 470, 472, 478, 488, 504) are constants or proxies and stay pending until real inputs exist.

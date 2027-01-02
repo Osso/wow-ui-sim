@@ -18,7 +18,7 @@ Historical reconstruction, placeholders, vendor/cache edits, sibling/canonical w
 ## Sources
 
 - [Audit](../wiki/investigations/patch-9-1-5-api-audit.md).
-- `data/patch-api/sources/9.1.5-*`.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/9.1.5-*`.
 - `tests/patch_9_1_5_publication_sweep.rs`.
 
 ## Known gaps

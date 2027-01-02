@@ -1,6 +1,6 @@
 # Retail 12.1.0 aura-groups — C08
 
-Bounded simulator proof for [prose-2026-07-07-119; prose-2026-07-07-120; prose-2026-07-07-122; prose-2026-07-07-123; prose-2026-07-07-125; prose-2026-07-07-126](../../data/patch-api/sources/12.1.0-api-changes.txt), captured 2026-10-04. No native-client parity or live-service claim.
+Bounded simulator proof for [prose-2026-07-07-119; prose-2026-07-07-120; prose-2026-07-07-122; prose-2026-07-07-123; prose-2026-07-07-125; prose-2026-07-07-126](../../data/third-party/warcraft-wiki/patch-api/sources/12.1.0-api-changes.txt), captured 2026-10-04. No native-client parity or live-service claim.
 
 ## What it must do
 

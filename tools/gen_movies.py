@@ -2,7 +2,7 @@
 """Generate the movie IDs of each client from its own `Movie` table.
 
 Usage: tools/gen_movies.py [--cache DIR]
-Writes crates/sim-data-profile/data/movies_<client>.rs. The rules are in docs/specs/movie-start.md.
+Writes crates/sim-data-profile/data/blizzard/movies_<client>.rs. The rules are in docs/specs/movie-start.md.
 """
 
 import argparse
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def write_client(client, cache):

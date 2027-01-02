@@ -21,7 +21,7 @@ The simulator has no video. `StartMovie` and `StopMovie` exist on every client, 
 ## Implementation inventory
 
 - `crates/sim-frames/src/lua_api/frame/methods/widgets/movie.rs`: the three methods.
-- `crates/sim-data-profile/data/movies_<client>.rs`: the movie IDs, written by `tools/gen_movies.py`.
+- `crates/sim-data-profile/data/blizzard/movies_<client>.rs`: the movie IDs, written by `tools/gen_movies.py`.
 
 ## Tests asserting this spec
 

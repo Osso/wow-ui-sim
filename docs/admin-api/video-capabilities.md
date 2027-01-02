@@ -65,6 +65,6 @@ INFERRED: PTR reads these Retail 70688 rows too; the component table is not a pu
 
 VERIFIED (R88h240, Retail 70688): `GetGraphicsCVarValueForQualityLevel(name, index[, raid])` reads a numeric component step at a zero-based index from 0 to 9, with separate normal and raid contexts. A valid index with an unknown name returns one zero; an invalid index returns no values. The getter does not apply settings.
 
-VERIFIED (70688 component tables): each context has 13 public groups and 10 presets. Preset 0 starts at step 0; the step advances once when any component in the group changes. The simulator reads the [converted preset projection](../../data/retail-70688-graphics-preset-projection.rs), not host overrides or live or default CVar values.
+VERIFIED (70688 component tables): each context has 13 public groups and 10 presets. Preset 0 starts at step 0; the step advances once when any component in the group changes. The simulator reads the [converted preset projection](../../data/blizzard/retail-70688-graphics-preset-projection.rs), not host overrides or live or default CVar values.
 
 VERIFIED (R88h244, Retail 70688): public CVar names compare byte-exactly, but the native ASCII-mode preset scan matches component names without regard to case. The simulator projects that mode: `RAIDSSAO` matches `RAIDssao` and returns `0,0,0,1,2,3,3,4,4,4` at indices 0–9. The comparison mode in a particular live client is UNKNOWN.

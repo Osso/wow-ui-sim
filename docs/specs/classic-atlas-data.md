@@ -12,11 +12,11 @@
 
 ## Reproduction
 
-Source exports and listfile subsets are in `data/db2/mists-5.5.4.70268/` and `data/db2/era-1.15.9.70003/`; `atlas-provenance.json` in each records URLs and hashes. Every FDID has a community path.
+Source exports and listfile subsets are in `data/blizzard/db2/mists-5.5.4.70268/` and `data/blizzard/db2/era-1.15.9.70003/`; `atlas-provenance.json` in each records URLs and hashes. Every FDID has a community path.
 
 ```text
-wow-cli generate atlas --csv-dir data/db2/mists-5.5.4.70268 --listfile data/db2/mists-5.5.4.70268/listfile.csv --no-atlas-sets --output crates/sim-data-profile/data/atlas_mists.rs --elements-output crates/sim-data-profile/data/atlas_elements_mists.rs
-wow-cli generate atlas --csv-dir data/db2/era-1.15.9.70003 --listfile data/db2/era-1.15.9.70003/listfile.csv --no-atlas-sets --output crates/sim-data-profile/data/atlas_era.rs --elements-output crates/sim-data-profile/data/atlas_elements_era.rs
+wow-cli generate atlas --csv-dir data/blizzard/db2/mists-5.5.4.70268 --listfile data/third-party/wow-listfile/db2/mists-5.5.4.70268/listfile.csv --no-atlas-sets --output crates/sim-data-profile/data/blizzard/atlas_mists.rs --elements-output crates/sim-data-profile/data/blizzard/atlas_elements_mists.rs
+wow-cli generate atlas --csv-dir data/blizzard/db2/era-1.15.9.70003 --listfile data/third-party/wow-listfile/db2/era-1.15.9.70003/listfile.csv --no-atlas-sets --output crates/sim-data-profile/data/blizzard/atlas_era.rs --elements-output crates/sim-data-profile/data/blizzard/atlas_elements_era.rs
 ```
 
 ## Proof

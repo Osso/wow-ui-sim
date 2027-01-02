@@ -16,7 +16,7 @@ from pathlib import Path
 from gen_classic_enums import build_label, computed_meta, documented, documented_files, row, wowless_enums
 
 PRODUCTS = {"retail": "wow", "ptr": "wowt", "wowforever": "wowf"}
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 CAPTURED_CONSTANT = re.compile(r"    ['\"]?(\w+)['\"]?: (.+)")
 CAPTURED_ENUMS = (

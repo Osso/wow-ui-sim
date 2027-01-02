@@ -1,6 +1,6 @@
 # Tooltip texture insertion and text secrecy lifetime
 
-Bounded contracts for Retail audit rows `prose-2026-03-31-136` (texture insertion must not incorrectly mark tooltips secret) and `prose-2026-03-25-075` (secret tooltip text lines must not remain secret permanently), from [the registered patch source](../../data/patch-api/sources/12.0.5-api-changes.txt). These are distinct statements, not duplicate wording. Producers live in `src/lua_api/frame/methods/widgets/tooltip/` and `src/lua_api/frame/methods/text_attribute_event/text.rs`; see [frame data flow](../frame-data-flow.md). This is authored, unexecuted coverage, not audit acceptance.
+Bounded contracts for Retail audit rows `prose-2026-03-31-136` (texture insertion must not incorrectly mark tooltips secret) and `prose-2026-03-25-075` (secret tooltip text lines must not remain secret permanently), from [the registered patch source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt). These are distinct statements, not duplicate wording. Producers live in `src/lua_api/frame/methods/widgets/tooltip/` and `src/lua_api/frame/methods/text_attribute_event/text.rs`; see [frame data flow](../frame-data-flow.md). This is authored, unexecuted coverage, not audit acceptance.
 
 ## What it must do
 
@@ -50,7 +50,7 @@ Inputs and producer landed together in `92e4ea045`. RED with producers withheld:
 
 Main accepts an independent GPT-6.1-sol source review (it did not rerun tests): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b97-verify-tooltip-identity.md) SHA256 `c3581b79231718590e04709f79e717ba21d56434b8e1040ebcf9170098af6dab`. Row 136 is credited on an existing model with no producer change; immediate post-clear reads, right-side line reuse and geometry are untested. Checked requirements are bounded simulator proof on the tested fixtures, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-31-136, prose-2026-03-25-075 under new capability `tooltip-texture-secrecy`; **110 capabilities/362 IDs; 71 pending /243 bounded /15 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-31-136, prose-2026-03-25-075 under new capability `tooltip-texture-secrecy`; **110 capabilities/362 IDs; 71 pending /243 bounded /15 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

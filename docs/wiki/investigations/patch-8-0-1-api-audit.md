@@ -1,12 +1,12 @@
 # Patch 8.0.1 API audit
 
-Warcraft Wiki page **149302**, current revision **1463362** (2023-07-20T21:26:53Z), refetched 2026-10-08. [Raw source](../../../data/patch-api/sources/8.0.1-api-changes.wikitext), [provenance](../../../data/patch-api/sources/8.0.1-api-changes.provenance.json), [HTTP response/receipts](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-fetch-attempts.json). BFA pre-patch page contains 293 lines, mostly event lists; no additional linked-page content is silently inferred.
+Warcraft Wiki page **149302**, current revision **1463362** (2023-07-20T21:26:53Z), refetched 2026-10-08. [Raw source](../../../data/third-party/warcraft-wiki/patch-api/sources/8.0.1-api-changes.wikitext), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.0.1-api-changes.provenance.json), [HTTP response/receipts](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-fetch-attempts.json). BFA pre-patch page contains 293 lines, mostly event lists; no additional linked-page content is silently inferred.
 
 ## Complete source accounting
 
 Opt-in `--bfa-prepatch` handles top-level New namespaces, nested member bullets, prose removals (excluding replacement links after “Use”), plain named removals, and four-level Added/Removed event sections. Distinct from 8.1.5's `--legacy-api-bullets`; both behaviors survive rebase. Namespace roots and repeated glyph occurrences are retained. No numerical source headers exist to reconcile. Extract preserves every change/removal statement, documentation qualification and external reference field without expanding links.
 
-[Register](../../../data/patch-api/sources/8.0.1-wikitext-register.json): **269 inventory occurrences**. [Ledger](../../../data/patch-api/sources/8.0.1-page-coverage.json): **295 unique IDs**, adding 26 extract rows. Statuses: 151 partial-development-green, 104 bounded-coverage, 27 audit-pending, 13 metadata-only. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-extract-scout.json) maps each retained line to literal raw/extract coordinates. Counts derive from files, not validator constants.
+[Register](../../../data/project/patch-api/sources/8.0.1-wikitext-register.json): **269 inventory occurrences**. [Ledger](../../../data/project/patch-api/sources/8.0.1-page-coverage.json): **295 unique IDs**, adding 26 extract rows. Statuses: 151 partial-development-green, 104 bounded-coverage, 27 audit-pending, 13 metadata-only. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-extract-scout.json) maps each retained line to literal raw/extract coordinates. Counts derive from files, not validator constants.
 
 ## Concrete coverage matrix
 
@@ -87,12 +87,12 @@ Integration onto master `b4ff281a5` replaces the 8.1.0 placeholder with its real
 ## Sources
 
 - [Map world-position contract](../../specs/map-world-position.md) — labeled R88i.41/R88x behavior, generated data scope, and unresolved AreaID 0 case.
-- [12.1.5.70783 DB2 provenance](../../../data/db2/retail-12.1.5.70783/provenance.json) — build key, FDID, listfile, layout, and reduced AreaTable row evidence.
-- [AreaTable definition](../../../data/db2/retail-12.1.5.70783/definitions/AreaTable.dbd) — source field name and unsigned-16 width in the matched layout.
+- [12.1.5.70783 DB2 provenance](../../../data/blizzard/db2/retail-12.1.5.70783/provenance.json) — build key, FDID, listfile, layout, and reduced AreaTable row evidence.
+- [AreaTable definition](../../../data/third-party/WoWDBDefs/db2/retail-12.1.5.70783/definitions/AreaTable.dbd) — source field name and unsigned-16 width in the matched layout.
 - [Party supplied-input runtime audit](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/party-map-green-20261010/runtime-report.md) — bounded default-Retail GREEN and preserved RED/check/controller boundaries.
 
-- [Pinned source/provenance](../../../data/patch-api/sources/8.0.1-api-changes.provenance.json).
-- [Ledger](../../../data/patch-api/sources/8.0.1-page-coverage.json), [source scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-extract-scout.json), [gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-gap-review.json).
+- [Pinned source/provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.0.1-api-changes.provenance.json).
+- [Ledger](../../../data/project/patch-api/sources/8.0.1-page-coverage.json), [source scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-extract-scout.json), [gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-gap-review.json).
 - [Cached native map signature](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.0.1-session-2026-10-08/p801-map-doc-documentation-grep.txt).
 - [Per-page integration procedure](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 

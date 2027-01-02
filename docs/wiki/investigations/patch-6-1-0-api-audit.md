@@ -43,7 +43,7 @@ No full integration suite. No runtime source changed, so addons-enabled startup 
 
 ## Sources
 
-- [Pinned source/provenance](../../../data/patch-api/sources/6.1.0-api-changes.provenance.json) and [coverage ledger](../../../data/patch-api/sources/6.1.0-page-coverage.json).
+- [Pinned source/provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/6.1.0-api-changes.provenance.json) and [coverage ledger](../../../data/project/patch-api/sources/6.1.0-page-coverage.json).
 - [Evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/6.1.0-session-2026-10-08) — fetch, discovery, caller scans, problematic cases and targeted proof.
 - [Publication spec](../../specs/patch-6-1-0-publication-sweep.md).
 - [C_DeathRecap model](../../../crates/sim-quests/src/c_api/c_death_recap.rs) and [chat implementation](../../../src/lua_api/globals/message_verbs.rs).

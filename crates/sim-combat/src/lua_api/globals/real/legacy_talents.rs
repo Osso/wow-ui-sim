@@ -89,7 +89,7 @@ fn other_group_count(sim: &crate::lua_api::state::SimState, inspect: bool, pet: 
 }
 
 // Wrath consumers: Blizzard_GlyphUI.lua:65 and Blizzard_TalentUI.lua:499.
-// Signatures: data/patch-api/sources/3.1.0-api-changes.txt:24,34.
+// Signatures: data/third-party/warcraft-wiki/patch-api/sources/3.1.0-api-changes.txt:24,34.
 // Return semantics follow the aso 3.3.5a decompilation comparison; absent
 // scenario inputs are empty or zero, not a native initialization claim.
 fn selected_group(state: &LuaState, index: i32) -> LuaResult<u32> {

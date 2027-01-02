@@ -20,7 +20,7 @@ The counts and targeted outcomes below are immutable implementer-current histori
 | Cheap real model | One player-orientation scalar read; 0, π÷2, π state transitions and exactly one result pass 1/1 | Movement/input producer, other-unit facing, nil/native defaults, native 2009 PTR correction and security |
 | Historical archive | 36 sealed files, 128 archived files, five exact revision pins/seven command receipts; fresh-process fixtures 2/2 | Full runtime/native reconstruction, current/future acceptance and coordinator gates |
 
-Implementer-current historical ledger receipt (mutable [working ledger](../../../data/patch-api/sources/3.1.0-page-coverage.json) is not the receipt): 521 IDs = 110 inventory + 189 full-extract + 189 raw + 33 fragments. Statuses: 53 bounded (51 publication, two narrow model fragments), 141 pending (59 publication, 51 raw, 31 fragments), 327 metadata. [Original sealed ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.1.0-session-2026-10-09/historical-page-coverage.json) remains 49 bounded/145 pending/327 metadata; original 61 gaps and 33 unmodeled fragments never rewritten.
+Implementer-current historical ledger receipt (mutable [working ledger](../../../data/project/patch-api/sources/3.1.0-page-coverage.json) is not the receipt): 521 IDs = 110 inventory + 189 full-extract + 189 raw + 33 fragments. Statuses: 53 bounded (51 publication, two narrow model fragments), 141 pending (59 publication, 51 raw, 31 fragments), 327 metadata. [Original sealed ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.1.0-session-2026-10-09/historical-page-coverage.json) remains 49 bounded/145 pending/327 metadata; original 61 gaps and 33 unmodeled fragments never rewritten.
 
 ## Precise limits
 
@@ -106,7 +106,7 @@ Four separate saved-partition audits admit32/32 exact executions of the same eig
 
 - Local handoffs: `/home/osso/.local/state/wow-ui-sim/handoff/autohide-vendor-driver-current.md` — cached driver source audit; `autohide-contract-root-current.md` in the same directory — main erratum, historical caveat and unexecuted fixture.
 - [Spec](../../specs/patch-3-1-0-publication-sweep.md).
-- [Frozen source](../../../data/patch-api/sources/3.1.0-api-changes.wikitext).
+- [Frozen source](../../../data/third-party/warcraft-wiki/patch-api/sources/3.1.0-api-changes.wikitext).
 - [Literal manifest receipt](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.1.0-session-2026-10-09/source-pin.json).
 - [Original command ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.1.0-session-2026-10-09/command-ledger.json).
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/talents/<client>.tsv from the client's Talent DB2 tables.
+"""Generate data/blizzard/talents/<client>.tsv from the client's Talent DB2 tables.
 
 Usage: python3 tools/gen_classic_talents.py CACHE_DIR
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from classic_db2 import TREE_CLIENTS, SpellText, Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/talents"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/talents"
 
 
 def class_tabs(tables):

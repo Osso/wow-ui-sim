@@ -14,7 +14,7 @@ Pinned pageid 221650, revision 2150406 (2018-11-26T23:10:07Z), fetched 2026-10-0
 | Existing `C_RecruitAFriend.GetRecruitInfo` | Function publication only; disabled-by-default probe implementation is not historical service behavior |
 | Editorial context | Seven context rows; reference-list marker separately metadata-only, not an API contract |
 
-No runtime code changed. No new modeled service API, shim or retirement. Default CVar absence is bounded proof of existing state reads, not a new realm model. Every saved inventory and extract ID is accounted exactly once in the [ledger](../../../data/patch-api/sources/5.4.1-page-coverage.json).
+No runtime code changed. No new modeled service API, shim or retirement. Default CVar absence is bounded proof of existing state reads, not a new realm model. Every saved inventory and extract ID is accounted exactly once in the [ledger](../../../data/project/patch-api/sources/5.4.1-page-coverage.json).
 
 ## Ordering and retirements
 
@@ -46,7 +46,7 @@ Classic receipt refresh uncovered an output-routing bug: first `out_env` in the 
 
 ## Sources
 
-- [API source](../../../data/patch-api/sources/5.4.1-api-changes.wikitext) and [provenance](../../../data/patch-api/sources/5.4.1-api-changes.provenance.json).
+- [API source](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.1-api-changes.wikitext) and [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.1-api-changes.provenance.json).
 - [Parent revision](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.4.1-session-2026-10-08/parent.wiki).
 - [Publication spec](../../specs/patch-5-4-1-publication-sweep.md).
 - [Bounded gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.4.1-session-2026-10-08/gap-review.json).

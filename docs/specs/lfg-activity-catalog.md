@@ -38,7 +38,7 @@ The group finder shows the activities of the client, with their client names. Th
 
 ## Implementation inventory
 
-- `tools/gen_lfg_catalog.py` writes `crates/sim-base/src/lua_api/state/defaults/lfg/{retail,wrath,mists,era,forever}.rs` from the exports in `data/db2`. `--sources DIR` first writes the parts of large tables: `GroupFinderCondition.csv` (`PlayerCondition` and `ContentTuning` of the activities), `LFGDungeonDetail.csv` (levels and map names of the dungeons) and the PTR rows of `LFGDungeons.csv` that differ from Retail.
+- `tools/gen_lfg_catalog.py` writes `crates/sim-base/src/lua_api/state/defaults/lfg/{retail,wrath,mists,era,forever}.rs` from the exports in `data/blizzard/db2`. `--sources DIR` first writes the parts of large tables: `GroupFinderCondition.csv` (`PlayerCondition` and `ContentTuning` of the activities), `LFGDungeonDetail.csv` (levels and map names of the dungeons) and the PTR rows of `LFGDungeons.csv` that differ from Retail.
 - `crates/sim-base/src/lua_api/state/defaults/lfg/catalog.rs` selects the catalog and builds the rows. `crates/sim-base/src/lua_api/state/lfg_availability.rs` selects the available activities, dungeons and queues.
 - `crates/sim-social/src/lua_api/globals/battlefield_lfg_probes.rs` gives each finder its rows.
 - `crates/sim-base/src/lua_api/state_defaults.rs` has the example listings.

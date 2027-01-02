@@ -123,7 +123,7 @@ fn armor_slot(inv: i32) -> (i32, i32, &'static str) {
     }
 }
 
-// Exact DB2 inputs: data/db2/retail-12.1.5.70688/wardrobe-set-seed-provenance.json.
+// Exact DB2 inputs: data/blizzard/db2/retail-12.1.5.70688/wardrobe-set-seed-provenance.json.
 const SETS: &[SetSeed] = &[
     SetSeed {
         id: 3745,

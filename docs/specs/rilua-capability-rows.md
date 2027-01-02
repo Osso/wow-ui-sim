@@ -1,6 +1,6 @@
 # Rilua capability rows
 
-Bounded Retail 12.0.0/12.0.5 contracts unlocked by rilua `842e4d3`. Source declarations: cached retail `FrameScriptDocumentation.lua`, `PlayerScriptDocumentation.lua`, `ChatInfoDocumentation.lua`; shutdown exemptions: retained [12.0.5 changes](../../data/patch-api/sources/12.0.5-api-changes.txt), lines 50 and 95. [Audit](../wiki/investigations/patch-12-0-5-api-audit.md) records proof and residual gaps.
+Bounded Retail 12.0.0/12.0.5 contracts unlocked by rilua `842e4d3`. Source declarations: cached retail `FrameScriptDocumentation.lua`, `PlayerScriptDocumentation.lua`, `ChatInfoDocumentation.lua`; shutdown exemptions: retained [12.0.5 changes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), lines 50 and 95. [Audit](../wiki/investigations/patch-12-0-5-api-audit.md) records proof and residual gaps.
 
 ## What it must do
 

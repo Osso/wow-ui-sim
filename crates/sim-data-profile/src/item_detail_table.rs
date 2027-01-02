@@ -20,18 +20,18 @@ const BELONGS_TO_PLACE: u16 = 1 << 11;
 const IS_ALWAYS_DISENCHANTED: u16 = 1 << 12;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_details_retail.bin");
 #[cfg(feature = "client-ptr")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_ptr.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_details_ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_wowforever.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_details_wowforever.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_details_mists.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_details_wrath.bin");
 // The Anniversary client is the same 1.15.9 product and build as Era.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_details_era.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_details_era.bin");
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ItemDetails {

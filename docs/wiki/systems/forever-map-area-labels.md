@@ -4,7 +4,7 @@ The original Forever World Map resolves explored-area IDs beneath the cursor thr
 
 ## Content
 
-- **VERIFIED (simulator source):** `C_Map.GetAreaInfo` reads `data/areas/wowforever.tsv` through `crates/sim-base/src/areas.rs`, as `GetSubZoneText` does.
+- **VERIFIED (simulator source):** `C_Map.GetAreaInfo` reads `data/blizzard/areas/wowforever.tsv` through `crates/sim-base/src/areas.rs`, as `GetSubZoneText` does.
 - **VERIFIED (selected Forever source):** the original `AreaLabelFrameMixin:OnUpdate` uses `MapUtil.FindBestAreaNameAtMouse` when it does not resolve a child map. Its FontString paints the selected name.
 
 ## Sources

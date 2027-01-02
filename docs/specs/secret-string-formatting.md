@@ -1,6 +1,6 @@
 # Secret-string formatting
 
-Bounded `string.format` secret `%s` contract from [retained 12.0.5 prose](../../data/patch-api/sources/12.0.5-api-changes.txt), line 40, source ID `prose-2026-03-12-040`. This chronological PTR proposal is not proof of shipped/native behavior. See [patch audit](../wiki/investigations/patch-12-0-5-api-audit.md).
+Bounded `string.format` secret `%s` contract from [retained 12.0.5 prose](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), line 40, source ID `prose-2026-03-12-040`. This chronological PTR proposal is not proof of shipped/native behavior. See [patch audit](../wiki/investigations/patch-12-0-5-api-audit.md).
 
 ## What it must do
 

@@ -63,7 +63,7 @@ Parent read and accepts `/tmp/patch-12.0.5-outfit-index-independent-proof.md`. C
 
 Only `structures-TransmogOutfitEntryInfo-673` promotes **audit-pending → bounded-coverage**, capability `outfit-stored-index-dto`: **258/90/14 → 257 pending / 91 bounded / 14 partial = 362**. All IDs, unrelated rows and original capabilities preserved. No native, catalog population/allocation/create/delete/reorder/persistence/events/UI closure, all-profile or full-page parity. No test expansion required for this bounded acceptance.
 
-`/tmp/patch-12.0.5-outfit-index-accounting-before-after.json` stores exact before/after row, totals and identity comparisons. Register/source SHA256 `eaea58ae8adf215587cea6de12349b3586fcb2520a4c8aefd4d7cee5406046ed`; plaintext SHA256 `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`. Local ledger and ignored PLAN updated, never staged. Earlier aura acceptance's unaccepted315 checkpoint is historical and superseded here.
+`/tmp/patch-12.0.5-outfit-index-accounting-before-after.json` stores exact before/after row, totals and identity comparisons. Register/source SHA256 `c48dc7cc57f8fd1fb9a126e8da3ff32703e97690319e87893a315d6b8c8d2f15`; plaintext SHA256 `4da3872aa566695f46e2dacd4e79992f5b06be9541f0d19cf0e8dba45cea8329`. Local ledger and ignored PLAN updated, never staged. Earlier aura acceptance's unaccepted315 checkpoint is historical and superseded here.
 
 ## Exact355 metadata-only classification — 2026-10-02
 

@@ -22,11 +22,11 @@
 
 - The client also has `SPELL_EQUIPPED_ITEM_NOSPACE` and `SPELL_REQUIRED_FORM_NOSPACE`. When it uses them is UNKNOWN; their text is the same.
 - No reagent row was found on Retail, PTR and Forever, but the search was not complete.
-- Only the spells of the spellbooks have a form row (`data/shapeshift_forms/needed_forms.tsv`).
+- Only the spells of the spellbooks have a form row (`data/blizzard/shapeshift_forms/needed_forms.tsv`).
 
 ## Implementation
 
-- `src/lua_api/globals/missing_surface/tooltip_info/spell_requirement_lines.rs`, `src/spell_requirements.rs`, `crates/sim-base/src/lua_api/state/shapeshift_forms.rs`, `tools/gen_spell_requirements.py`, `data/spell_requirements/`.
+- `src/lua_api/globals/missing_surface/tooltip_info/spell_requirement_lines.rs`, `src/spell_requirements.rs`, `crates/sim-base/src/lua_api/state/shapeshift_forms.rs`, `tools/gen_spell_requirements.py`, `data/blizzard/spell_requirements/`.
 
 ## Tests
 

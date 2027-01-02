@@ -47,7 +47,7 @@ The trade skill window of Era, Anniversary, Wrath and Mists, and the craft windo
 
 ## Implementation inventory
 
-- `data/professions/<client>.tsv`, `tools/gen_classic_professions.py`
+- `data/blizzard/professions/<client>.tsv`, `tools/gen_classic_professions.py`
 - `src/c_api/profession_catalog.rs`: the table of the active client (all clients except Retail and PTR)
 - `src/c_api/classic_professions/`: list rows, one craft, trainer
 - `src/lua_api/globals/real/classic_crafting.rs`: casts, repeat, events and chat lines

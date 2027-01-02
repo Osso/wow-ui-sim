@@ -28,8 +28,8 @@ Every command uses explicit cwd p1102-page and its own target directory. Worktre
 
 ## Sources
 
-- [Source provenance](../../../data/patch-api/sources/11.0.2-api-changes.provenance.json)
-- [Page coverage ledger](../../../data/patch-api/sources/11.0.2-page-coverage.json)
+- [Source provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/11.0.2-api-changes.provenance.json)
+- [Page coverage ledger](../../../data/project/patch-api/sources/11.0.2-page-coverage.json)
 - [Publication contract](../../specs/patch-11-0-2-publication-sweep.md)
 - [Retirement searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.0.2-session-2026-10-06/p1102-retirement-consumers.json)
 

@@ -101,11 +101,11 @@ The BLP byte cache is roughly **10× faster** than re-extracting steady-state, a
 
 ## Blizzard UI source cache
 
-`data/blizzard-ui-files/<profile>.txt` manifests list the Blizzard UI source files for each supported profile. The retail manifest mirrors the complete Gethe `live` AddOns tree, including `Classic/` and `Mainline/` family variants; this preserves source inventory even though retail runtime `[Family]` substitution selects `Mainline`. For CASC-backed profiles, `wow-cli casc sync-blizzard-ui` resolves each active-profile manifest entry as `Interface/AddOns/<entry>`, extracts it from the active CASC product into `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns`, and preserves Blizzard's original addon/file casing on disk. The bundled limited listfile is generated from the union of those profile manifests plus tracked `data/listfile-overrides.csv` rows for paths missing from the upstream community listfile or requiring canonical display casing.
+`data/blizzard/blizzard-ui-files/<profile>.txt` manifests list the Blizzard UI source files for each supported profile. The retail manifest mirrors the complete Gethe `live` AddOns tree, including `Classic/` and `Mainline/` family variants; this preserves source inventory even though retail runtime `[Family]` substitution selects `Mainline`. For CASC-backed profiles, `wow-cli casc sync-blizzard-ui` resolves each active-profile manifest entry as `Interface/AddOns/<entry>`, extracts it from the active CASC product into `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns`, and preserves Blizzard's original addon/file casing on disk. The bundled limited listfile is generated from the union of those profile manifests plus tracked `data/project/listfile-overrides.csv` rows for paths missing from the upstream community listfile or requiring canonical display casing.
 
 Retail/Classic sync, excluding Wrath UI source and the Forever non-resident case below, tries local install archives first through `asset-resolver`. Local index readers select the highest numeric generation per affected bucket; 69977 evidence identifies `ac` as the newest base entry for the affected buckets, not as a universal directory-name rule. They must not let enumeration choose `aa`, merge/rescue older generations, or fabricate a fallback. If active root/encoding metadata resolves an FDID but the local streaming install lacks that archive chunk, sync downloads the authoritative CASC blob by encoding key through `Osso/casc-extract`. See [[casc-local-index-generations]] for the confirmed 69977 failure boundary.
 
-PTR 12.1.5 is intentionally separate: no matching local `wowxptr` install exists. Its committed `data/blizzard-ui-builds/ptr.json` maps the exact `wowxptr` build/config and Gethe `ptr2` revision to CDN archive ranges. Sync validates each range's BLTE encoding key and decoded content key before writing it. This is a build-specific source-acquisition route, not generic TVFS support; it neither labels local `wowt` content as PTR nor falls back to Gethe file bytes.
+PTR 12.1.5 is intentionally separate: no matching local `wowxptr` install exists. Its committed `data/blizzard/blizzard-ui-builds/ptr.json` maps the exact `wowxptr` build/config and Gethe `ptr2` revision to CDN archive ranges. Sync validates each range's BLTE encoding key and decoded content key before writing it. This is a build-specific source-acquisition route, not generic TVFS support; it neither labels local `wowt` content as PTR nor falls back to Gethe file bytes.
 
 Wrath uses the separate pinned source route described in [client profiles](client-profiles.md#runtime-cache), not CASC UI-source extraction. Asset CASC selection is unchanged.
 
@@ -115,7 +115,7 @@ The GUI startup path selects a cache only when its completion marker and require
 
 The [bounded contract](../../specs/casc-loading.md#forever-mapped-non-resident-ui-sources) permits Gethe only after the active enUS root and encoding map a manifest FDID to a CKey/EKey and `Installation::has_encoding_key` finds no current local index entry. This addresses streamed UI files such as FDID 8379893 in build 1.60.1.70532. It does not repair missing mappings, decode failures, or other profiles.
 
-`src/blizzard_ui_sync/gethe_missing.rs` reads immutable blobs with `git show <revision>:<path>` from the existing `wow-ui-sim/wow-ui-source-git/forever` cache. This is the Git cache used by the manifest generator, not its mutable `wow-ui-source/forever` export. `data/blizzard-ui-builds/wowforever.json` pins revision `ca8368f2f2380cbe696854f7f2646387c278a61b`, following the existing PTR/Wrath committed pin convention. The pin and that revision's `version.txt` must equal the installed build version. No downloader or source-tree mutation is added.
+`src/blizzard_ui_sync/gethe_missing.rs` reads immutable blobs with `git show <revision>:<path>` from the existing `wow-ui-sim/wow-ui-source-git/forever` cache. This is the Git cache used by the manifest generator, not its mutable `wow-ui-source/forever` export. `data/blizzard/blizzard-ui-builds/wowforever.json` pins revision `ca8368f2f2380cbe696854f7f2646387c278a61b`, following the existing PTR/Wrath committed pin convention. The pin and that revision's `version.txt` must equal the installed build version. No downloader or source-tree mutation is added.
 
 Raw bytes must have MD5 equal to the CASC CKey before the output file is written; line-ending differences are failures. Each substituted file adds a `gethe_file=` JSON line to the existing cache provenance, with path, FDID, CKey, revision and source `gethe`. Identity comparison allows those records only after the exact profile/build/manifest/pin header. Each sync reconstructs the records and rechecks substituted bytes; resident entries use the existing CASC cache path without reading Gethe. The completion marker is written after successful sync, not after source selection.
 
@@ -123,7 +123,7 @@ Retirement: remove this route and pin when the supported local acquisition path 
 
 ### Bundled limited listfile
 
-`tools/gen_limited_listfile.py` stores ordinary community rows with normalized lowercase paths. `data/listfile-overrides.csv` is authoritative: an override replaces the source display path for both normalized path and FDID resolution while preserving slash-normalized canonical casing. Generated rows sort by normalized path, keeping output deterministic when display casing differs.
+`tools/gen_limited_listfile.py` stores ordinary community rows with normalized lowercase paths. `data/project/listfile-overrides.csv` is authoritative: an override replaces the source display path for both normalized path and FDID resolution while preserving slash-normalized canonical casing. Generated rows sort by normalized path, keeping output deterministic when display casing differs.
 
 The isolated historical 69977 fixture at `/tmp/wow-character-bug/frozen-69977-install` synced all 4,398 `wowforever` manifest entries after the published generation-selection fix: 4,068 local reads, 330 CDN downloads, one reused session, in 91.279 seconds. The resulting source artifact was byte-equal when promoted into the default cache. This proves the CASC-produced 69977 source cache, not desktop install registration, host startup, native English-locale fidelity, or final release visual acceptance. Gethe `c6e899…` is manifest-only; its 4,397 comparable files match after CRLF normalization while `LoadLocale` remains `ptPT`, not `enUS`.
 
@@ -140,8 +140,8 @@ To add a genuinely required retail file:
 
 1. Confirm the path is present in the Gethe `live` AddOns tree and referenced by a retail `_Mainline.toc` or its transitive dependency. Do not add a path merely because it appears in Classic, PTR, or another profile manifest.
 2. Confirm the path or FDID exists in the active retail CASC product. A file absent from retail CASC is a stale manifest candidate, not a file to fabricate locally.
-3. Add the addon-relative path to `data/blizzard-ui-files/retail.txt` using Blizzard's original casing.
-4. If the community listfile does not map the path yet, add a verified `FDID;interface/addons/...` row to `data/listfile-overrides.csv`.
+3. Add the addon-relative path to `data/blizzard/blizzard-ui-files/retail.txt` using Blizzard's original casing.
+4. If the community listfile does not map the path yet, add a verified `FDID;interface/addons/...` row to `data/project/listfile-overrides.csv`.
 5. Regenerate the bundled subset with `python3 tools/gen_limited_listfile.py`.
 6. Run the manifest mapping test and the retail-only isolation script again.
 
@@ -171,8 +171,8 @@ The Forever `Blizzard_NewPlayerExperience/Camelot/Blizzard_TutorialData.lua` res
 - `src/blizzard_ui_sync.rs` — Blizzard UI source manifest sync into the user cache
 - `scripts/test-retail-casc-isolation.py` — Bubblewrap test that masks non-retail WoW flavors
 - `Osso/casc-extract` — public helper crate used for missing CASC CDN chunks by encoding key
-- `data/blizzard-ui-files/` — per-profile manifests of Blizzard UI source files extractable from CASC
-- `data/listfile-overrides.csv` — tracked authoritative path→FDID rows for missing or canonically cased paths
+- `data/blizzard/blizzard-ui-files/` — per-profile manifests of Blizzard UI source files extractable from CASC
+- `data/project/listfile-overrides.csv` — tracked authoritative path→FDID rows for missing or canonically cased paths
 - `src/texture.rs` — `TextureManager::load` and the in-memory cache
 - `asset-resolver/src/casc_resolver.rs` — `init_casc`, resolution metadata refresh, `extract_fdid_to_path`, `Installation::initialize`
 - `asset-resolver/src/casc_cache.rs` — `CascResolutionCache::open`, freshness check, `build_resolution_cache`, `resolve_fdid`

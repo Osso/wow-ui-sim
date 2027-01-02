@@ -12,7 +12,7 @@ Each widget type exposes the methods of the same type in the native client, and 
 - [x] On Retail, PTR and Forever, `CreateFrame` knows the type `Checkout` and `GetObjectType()` of that object returns `BlizzardCheckout`. **VERIFIED** (clean room answer 238). **INFERRED:** `CreateFrame("BlizzardCheckout")` fails.
 - [x] `WorldFrame` has the methods of `Frame`.
 - [x] Wrath has no native list. It keeps the hand-written exclusions in `wrath_filter.rs`.
-- [x] A test compares each type with the native list. It accepts no extra method. The missing methods must be the rows of `crates/sim-data-profile/data/missing_methods/<client>.txt`: a new row and an outdated row both fail.
+- [x] A test compares each type with the native list. It accepts no extra method. The missing methods must be the rows of `crates/sim-data-profile/data/project/missing_methods/<client>.txt`: a new row and an outdated row both fail.
 - [x] `self-test` expects the methods of the wowless data without the rows of that list and without the rows of `widget_method_corrections.tsv`. Another absent method, an extra method and an outdated row fail. It prints each type that it does not compare.
 - [x] The methods of a type are on the index table of that type, not on each object.
 - [x] A missing method gets a row only when the native list gains it. Do not add a row for a method that the simulator had.
@@ -66,8 +66,8 @@ wowless does not list these two native types. The source of each label is clean 
 
 ## Implementation inventory
 
-- `tools/gen_widget_methods.py`, `crates/sim-data-profile/data/widget_method_corrections.tsv` — make the lists from the wowless data.
-- `crates/sim-data-profile/data/widget_methods_<client>.rs` — the lists. Anniversary uses the Era list.
+- `tools/gen_widget_methods.py`, `crates/sim-data-profile/data/project/widget_method_corrections.tsv` — make the lists from the wowless data.
+- `crates/sim-data-profile/data/third-party/wowless/widget_methods_<client>.rs` — the lists. Anniversary uses the Era list.
 - `crates/sim-data-profile/src/missing_methods.rs` — the known absent methods of each type, for the test and for `self-test`.
 - `crates/sim-data-profile/src/native_widget.rs` — lookup of a type and its inherited methods.
 - `crates/sim-base/src/lua_api/methods/frame_metatable.rs` — one method table for each native type.

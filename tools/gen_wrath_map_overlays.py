@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/wrath_map_overlays.tsv: the explored areas of the Wrath zone maps, from Classic 3.4.3.
+"""Generate data/blizzard/wrath_map_overlays.tsv: the explored areas of the Wrath zone maps, from Classic 3.4.3.
 
 Usage: python3 tools/gen_wrath_map_overlays.py CACHE_DIR
 
@@ -13,8 +13,8 @@ from pathlib import Path
 from classic_db2 import Tables, cache_argument
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "data/wrath_map_overlays.tsv"
-LISTFILE = ROOT / "data/wow-ui-sim-listfile.csv"
+OUTPUT = ROOT / "data/blizzard/wrath_map_overlays.tsv"
+LISTFILE = ROOT / "data/third-party/wow-listfile/wow-ui-sim-listfile.csv"
 
 
 def texture_names():

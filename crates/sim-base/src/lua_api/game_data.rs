@@ -909,11 +909,12 @@ fn default_faction_font_color(faction_id: i64) -> Option<FactionFontColor> {
         return None;
     }
     #[cfg(not(feature = "client-ptr"))]
-    const ROWS: &str =
-        include_str!("../../../../data/db2/retail-12.1.5.70783/MajorFactionFontColors.tsv");
+    const ROWS: &str = include_str!(
+        "../../../../data/blizzard/db2/retail-12.1.5.70783/MajorFactionFontColors.tsv"
+    );
     #[cfg(feature = "client-ptr")]
     const ROWS: &str =
-        include_str!("../../../../data/db2/ptr-12.1.7.70493/MajorFactionFontColors.tsv");
+        include_str!("../../../../data/blizzard/db2/ptr-12.1.7.70493/MajorFactionFontColors.tsv");
     ROWS.lines().skip(1).find_map(|row| {
         let mut fields = row.split('\t');
         let id = fields.next()?.parse::<i64>().ok()?;
@@ -947,7 +948,7 @@ pub fn default_major_faction_renown_levels() -> HashMap<i64, Vec<RenownLevelInfo
 }
 
 /// The main action bar (slots 1-12) of the Forever Protection Paladin: spells of
-/// `data/spellbook/wowforever.tsv`, known at the default level.
+/// `data/blizzard/spellbook/wowforever.tsv`, known at the default level.
 #[cfg(feature = "client-wowforever")]
 pub fn default_action_bars() -> HashMap<u32, u32> {
     let prot_paladin_bar: &[(u32, u32)] = &[

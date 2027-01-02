@@ -866,7 +866,8 @@ fn write_wrath_legacy_aura_origin(
 
 /// `SpellMisc.Attributes[7]` bit 28, sorted by spell ID (`tools/gen_cast_times.py`).
 #[cfg(feature = "client-wrath")]
-static CONSOLIDATED_BUFFS: &[u32] = include!("../../../../../data/consolidated_buffs/wrath.rs");
+static CONSOLIDATED_BUFFS: &[u32] =
+    include!("../../../../../data/blizzard/consolidated_buffs/wrath.rs");
 
 /// The flag `shouldConsolidate` of `UnitAura` (`BuffFrame.lua:220`): 1 or nil.
 #[cfg(feature = "client-wrath")]

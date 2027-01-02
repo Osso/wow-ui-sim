@@ -20,7 +20,7 @@ except ImportError:
     raise SystemExit(1)
 
 
-OUTPUT_PATH = Path("data/patch-api/sources/12.0.0-register.json")
+OUTPUT_PATH = Path("data/project/patch-api/sources/12.0.0-register.json")
 PRODUCT_PATH = "data/products/wow"
 SOURCE_FILES = (
     "apis",

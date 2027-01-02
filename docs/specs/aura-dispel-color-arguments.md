@@ -8,7 +8,7 @@ Actual retail runtime documentation: `~/.cache/wow-ui-sim/blizzard-ui/retail/Add
 
 The same declaration sets `RequiresUnitAuraAccess`, `RequiresValidUnitAuraInstance`, `SecretWhenUnitAuraRestricted`, and `SecretWhenCurveSecret`. These annotations establish obligations, **not proof that simulator native access/restricted-output policies exist**. This slice has no native-client capture or parity credit.
 
-Exact provenance: [plaintext source](../../data/patch-api/sources/12.0.5-api-changes.txt), line378; [register](../../data/patch-api/sources/12.0.5-register.json), `global api-C_UnitAuras-GetAuraDispelTypeColor-378`.
+Exact provenance: [plaintext source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), line378; [register](../../data/project/patch-api/sources/12.0.5-register.json), `global api-C_UnitAuras-GetAuraDispelTypeColor-378`.
 
 Observed old backing contract: `src/lua_api/globals/auras.rs:454–464` ignores argument3. It looks up the typed aura, selects built-in debuff RGB, otherwise returns transparent white. **It does not evaluate a curve.** `/tmp/patch-12.0.5-next-registered-aura-delta-map.md` is not authoritative for this behavior. `src/c_api/c_curve_util.rs` supplies real color-curve userdata, private registry/kind validation and callable `evaluate_curve_value`; fixtures use actual known curve methods, not producer/vendor replacements or method overrides. Existing modeled lookup/state mechanics: [Lua API system](../wiki/systems/lua-api.md).
 

@@ -38,7 +38,7 @@ Four bounded credits cover Add/Remove/GetTrackedInitiativeTasks and InitiativeTa
 
 Format-setting refresh: only Get/SetFormatSetting leave the prior 1,110-row snapshot. All 282 plans remain; 281 unchanged. Ordinary keyed state is independently proven 3/3 per target profile at `b36c27ce3`; final metadata proof at `19c423c5f` records 14,976 fresh hashes, zero stale, 43 renewals, 12 additions, validator exit 0 and 3,410 matching rows. Remaining audio plan retains spec/throttle, enable/speech and native/default/range/CVar/output/callback/consumer/security obligations. `/tmp/verify-audio-format-setting-metadata-ledger.json`.
 
-Snapshot date: **2026-09-14**, source baseline `88ccc385a` plus the retained StatusBar correction and separately proven housing/free-place, combat-log, speaker-speed/volume and historical public-aura credits. Per-manifest hashes identify current inputs. [Row inventory](../../generated/patch-api-blockers.json) maps every `evidence-required` occurrence to its literal gap, references and evidence plan. **1,090 remaining rows after one bounded historical public-aura credit.** Native behavior and executable readiness are not inferred from inventory membership.
+Snapshot date: **2026-09-14**, source baseline `88ccc385a` plus the retained StatusBar correction and separately proven housing/free-place, combat-log, speaker-speed/volume and historical public-aura credits. Per-manifest hashes identify current inputs. [Row inventory](../../../data/project/generated/patch-api-blockers.json) maps every `evidence-required` occurrence to its literal gap, references and evidence plan. **1,090 remaining rows after one bounded historical public-aura credit.** Native behavior and executable readiness are not inferred from inventory membership.
 
 ## Speaker-volume refresh
 
@@ -132,8 +132,8 @@ Historical verification at `8cae7bfdf` remains scoped to the prior 1,121-row/282
 ## Sources
 
 - [Audit contract](../../specs/patch-api-audit-manifest.md) — evidence and bounded-credit requirements.
-- [Inventory JSON](../../generated/patch-api-blockers.json) — exact row keys, source hashes, missing evidence and acquisition protocols.
-- [12.0.0 manifest](../../../data/patch-api/12.0.0.json) — primary remaining occurrence set; other manifest paths and hashes are listed in the JSON.
+- [Inventory JSON](../../../data/project/generated/patch-api-blockers.json) — exact row keys, source hashes, missing evidence and acquisition protocols.
+- [12.0.0 manifest](../../../data/project/patch-api/12.0.0.json) — primary remaining occurrence set; other manifest paths and hashes are listed in the JSON.
 
 ## See Also
 

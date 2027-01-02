@@ -22,7 +22,7 @@ Code revision: `7d18829ccba768ea2d1e038c353ea72dced3518e`, branch `approved-batc
 Both commands: sealed normal binary, `--no-addons --no-saved-vars lua-errors`, CASC/sound disabled, fresh private copy of current CVars; original CVar stat/hash unchanged.
 
 - Retail final: exit 0, `[]`, zero unique/occurrences.
-- Wrath final: exit 1, 44 unique/55 occurrences. Exact message/count-map equality to the committed [failing inventory](wrath-lua-errors.json) after its [documented cache-prefix normalization](wrath-lua-errors.meta.json); zero new/missing messages. This is not a clean Wrath startup claim.
+- Wrath final: exit 1, 44 unique/55 occurrences. Exact message/count-map equality to the committed [failing inventory](../../data/project/baselines/wrath-lua-errors.json) after its [documented cache-prefix normalization](../../data/project/baselines/wrath-lua-errors.meta.json); zero new/missing messages. This is not a clean Wrath startup claim.
 
 ## Evidence and remaining gates
 

@@ -2,7 +2,7 @@
 """Write the GetExpansionDisplayInfo records of a client from its DB2 exports.
 
 Reads the display tables of the export (EXPORTS) and UiTextureAtlasElement
-in data/db2/<export>. Writes expansion-display-records.json there, in the format of
+in data/blizzard/db2/<export>. Writes expansion-display-records.json there, in the format of
 the A_Admin.SetGlobalObservations field `expansionDisplayRecords`, and
 expansion-display-provenance.json.
 """
@@ -99,7 +99,7 @@ def write_json(path, value):
 
 
 def generate(export, interface, source_tables):
-    directory = ROOT / "data/db2" / export
+    directory = ROOT / "data/blizzard/db2" / export
     atlases = names(directory, "UiTextureAtlasElement", "Name")
     kits = names(directory, "UiTextureKit", "KitPrefix") if "UiTextureKit" in source_tables else {}
     icon_table = "UIExpansionDisplayInfoIcon"

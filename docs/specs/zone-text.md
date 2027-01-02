@@ -22,7 +22,7 @@ The zone texts of the player (`GetZoneText`, `GetSubZoneText`, `GetMinimapZoneTe
 
 ## Implementation inventory
 
-- `crates/sim-base/src/areas.rs`, `data/areas/`, `tools/gen_areas.py`
+- `crates/sim-base/src/areas.rs`, `data/blizzard/areas/`, `tools/gen_areas.py`
 - `src/lua_api/globals/zone_text.rs`, `src/lua_api/globals/admin_zone_economy.rs`
 
 ## Tests asserting this spec

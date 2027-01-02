@@ -1,6 +1,6 @@
 # Patch 8.2.0 publication sweep
 
-Audit Warcraft Wiki page 533235 revision 5142162 against current retail. Source: `data/patch-api/sources/8.2.0-*`. [Audit](../wiki/investigations/patch-8-2-0-api-audit.md).
+Audit Warcraft Wiki page 533235 revision 5142162 against current retail. Source: `data/{project,third-party/warcraft-wiki}/patch-api/sources/8.2.0-*`. [Audit](../wiki/investigations/patch-8-2-0-api-audit.md).
 
 ## Requirements
 

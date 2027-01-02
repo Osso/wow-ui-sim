@@ -45,7 +45,7 @@ class PtrManifestTests(unittest.TestCase):
                 addons = root / branch / "Interface/AddOns/Blizzard_Example"
                 addons.mkdir(parents=True)
                 (addons / filename).write_text("return true\n")
-            output = root / "repo/data/blizzard-ui-files"
+            output = root / "repo/data/blizzard/blizzard-ui-files"
             output.mkdir(parents=True)
             with mock.patch.object(generator, "CACHE_ROOT", root), mock.patch.object(
                 generator, "REPO_ROOT", root / "repo"
@@ -77,9 +77,9 @@ class RetailManifestTests(unittest.TestCase):
             git("add", ".")
             git("commit", "-m", "future")
             repo = root / "repo"
-            (repo / "data/blizzard-ui-files").mkdir(parents=True)
-            (repo / "data/blizzard-ui-builds").mkdir(parents=True)
-            (repo / "data/blizzard-ui-builds/retail.json").write_text(
+            (repo / "data/blizzard/blizzard-ui-files").mkdir(parents=True)
+            (repo / "data/blizzard/blizzard-ui-builds").mkdir(parents=True)
+            (repo / "data/blizzard/blizzard-ui-builds/retail.json").write_text(
                 json.dumps({"gethe_revision": selected})
             )
             with mock.patch.object(generator, "GETHE_REMOTE", str(upstream)), mock.patch.object(
@@ -89,7 +89,7 @@ class RetailManifestTests(unittest.TestCase):
             ), mock.patch.object(sys, "argv", ["generator", "retail"]):
                 generator.main()
             self.assertEqual(
-                (repo / "data/blizzard-ui-files/retail.txt").read_text(),
+                (repo / "data/blizzard/blizzard-ui-files/retail.txt").read_text(),
                 "Example/Selected.lua\n",
             )
 

@@ -21,7 +21,7 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 - [ ] These give the item: `UseContainerItem`, `UseInventoryItem`, `PickupInventoryItem` without an item on the cursor (VERIFIED, answer 539), `SpellTargetItem`, and a click on the last trade slot of the partner, the one that is not traded (VERIFIED on Retail and Forever, answer 657; the other slots do nothing). The item itself is not used, worn or picked up.
 - [ ] `SpellTargetItem` takes an item ID, a link or a part of the name of an item that the player wears or carries (VERIFIED on Retail and Forever, answer 541; INFERRED on the other clients, whose `SecureTemplates.lua` calls it). Another item changes nothing.
 - [ ] `UseInventoryItem` and `UseContainerItem` cancel a spell that waits for something else than an item, with the events of a cancel (VERIFIED on Retail, and for a worn item on Forever, answer 657). INFERRED: the item is then used.
-- [ ] The item fits by the class, the subclasses and the slots of `SpellEquippedItems` (`data/spell_requirements/CLIENT-item-targets.tsv`). INFERRED: an item that does not fit keeps the cursor, as a wrong unit does.
+- [ ] The item fits by the class, the subclasses and the slots of `SpellEquippedItems` (`data/blizzard/spell_requirements/CLIENT-item-targets.tsv`). INFERRED: an item that does not fit keeps the cursor, as a wrong unit does.
 - [ ] While an enchantment waits, `C_Spell.TargetSpellIsEnchanting` is true and `C_Item.DoesItemMatchTargetEnchantingSpell` tells which items fit. The stock bags dim the others.
 - [ ] The heirlooms have [their own rules](heirloom-upgrades.md).
 - Not modelled: the enchantment on the item after the cast, and the item check of lock picking (0x4000), disenchanting and prospecting, which take each item here.
@@ -73,7 +73,7 @@ Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRe
 - [ ] INFERRED: the global cooldown of the spell starts after `START_AUTOREPEAT_SPELL`.
 - [ ] A cast of the active auto repeat during a cooldown that is longer than the queue window: on Mists it ends without an event and the repeat goes on (VERIFIED; INFERRED on Era and Anniversary). On Retail, PTR and Forever it is an ordinary failure, which stops the repeat (INFERRED).
 - [ ] `IsAutoRepeatAction` is true for a slot whose spell, item or macro result is the active auto repeat ([contract](action-repeat-active.md)). The stock button then shows its check mark and flashes.
-- [ ] It needs its weapon, [as each other spell](spell-usability.md): a wand for Shoot, a bow, gun or crossbow for Auto Shot (`SpellEquippedItems`, `data/spell_requirements/`). Without it the cast ends with the error `SPELL_FAILED_EQUIPPED_ITEM_CLASS` and `UNIT_SPELLCAST_FAILED` (INFERRED).
+- [ ] It needs its weapon, [as each other spell](spell-usability.md): a wand for Shoot, a bow, gun or crossbow for Auto Shot (`SpellEquippedItems`, `data/blizzard/spell_requirements/`). Without it the cast ends with the error `SPELL_FAILED_EQUIPPED_ITEM_CLASS` and `UNIT_SPELLCAST_FAILED` (INFERRED).
 - [ ] Another spell of the player stops Shoot with `STOP_AUTOREPEAT_SPELL` after its send. Auto Shot goes on, and an item stops neither (INFERRED).
 - Not modelled: the shots.
 

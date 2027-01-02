@@ -17,7 +17,7 @@ use sim_base::c_api::spell_overrides::ASSISTED_COMBAT_SPELL;
 use sim_base::lua_api::globals::spellbook_data::player_knows_spell;
 use std::collections::BTreeSet;
 
-const TABLE: &str = include_str!("../../../../data/assisted_combat.tsv");
+const TABLE: &str = include_str!("../../../../data/blizzard/assisted_combat.tsv");
 
 pub const METHODS: &[(&str, rilua::RustFn)] = &[
     ("GetActionSpell", query_action_spell),

@@ -1,6 +1,6 @@
 # Target-marker macro command (bounded Retail 12.0.5 slice)
 
-`C_Macro.RunMacroText('/tm ...')` selects numeric marker commands against live simulator state. Source: [12.0.5 prose](../../data/patch-api/sources/12.0.5-api-changes.txt), line 98 (`prose-2026-03-25-098`). Runtime flow: [Lua API](../lua-api.md). Bounded simulator execution does not establish full native macro compatibility.
+`C_Macro.RunMacroText('/tm ...')` selects numeric marker commands against live simulator state. Source: [12.0.5 prose](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), line 98 (`prose-2026-03-25-098`). Runtime flow: [Lua API](../lua-api.md). Bounded simulator execution does not establish full native macro compatibility.
 
 ## What it must do
 
@@ -35,7 +35,7 @@ Commit `a4cce2db1`. RED: 0 PASS / 5 FAIL. GREEN: 5/5 inside a 404/404 run with c
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b98-verify-events-commands.md) SHA256 `72c3dbad682b576a045792d498f279ba54e7ef7b6094d5364da3d8a5817b4ac3`. Macro-runner path only; vendor slash handler compatibility not earned. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-25-098 bounded-coverage under capability `target-marker-macro-command`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-25-098 bounded-coverage under capability `target-marker-macro-command`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const PIN: &str = include_str!("../../../../data/blizzard-ui-builds/wrath.json");
+const PIN: &str = include_str!("../../../../data/blizzard/blizzard-ui-builds/wrath.json");
 const SOURCE_PROVENANCE: &str = ".wow-ui-sim-wrath-source.json";
 const MANIFEST: &str = "Blizzard_Test/Test.lua\nFrameXML/FrameXML.toc\nFrameXML/UIParent.lua\n";
 const SELECTED: [(&str, &[u8]); 3] = [

@@ -38,7 +38,7 @@ bundled, and absent names do not establish false flags.
 Snapshot versions and build configurations are immutable inputs, independent of
 later UI-source pins. `sim-data-profile` selects generated PHF maps at compile
 time. The maps contain no current/default values and require no runtime JSON
-loading. Root `data/cvars-info/` retains source/output hashes, capture-contract
+loading. Root `data/third-party/wowless/cvars-info/` retains source/output hashes, capture-contract
 provenance and the upstream MIT license.
 
 ### Generation and regression coverage
@@ -68,9 +68,9 @@ not establish current native parity or compatibility with every addon.
 - [CVar query](../../../crates/sim-system/src/c_api/c_cvar_info.rs) and
   [storage](../../../crates/sim-base/src/cvars.rs) — live values and metadata precedence.
 - [Generator](../../../tools/gen_cvar_info.py) and
-  [provenance](../../../data/cvars-info/provenance.json) — immutable source pins,
+  [provenance](../../../data/third-party/wowless/cvars-info/provenance.json) — immutable source pins,
   capture contract, profile counts and hashes.
-- [Upstream license](../../../data/cvars-info/LICENSE.wowless) — data licensing.
+- [Upstream license](../../../data/third-party/wowless/cvars-info/LICENSE.wowless) — data licensing.
 - [API tests](../../../tests/cvar_info.rs),
   [catalog tests](../../../crates/sim-data-profile/src/cvar_info_tests.rs) and
   [generator tests](../../../tools/tests/test_gen_cvar_info.py) — bounded regression

@@ -41,11 +41,12 @@ pub struct PetItem {
 }
 
 #[cfg(feature = "client-ptr")]
-const CATALOG_JSON: &str = include_str!("../../../../data/pet-item-catalog/ptr.json");
+const CATALOG_JSON: &str = include_str!("../../../../data/blizzard/pet-item-catalog/ptr.json");
 #[cfg(feature = "client-wowforever")]
-const CATALOG_JSON: &str = include_str!("../../../../data/pet-item-catalog/wowforever.json");
+const CATALOG_JSON: &str =
+    include_str!("../../../../data/blizzard/pet-item-catalog/wowforever.json");
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
-const CATALOG_JSON: &str = include_str!("../../../../data/pet-item-catalog/retail.json");
+const CATALOG_JSON: &str = include_str!("../../../../data/blizzard/pet-item-catalog/retail.json");
 
 fn catalog() -> &'static HashMap<u32, PetItem> {
     static CATALOG: OnceLock<HashMap<u32, PetItem>> = OnceLock::new();

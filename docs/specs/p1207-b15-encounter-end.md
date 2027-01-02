@@ -1,6 +1,6 @@
 # 12.0.7 encounter-end
 
-Proposed bounded contract for `prose-undated-009`, `events-ENCOUNTER_END-163`. Source: [retained API excerpt](../../data/patch-api/sources/12.0.7-api-changes.txt). Later cached declarations may postdate 12.0.7; no native historical proof.
+Proposed bounded contract for `prose-undated-009`, `events-ENCOUNTER_END-163`. Source: [retained API excerpt](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt). Later cached declarations may postdate 12.0.7; no native historical proof.
 
 ## What it must do
 

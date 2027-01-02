@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / 'data/patch-api/sources/3.0.8-api-changes.wikitext'
+SOURCE = ROOT / 'data/third-party/warcraft-wiki/patch-api/sources/3.0.8-api-changes.wikitext'
 
 
 class SourceTests(unittest.TestCase):

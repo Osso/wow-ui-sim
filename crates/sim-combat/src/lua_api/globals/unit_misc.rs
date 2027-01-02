@@ -194,8 +194,9 @@ fn summoned_battle_pet_species(sim: &crate::lua_api::state::SimState) -> Option<
 /// The species of a creature, from the `BattlePetSpecies` rows of the pets that we supply.
 #[cfg(feature = "client-wowforever")]
 fn species_for_creature(creature_id: i32) -> Option<u32> {
-    const ROWS: &str =
-        include_str!("../../../../../data/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv");
+    const ROWS: &str = include_str!(
+        "../../../../../data/blizzard/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv"
+    );
     ROWS.lines().skip(2).find_map(|row| {
         let mut fields = row.splitn(3, '\t');
         species_with_creature(fields.next()?, fields.next()?, creature_id)
@@ -205,7 +206,7 @@ fn species_for_creature(creature_id: i32) -> Option<u32> {
 #[cfg(all(modern_retail_api, not(feature = "client-wowforever")))]
 fn species_for_creature(creature_id: i32) -> Option<u32> {
     const ROWS: &str = include_str!(
-        "../../../../../data/db2/retail-12.1.5.70783/BattlePetSpecies-pet-icon-subset.csv"
+        "../../../../../data/blizzard/db2/retail-12.1.5.70783/BattlePetSpecies-pet-icon-subset.csv"
     );
     // The two text columns before `ID` hold commas, so count from the end of the row.
     const COLUMNS_AFTER_CREATURE: usize = 8;

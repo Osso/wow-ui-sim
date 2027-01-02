@@ -6,7 +6,7 @@ The PTR weather surface exposes simulator-owned weather state through `C_Weather
 
 ### Pinned source contract
 
-Source: `data/patch-api/sources/12.1.5-register.json`, Gethe base `a89e9d0ceb7f6cd31e8fc5ca7df1a338ac0b1b58` and target `49b69918fcdc77e109813281e4f537d45ec7dcbf`.
+Source: `data/project/patch-api/sources/12.1.5-register.json`, Gethe base `a89e9d0ceb7f6cd31e8fc5ca7df1a338ac0b1b58` and target `49b69918fcdc77e109813281e4f537d45ec7dcbf`.
 
 - [x] Retail 12.1.5+ and PTR publish `C_Weather.GetCurrentWeather()` returning a table with non-nil `type: WeatherType` and `intensity: number`; the structure documents `type` default `Clear`.
 - [x] Earlier retail leaves `C_Weather` absent, including normal lookup through namespace fallback.

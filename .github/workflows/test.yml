@@ -41,7 +41,9 @@ jobs:
         run: cargo test -- --test-threads=1
 
       - name: Compile tests without WoW install
-        run: cargo check --all-targets --features prefork-full-ui
+        run: |
+          python3 scripts/check-data-layout.py
+          cargo check --all-targets --features prefork-full-ui
 
       - name: Check wow-sim and wow-cli without the gui feature
         run: cargo check --locked --bin wow-sim --bin wow-cli --no-default-features --features "tools casc client-retail"
@@ -92,12 +94,12 @@ jobs:
       - name: Diff against committed baseline
         if: false
         # Compares the just-captured lua-errors.json against the committed
-        # Mists baseline at docs/baselines/mists-lua-errors.json. Reports
+        # Mists baseline at data/project/baselines/mists-lua-errors.json. Reports
         # regressed (new) and fixed (gone) error messages for visibility
         # in the PR; does NOT fail the job on regression — baselines move
         # quickly during dev. Bump to --exit-on-regression once they
         # stabilize.
-        run: ./scripts/diff-lua-errors.sh docs/baselines/${{ matrix.profile }}-lua-errors.json lua-errors.json
+        run: ./scripts/diff-lua-errors.sh data/project/baselines/${{ matrix.profile }}-lua-errors.json lua-errors.json
 
       - name: Enforce Mists lua-errors baseline and panel parity guard
         if: false

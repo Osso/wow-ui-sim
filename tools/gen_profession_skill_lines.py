@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/skill_lines/<client>.tsv: the SkillLine rows of the profession category.
+"""Generate data/blizzard/skill_lines/<client>.tsv: the SkillLine rows of the profession category.
 
 The source is the committed `SkillLine.csv` of each client. The rows keep the record order.
 Usage: gen_profession_skill_lines.py
@@ -9,7 +9,7 @@ import csv
 import hashlib
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[1] / "data"
+DATA = Path(__file__).resolve().parents[1] / "data/blizzard"
 SOURCES = {
     "retail": "retail-12.1.5.70783",
     "wowforever": "wowforever-1.60.1.71619",

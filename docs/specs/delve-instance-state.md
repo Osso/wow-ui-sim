@@ -1,6 +1,6 @@
 # Delve instance state
 
-Retail 12.0.5 `IsInInstance()` includes explicit active-Delve host state in its boolean result. [API change source](../../data/patch-api/sources/12.0.5-api-changes.txt), line 181 (`prose-2026-03-31-181`), says: “Fixed an issue where the IsInInstance API would not always return true when the player was in certain instances (mostly delves).” Reuse the existing [Delves host inputs](delves-api-inputs.md); do not infer membership from map arguments.
+Retail 12.0.5 `IsInInstance()` includes explicit active-Delve host state in its boolean result. [API change source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), line 181 (`prose-2026-03-31-181`), says: “Fixed an issue where the IsInInstance API would not always return true when the player was in certain instances (mostly delves).” Reuse the existing [Delves host inputs](delves-api-inputs.md); do not infer membership from map arguments.
 
 Cached retail `Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua:170–177` declares no arguments and exactly two nonnil returns: boolean `isInInstance`, cstring `instanceType`. `DelvesUIDocumentation.lua:373–379` declares a no-argument boolean `HasActiveDelve`. Cached `Blizzard_FrameXML/InstanceDifficulty.lua:48–52` reads `HasActiveDelve` in `InstanceDifficultyMixin:IsInDelve`; this supports using the same host input, not a new unrelated Delve flag. Declarations and vendor consumers are not native execution proof.
 
@@ -40,7 +40,7 @@ Commit `a4cce2db1`. RED: 1 PASS / 4 FAIL. GREEN: 5/5 inside a 404/404 run with c
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b98-verify-events-commands.md) SHA256 `72c3dbad682b576a045792d498f279ba54e7ef7b6094d5364da3d8a5817b4ac3`. Composition with the world flag and the unchanged type string are inferred. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-31-181 bounded-coverage under capability `delve-instance-state`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-31-181 bounded-coverage under capability `delve-instance-state`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

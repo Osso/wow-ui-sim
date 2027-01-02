@@ -16,8 +16,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
-CORRECTIONS = OUT_DIR / "widget_method_corrections.tsv"
+OUT_DIR = ROOT / "crates/sim-data-profile/data/third-party/wowless"
+CORRECTIONS = ROOT / "crates/sim-data-profile/data/project/widget_method_corrections.tsv"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
 # The capture of the Classic builds of the UI files: Mists 70268 and Era 70003.
 CLASSIC_UI_REVISION = "3f355e4de3b285280555d8f2d140e9b508cf1c2c"

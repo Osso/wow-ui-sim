@@ -4,7 +4,7 @@ Frozen original historical Retail audit on branch `p110-page`, base `b02b9f544ad
 
 ## Identity and coverage
 
-701-byte body SHA256 `d584c6fd1208de8669c85333f63c3da63bebdd21bd0b3a3e3387a36f3ddf8625`; response `9ad4deff959b721b3561d017b1e3613be2b6b35e7d5d27d195639b96af1b7dde`; frozen manifest `b07fc204377842c8d5303f9cd4597acba02290bbe6874efe4ab160143c27d6ba`; manifest-linked registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c` (101 pages, ends1.0.0). Verified before deriving own ledger. These immutable copies preserve upstream bytes, including source newline behavior.
+701-byte body SHA256 `d584c6fd1208de8669c85333f63c3da63bebdd21bd0b3a3e3387a36f3ddf8625`; response `9ad4deff959b721b3561d017b1e3613be2b6b35e7d5d27d195639b96af1b7dde`; frozen manifest `c915e18d8bcebf7c60486df3f7cae97cae295069cf79bfd38100d476b1c30682`; manifest-linked registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c` (101 pages, ends1.0.0). Verified before deriving own ledger. These immutable copies preserve upstream bytes, including source newline behavior.
 
 | Feature | Count | Proof / precise limit |
 |---|---:|---|

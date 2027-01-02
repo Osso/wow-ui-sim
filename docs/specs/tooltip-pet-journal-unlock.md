@@ -73,7 +73,7 @@ for the shared payload and strict-identifier contracts.
   alias seeded in `seed_default_game_state`.
 - `src/spell_lookup.rs` — the client row of spell 119467.
 - `tools/gen_achievement_summary.py` +
-  `crates/sim-data-profile/data/achievement_summary_retail.rs` —
+  `crates/sim-data-profile/data/blizzard/achievement_summary_retail.rs` —
   achievements 6566/7433 added from pinned DB2
   `retail-12.1.5.70688/Achievement.csv`.
 

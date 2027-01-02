@@ -1,6 +1,6 @@
 """The amounts that the rank of a talent changes, for gen_item_effect_texts.py (clean room answers 440 and 441).
 
-A row of data/item_effect_texts/<client>-talent-points.tsv is `definition.effect`, the operation, the curve type and the
+A row of data/blizzard/item_effect_texts/<client>-talent-points.tsv is `definition.effect`, the operation, the curve type and the
 points `rank:value` of the curve in their order. The effect counts from 1. src/spell_amounts/talent_points.rs reads it.
 """
 

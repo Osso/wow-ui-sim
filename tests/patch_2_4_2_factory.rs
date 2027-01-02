@@ -12,7 +12,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn patch_2_4_2_factory_publication() {
     let env = WowLuaEnv::new().unwrap();
-    let register = include_str!("../data/patch-api/sources/2.4.2-wikitext-register.json");
+    let register = include_str!("../data/project/patch-api/sources/2.4.2-wikitext-register.json");
     sweep::run_publication_sweep(
         &env,
         &sweep::SweepSpec {
@@ -25,11 +25,11 @@ fn patch_2_4_2_factory_publication() {
             register_env: "P242_SWEEP_REGISTER",
             out_env: "P242_SWEEP_OUT",
             later_registers: &[
-                include_str!("../data/patch-api/sources/3.2.0-wikitext-register.json"),
-                include_str!("../data/patch-api/sources/3.3.0-wikitext-register.json"),
-                include_str!("../data/patch-api/sources/3.3.3-wikitext-register.json"),
-                include_str!("../data/patch-api/sources/3.3.5-wikitext-register.json"),
-                include_str!("../data/patch-api/sources/4.0.1-wikitext-register.json"),
+                include_str!("../data/project/patch-api/sources/3.2.0-wikitext-register.json"),
+                include_str!("../data/project/patch-api/sources/3.3.0-wikitext-register.json"),
+                include_str!("../data/project/patch-api/sources/3.3.3-wikitext-register.json"),
+                include_str!("../data/project/patch-api/sources/3.3.5-wikitext-register.json"),
+                include_str!("../data/project/patch-api/sources/4.0.1-wikitext-register.json"),
             ],
         },
     );

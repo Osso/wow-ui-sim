@@ -26,7 +26,7 @@ RECORD = struct.Struct("<2I4B")
 # Spell, specialization (0: all), number of pieces.
 BONUS = struct.Struct("<I2H")
 PLACES = 17
-DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def bonuses_by_set(tables):

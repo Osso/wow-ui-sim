@@ -11,7 +11,7 @@ def main():
     parser.add_argument("--input", type=Path, required=True, help="GarrType.csv")
     parser.add_argument(
         "--output", type=Path,
-        default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/garrison_currency.rs",
+        default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/blizzard/garrison_currency.rs",
     )
     args = parser.parse_args()
     with args.input.open(newline="", encoding="utf-8-sig") as source:

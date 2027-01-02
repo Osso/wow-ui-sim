@@ -1,6 +1,6 @@
 # TBC Classic 2.5.3 source accounting
 
-Account for frozen Warcraft Wiki page 53568/revision 523812 as separate TBC Classic history, literal TOC 20503. [Ledger](../../data/patch-api/sources/2.5.3-page-coverage.json); [audit](../wiki/investigations/patch-2-5-3-api-audit.md).
+Account for frozen Warcraft Wiki page 53568/revision 523812 as separate TBC Classic history, literal TOC 20503. [Ledger](../../data/project/patch-api/sources/2.5.3-page-coverage.json); [audit](../wiki/investigations/patch-2-5-3-api-audit.md).
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Account for frozen Warcraft Wiki page 53568/revision 523812 as separate TBC Clas
 
 ## Implementation inventory
 
-- `data/patch-api/sources/2.5.3-*` — raw source, stock non-inventory plaintext, TBC-labeled local register and full-row/contract ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/2.5.3-*` — raw source, stock non-inventory plaintext, TBC-labeled local register and full-row/contract ledger.
 - `data/patch-api/evidence/2.5.3-session-2026-10-09/` — frozen response/manifest/registry/successors/configuration, original tooling, targeted tests, validator, replay controls, logs/seals/archive.
 
 ## Tests asserting this spec

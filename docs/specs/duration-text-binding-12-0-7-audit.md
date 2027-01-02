@@ -1,6 +1,6 @@
 # Retail 12.0.7 duration text bindings — B08/B09/B10/B29/B30
 
-The retained [12.0.7 source](../../data/patch-api/sources/12.0.7-api-changes.txt) adds the duration-text-binding factory, ScriptObject and eighteen binding methods. The existing provider in `src/c_api/duration_text_binding.rs` remains the only provider. This slice also audits `DurationObject:HasExpired` without replacing the existing [duration-core contract](duration-core.md). Cached declarations are later than the historical source epoch: they establish present declaration text, not native build 68182 behavior.
+The retained [12.0.7 source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) adds the duration-text-binding factory, ScriptObject and eighteen binding methods. The existing provider in `src/c_api/duration_text_binding.rs` remains the only provider. This slice also audits `DurationObject:HasExpired` without replacing the existing [duration-core contract](duration-core.md). Cached declarations are later than the historical source epoch: they establish present declaration text, not native build 68182 behavior.
 
 | Source rows | Contract boundary | Public proof |
 |---|---|---|

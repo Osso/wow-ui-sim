@@ -43,7 +43,7 @@
 - `crates/sim-quests/src/c_api/c_map/map_rects.rs` — the rules of map rectangles and child choice, for all clients.
 - `crates/sim-quests/src/c_api/c_map/zone_grid.rs` — zone position grid of all clients except Wrath: UI to world, world to cell, area to map.
 - `src/c_api/c_map/assignment_choice.rs` — the choice between the assignment rows of an area.
-- `tools/gen_zone_position_grid.py` — generates `ZonePositionRuns.csv` and `ZonePositionAreas.csv` in `data/db2/<build>/`, and `UiMapSystem.csv` for Retail.
+- `tools/gen_zone_position_grid.py` — generates `ZonePositionRuns.csv` and `ZonePositionAreas.csv` in `data/blizzard/db2/<build>/`, and `UiMapSystem.csv` for Retail.
 - `src/c_api/c_map/assignments.rs` — world regions of the maps.
 - `src/c_api/c_map/assignment_rects.rs` — rectangle in the parent, for all clients except Wrath.
 - `src/c_api/c_map/player_position.rs` — player position of Era, Anniversary and Forever.
@@ -52,7 +52,7 @@
 - `crates/sim-base/src/lua_api/state/defaults/maps.rs` — map ID list of Retail, PTR and Wrath; art IDs are not stored here.
 - `src/lua_api/state_types/collections.rs` — `MapData` fields other than generated art data.
 - `crates/sim-data/src/lib.rs` — shared generated map-art module.
-- `crates/sim-data/data/map_art.rs` — generated map-to-art, layer, and tile records.
+- `crates/sim-data/data/blizzard/map_art.rs` — generated map-to-art, layer, and tile records.
 - `tests/c_map_probes.rs` — API consistency tests.
 - `tests/blizzard_map_canvas_loads.rs` — two-map world-map loading proof.
 

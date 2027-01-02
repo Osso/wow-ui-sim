@@ -31,7 +31,7 @@ Mists, Era and Anniversary declare the same function (`PartyInfoDocumentation.lu
 
 - [ ] While the [chat restriction](chat-messaging-lockdown.md) is active, add-on code is refused before the arguments, with `ADDON_ACTION_BLOCKED` and no Lua error (see [protected globals](protected-globals.md)); an existing request stays. Combat alone does not refuse it. Test: `tests/protected_call_kinds.rs`.
 
-Final retained [`prose-2026-03-31-169`](../../data/patch-api/sources/12.0.5-register.json), source line 169, says restrictions were “loosened to only apply when in chat messaging lockdown rather than in all combat.” This supports the restriction axis, not the inferred request/security/error policies. Countdown tests alone do not establish the aggregate row decision below; they do not prove native parity.
+Final retained [`prose-2026-03-31-169`](../../data/project/patch-api/sources/12.0.5-register.json), source line 169, says restrictions were “loosened to only apply when in chat messaging lockdown rather than in all combat.” This supports the restriction axis, not the inferred request/security/error policies. Countdown tests alone do not establish the aggregate row decision below; they do not prove native parity.
 
 ## How it works
 
@@ -107,4 +107,4 @@ March 25, 2026 source line74 explicitly names `C_PartyInfo.SetRestrictPings` alo
 
 Related exact row168 removes recent restrictions on `AddPrivateAuraAnchor`, `RemovePrivateAuraAnchor`, `SetPrivateWarningTextAnchor`, `RemovePrivateAuraAppliedSound`; `AddPrivateAuraAppliedSound` remains restricted during encounters/M+/PvP. Countdown predicate does not cover these removals or encounter enforcement. [Warning proof](private-warning-text-anchor.md#independent-bounded-acceptance--2026-10-01) remains bounded; rows168/405 pending.
 
-Current accounting after `91b7d7bb6`: **261 pending / 87 bounded / 14 partial** → **260 pending / 88 bounded / 14 partial = 362**. Only row169 changes status; all IDs, unrelated rows and source text SHA remain unchanged. Register file SHA256 `eaea58ae8adf215587cea6de12349b3586fcb2520a4c8aefd4d7cee5406046ed`. Documentation/accounting only; no tests/build/delegation/source changes.
+Current accounting after `91b7d7bb6`: **261 pending / 87 bounded / 14 partial** → **260 pending / 88 bounded / 14 partial = 362**. Only row169 changes status; all IDs, unrelated rows and source text SHA remain unchanged. Register file SHA256 `c48dc7cc57f8fd1fb9a126e8da3ff32703e97690319e87893a315d6b8c8d2f15`. Documentation/accounting only; no tests/build/delegation/source changes.

@@ -26,7 +26,7 @@ The rules are clean room answer 659 (Retail 12.1.5, WoW Forever 1.60.1; PTR was 
 
 ## Implementation inventory
 
-- `src/c_api/c_adventure_journal.rs`, `crates/sim-quests/src/c_api/c_adventure_journal/reward.rs`, `data/adventure_journal.tsv`, `data/adventure_journal_items.tsv`, `tools/gen_adventure_journal.py`
+- `src/c_api/c_adventure_journal.rs`, `crates/sim-quests/src/c_api/c_adventure_journal/reward.rs`, `data/blizzard/adventure_journal.tsv`, `data/blizzard/adventure_journal_items.tsv`, `tools/gen_adventure_journal.py`
 
 ## Tests asserting this spec
 

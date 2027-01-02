@@ -1,6 +1,6 @@
 # Patch 5.5.1 API audit
 
-Verified source: 2026-10-08. Warcraft Wiki pageid `686954`, revision `6778077` (2026-07-22T05:39:04Z), refetched through MediaWiki. Mists of Pandaria Classic resources-only stub, not retail MoP. [Pinned wikitext](../../../data/patch-api/sources/5.5.1-api-changes.wikitext), [provenance](../../../data/patch-api/sources/5.5.1-api-changes.provenance.json).
+Verified source: 2026-10-08. Warcraft Wiki pageid `686954`, revision `6778077` (2026-07-22T05:39:04Z), refetched through MediaWiki. Mists of Pandaria Classic resources-only stub, not retail MoP. [Pinned wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.1-api-changes.wikitext), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.1-api-changes.provenance.json).
 
 ## Profile and chain
 
@@ -18,7 +18,7 @@ The page states `TOC: 50501`, an ancestor build in the same `505xx` client line 
 
 [Discovery test](../../../tests/patch_5_5_1_publication_sweep.rs) follows the merged 5.5.2 harness, asserting Mists profile/interface/cache and real SharedXML loading without Lua errors before classification. No real API identities require additional publishers. `prefork_full_ui` remains retail-only. No runtime, shim, vendor, Wowless or WowlessData changes.
 
-[Coverage ledger](../../../data/patch-api/sources/5.5.1-page-coverage.json) accounts for every extract row. Same-line successor inventories are also empty. Whole-word cache scans exclude Documentation; complete src/tests context scans use `/usr/bin/grep` with untruncated output and receipts. No invented retirement candidates or positive consumer-free retirement claims.
+[Coverage ledger](../../../data/project/patch-api/sources/5.5.1-page-coverage.json) accounts for every extract row. Same-line successor inventories are also empty. Whole-word cache scans exclude Documentation; complete src/tests context scans use `/usr/bin/grep` with untruncated output and receipts. No invented retirement candidates or positive consumer-free retirement claims.
 
 ## Verification
 

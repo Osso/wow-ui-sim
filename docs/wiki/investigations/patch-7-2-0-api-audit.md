@@ -24,7 +24,7 @@ Initial prefork sweep reports exactly one gap: `wt-widgets-MaskTexture-5`. Runti
 
 Targeted acceptance passes. No full integration suite, agents/model CLIs, push or merge. Own target: `/home/osso/.cache/wow-ui-sim-targets/p720-page`. Commands use explicit owned cwd; long Cargo runs were detached with complete logs and scope/revision receipts. The host lacks a WoW install; CASC visual tests are not claimed.
 
-[Occurrence ledger](../../../data/patch-api/sources/7.2.0-page-coverage.json): three publication + twelve extract IDs = fifteen total. Five bounded, six metadata-only, four substantive prose contracts pending. Publication gaps: zero. New parsing is opt-in (`--legacy-widget-summaries`, `--prose-namespace-migrations`) and leaves earlier defaults unchanged.
+[Occurrence ledger](../../../data/project/patch-api/sources/7.2.0-page-coverage.json): three publication + twelve extract IDs = fifteen total. Five bounded, six metadata-only, four substantive prose contracts pending. Publication gaps: zero. New parsing is opt-in (`--legacy-widget-summaries`, `--prose-namespace-migrations`) and leaves earlier defaults unchanged.
 
 | Command / filter | Result |
 |---|---|
@@ -71,8 +71,8 @@ No runtime/vendor/profile changes versus master, no new startup or deployment cl
 
 ## Sources
 
-- [Pinned provenance](../../../data/patch-api/sources/7.2.0-api-changes.provenance.json).
-- [Register](../../../data/patch-api/sources/7.2.0-wikitext-register.json).
+- [Pinned provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/7.2.0-api-changes.provenance.json).
+- [Register](../../../data/project/patch-api/sources/7.2.0-wikitext-register.json).
 - [Publication spec](../../specs/patch-7-2-0-publication-sweep.md).
 - [Evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/7.2.0-session-2026-10-08).
 

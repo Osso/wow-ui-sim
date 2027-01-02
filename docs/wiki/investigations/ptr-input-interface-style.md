@@ -121,7 +121,7 @@ No values are invented to answer these questions. No default, event policy, CVar
 - [C API model](../../../src/c_api/c_input_interface_style.rs), [registration](../../../src/c_api/registration.rs) and [legacy query](../../../src/lua_api/globals/real/input_interface.rs).
 - [TOC selection](../../../src/loader/mod.rs) and [file filters/substitution](../../../src/toc/mod.rs).
 - [Staged original-consumer selector](../../../tests/ptr_input_interface_style.rs).
-- [Committed PTR manifest](../../../data/blizzard-ui-files/ptr.txt) and [Retail manifest](../../../data/blizzard-ui-files/retail.txt).
+- [Committed PTR manifest](../../../data/blizzard/blizzard-ui-files/ptr.txt) and [Retail manifest](../../../data/blizzard/blizzard-ui-files/retail.txt).
 
 ## See Also
 

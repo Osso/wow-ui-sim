@@ -4,7 +4,7 @@ Occurrence-level inventory for the pinned PTR 12.1.5 generated API documentation
 
 ## Content
 
-- **Source:** `data/patch-api/sources/12.1.5-register.json`
+- **Source:** `data/project/patch-api/sources/12.1.5-register.json`
 - **Source SHA-256:** `89e58d77b6f02cd7d8f08b5ac7d434573a2cc035253026bac5bfc2f03b691ddb`
 - **Endpoints:** `12.1.0.69587` → `12.1.5.69594`
 - **Target:** PTR build `12.1.5` / interface `120105`

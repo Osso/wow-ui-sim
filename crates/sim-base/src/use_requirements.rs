@@ -10,7 +10,7 @@ macro_rules! tables {
     };
     (@files $client:literal, $($table:ident $file:literal),*) => {
         $(pub const $table: &str =
-            include_str!(concat!("../../../data/use_requirements/", $client, "-", $file, ".tsv"));)*
+            include_str!(concat!("../../../data/blizzard/use_requirements/", $client, "-", $file, ".tsv"));)*
     };
 }
 

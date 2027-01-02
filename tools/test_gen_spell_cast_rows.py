@@ -1,4 +1,4 @@
-"""Tests of the passive lines in data/spell_cast_rows: python3 -m unittest tools/test_gen_spell_cast_rows.py"""
+"""Tests of the passive lines in data/blizzard/spell_cast_rows: python3 -m unittest tools/test_gen_spell_cast_rows.py"""
 
 import sys
 import tempfile

@@ -2,7 +2,7 @@
 """Generate the slot count and family of each bag item.
 
 Usage: tools/gen_bag_capacities.py [--cache DIR]
-Writes crates/sim-data-profile/data/bag_capacities_<client>.rs for each client.
+Writes crates/sim-data-profile/data/blizzard/bag_capacities_<client>.rs for each client.
 """
 
 import argparse
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from classic_db2 import BUILDS, MODERN_BUILDS, Tables
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def bags(tables):

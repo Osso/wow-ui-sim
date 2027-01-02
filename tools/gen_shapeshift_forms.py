@@ -1,4 +1,4 @@
-"""Generate data/shapeshift_forms/<client>.tsv: the spells of the stance bar.
+"""Generate data/blizzard/shapeshift_forms/<client>.tsv: the spells of the stance bar.
 
 docs/specs/shapeshift-forms.md has the rules. Anniversary reads the Era table.
 Columns: spell ID, order on the bar, SpellShapeshiftForm ID (0 for an aura or seal without
@@ -24,7 +24,7 @@ from pathlib import Path
 from classic_db2 import Tables
 from raw_spell_texts import book_spells
 
-FOLDER = Path(__file__).resolve().parent.parent / "data/shapeshift_forms"
+FOLDER = Path(__file__).resolve().parent.parent / "data/blizzard/shapeshift_forms"
 CLIENTS = ("era", "wrath", "mists", "wowforever")
 # Their stance bar is a scenario list; only Prowl is read.
 SCENARIO_CLIENTS = ("retail", "ptr")

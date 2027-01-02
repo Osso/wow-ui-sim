@@ -17,12 +17,12 @@ DEFAULT_SOURCE = (
     if "ASSET_RESOLVER_DATA_DIR" in os.environ
     else Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "asset-resolver/data"
 ) / "community-listfile.csv"
-DEFAULT_OUTPUT = ROOT / "data/wow-ui-sim-listfile.csv"
-DEFAULT_PROVENANCE = ROOT / "data/wow-ui-sim-listfile.provenance.json"
-MANIFEST_PATH = ROOT / "crates/sim-data/data/manifest_interface_data.rs"
-ATLAS_DIR = ROOT / "crates/sim-data-profile/data"
-BLIZZARD_UI_FILE_MANIFEST_DIR = ROOT / "data/blizzard-ui-files"
-LISTFILE_OVERRIDES = ROOT / "data/listfile-overrides.csv"
+DEFAULT_OUTPUT = ROOT / "data/third-party/wow-listfile/wow-ui-sim-listfile.csv"
+DEFAULT_PROVENANCE = ROOT / "data/third-party/wow-listfile/wow-ui-sim-listfile.provenance.json"
+MANIFEST_PATH = ROOT / "crates/sim-data/data/blizzard/manifest_interface_data.rs"
+ATLAS_DIR = ROOT / "crates/sim-data-profile/data/blizzard"
+BLIZZARD_UI_FILE_MANIFEST_DIR = ROOT / "data/blizzard/blizzard-ui-files"
+LISTFILE_OVERRIDES = ROOT / "data/project/listfile-overrides.csv"
 # The crates of the core. The other crates are not scanned.
 CORE_CRATES = ("base", "system", "combat", "loading", "items", "social", "frames", "quests", "housing")
 SCAN_PATHS = [
@@ -122,7 +122,7 @@ def load_provenance(path: Path) -> dict:
     if provenance.get("schema") != 1:
         raise ValueError(f"unsupported listfile provenance schema: {path}")
     extras = provenance.get("extra_sources", [])
-    if len(extras) != 1 or extras[0].get("path") != "data/listfile-overrides.csv":
+    if len(extras) != 1 or extras[0].get("path") != "data/project/listfile-overrides.csv":
         raise ValueError("provenance must pin the authoritative listfile override source")
     return provenance
 

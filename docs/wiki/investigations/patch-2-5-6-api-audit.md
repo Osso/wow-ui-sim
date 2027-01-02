@@ -12,7 +12,7 @@ Only same-line successors may establish supersession. Frozen registry has 2.5.1â
 
 ## Exact SOURCE coverage matrix
 
-[Serialized ledger](../../../data/patch-api/sources/2.5.6-page-coverage.json) preserves every nonblank raw row. Blank rows 2/6 have no capability.
+[Serialized ledger](../../../data/project/patch-api/sources/2.5.6-page-coverage.json) preserves every nonblank raw row. Blank rows 2/6 have no capability.
 
 | Raw line / ID | Literal boundary | Status / proof |
 |---|---|---|
@@ -67,7 +67,7 @@ Integrated source slice at `93bcc6afe`; no shared parser or runtime changes. Ori
 
 ## Sources
 
-- [Raw](../../../data/patch-api/sources/2.5.6-api-changes.wikitext), [plaintext](../../../data/patch-api/sources/2.5.6-api-changes.txt), [ledger](../../../data/patch-api/sources/2.5.6-page-coverage.json).
+- [Raw](../../../data/third-party/warcraft-wiki/patch-api/sources/2.5.6-api-changes.wikitext), [plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/2.5.6-api-changes.txt), [ledger](../../../data/project/patch-api/sources/2.5.6-page-coverage.json).
 - [Own evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/2.5.6-session-2026-10-09), [spec](../../specs/patch-2-5-6-source-accounting.md).
 - Canonical read-only source-accounting templates: [[patch-3-4-3-api-audit]], [[patch-3-4-1-api-audit]]. No Wrath contracts transferred.
 

@@ -25,7 +25,7 @@ No runtime source changed. No Blizzard/vendor/Wowless/WowlessData modifications 
 
 ## Row accounting
 
-All 60 IDs are accounted for: 44 inventory occurrences, 11 main-page extract rows and 5 diff captions. Current discovery has 29 bounded publication/absence rows, 21 pending rows (15 publication gaps plus 6 prose contracts), and 10 metadata-only rows. [Ledger](../../../data/patch-api/sources/5.3.0-page-coverage.json) separates publication from modeled behavior.
+All 60 IDs are accounted for: 44 inventory occurrences, 11 main-page extract rows and 5 diff captions. Current discovery has 29 bounded publication/absence rows, 21 pending rows (15 publication gaps plus 6 prose contracts), and 10 metadata-only rows. [Ledger](../../../data/project/patch-api/sources/5.3.0-page-coverage.json) separates publication from modeled behavior.
 
 | Publication gaps | Precise missing backing |
 |---|---|
@@ -51,8 +51,8 @@ The initial cold-target launch lacked an output path and preceded the first comm
 
 ## Sources
 
-- [Source provenance](../../../data/patch-api/sources/5.3.0-api-changes.provenance.json).
-- [Pinned register](../../../data/patch-api/sources/5.3.0-wikitext-register.json).
+- [Source provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.3.0-api-changes.provenance.json).
+- [Pinned register](../../../data/project/patch-api/sources/5.3.0-wikitext-register.json).
 - [Publication spec](../../specs/patch-5-3-0-publication-sweep.md).
 - [Parser origin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.3.0-session-2026-10-08/parser-provenance.json).
 - [Validator portability](patch-audit-validator-portability.md).

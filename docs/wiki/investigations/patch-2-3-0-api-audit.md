@@ -4,7 +4,7 @@ Frozen page **44655**, revision **6055877**, timestamp **2024-06-04T05:03:50Z**;
 
 ## Literal coverage matrix
 
-[Ledger](../../../data/patch-api/sources/2.3.0-page-coverage.json): **163 nonblank raw rows**, 16 blank rows, **132 inventory occurrences**, **137 signature/command-limit rows**, **68 prose rows**, **11 literal headings**, **82 unexpanded API links**. Raw rows: 150 UNPROVEN / 13 metadata (navigation, 11 headings, editorial diff/string-dump comment). No numerical inventory-count headers or explicit CVars exist on this page; zero CVars does not establish a native absence claim.
+[Ledger](../../../data/project/patch-api/sources/2.3.0-page-coverage.json): **163 nonblank raw rows**, 16 blank rows, **132 inventory occurrences**, **137 signature/command-limit rows**, **68 prose rows**, **11 literal headings**, **82 unexpanded API links**. Raw rows: 150 UNPROVEN / 13 metadata (navigation, 11 headings, editorial diff/string-dump comment). No numerical inventory-count headers or explicit CVars exist on this page; zero CVars does not establish a native absence claim.
 
 | Explicit source occurrence | Count | Proof boundary |
 |---|---:|---|
@@ -53,7 +53,7 @@ Proof is SOURCE serialization only: no runtime/publication/native/model replay, 
 
 ## Sources
 
-- [Raw wikitext](../../../data/patch-api/sources/2.3.0-api-changes.wikitext), [rendered mirror](../../../data/patch-api/sources/2.3.0-api-changes.txt), [occurrence register](../../../data/patch-api/sources/2.3.0-wikitext-register.json).
+- [Raw wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/2.3.0-api-changes.wikitext), [rendered mirror](../../../data/third-party/warcraft-wiki/patch-api/sources/2.3.0-api-changes.txt), [occurrence register](../../../data/project/patch-api/sources/2.3.0-wikitext-register.json).
 - [Owned evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/2.3.0-session-2026-10-09), [tracked spec](../../specs/patch-2-3-0-source-accounting.md).
 
 ## See Also

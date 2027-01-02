@@ -3,11 +3,11 @@
 taxi map textures of all clients.
 
 Usage: tools/gen_taxi_network.py [--cache DIR]
-Writes data/taxi_network/<client>.tsv. Rows:
+Writes data/blizzard/taxi_network/<client>.tsv. Rows:
   N  node ID, continent, world x, world y, flags, AreaTable ID, name
   P  from node, to node, cost in copper, length of the flight in yards
 Nodes without a faction flag (transports, quests, tests) and their paths are left out.
-Writes data/taxi_map_art.tsv. Rows: client, UiMap ID, texture file ID.
+Writes data/blizzard/taxi_map_art.tsv. Rows: client, UiMap ID, texture file ID.
 """
 
 import argparse
@@ -23,7 +23,7 @@ from classic_db2 import Tables
 from gen_areas import PIECES, SUB_ZONE, TILE_YARDS, tile_areas
 from gen_zone_position_grid import Source
 
-DATA = Path(__file__).resolve().parent.parent / "data"
+DATA = Path(__file__).resolve().parent.parent / "data/blizzard"
 OUTPUT = DATA / "taxi_network"
 CLIENTS = ("era", "mists")
 ART_CLIENTS = ("retail", "ptr", "wowforever", "mists", "wrath", "era")

@@ -1,6 +1,6 @@
 # Private aura sound removal
 
-Batch49 covers only exact row `global api-C_UnitAuras-RemovePrivateAuraAppliedSound-403` (`- HasRestrictions`) in the [12.0.5 source register](../../data/patch-api/sources/12.0.5-register.json). C API-owned host inputs live in `crates/sim-combat/src/c_api/private_aura_sounds.rs`; fixtures describe a bounded removal transition. The bounded producer registers one removal callback under legacy and epoch-gated modern names; saved combined parent GREEN is recorded below; independent389 verification and acceptance remain pending. Architecture reference: [C API boundary](../wiki/systems/lua-api.md).
+Batch49 covers only exact row `global api-C_UnitAuras-RemovePrivateAuraAppliedSound-403` (`- HasRestrictions`) in the [12.0.5 source register](../../data/project/patch-api/sources/12.0.5-register.json). C API-owned host inputs live in `crates/sim-combat/src/c_api/private_aura_sounds.rs`; fixtures describe a bounded removal transition. The bounded producer registers one removal callback under legacy and epoch-gated modern names; saved combined parent GREEN is recorded below; independent389 verification and acceptance remain pending. Architecture reference: [C API boundary](../wiki/systems/lua-api.md).
 
 ## Evidence and inference
 

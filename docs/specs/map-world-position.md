@@ -55,8 +55,8 @@
 - `src/c_api/c_map/assignments.rs`: the assignment rows and map systems of the client.
 - `src/bin/wow_cli/gen_ui_maps.rs`: repository-CSV assignment generator for Retail and PTR, including `AreaID` and the two WMO keys. Command: `cargo run --bin wow-cli --features tools -- generate ui-map-assignments`.
 - `src/bin/wow_cli/gen_area_table.rs`: reduced Retail AreaTable generator.
-- `crates/sim-data-profile/data/ui_map_assignments_{retail,ptr}.rs`: generated assignment rows. The present files come from a Python copy of the generator that first reproduced the former files byte for byte; the command above must confirm them without a diff.
-- `crates/sim-data-profile/data/area_table_retail.rs`: generated AreaTable ID/u16 lookup.
+- `crates/sim-data-profile/data/blizzard/ui_map_assignments_{retail,ptr}.rs`: generated assignment rows. The present files come from a Python copy of the generator that first reproduced the former files byte for byte; the command above must confirm them without a diff.
+- `crates/sim-data-profile/data/blizzard/area_table_retail.rs`: generated AreaTable ID/u16 lookup.
 
 ## Tests asserting this spec
 

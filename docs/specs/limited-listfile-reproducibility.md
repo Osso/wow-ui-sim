@@ -1,13 +1,13 @@
 # Limited listfile reproducibility
 
-The bundled `data/wow-ui-sim-listfile.csv` must reproduce from reviewed, pinned inputs. It is generated data and must not be hand-edited.
+The bundled `data/third-party/wow-listfile/wow-ui-sim-listfile.csv` must reproduce from reviewed, pinned inputs. It is generated data and must not be hand-edited.
 
 ## Pinned inputs
 
-`data/wow-ui-sim-listfile.provenance.json` records:
+`data/third-party/wow-listfile/wow-ui-sim-listfile.provenance.json` records:
 
 - The immutable `wowdev/wow-listfile` release/asset URL, the recovery fetch timestamp, and the source byte count and SHA-256. Release `202611141741` is the exact source already recorded by the Retail 70783 metadata refresh, not a newer community refresh.
-- The authoritative extra row source `data/listfile-overrides.csv`, including its byte count and SHA-256. Overrides retain their canonical display casing; lookup normalization remains case insensitive.
+- The authoritative extra row source `data/project/listfile-overrides.csv`, including its byte count and SHA-256. Overrides retain their canonical display casing; lookup normalization remains case insensitive.
 - Counts and SHA-256 identities for the effective path candidates, requested FileDataIDs (including override IDs), and the union of all committed Blizzard UI profile manifests. Each identity hashes sorted string entries joined with LF and one trailing LF; even an empty selection hashes one LF. FileDataIDs are converted to decimal strings before sorting.
 - The output byte count, row count and SHA-256, with UTF-8/LF serialization and normalized-path sorting.
 
@@ -35,7 +35,7 @@ Input changes require a reviewed provenance update along with regeneration. Veri
 
 ## Atlas coverage
 
-Texture requests come from every profile atlas (`crates/sim-data-profile/data/atlas*.rs`), not only Retail. `test_every_profile_atlas_file_has_a_row` fails when an atlas file has no row; `filedataid/8268365` is the one listed exception, because its path carries the FileDataID. The 2026-12-22 regeneration from the same pinned source added 272 Forever texture rows and dropped `interface/addons/blizzard_uiparent/mainline/uiparent.lua`, which no source or manifest requests since 4c0eff412e: 147,286 rows.
+Texture requests come from every profile atlas (`crates/sim-data-profile/data/blizzard/atlas*.rs`), not only Retail. `test_every_profile_atlas_file_has_a_row` fails when an atlas file has no row; `filedataid/8268365` is the one listed exception, because its path carries the FileDataID. The 2026-12-22 regeneration from the same pinned source added 272 Forever texture rows and dropped `interface/addons/blizzard_uiparent/mainline/uiparent.lua`, which no source or manifest requests since 4c0eff412e: 147,286 rows.
 
 ## Evidence and historical boundary
 

@@ -1,6 +1,6 @@
 # EncounterTimeline script-event core
 
-Retail 12.1.0+ (`retail-12-1-0`, the default Retail epoch) and PTR `C_EncounterTimeline` own script events rather than the former Flash of Light demo; the cached Retail 12.1.0 `EncounterTimelineDocumentation.lua` declares the same function, event and table names as PTR. The source boundary is Gethe `a89e9d0ceb7f6cd31e8fc5ca7df1a338ac0b1b58` → `49b69918fcdc77e109813281e4f537d45ec7dcbf`, `EncounterTimelineDocumentation.lua` and `EncounterTimelineConstantsDocumentation.lua`. Changed request/info fields are also recorded in the [pinned register](../../data/patch-api/sources/12.1.5-register.json).
+Retail 12.1.0+ (`retail-12-1-0`, the default Retail epoch) and PTR `C_EncounterTimeline` own script events rather than the former Flash of Light demo; the cached Retail 12.1.0 `EncounterTimelineDocumentation.lua` declares the same function, event and table names as PTR. The source boundary is Gethe `a89e9d0ceb7f6cd31e8fc5ca7df1a338ac0b1b58` → `49b69918fcdc77e109813281e4f537d45ec7dcbf`, `EncounterTimelineDocumentation.lua` and `EncounterTimelineConstantsDocumentation.lua`. Changed request/info fields are also recorded in the [pinned register](../../data/project/patch-api/sources/12.1.5-register.json).
 
 ## What it must do
 

@@ -36,7 +36,8 @@ const CAT_FORM: u32 = 768;
 
 /// Client, spell, mask of the forms in which the client casts the spell (bit 0 is form 1), 1 if it also casts
 /// it without a form, and the names of the needed forms.
-const NEEDED_FORMS: &str = include_str!("../../../../../data/shapeshift_forms/needed_forms.tsv");
+const NEEDED_FORMS: &str =
+    include_str!("../../../../../data/blizzard/shapeshift_forms/needed_forms.tsv");
 
 #[derive(Clone, Copy)]
 struct NeededForms {
@@ -53,7 +54,7 @@ fn needed_forms(spell_id: u32) -> Option<NeededForms> {
 
 /// Client, mask of forms, and the spells that the client does not cast in these forms.
 const REFUSED_IN_FORMS: &str =
-    include_str!("../../../../../data/shapeshift_forms/refused_in_forms.tsv");
+    include_str!("../../../../../data/blizzard/shapeshift_forms/refused_in_forms.tsv");
 
 /// The mask of the forms that the spell does not fit.
 fn refused_forms(spell_id: u32) -> u32 {
@@ -111,7 +112,8 @@ fn read_refused_forms() -> HashMap<u32, u32> {
 }
 
 /// Client, aura, and the spells that pass the check of the form while the player has the aura (Shadow Dance).
-const FREED_SPELLS: &str = include_str!("../../../../../data/shapeshift_forms/freed_spells.tsv");
+const FREED_SPELLS: &str =
+    include_str!("../../../../../data/blizzard/shapeshift_forms/freed_spells.tsv");
 
 /// The auras that free the spell from the check of the form.
 fn freeing_auras(spell_id: u32) -> impl Iterator<Item = u32> {
@@ -479,7 +481,7 @@ fn is_form_buff(aura: &AuraInfo) -> bool {
     is_own_buff(aura) && (PROWL.contains(&spell_id) || source::is_form_spell(spell_id))
 }
 
-/// Classic and Forever: the known spells of `data/shapeshift_forms/<client>.tsv`.
+/// Classic and Forever: the known spells of `data/blizzard/shapeshift_forms/<client>.tsv`.
 /// `tools/gen_shapeshift_forms.py` describes the rows. Anniversary reads the Era table.
 #[cfg(any(
     feature = "client-wrath",
@@ -495,13 +497,13 @@ mod source {
     use std::sync::OnceLock;
 
     #[cfg(feature = "client-wrath")]
-    const ROWS: &str = include_str!("../../../../../data/shapeshift_forms/wrath.tsv");
+    const ROWS: &str = include_str!("../../../../../data/blizzard/shapeshift_forms/wrath.tsv");
     #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-    const ROWS: &str = include_str!("../../../../../data/shapeshift_forms/era.tsv");
+    const ROWS: &str = include_str!("../../../../../data/blizzard/shapeshift_forms/era.tsv");
     #[cfg(feature = "client-mists")]
-    const ROWS: &str = include_str!("../../../../../data/shapeshift_forms/mists.tsv");
+    const ROWS: &str = include_str!("../../../../../data/blizzard/shapeshift_forms/mists.tsv");
     #[cfg(feature = "client-wowforever")]
-    const ROWS: &str = include_str!("../../../../../data/shapeshift_forms/wowforever.tsv");
+    const ROWS: &str = include_str!("../../../../../data/blizzard/shapeshift_forms/wowforever.tsv");
 
     struct FormSpell {
         order: i32,

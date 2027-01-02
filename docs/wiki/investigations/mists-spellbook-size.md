@@ -10,7 +10,7 @@ The original panel test also encountered two stale expectations after the size f
 
 - [XML parser](../../../crates/sim-xml/src/parse.rs)
 - [Mists spellbook integration test](../../../tests/mists_spellbook_panel.rs)
-- [Mists global strings](../../../data/db2/mists-5.5.4.70268/GlobalStrings.csv)
+- [Mists global strings](../../../data/blizzard/db2/mists-5.5.4.70268/GlobalStrings.csv)
 
 ## See Also
 

@@ -102,7 +102,7 @@ fn get_num_spell_book_skill_lines_returns_seeded_lines() {
 
 /// Name, offset and size of line 2, then the line of Retribution and its specialization.
 /// Retail and PTR have the class tables of `spellbook_data/retail.rs` without the hidden spells. The
-/// other books are the class tables of `data/spellbook/` for the seeded human paladin: level 60 (Era,
+/// other books are the class tables of `data/blizzard/spellbook/` for the seeded human paladin: level 60 (Era,
 /// Anniversary, Forever) or 70 (Wrath, Mists). Era, Forever and Wrath tabs have no
 /// specialization ID. The Mists line has 28 class and 12 Protection spells that are
 /// known, and the 5 and 2 spells above level 70, which the client lists as FUTURESPELL (answer 193).

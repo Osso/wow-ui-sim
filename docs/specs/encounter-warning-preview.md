@@ -1,6 +1,6 @@
 # Encounter warning preview
 
-`C_EncounterWarnings.GetEditModeWarningInfo(severity)` constructs synthetic Edit Mode preview records in the PTR API epoch. Source contracts are the pinned Gethe revision `49b69918fcdc77e109813281e4f537d45ec7dcbf` (`EncounterWarningsDocumentation.lua` and `DungeonEncounterConstantsDocumentation.lua`) and the [two changed warning-info occurrences](../../data/patch-api/sources/12.1.5-register.json). No gameplay-warning store or trigger is introduced.
+`C_EncounterWarnings.GetEditModeWarningInfo(severity)` constructs synthetic Edit Mode preview records in the PTR API epoch. Source contracts are the pinned Gethe revision `49b69918fcdc77e109813281e4f537d45ec7dcbf` (`EncounterWarningsDocumentation.lua` and `DungeonEncounterConstantsDocumentation.lua`) and the [two changed warning-info occurrences](../../data/project/patch-api/sources/12.1.5-register.json). No gameplay-warning store or trigger is introduced.
 
 ## What it must do
 

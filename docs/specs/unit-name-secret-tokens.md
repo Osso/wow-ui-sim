@@ -1,6 +1,6 @@
 # UnitName secret unit tokens
 
-Retained [12.0.5 prose](../../data/patch-api/sources/12.0.5-api-changes.txt), line 154: “The UnitName API no longer accepts secret unit tokens.” Cached retail `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua:2400–2416` instead declares `SecretArguments = "AllowedWhenTainted"`, a `UnitToken` input, two named returns, and restricted-name output secrecy. These are distinct evidence surfaces; that metadata does not establish unconditional input rejection for both caller classes.
+Retained [12.0.5 prose](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), line 154: “The UnitName API no longer accepts secret unit tokens.” Cached retail `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua:2400–2416` instead declares `SecretArguments = "AllowedWhenTainted"`, a `UnitToken` input, two named returns, and restricted-name output secrecy. These are distinct evidence surfaces; that metadata does not establish unconditional input rejection for both caller classes.
 
 ## What it must do
 

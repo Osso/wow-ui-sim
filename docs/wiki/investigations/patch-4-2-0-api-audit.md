@@ -16,7 +16,7 @@ The modeled legacy non-`C_*` global lives in `src/lua_api/globals/real/bnet_frie
 
 ## Historical development coverage matrix
 
-Counts derive from [results](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.2.0-session-2026-10-09/development-results.json) and [per-ID ledger](../../../data/patch-api/sources/4.2.0-page-coverage.json), not native receipts.
+Counts derive from [results](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.2.0-session-2026-10-09/development-results.json) and [per-ID ledger](../../../data/project/patch-api/sources/4.2.0-page-coverage.json), not native receipts.
 
 | Source / capability | Accounting | Proof scope |
 |---|---:|---|
@@ -75,9 +75,9 @@ Historical replay retains the original 65 inventory rows, 66-row ledger, 31 gaps
 
 ## Sources
 
-- [Pinned source](../../../data/patch-api/sources/4.2.0-api-changes.wikitext)
+- [Pinned source](../../../data/third-party/warcraft-wiki/patch-api/sources/4.2.0-api-changes.wikitext)
 - [Source pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.2.0-session-2026-10-09/source-pin.json)
-- [Coverage](../../../data/patch-api/sources/4.2.0-page-coverage.json)
+- [Coverage](../../../data/project/patch-api/sources/4.2.0-page-coverage.json)
 - [Spec](../../specs/patch-4-2-0-publication-sweep.md)
 
 ## See Also

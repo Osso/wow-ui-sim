@@ -6,7 +6,7 @@ Warcraft Wiki **Patch 8.3.7/API changes**, page **160588**, revision **1572710**
 
 [Source response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.7-session-2026-10-08/p837-fetch.json) retains exact raw wikitext. Direct HTTP API attempts for both candidate titles returned 403; browser navigation to 8.3.7 raw source and revisions API succeeded. A blocked HTTP response is not evidence that 8.3.0 is absent.
 
-The page has **two API/New bullet additions**, no consolidated table or numerical headers: global `GetAreaText`, CVar `MouseUseLazyRepositioning`. Existing generator produced zero inventory entries. New **opt-in `--simple-api-list`** retains both names, sections, directions and original source lines. [Provenance](../../../data/patch-api/sources/8.3.7-api-changes.provenance.json) records generator flags. Behavioral fixture failed before parser implementation, then all **42** generator/extractor fixtures passed. Shared extractor and publication classifier remain unchanged.
+The page has **two API/New bullet additions**, no consolidated table or numerical headers: global `GetAreaText`, CVar `MouseUseLazyRepositioning`. Existing generator produced zero inventory entries. New **opt-in `--simple-api-list`** retains both names, sections, directions and original source lines. [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.3.7-api-changes.provenance.json) records generator flags. Behavioral fixture failed before parser implementation, then all **42** generator/extractor fixtures passed. Shared extractor and publication classifier remain unchanged.
 
 ## Coverage and gaps
 
@@ -17,7 +17,7 @@ The page has **two API/New bullet additions**, no consolidated table or numerica
 
 No runtime APIs changed or retired; **zero gaps closed, one retained**. [Gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.7-session-2026-10-08/p837-gap-review.json) preserves literal source and observation. [GetAreaText reference](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.7-session-2026-10-08/p837-GetAreaText-reference.wikitext) documents only a string return. Existing zone/subzone/minimap producers do not establish which state this distinct area-text API selects. Inventing an alias or placeholder would not be modeled behavior; closure needs a defined selection contract and concrete behavioral fixtures.
 
-[Occurrence ledger](../../../data/patch-api/sources/8.3.7-page-coverage.json) accounts for **ten unique IDs**: two inventory plus eight extract IDs. Statuses: **one bounded-coverage, one audit-pending, eight metadata-only**. Extract has six navigation/headings/build/resource contexts plus two renderings of inventory references. Duplicate renderings link to inventory IDs and earn no independent runtime credit. No separate substantive summary statements or numerical header captions are omitted. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.7-session-2026-10-08/p837-extract-scout.json) records every literal and classification.
+[Occurrence ledger](../../../data/project/patch-api/sources/8.3.7-page-coverage.json) accounts for **ten unique IDs**: two inventory plus eight extract IDs. Statuses: **one bounded-coverage, one audit-pending, eight metadata-only**. Extract has six navigation/headings/build/resource contexts plus two renderings of inventory references. Duplicate renderings link to inventory IDs and earn no independent runtime credit. No separate substantive summary statements or numerical header captions are omitted. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.7-session-2026-10-08/p837-extract-scout.json) records every literal and classification.
 
 ## Verification and preservation
 
@@ -78,7 +78,7 @@ Every command explicitly used `/home/osso/.worktrees/wow-ui-sim-p83x-page` cwd a
 
 ## Sources
 
-- [Pinned raw source](../../../data/patch-api/sources/8.3.7-api-changes.wikitext), [extract](../../../data/patch-api/sources/8.3.7-api-changes.txt), [register](../../../data/patch-api/sources/8.3.7-wikitext-register.json).
+- [Pinned raw source](../../../data/third-party/warcraft-wiki/patch-api/sources/8.3.7-api-changes.wikitext), [extract](../../../data/third-party/warcraft-wiki/patch-api/sources/8.3.7-api-changes.txt), [register](../../../data/project/patch-api/sources/8.3.7-wikitext-register.json).
 - [Specification](../../specs/patch-8-3-7-publication-sweep.md).
 - [Prior audit template](patch-9-0-2-api-audit.md).
 

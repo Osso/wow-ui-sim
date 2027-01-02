@@ -4,7 +4,7 @@ Frozen page 16896, revision 165668, timestamp 2022-11-19T13:43:58Z; audited 2026
 
 ## Literal coverage matrix
 
-[Ledger](../../../data/patch-api/sources/3.4.0-page-coverage.json): **386 nonblank raw rows**, 331 inventory occurrences, four summary contracts, 51 metadata/markup rows; six blank lines. Every raw occurrence retains its line/text. No linked API pages or diffs reconstructed.
+[Ledger](../../../data/project/patch-api/sources/3.4.0-page-coverage.json): **386 nonblank raw rows**, 331 inventory occurrences, four summary contracts, 51 metadata/markup rows; six blank lines. Every raw occurrence retains its line/text. No linked API pages or diffs reconstructed.
 
 | Section | Added | Removed | Proof limit |
 |---|---:|---:|---|
@@ -48,7 +48,7 @@ No factory measurements, loaded UI, runtime or native closure for this page. Fre
 
 ## Sources
 
-- [Raw](../../../data/patch-api/sources/3.4.0-api-changes.wikitext), [limited text](../../../data/patch-api/sources/3.4.0-api-changes.txt), [evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/3.4.0-session-2026-10-09).
+- [Raw](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.0-api-changes.wikitext), [limited text](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.0-api-changes.txt), [evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/3.4.0-session-2026-10-09).
 - [Tracked accounting spec](../../specs/patch-3-4-0-source-accounting.md).
 
 ## See Also

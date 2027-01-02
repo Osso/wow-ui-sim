@@ -1,6 +1,6 @@
 # Retail 12.0.7 vehicle aura, Mythic+ sound permission and known-asset inputs
 
-B23/B24/B28 bounded host-input slice integrated on `p1207-r6`. The [retained 12.0.7 source](../../data/patch-api/sources/12.0.7-api-changes.txt) states the vehicle aura marker and out-of-combat Mythic+ sound permission changes and adds the UI asset namespace. Later cached declarations supply signature context, not 12.0.7 proof. Separate Retail 12.1.5.70688 native evidence now verifies the asset predicate and path behavior below; applicability to earlier patches remains unknown. B27 IMPORTANT removal is excluded because cached Blizzard Lua republishes that entry.
+B23/B24/B28 bounded host-input slice integrated on `p1207-r6`. The [retained 12.0.7 source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) states the vehicle aura marker and out-of-combat Mythic+ sound permission changes and adds the UI asset namespace. Later cached declarations supply signature context, not 12.0.7 proof. Separate Retail 12.1.5.70688 native evidence now verifies the asset predicate and path behavior below; applicability to earlier patches remains unknown. B27 IMPORTANT removal is excluded because cached Blizzard Lua republishes that entry.
 
 | Source row | Query / change | Explicit input | Returns |
 |---|---|---|---|

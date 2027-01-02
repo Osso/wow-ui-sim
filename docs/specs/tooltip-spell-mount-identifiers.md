@@ -53,7 +53,7 @@ Retail 12.0.5 `C_TooltipInfo.GetMountBySpellID` and `GetSpellByID` must accept t
 
 ### Exact declarations and four uncredited source IDs
 
-`data/patch-api/sources/12.0.5-api-changes.txt`, register `12.0.5-register.json`, and coverage `12.0.5-page-coverage.json` retain these exact IDs:
+`data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt`, register `12.0.5-register.json`, and coverage `12.0.5-page-coverage.json` retain these exact IDs:
 
 | Source ID | Literal delta | Current gap |
 | --- | --- | --- |

@@ -9,10 +9,11 @@ import sys
 from gen_patch_wikitext_register import parse_section, split_sections
 
 
-SOURCES = Path("data/patch-api/sources")
+SOURCES = Path("data/project/patch-api/sources")
+WIKI_SOURCES = Path("data/third-party/warcraft-wiki/patch-api/sources")
 LEDGER = SOURCES / "12.1.7-source-accounting.json"
-PATCH_SOURCE = str(SOURCES / "12.1.7-api-changes.wikitext")
-TOC_SOURCE = str(SOURCES / "12.1.7-toc-format.wikitext")
+PATCH_SOURCE = str(WIKI_SOURCES / "12.1.7-api-changes.wikitext")
+TOC_SOURCE = str(WIKI_SOURCES / "12.1.7-toc-format.wikitext")
 DIRECT_LOCATIONS = [
     (PATCH_SOURCE, [4]),
     *[(PATCH_SOURCE, [5, 8])] * 5,
@@ -90,7 +91,7 @@ def validate_inherited(root, ledger, sources):
 
 
 def validate_index(root):
-    index = read_json(root, "data/patch-api/patch-page-index.json")
+    index = read_json(root, "data/project/patch-api/patch-page-index.json")
     rows = [row for row in index["api_change_pages"]
             if row["title"] == "Patch 12.1.7/API changes"]
     require(len(rows) == 1 and rows[0].get("source_accounting") == str(LEDGER)

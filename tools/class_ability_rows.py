@@ -16,7 +16,7 @@ from pathlib import Path
 
 from classic_db2 import is_seasonal
 
-MISTS_BOOK = Path(__file__).resolve().parents[1] / "data/spellbook/mists.tsv"
+MISTS_BOOK = Path(__file__).resolve().parents[1] / "data/blizzard/spellbook/mists.tsv"
 CLASS_CATEGORY = "7"
 # Shaman trainers teach them: Cure Toxins, Call of the Elements, Ancestors and Spirits, Tranquil Air Totem.
 # Names checked with warcraft.wiki.gg, Shaman_abilities_(Classic), and for the last one wowhead.com/classic/spell=25908.

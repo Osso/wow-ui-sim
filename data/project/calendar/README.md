@@ -1,0 +1,7 @@
+# Calendar lookup demo records
+
+`demo-event-indices.json` contains three generated simulator fixture IDs and position DTOs. User selected normal-session seeding; producer `fa66dd878` implements matching supplied month/day location filters. IDs are numeric simulator fixtures, not native calendar data or proof of native `CalendarEventID` representation.
+
+This dataset supports only identity-to-position lookup. It is not a calendar event catalog, clock/date source, selected-event state, invitation model or native index-basis proof. Other Calendar gaps remain separate. [Contract](../../../docs/specs/calendar-event-index-info.md).
+
+Independent bounded GREEN **PASS11/11** for producer `fa66dd878`; authentic RED9 at source `a4159ce53` remains historical. [Retained evidence](../../patch-api/evidence/calendar-event-index-2026-10-11/README.md) and [independent report](../../patch-api/evidence/calendar-event-index-2026-10-11/green/green-independent-report.md) record normal startup assertions and final checks. [Public independent publication report](../../patch-api/evidence/calendar-event-index-2026-10-11/publication/publication-independent-report.md) records publication/retention PASS. [Stage handoff](../../../docs/wiki/investigations/integrated-source-and-factory-proof-2026-10-09.md#calendar-event-index--current-sourcespec-stage-2026-10-11) owns precise proof and open parent acceptance. Numeric fixture IDs are tested; native representation/parity, full Calendar UI and all-profile coverage are not established.

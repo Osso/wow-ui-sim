@@ -4,7 +4,7 @@
 
 The initial request covered all projects in the CurseForge Forever / 1.60.1 catalog. Acquisition stopped after the user raised bulk-download concerns and authorized use of existing downloads. This pass now uses cached material offline; the unacquired remainder is parked. A proposed top-20 total-download ranking was not acquired and is not claimed. Compare distinct Forever and non-Forever packages where available; for shared packages, inspect pre/post-support releases and the actual introduction commits. Addon adaptations identify hypotheses, not native API contracts. Simulator changes require a reproduced producer discrepancy backed by the pinned Forever UI/API documentation or stronger evidence.
 
-The [catalog](../data/forever-addon-audit/catalog.json) records browser-cli public-page provenance, UTC capture times, project identities, and page coverage. Its 44 pages contain 875 unique projects without duplicate rows. Each page reported 875; an end-of-run first-page check retained the count and ordering. This is a live-catalog observation, not an atomic snapshot or a claim that every tagged addon works.
+The [catalog](../data/project/forever-addon-audit/catalog.json) records browser-cli public-page provenance, UTC capture times, project identities, and page coverage. Its 44 pages contain 875 unique projects without duplicate rows. Each page reported 875; an end-of-run first-page check retained the count and ordering. This is a live-catalog observation, not an atomic snapshot or a claim that every tagged addon works.
 
 Static comparison and runtime acceptance now have separate tracked records. [Downloaded Forever addon runtime coverage](forever-addon-runtime-coverage.md) links the per-project runtime matrix for the cached archive set; it keeps the inventory goal open while projects or major workflows lack runtime evidence.
 
@@ -14,9 +14,9 @@ Static comparison and runtime acceptance now have separate tracked records. [Dow
 | --- | --- | --- |
 | Catalog enumeration | 875 projects, 44/44 pages | Public rendered catalog; archived provenance |
 | File metadata | 875/875 catalog projects | Public file-page metadata, not downloaded packages |
-| Cached acquisition | 477 successful archives across 269 projects; 3 failed attempts | [Archive identities/hashes and candidate pairs](../data/forever-addon-audit/cached-comparisons.json) |
+| Cached acquisition | 477 successful archives across 269 projects; 3 failed attempts | [Archive identities/hashes and candidate pairs](../data/project/forever-addon-audit/cached-comparisons.json) |
 | Package differences | 208 complete cached pairs diffed | Exact archive hashes; release pairing does not prove introduction ancestry |
-| Static triage | 208/208 cached pairs classified | [Forever-hunk/API-reference triage](../data/forever-addon-audit/triage.json); unrelated large changes not fully reviewed |
+| Static triage | 208/208 cached pairs classified | [Forever-hunk/API-reference triage](../data/project/forever-addon-audit/triage.json); unrelated large changes not fully reviewed |
 | Remaining acquisition | 61 cached projects lack a complete pair; 606 catalog projects have no successful cached archive | No further acquisition; no comparison/compatibility credit |
 | Simulator corrections | Independently verified at `d40397025` | 34 focused tests, format/readability, default/Forever checks, and Forever startup pass |
 | Full addon compatibility | Not established | Tags, static diffs, and startup alone are insufficient |
@@ -55,7 +55,7 @@ This verifies the initial two-correction checkpoint, not complete Forever compat
 
 ## Deeper cached-consumer follow-up
 
-The 71 initially confounded/needs-deeper rows now have [source-branch dispositions](../data/forever-addon-audit/deep-dispositions.json). These identify changed call sites, existing counterparts, addon-policy/data changes, or specific missing evidence; they are not blanket compatibility claims.
+The 71 initially confounded/needs-deeper rows now have [source-branch dispositions](../data/project/forever-addon-audit/deep-dispositions.json). These identify changed call sites, existing counterparts, addon-policy/data changes, or specific missing evidence; they are not blanket compatibility claims.
 
 Five actual cached packages were also loaded in isolated temporary addon roots using the already-built Forever binary, with SavedVariables disabled:
 
@@ -75,7 +75,7 @@ Logs, exact commands, archive identities and isolated enable-state files are ret
 
 The live diagnostic identifies Zephras Isle, UIMap `2521`, as the third continent. Camelot `MapEngine.lua` first requests modern art for roots above 1000; both `C_Map.GetMapArtLayers(2521)` and `GetMapArtLayerTextures(2521, 1)` return nil in the current data set. Only then does the addon fall back to a missing legacy `FileName`. An earlier static trace blaming the filename alone was incomplete: the preceding modern-API path matters.
 
-`data/db2/UiMapXMapArt.csv` has no 2521 row, and the acquired exact-build Forever CSVs cover atlases/global strings, not the four map-art tables. The historical acquisition used Beta build69913; [October10 installed metadata](wiki/systems/client-profiles.md#installed-identity-metadata--october-10-2026) records beta1.60.1.70338, not exact-build map-art availability. There is no configured exact-build DB2-to-CSV/schema chain in this checkout: the map generator consumes pre-exported CSVs, while wowless's offline dumper needs extracted files and generated runtime definitions that are absent here. A dedicated map-data ingestion step or supplied exact-build exports is needed before deciding whether native 69913 provides this art and what IDs, dimensions and phases apply.
+`data/blizzard/db2/UiMapXMapArt.csv` has no 2521 row, and the acquired exact-build Forever CSVs cover atlases/global strings, not the four map-art tables. The historical acquisition used Beta build69913; [October10 installed metadata](wiki/systems/client-profiles.md#installed-identity-metadata--october-10-2026) records beta1.60.1.70338, not exact-build map-art availability. There is no configured exact-build DB2-to-CSV/schema chain in this checkout: the map generator consumes pre-exported CSVs, while wowless's offline dumper needs extracted files and generated runtime definitions that are absent here. A dedicated map-data ingestion step or supplied exact-build exports is needed before deciding whether native 69913 provides this art and what IDs, dimensions and phases apply.
 
 No legacy filename, tile IDs, layer dimensions, synthetic capacity, player-map change, or vendor nil guard is fabricated. Full Carbonite compatibility remains blocked at this concrete evidence/data boundary, independently of the corrected TOC selection. The map also exposes a separate Retail-seeded player-map policy (2248); changing that does not supply continent 2521's missing art.
 

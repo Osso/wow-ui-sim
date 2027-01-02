@@ -188,7 +188,7 @@ fn forever_defaults_replace_the_retail_values() {
 // Clean-room 2026-12-20 item 11. Keep Retail's literals and use text that
 // round-trips to the confirmed float32 registrations in both profiles.
 // Float default text (including all Forever strings) is INFERRED from the
-// six-decimal convention in data/patch-api/sources/12.1.0-api-changes.wikitext:1322
+// six-decimal convention in data/third-party/warcraft-wiki/patch-api/sources/12.1.0-api-changes.wikitext:1322
 // and :1333 (userFontScaleGlue default=1.390000); round-tripping alone does not
 // select six decimals.
 const RETAIL_DEFAULTS: &[(&str, &str)] = &[

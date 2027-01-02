@@ -10,7 +10,7 @@ fn assert_bonus_stat_publication(env: &WowLuaEnv, ptr: bool) {
 
 fn assert_pinned_base_members(env: &WowLuaEnv) {
     let register: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../data/patch-api/sources/12.1.5-register.json"
+        "../../../../data/project/patch-api/sources/12.1.5-register.json"
     ))
     .unwrap();
     let parent = register["occurrences"]

@@ -94,9 +94,9 @@ def generate(args):
             name: sum(bool(flags & bit) for _, flags in rows) for name, bit in definitions.items()
         },
     }
-    output = Path(f"crates/sim-data-profile/data/spell_secrecy_{args.client}.rs")
+    output = Path(f"crates/sim-data-profile/data/blizzard/spell_secrecy_{args.client}.rs")
     output.write_text(render_rust(rows, definitions, args.build, csv_hash))
-    output = Path(f"data/spell_secrecy_{args.client}.provenance.json")
+    output = Path(f"data/blizzard/spell_secrecy_{args.client}.provenance.json")
     output.write_text(json.dumps(provenance, indent=2) + "\n")
     print(f"Generated {len(rows)} spells with secrecy flags for {args.client}")
 

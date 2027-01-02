@@ -610,7 +610,7 @@ fn test_family_placeholder_resolves_to_active_profile_family() {
     // trees differ per profile: Retail/PTR/WowForever stage
     // `Mainline/ColorConstants.lua` + `Mainline/ColorManager.lua`, while
     // Wrath/Mists/Era/Anniversary stage only `Classic/ColorManager.lua`
-    // (data/blizzard-ui-files/{retail,ptr,wowforever,mists,era,anniversary}.txt).
+    // (data/blizzard/blizzard-ui-files/{retail,ptr,wowforever,mists,era,anniversary}.txt).
     // The gate is omitted here so this case exercises `[Family]` substitution only.
     let contents = r#"
 ## Title: Blizzard_Colors

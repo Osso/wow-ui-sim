@@ -40,7 +40,7 @@ The generated catalog is not always in specialization order: Monk's source rows 
 
 ## Sources
 
-- `crates/sim-data/data/specializations.rs` — generated spec data and ordered class lookup
+- `crates/sim-data/data/blizzard/specializations.rs` — generated spec data and ordered class lookup
 - `src/c_api/c_spec.rs` — namespace method
 - `tests/blizzard_deprecated_specialization_loads.rs` — deprecated-wrapper coverage
 

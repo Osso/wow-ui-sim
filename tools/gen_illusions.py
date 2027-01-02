@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/illusions.tsv: the weapon illusions of Retail. Those of PTR 12.1.7 are equal.
+"""Generate data/blizzard/illusions.tsv: the weapon illusions of Retail. Those of PTR 12.1.7 are equal.
 
 Usage: python3 tools/gen_illusions.py CACHE_DIR
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/illusions.tsv"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/illusions.tsv"
 
 
 def generate(cache):

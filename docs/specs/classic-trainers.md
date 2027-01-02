@@ -52,7 +52,7 @@ here each has its own row.
   rank is above 1 and the class has a spell or a talent with its name (Blood Strike 2 to 6, Aimed
   Shot 2 to 6).
 - INFERRED: a spell without a class and without such a name is also of the class of its skill line
-  when the Mists client gives the same spell ID to that class (`data/spellbook/mists.tsv`): Spellsteal,
+  when the Mists client gives the same spell ID to that class (`data/blizzard/spellbook/mists.tsv`): Spellsteal,
   Invisibility, Evocation, Hex, Lava Burst, Water Shield, Revive, Master's Call and Hymn of Hope
   on Wrath, Innervate and Evocation on Era. Its higher ranks follow.
 - Mists no longer has five trainer spells of the shaman, so `TRAINED` in `tools/class_ability_rows.py`

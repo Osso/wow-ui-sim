@@ -1,6 +1,6 @@
 # Wrath Classic 3.4.3 source accounting
 
-Account for frozen Warcraft Wiki page `152751`/revision `5983024` as Wrath Classic TOC `30403`, without importing retail 10.1.7 members or claiming collection parity. [Ledger](../../data/patch-api/sources/3.4.3-page-coverage.json); [audit and proof boundaries](../wiki/investigations/patch-3-4-3-api-audit.md).
+Account for frozen Warcraft Wiki page `152751`/revision `5983024` as Wrath Classic TOC `30403`, without importing retail 10.1.7 members or claiming collection parity. [Ledger](../../data/project/patch-api/sources/3.4.3-page-coverage.json); [audit and proof boundaries](../wiki/investigations/patch-3-4-3-api-audit.md).
 
 ## What it must do
 
@@ -15,8 +15,8 @@ Account for frozen Warcraft Wiki page `152751`/revision `5983024` as Wrath Class
 
 ## Implementation inventory
 
-- `data/patch-api/sources/3.4.3-api-changes.{wikitext,txt}` — exact source and plaintext.
-- `data/patch-api/sources/3.4.3-page-coverage.json` — Wrath-labeled source ledger, not publication register.
+- `data/third-party/warcraft-wiki/patch-api/sources/3.4.3-api-changes.{wikitext,txt}` — exact source and plaintext.
+- `data/project/patch-api/sources/3.4.3-page-coverage.json` — Wrath-labeled source ledger, not publication register.
 - `data/patch-api/evidence/3.4.3-session-2026-10-09/` — pin/response, historical tooling, cache observation, validator, tests and seals.
 
 ## Tests asserting this spec

@@ -1,6 +1,6 @@
 # Mists global strings
 
-Only Mists' catalog selection changes. It publishes the complete enUS `5.5.4.70268` GlobalStrings catalog from [the pinned snapshot](../../data/db2/mists-5.5.4.70268/global-strings-provenance.json). The [investigation](../wiki/investigations/mists-global-strings.md) describes selection, generation and the accepted stock exposure gap.
+Only Mists' catalog selection changes. It publishes the complete enUS `5.5.4.70268` GlobalStrings catalog from [the pinned snapshot](../../data/blizzard/db2/mists-5.5.4.70268/global-strings-provenance.json). The [investigation](../wiki/investigations/mists-global-strings.md) describes selection, generation and the accepted stock exposure gap.
 
 ## What it must do
 
@@ -18,8 +18,8 @@ Only Mists' catalog selection changes. It publishes the complete enUS `5.5.4.702
 ## Implementation inventory
 
 - `Cargo.toml`, `crates/sim-data-profile/Cargo.toml`, `crates/sim-data-profile/src/lib.rs` — forward the Mists feature and select one compiled table for both existing consumers.
-- `crates/sim-data-profile/data/global_strings_mists.rs` — generated PHF catalog.
-- `data/db2/mists-5.5.4.70268/` — multiline-safe CSV and CK/EK/DB2/CSV/generator hash manifest.
+- `crates/sim-data-profile/data/blizzard/global_strings_mists.rs` — generated PHF catalog.
+- `data/blizzard/db2/mists-5.5.4.70268/` — multiline-safe CSV and CK/EK/DB2/CSV/generator hash manifest.
 - `tools/gen_mists_global_strings.py` — pinned decrypted DB2/CSV generation, scoped to this build's layout.
 
 ## Tests asserting this spec

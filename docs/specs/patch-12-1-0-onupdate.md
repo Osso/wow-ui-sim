@@ -1,6 +1,6 @@
 # Retail 12.1.0 onupdate — C04
 
-Bounded simulator proof for [prose-2026-06-18-058; prose-2026-06-18-059](../../data/patch-api/sources/12.1.0-api-changes.txt), captured 2026-10-04. No native-client parity or live-service claim.
+Bounded simulator proof for [prose-2026-06-18-058; prose-2026-06-18-059](../../data/third-party/warcraft-wiki/patch-api/sources/12.1.0-api-changes.txt), captured 2026-10-04. No native-client parity or live-service claim.
 
 ## What it must do
 

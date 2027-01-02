@@ -20,7 +20,7 @@ Audit Warcraft Wiki pageid 549368 at revision 5298169, from the 2014 retail Mist
 
 - `tests/patch_5_4_7_publication_sweep.rs` — prefork inventory probe using the existing common classifier.
 - `tests/patch_5_4_7_behavior.rs` — cached legacy sender with state changes and observable intent records.
-- `data/patch-api/sources/5.4.7-*` — pinned source, extract, register and accounting.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/5.4.7-*` — pinned source, extract, register and accounting.
 - `data/patch-api/evidence/5.4.7-session-2026-10-08/` — commands, scans, receipts and portable validator.
 
 ## Tests asserting this spec

@@ -1,6 +1,6 @@
 # Intl collation search
 
-PTR `C_Intl.FindStringMatches` and `LuaLocaleContext:FindStringMatches` search through ICU4C collation. The [pinned register](../../data/patch-api/sources/12.1.5-register.json) requires `text: cstring`, `pattern: cstring`, and `strength: CollationStrength`, returning a table of numeric `byteOffsets` with `MayReturnNothing`. Source lives in `crates/sim-system/src/c_api/c_intl/string_matches.rs` and the existing native bridge.
+PTR `C_Intl.FindStringMatches` and `LuaLocaleContext:FindStringMatches` search through ICU4C collation. The [pinned register](../../data/project/patch-api/sources/12.1.5-register.json) requires `text: cstring`, `pattern: cstring`, and `strength: CollationStrength`, returning a table of numeric `byteOffsets` with `MayReturnNothing`. Source lives in `crates/sim-system/src/c_api/c_intl/string_matches.rs` and the existing native bridge.
 
 ## What it must do
 

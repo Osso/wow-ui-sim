@@ -60,7 +60,7 @@ COPY data/ data/
 # Overwrite every binary stub with real sources. Test/example/bench stubs are
 # manifest-only inputs: the binary-only build below never compiles them.
 COPY src/ src/
-# Retail Blizzard UI comes from the pinned CDN build (data/blizzard-ui-builds/retail.json);
+# Retail Blizzard UI comes from the pinned CDN build (data/blizzard/blizzard-ui-builds/retail.json);
 # the sync writes the exact provenance the runtime requires, so the image starts offline.
 RUN mkdir -p /cli-bundle /rarity-bundle /blizzard-ui-bundle \
     && case "$WOW_UI_SIM_PROFILE" in \
@@ -87,8 +87,8 @@ FROM alpine/git AS blizzard-ui
 ARG WOW_UI_SIM_PROFILE
 
 # Never publish a cache whose tree differs from the selected profile manifest.
-COPY data/blizzard-ui-files/wowforever.txt /tmp/manifests/
-COPY data/blizzard-ui-builds/wowforever.json /tmp/wowforever.json
+COPY data/blizzard/blizzard-ui-files/wowforever.txt /tmp/manifests/
+COPY data/blizzard/blizzard-ui-builds/wowforever.json /tmp/wowforever.json
 # jq is build-only here: it decodes the Forever pin JSON after the Retail exit.
 RUN mkdir -p /wow-ui-source/Interface/AddOns \
     && if [ "$WOW_UI_SIM_PROFILE" = retail ]; then exit 0; fi \

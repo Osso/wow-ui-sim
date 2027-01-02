@@ -21,7 +21,7 @@ Account for Warcraft Wiki page 108565, revision 1063344 (2023-05-09T20:31:43Z), 
 - `tools/gen_patch_wikitext_register.py` — publication inventory parser, stopping before historical type annotations.
 - `tools/extract_patch_non_inventory.py` — retained non-inventory rendering; Structures exit reuses identical 10.1.0 rendering.
 - `src/c_api/patch_retired_members.rs` — existing retail-gated removed-member markers.
-- `data/patch-api/sources/10.0.7-*` — pinned source, provenance, inventory and exhaustive coverage ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/10.0.7-*` — pinned source, provenance, inventory and exhaustive coverage ledger.
 - `tests/data/patch_10_0_7_sweep_known_gaps.json` — exact reviewed gap set.
 
 ## Tests asserting this spec

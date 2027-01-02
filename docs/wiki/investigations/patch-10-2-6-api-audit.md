@@ -34,8 +34,8 @@ Changed Rust manually reviewed: two retirement data entries, existing marker cal
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.2.6-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/10.2.6-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.2.6-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/10.2.6-page-coverage.json)
 - [Publication contract](../../specs/patch-10-2-6-publication-sweep.md)
 - [Retirement searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.6-session-2026-10-07/p1026-retirement-consumers.json)
 - [Register reproduction](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.6-session-2026-10-07/p1026-register-reproduction.json)

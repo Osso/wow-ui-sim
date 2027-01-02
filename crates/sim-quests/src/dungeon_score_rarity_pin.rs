@@ -19,10 +19,12 @@ pub struct Pin {
 pub fn active() -> Result<Pin, String> {
     let bytes = match ACTIVE {
         ClientProfile::Retail => {
-            include_str!("../../../data/blizzard-ui-builds/retail-dungeon-score-rarity.json")
+            include_str!(
+                "../../../data/blizzard/blizzard-ui-builds/retail-dungeon-score-rarity.json"
+            )
         }
         ClientProfile::Ptr => {
-            include_str!("../../../data/blizzard-ui-builds/ptr-dungeon-score-rarity.json")
+            include_str!("../../../data/blizzard/blizzard-ui-builds/ptr-dungeon-score-rarity.json")
         }
         _ => return Err("UIDungeonScoreRarity has no supported rows for this profile".into()),
     };

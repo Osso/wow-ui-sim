@@ -1,4 +1,4 @@
-//! The Legion artifacts of the client tables (`data/artifacts.tsv`) and the view of an artifact item.
+//! The Legion artifacts of the client tables (`data/blizzard/artifacts.tsv`) and the view of an artifact item.
 
 use crate::c_api::c_tooltip_info_artifact_power::{maximum_rank, power_record, rank_spell};
 use crate::c_api::socket_types::socket_type_name;
@@ -11,7 +11,7 @@ use sim_base::lua_api::sim_substates::viewed_artifact::{
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-const TABLE: &str = include_str!("../../../data/artifacts.tsv");
+const TABLE: &str = include_str!("../../../data/blizzard/artifacts.tsv");
 
 const FLAG_GOLD_MEDAL: u32 = 0x1;
 const FLAG_START: u32 = 0x2;

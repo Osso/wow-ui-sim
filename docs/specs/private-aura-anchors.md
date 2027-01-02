@@ -139,7 +139,7 @@ Old helper input extras `isBuff`, `maxAuras`, and `point` do not have retained v
 
 ### Exact retained source evidence
 
-[`12.0.5-register.json`](../../data/patch-api/sources/12.0.5-register.json) confirms these exact IDs and source-line references; source inventory is unchanged. Only the three structure rows gain bounded status in page coverage:
+[`12.0.5-register.json`](../../data/project/patch-api/sources/12.0.5-register.json) confirms these exact IDs and source-line references; source inventory is unchanged. Only the three structure rows gain bounded status in page coverage:
 
 | Exact source ID | Source line | Literal delta |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ Old helper input extras `isBuff`, `maxAuras`, and `point` do not have retained v
 | `structures-UnitPrivateAuraAnchorInfo-675` | 675 | `+ isContainer` |
 | `structures-UnitPrivateAuraAnchorInfo-676` | 676 | `+ parent` |
 
-The [retained source text](../../data/patch-api/sources/12.0.5-api-changes.txt) places method/structure names on preceding lines 358/400/625/674; register IDs refer to the delta lines, not the subject lines. Introductory retained text also describes restriction removal. This does not establish complete native 12.0.5 lifecycle/security semantics.
+The [retained source text](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) places method/structure names on preceding lines 358/400/625/674; register IDs refer to the delta lines, not the subject lines. Introductory retained text also describes restriction removal. This does not establish complete native 12.0.5 lifecycle/security semantics.
 
 Local profile cache evidence, **12.1, not native 12.0.5**:
 

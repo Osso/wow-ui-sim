@@ -4,7 +4,7 @@ Predicate `C_ChatInfo.InChatMessagingLockdown()` in Retail 12.0.5+, PTR, Forever
 
 ## What it must do
 
-- [x] Match literal audit row `global api-C_ChatInfo-InChatMessagingLockdown-251`: `- ret2 = lockdownReason` ([retained register](../../data/patch-api/sources/12.0.5-register.json), source line 251).
+- [x] Match literal audit row `global api-C_ChatInfo-InChatMessagingLockdown-251`: `- ret2 = lockdownReason` ([retained register](../../data/project/patch-api/sources/12.0.5-register.json), source line 251).
 - [x] Return exactly one required boolean, including fresh-state `false` and explicit `true`/`false`/`true` transitions; no second reason, even nil.
 - [ ] True exactly while `C_RestrictedActions.GetAddOnRestrictionState(Enum.AddOnRestrictionType.Chat)` is Active (INFERRED): an encounter, a Mythic+ run or a PvP match on a restricted map with the client flag and the CVar `addonChatRestrictionsEnabled`, or `addonChatRestrictionsForced`. `player.in_combat` alone does not change it.
 - [x] Isolate input and query results between environments.

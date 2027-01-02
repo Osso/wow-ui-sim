@@ -14,7 +14,8 @@ use rilua::{LuaResult, Val, runtime_error};
 
 /// Preserves the existing Group Finder locale seed.
 const DEFAULT_LFG_LOCALE: &str = "enUS";
-const RETAIL_LOCALE_ROWS: &[(u8, &str)] = include!("../../../../data/lfg_locale_retail_70688.rs");
+const RETAIL_LOCALE_ROWS: &[(u8, &str)] =
+    include!("../../../../data/blizzard/lfg_locale_retail_70688.rs");
 
 pub fn read_available_languages(state: &mut LuaState) -> LuaResult<u32> {
     let languages = if ACTIVE == ClientProfile::Retail {

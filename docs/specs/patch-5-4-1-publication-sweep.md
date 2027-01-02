@@ -1,6 +1,6 @@
 # Retail 5.4.1 publication audit
 
-Audit the pinned [2013 retail source](../../data/patch-api/sources/5.4.1-api-changes.wikitext), not Mists Classic. [Audit methodology and limits](../wiki/investigations/patch-5-4-1-api-audit.md).
+Audit the pinned [2013 retail source](../../data/third-party/warcraft-wiki/patch-api/sources/5.4.1-api-changes.wikitext), not Mists Classic. [Audit methodology and limits](../wiki/investigations/patch-5-4-1-api-audit.md).
 
 ## What it must do
 
@@ -20,7 +20,7 @@ Audit the pinned [2013 retail source](../../data/patch-api/sources/5.4.1-api-cha
 - `tests/patch_5_4_1_publication_sweep.rs`: ordered current-retail publication/absence probes.
 - `tests/patch_5_4_1_behavior.rs`: default CVar absence, backed by existing CVar state reads.
 - `tests/data/patch_5_4_1_sweep_known_gaps.json`: exact reviewed publication gaps.
-- `data/patch-api/sources/5.4.1-page-coverage.json`: occurrence accounting.
+- `data/project/patch-api/sources/5.4.1-page-coverage.json`: occurrence accounting.
 - `tools/gen_patch_wikitext_register.py`, `tools/extract_patch_non_inventory.py`: opt-in parser originating in 5.4.2, plus opt-in lowercase reference retention.
 
 ## Tests asserting this spec

@@ -29,7 +29,7 @@ that is invalid for the class at the hook exits with status 2.
 
 ## What it must do
 
-- [x] Accept case-insensitive class names and class numbers of the classes that the client has (`data/class_power`, from its `ChrClasses` table). Another class is refused with the list of the valid names; Forever has no Death Knight, Monk, Demon Hunter and Evoker. The class choice in the GUI options has the same list.
+- [x] Accept case-insensitive class names and class numbers of the classes that the client has (`data/blizzard/class_power`, from its `ChrClasses` table). Another class is refused with the list of the valid names; Forever has no Death Knight, Monk, Demon Hunter and Evoker. The class choice in the GUI options has the same list.
 - [x] All clients share the GUI preferences. A saved class that the client does not have gives the default class and one log line; the preference stays in the file until the next GUI change.
 - [x] Accept case-insensitive specialization names and one-based indices from the selected class's specialization catalog.
 - [x] Accept race display names or file tokens case-insensitively, and one-based simulator race-list indices.
@@ -66,7 +66,7 @@ index changes, so the hook does not add a duplicate event.
 - `crates/sim-gui/src/bin/wow_sim/class_spec.rs` resolves and applies the selected context.
 - `crates/sim-gui/src/bin/wow_sim/main.rs` accepts and schedules the flags.
 - `src/lua_api/env.rs` and `src/lua_api/env_rilua.rs` execute the scheduled hook.
-- `crates/sim-data/data/specializations.rs` returns class specializations in `order_index` order.
+- `crates/sim-data/data/blizzard/specializations.rs` returns class specializations in `order_index` order.
 
 ## Tests asserting this spec
 

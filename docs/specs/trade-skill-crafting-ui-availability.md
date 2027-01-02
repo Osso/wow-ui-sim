@@ -18,7 +18,7 @@
 - `src/c_api/mod.rs` and `src/c_api/registration.rs` — module and API registration.
 - `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment host input storage and default.
 - `src/bin/wow_cli/gen_spells.rs` — narrow generated effect-0 projection.
-- `crates/sim-data/src/lib.rs` and `crates/sim-data/data/spell_effects.rs` — required-spell effect-0 data.
+- `crates/sim-data/src/lib.rs` and `crates/sim-data/data/blizzard/spell_effects.rs` — required-spell effect-0 data.
 
 ## Tests asserting this spec
 

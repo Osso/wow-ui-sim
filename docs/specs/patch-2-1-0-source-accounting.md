@@ -20,7 +20,7 @@ Every behavioral contract remains UNPROVEN. Static source inventory is neither s
 - `tools/gen_patch_wikitext_register.py`: `--legacy-retail-profiling-summary` only; shared extractor unchanged.
 - `tools/build_patch_2_1_0_accounting.py`: pure literal row/span accounting; no runtime model.
 - `tools/test_patch_2_1_0_source.py`: source/default-byte/recorded-template fixtures and individual omission controls.
-- `data/patch-api/sources/2.1.0-*`: mutable current source accounting.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/2.1.0-*`: mutable current source accounting.
 - `data/patch-api/evidence/2.1.0-session-2026-10-09/`: immutable original evidence and separate current receipts.
 
 ## Targeted development proof

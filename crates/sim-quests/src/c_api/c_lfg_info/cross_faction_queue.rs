@@ -50,14 +50,16 @@ fn push_flag_clear(state: &mut LuaState, flag: i32) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "client-wowforever")]
-const QUEUE_FLAGS_TSV: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.71619/LFGDungeons-queue-flags.tsv");
+const QUEUE_FLAGS_TSV: &str = include_str!(
+    "../../../../../data/blizzard/db2/wowforever-1.60.1.71619/LFGDungeons-queue-flags.tsv"
+);
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
-const QUEUE_FLAGS_TSV: &str =
-    include_str!("../../../../../data/db2/retail-12.1.5.70783/LFGDungeons-queue-flags.tsv");
+const QUEUE_FLAGS_TSV: &str = include_str!(
+    "../../../../../data/blizzard/db2/retail-12.1.5.70783/LFGDungeons-queue-flags.tsv"
+);
 #[cfg(feature = "client-ptr")]
 const QUEUE_FLAGS_TSV: &str =
-    include_str!("../../../../../data/db2/ptr-12.1.7.70493/LFGDungeons-queue-flags.tsv");
+    include_str!("../../../../../data/blizzard/db2/ptr-12.1.7.70493/LFGDungeons-queue-flags.tsv");
 
 fn dungeon_flags() -> &'static BTreeMap<i32, i32> {
     static FLAGS: OnceLock<BTreeMap<i32, i32>> = OnceLock::new();

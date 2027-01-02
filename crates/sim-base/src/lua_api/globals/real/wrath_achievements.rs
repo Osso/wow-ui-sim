@@ -1,4 +1,4 @@
-//! Wrath achievements and statistics from `data/achievements/wrath.tsv`.
+//! Wrath achievements and statistics from `data/blizzard/achievements/wrath.tsv`.
 //! `tools/gen_wrath_achievements.py` describes the rows.
 
 use std::collections::HashMap;
@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::state::{AchievementInfo, SimState};
 
-const ROWS: &str = include_str!("../../../../../../data/achievements/wrath.tsv");
+const ROWS: &str = include_str!("../../../../../../data/blizzard/achievements/wrath.tsv");
 const STATISTICS_ROOT: i32 = 1;
 const TOP_LEVEL: i32 = -1;
 const HORDE: i32 = 0;

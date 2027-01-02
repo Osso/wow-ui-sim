@@ -1,6 +1,6 @@
 # Insecure propagator templates
 
-Retained 12.0.5 source [`12.0.5-api-changes.txt`](../../data/patch-api/sources/12.0.5-api-changes.txt), line 173 (`prose-2026-03-31-173`), says “Add the following insecure templates for addon usage” and names the four templates below. Exact definitions were read from `/home/osso/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_FrameXML/SecureTemplatesBase.xml`; tests load that relative file from the cached active-profile path, unchanged, through the normal TOC/XML loader.
+Retained 12.0.5 source [`12.0.5-api-changes.txt`](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), line 173 (`prose-2026-03-31-173`), says “Add the following insecure templates for addon usage” and names the four templates below. Exact definitions were read from `/home/osso/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_FrameXML/SecureTemplatesBase.xml`; tests load that relative file from the cached active-profile path, unchanged, through the normal TOC/XML loader.
 
 ## What it must do
 

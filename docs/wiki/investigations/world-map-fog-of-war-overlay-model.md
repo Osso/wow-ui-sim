@@ -28,8 +28,8 @@ nothing.
 
 ## Fix
 
-- Added `data/db2/UiMapFogOfWar.csv` and
-  `data/db2/UiMapFogOfWarVisualization.csv`
+- Added `data/blizzard/db2/UiMapFogOfWar.csv` and
+  `data/blizzard/db2/UiMapFogOfWarVisualization.csv`
 - Changed `C_FogOfWar` to use DB-backed map-to-fog lookup instead of inventing a
   fog ID from map art presence
 - Stopped rendering synthetic fog geometry from exploration overlays
@@ -127,7 +127,7 @@ Verification at `96dee83ff`:
 - [Active map-frame methods](../../../crates/sim-frames/src/lua_api/frame/methods/map_frames.rs) — map ID storage without native callback dispatch
 - [Original WorldMap regression cases](../../../tests/fog_of_war_pin_scope.rs) — non-fog callback preservation and Retail fog cleanup
 
-- [data/db2/UiMapFogOfWar.csv](../../../data/db2/UiMapFogOfWar.csv) — local fog
+- [data/blizzard/db2/UiMapFogOfWar.csv](../../../data/blizzard/db2/UiMapFogOfWar.csv) — local fog
   presence data used by `C_FogOfWar`
 - [src/c_api/c_fog_of_war.rs](../../../src/c_api/c_fog_of_war.rs) +
   [src/c_api/permanent_shims/c_map_api.rs](../../../crates/sim-loading/src/c_api/permanent_shims/c_map_api.rs)

@@ -14,7 +14,7 @@ fn patch_12_0_1_publication_sweep(env: &WowLuaEnv) {
         row_count: 225,
         register_env: "P1201_SWEEP_REGISTER",
         out_env: "P1201_SWEEP_OUT",
-        later_registers: [sweep_registers::after("12.0.1"), &[include_str!("../data/patch-api/sources/12.1.5-tableutil-retirement-register.json")]].concat().leak(),
+        later_registers: [sweep_registers::after("12.0.1"), &[include_str!("../data/project/patch-api/sources/12.1.5-tableutil-retirement-register.json")]].concat().leak(),
     });
 }
 }

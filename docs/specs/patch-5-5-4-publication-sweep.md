@@ -1,6 +1,6 @@
 # Patch 5.5.4 API page audit
 
-Audit the pinned [5.5.4 source](../../data/patch-api/sources/5.5.4-api-changes.wikitext) as Mists Classic, not the original retail MoP line. [Audit decision](../wiki/investigations/patch-5-5-4-api-audit.md) describes evidence boundaries.
+Audit the pinned [5.5.4 source](../../data/third-party/warcraft-wiki/patch-api/sources/5.5.4-api-changes.wikitext) as Mists Classic, not the original retail MoP line. [Audit decision](../wiki/investigations/patch-5-5-4-api-audit.md) describes evidence boundaries.
 
 ## What it must do
 

@@ -57,7 +57,7 @@ INFERRED (original Sanctum): an unassigned tile passes nil to the tree getter an
 
 - `src/c_api/c_garrison_talents/` — catalog lookup, progress projection and Lua records.
 - `tools/gen_garrison_talent_catalog.py` — deterministic Retail CSV joins.
-- `data/db2/retail-12.1.5.70783/garrison-talent-catalog.provenance.json` — source URLs, build, row counts and SHA-256 hashes.
+- `data/blizzard/db2/retail-12.1.5.70783/garrison-talent-catalog.provenance.json` — source URLs, build, row counts and SHA-256 hashes.
 
 ## Tests asserting this spec
 

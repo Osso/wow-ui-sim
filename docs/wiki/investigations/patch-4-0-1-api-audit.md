@@ -42,7 +42,7 @@ Independent `cargo fmt --check` exits 0; Python fixtures 75/75 and own v2 valida
 
 ## Sources
 
-- [Pinned source](../../../data/patch-api/sources/4.0.1-api-changes.wikitext).
+- [Pinned source](../../../data/third-party/warcraft-wiki/patch-api/sources/4.0.1-api-changes.wikitext).
 - [Source pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.0.1-session-2026-10-09/source-pin.json).
 - [Spec](../../specs/patch-4-0-1-publication-sweep.md).
 

@@ -1,4 +1,4 @@
--- Values: GlobalColor rows of the client build (data/db2/<client>/GlobalColor.csv).
+-- Values: GlobalColor rows of the client build (data/blizzard/db2/<client>/GlobalColor.csv).
 local byTag = {}
 if VENDOR_LOADED then
     -- GetColors copies the vendor ColorMixin.

@@ -16,4 +16,4 @@ Simulator contracts INFERRED from original Retail consumers; native details UNKN
 
 UNKNOWN: native Toy Box catalog-miss fields, native nil-argument behavior for the validity/guild predicates, native DressUpModel slot visibility values.
 
-Known gap (Toy Box catalog data missing): the repo has no generated Toy DB2 table, no `data/db2/**/Toy.csv`, and no sim-data toy catalog. The only toy source is the 10-entry hardcoded seed in `state_defaults::default_toys`. Unowned real toys outside that seed therefore keep the empty miss instead of catalog identity. Do not restore the removed `get_item` fallback: it published identity for any item, turning non-toy items into toys.
+Known gap (Toy Box catalog data missing): the repo has no generated Toy DB2 table, no `data/blizzard/db2/**/Toy.csv`, and no sim-data toy catalog. The only toy source is the 10-entry hardcoded seed in `state_defaults::default_toys`. Unowned real toys outside that seed therefore keep the empty miss instead of catalog identity. Do not restore the removed `get_item` fallback: it published identity for any item, turning non-toy items into toys.

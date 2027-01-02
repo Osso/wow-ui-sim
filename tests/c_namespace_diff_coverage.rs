@@ -11,8 +11,7 @@ fn env() -> WowLuaEnv {
 #[cfg(not(classic_client_api))]
 fn diff_c_namespaces_path(file_name: &str) -> PathBuf {
     PathBuf::from(env!("WOW_UI_SIM_TEST_SOURCE_ROOT"))
-        .join("docs")
-        .join("wow-client-diff")
+        .join("data/blizzard/wow-client-diff")
         .join(file_name)
 }
 

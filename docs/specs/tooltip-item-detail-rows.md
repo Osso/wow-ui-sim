@@ -4,7 +4,7 @@ The rules are VERIFIED on Retail, PTR, Forever and Mists by the clean room answe
 
 ## Data
 
-- `tools/gen_item_details.py` writes `crates/sim-data-profile/data/item_details_<client>.bin` from `ItemSparse`: `Description_lang`, `MaxCount`, `AllowableClass`, `MaxDurability`, and six flags: conjured (`Flags_0` 0x2), begins a quest (`StartQuestID`), binds to the account (`Flags_0` 0x8000000), to the Battle.net account (`Flags_1` 0x20000), opens (`Flags_0` 0x4 without a `LockID`), has a text page (`PageID`; only in the files of Retail, PTR and Forever). Its build and its source hash are those of `items_<client>.bin`. Anniversary uses the file of Era.
+- `tools/gen_item_details.py` writes `crates/sim-data-profile/data/blizzard/item_details_<client>.bin` from `ItemSparse`: `Description_lang`, `MaxCount`, `AllowableClass`, `MaxDurability`, and six flags: conjured (`Flags_0` 0x2), begins a quest (`StartQuestID`), binds to the account (`Flags_0` 0x8000000), to the Battle.net account (`Flags_1` 0x20000), opens (`Flags_0` 0x4 without a `LockID`), has a text page (`PageID`; only in the files of Retail, PTR and Forever). Its build and its source hash are those of `items_<client>.bin`. Anniversary uses the file of Era.
 - VERIFIED: the tables of Retail, PTR and Forever have no `MaxDurability`.
 - `tools/gen_item_rules.py` writes the limit categories and the unique-equipped flag of each client. `ItemLimitCategory.Flags` 1: only equipped items count.
 

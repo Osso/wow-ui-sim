@@ -11,7 +11,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_legendary_crafting/catalog.rs`, `data/runeforge_powers.tsv`, `tools/gen_runeforge_powers.py`
+- `src/c_api/c_legendary_crafting/catalog.rs`, `data/blizzard/runeforge_powers.tsv`, `tools/gen_runeforge_powers.py`
 
 ## Tests asserting this spec
 

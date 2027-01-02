@@ -20,7 +20,7 @@ Argument error and secrecy behavior are not native-verified by this contract.
 ## Implementation inventory
 
 - `crates/sim-items/src/c_api/c_trade_skill_source.rs` — queries.
-- `data/recipe_sources/{retail,ptr}.tsv` — from `tools/gen_recipe_sources.py`.
+- `data/blizzard/recipe_sources/{retail,ptr}.tsv` — from `tools/gen_recipe_sources.py`.
 - `crates/sim-base/src/lua_api/state/sim_state.rs` — supplied per-recipe text.
 
 ## Tests asserting this spec

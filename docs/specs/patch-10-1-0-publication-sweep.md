@@ -24,4 +24,4 @@ Remove only `C_AreaPoiInfo.IsAreaPOITimed-325` from the current expected gaps (3
 
 ## Evidence
 
-[Page audit](../wiki/investigations/patch-10-1-0-api-audit.md) owns per-ID boundaries and complete sweep table. [Ledger](../../data/patch-api/sources/10.1.0-page-coverage.json): 416 IDs, 36 publication gaps, 238 pending substantive extracts and 49 metadata occurrences.
+[Page audit](../wiki/investigations/patch-10-1-0-api-audit.md) owns per-ID boundaries and complete sweep table. [Ledger](../../data/project/patch-api/sources/10.1.0-page-coverage.json): 416 IDs, 36 publication gaps, 238 pending substantive extracts and 49 metadata occurrences.

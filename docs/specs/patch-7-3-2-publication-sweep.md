@@ -1,6 +1,6 @@
 # Patch 7.3.2 publication and session protection
 
-Audit Warcraft Wiki page 230850, revision 6200179, refetched 2026-10-08. Current retail is the target, not a reconstructed Legion client. [Pinned source](../../data/patch-api/sources/7.3.2-api-changes.wikitext) has one Changes statement: Logout and Quit became protected. [Audit](../wiki/investigations/patch-7-3-2-api-audit.md) describes implementation and proof.
+Audit Warcraft Wiki page 230850, revision 6200179, refetched 2026-10-08. Current retail is the target, not a reconstructed Legion client. [Pinned source](../../data/third-party/warcraft-wiki/patch-api/sources/7.3.2-api-changes.wikitext) has one Changes statement: Logout and Quit became protected. [Audit](../wiki/investigations/patch-7-3-2-api-audit.md) describes implementation and proof.
 
 ## What it must do
 

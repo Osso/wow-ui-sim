@@ -14,7 +14,7 @@ The source boundary is immediate generated `*Documentation.lua` files. It exclud
 
 ## Native structure capture (not an audit upgrade)
 
-[`Ptr125RemainingProbe`](../../addons/Ptr125RemainingProbe/README.md) captured its non-secret structure controls on PTR `12.1.5.69594`, interface `120105`; the exact SavedVariables-derived artifact is [ptr-12-1-5-remaining-structures.lua](../../baselines/ptr-12-1-5-remaining-structures.lua). Positional Texture, FontString, Line, and MaskTexture creation preserved the tested name/layer/sublevel inputs; Texture and FontString template controls measured about `17 × 19` and `23 × 29`. Candidate options-table calls failed for all four methods, and `CreateRegionParams`/`TimedSignalMapEntry` were nil globals. `SignalAt(17, 74362.09300000001)` produced `HasSignal(17) == true`, the same `GetSignalTime`, and a two-number `GetNextSignal()` tuple `(17, time)`, not a public entry table. This bounded observation neither establishes a generated structure's full contract nor justifies public globals/options-table support, so all ten rows remain `439 / 10` with no manifest evidence change. Secret/access experiments are deferred.
+[`Ptr125RemainingProbe`](../../addons/Ptr125RemainingProbe/README.md) captured its non-secret structure controls on PTR `12.1.5.69594`, interface `120105`; the exact SavedVariables-derived artifact is [ptr-12-1-5-remaining-structures.lua](../../../data/blizzard/baselines/ptr-12-1-5-remaining-structures.lua). Positional Texture, FontString, Line, and MaskTexture creation preserved the tested name/layer/sublevel inputs; Texture and FontString template controls measured about `17 × 19` and `23 × 29`. Candidate options-table calls failed for all four methods, and `CreateRegionParams`/`TimedSignalMapEntry` were nil globals. `SignalAt(17, 74362.09300000001)` produced `HasSignal(17) == true`, the same `GetSignalTime`, and a two-number `GetNextSignal()` tuple `(17, time)`, not a public entry table. This bounded observation neither establishes a generated structure's full contract nor justifies public globals/options-table support, so all ten rows remain `439 / 10` with no manifest evidence change. Secret/access experiments are deferred.
 
 ## Table-freeze corrective boundary
 
@@ -140,10 +140,10 @@ The shallow-semantics evidence is [QuestieTDB's direct Classic Era probe](https:
 
 ## Sources
 
-- [`data/patch-api/sources/12.1.5-register.json`](../../../data/patch-api/sources/12.1.5-register.json) — frozen normalized source occurrence register.
-- [`data/patch-api/12.1.5.json`](../../../data/patch-api/12.1.5.json) — machine audit manifest.
+- [`data/project/patch-api/sources/12.1.5-register.json`](../../../data/project/patch-api/sources/12.1.5-register.json) — frozen normalized source occurrence register.
+- [`data/project/patch-api/12.1.5.json`](../../../data/project/patch-api/12.1.5.json) — machine audit manifest.
 - [Patch API audit manifest specification](../../specs/patch-api-audit-manifest.md) — generator and evidence contract.
-- [PTR remaining structures capture](../../baselines/ptr-12-1-5-remaining-structures.lua) — exact non-secret native observation artifact for build `12.1.5.69594`.
+- [PTR remaining structures capture](../../../data/blizzard/baselines/ptr-12-1-5-remaining-structures.lua) — exact non-secret native observation artifact for build `12.1.5.69594`.
 - [Table-freeze specification](../../specs/table-freeze.md) — corrected simulator contract and pending lifecycle boundary.
 - [QuestieTDB Classic Era table.freeze probe](https://github.com/Questie/QuestieTDB/blob/master/docs/table.freeze.md) — direct Classic Era evidence for shallow semantics; not retail native proof.
 - `/tmp/retail-regression/phase-provenance.stdout` — direct AuraContainer `OnLoad` creation-origin provenance; retained 22-occurrence RED.

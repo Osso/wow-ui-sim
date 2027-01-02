@@ -1,6 +1,6 @@
 # Patch 7.3.0 publication sweep
 
-Audit the pinned [page source](../../data/patch-api/sources/7.3.0-api-changes.wikitext), revision 5335723, without claiming full historical client parity. [Investigation](../wiki/investigations/patch-7-3-0-api-audit.md) records evidence and limitations.
+Audit the pinned [page source](../../data/third-party/warcraft-wiki/patch-api/sources/7.3.0-api-changes.wikitext), revision 5335723, without claiming full historical client parity. [Investigation](../wiki/investigations/patch-7-3-0-api-audit.md) records evidence and limitations.
 
 ## What it must do
 

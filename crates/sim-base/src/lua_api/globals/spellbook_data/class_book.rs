@@ -1,4 +1,4 @@
-//! The Classic spellbook of the player: the tabs of `data/spellbook/<client>.tsv` for the
+//! The Classic spellbook of the player: the tabs of `data/blizzard/spellbook/<client>.tsv` for the
 //! class, filled from the known spells. Mists also has the spells above the player level.
 //! See `docs/specs/spell-usability.md`.
 

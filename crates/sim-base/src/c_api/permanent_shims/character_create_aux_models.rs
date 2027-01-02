@@ -8,11 +8,13 @@ pub enum AuxSlot {
 }
 
 #[cfg(feature = "client-retail")]
-static DISPLAYS: &[u8] = include_bytes!("../../../../../data/creature_displays/retail.bin");
+static DISPLAYS: &[u8] =
+    include_bytes!("../../../../../data/blizzard/creature_displays/retail.bin");
 #[cfg(feature = "client-ptr")]
-static DISPLAYS: &[u8] = include_bytes!("../../../../../data/creature_displays/ptr.bin");
+static DISPLAYS: &[u8] = include_bytes!("../../../../../data/blizzard/creature_displays/ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static DISPLAYS: &[u8] = include_bytes!("../../../../../data/creature_displays/wowforever.bin");
+static DISPLAYS: &[u8] =
+    include_bytes!("../../../../../data/blizzard/creature_displays/wowforever.bin");
 
 /// Whether the client has the creature display. Data: `tools/gen_creature_displays.py`.
 #[cfg(modern_retail_api)]

@@ -1,8 +1,8 @@
-"""Generate data/range_modifiers.tsv: the spells that change the range of other spells.
+"""Generate data/blizzard/range_modifiers.tsv: the spells that change the range of other spells.
 
 A line is: client, spell, its effect from 1, flat or percent, the spells whose range it changes.
 Tables: the auras 107 (flat) and 108 (percent) with the modifier 5 (range) of SpellEffect, and the
-families of SpellClassOptions. Only spells with a range in data/spell_ranges count.
+families of SpellClassOptions. Only spells with a range in data/blizzard/spell_ranges count.
 See docs/specs/spell-tooltip-cost.md.
 """
 
@@ -51,7 +51,7 @@ def main():
         rows = sorted(client_lines(tables))
         lines.append(f"# {client} build {tables.build}, sha256 {tables.used['SpellClassOptions']}")
         lines += ["\t".join(map(str, [client, *row])) for row in rows]
-    (ROOT / "data/range_modifiers.tsv").write_text("\n".join(lines) + "\n")
+    (ROOT / "data/blizzard/range_modifiers.tsv").write_text("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

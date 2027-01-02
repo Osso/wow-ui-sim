@@ -1,6 +1,6 @@
 # Historical retail Patch 2.3.0 SOURCE accounting
 
-Account only frozen page 44655/revision 6055877, timestamp 2024-06-04T05:03:50Z. [Literal source](../../data/patch-api/sources/2.3.0-api-changes.wikitext), [audit and proof boundaries](../wiki/investigations/patch-2-3-0-api-audit.md).
+Account only frozen page 44655/revision 6055877, timestamp 2024-06-04T05:03:50Z. [Literal source](../../data/third-party/warcraft-wiki/patch-api/sources/2.3.0-api-changes.wikitext), [audit and proof boundaries](../wiki/investigations/patch-2-3-0-api-audit.md).
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Account only frozen page 44655/revision 6055877, timestamp 2024-06-04T05:03:50Z.
 
 ## Implementation inventory
 
-- `data/patch-api/sources/2.3.0-*`: complete raw/text mirror, occurrence register and literal SOURCE ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/2.3.0-*`: complete raw/text mirror, occurrence register and literal SOURCE ledger.
 - `data/patch-api/evidence/2.3.0-session-2026-10-09/accounting.py`: page-owned source parser/builder and frozen provenance validation.
 - Owned `test_source_accounting.py`, `validate.py`: source omission/credit fixtures and byte-exact historical replay.
 - Owned frozen manifest/registry/response/pin and historical generator/extractor: immutable inputs, not runtime observations.

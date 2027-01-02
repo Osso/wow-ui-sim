@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/achievements/wrath.tsv: achievement categories, achievements and statistics.
+"""Write data/blizzard/achievements/wrath.tsv: achievement categories, achievements and statistics.
 
 Usage: tools/gen_wrath_achievements.py CACHE_DIR OUTPUT
 

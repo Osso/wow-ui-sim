@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/spellbook/<client>.tsv, the class spells and abilities of a Classic or
+"""Generate data/blizzard/spellbook/<client>.tsv, the class spells and abilities of a Classic or
 Forever client.
 
 Usage: python3 tools/gen_classic_spellbook.py CACHE_DIR [CLIENT...]
@@ -14,7 +14,7 @@ and SpecializationSpells.OverridesSpellID). An `H` row of Mists is a listed spel
 client does not put in the book, by its attributes; the player still has the spell.
 Builds: Era 1.15.9.70003 and Mists 5.5.4.70268 are `CLIENT_BUILD` of the client in
 `src/client_profile.rs`. Forever 1.60.1.70707 is its build in
-`data/blizzard-ui-builds`. The UI file list `data/blizzard-ui-files/` names no build.
+`data/blizzard/blizzard-ui-builds`. The UI file list `data/blizzard/blizzard-ui-files/` names no build.
 An `S` row is one spell of that tab: ID, level, race mask, class mask, 1 for a passive
 spell. A mask of 0 means all. `gen_item_effect_texts.py` writes the descriptions.
 
@@ -51,7 +51,7 @@ from class_ability_rows import class_ability_rows
 from classic_db2 import SEASONAL_LINES, SpellText, Tables, is_seasonal, race_mask
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "data/spellbook"
+OUTPUT = ROOT / "data/blizzard/spellbook"
 CLASSES = {
     "wrath": (1, 2, 3, 4, 5, 6, 7, 8, 9, 11),
     "era": (1, 2, 3, 4, 5, 7, 8, 9, 11),
@@ -238,7 +238,7 @@ def granted_spells(effects):
 def read_icons():
     """File ID to icon name, from the repository listfile."""
     icons = {}
-    for line in (ROOT / "data/wow-ui-sim-listfile.csv").read_text().splitlines():
+    for line in (ROOT / "data/third-party/wow-listfile/wow-ui-sim-listfile.csv").read_text().splitlines():
         file_id, _, path = line.partition(";")
         if path.startswith("interface/icons/") and file_id.isdigit():
             icons[int(file_id)] = Path(path).stem

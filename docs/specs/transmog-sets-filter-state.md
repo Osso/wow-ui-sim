@@ -1,6 +1,6 @@
 # Explicit transmog set filters
 
-`C_TransmogSets.GetSetsFilter` and `SetSetsFilter` retain explicitly written filter values. Pinned 12.0.0 contracts are recorded in `data/patch-api/sources/12.0.0-register.json`; implementation lives in `src/c_api/c_transmog_sets.rs`.
+`C_TransmogSets.GetSetsFilter` and `SetSetsFilter` retain explicitly written filter values. Pinned 12.0.0 contracts are recorded in `data/project/patch-api/sources/12.0.0-register.json`; implementation lives in `src/c_api/c_transmog_sets.rs`.
 
 ## What it must do
 

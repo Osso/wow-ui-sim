@@ -1,6 +1,6 @@
 # Raid roster unknown name
 
-`GetRaidRosterInfo(index)` returns a nonnil localized unknown name for an existing member whose name is not cached. [12.0.5 register](../../data/patch-api/sources/12.0.5-register.json) rows `prose-2026-03-25-123` and `prose-2026-03-31-180` state: “Instead, it will return "Unknown" during that period.” The later row finalizes the earlier proposal. Neither row identifies a localization global. Cached `Blizzard_RaidUI/Classic/Blizzard_RaidUI.lua:342–343` replaces an absent roster name with `UNKNOWN`, corroborating that binding.
+`GetRaidRosterInfo(index)` returns a nonnil localized unknown name for an existing member whose name is not cached. [12.0.5 register](../../data/project/patch-api/sources/12.0.5-register.json) rows `prose-2026-03-25-123` and `prose-2026-03-31-180` state: “Instead, it will return "Unknown" during that period.” The later row finalizes the earlier proposal. Neither row identifies a localization global. Cached `Blizzard_RaidUI/Classic/Blizzard_RaidUI.lua:342–343` replaces an absent roster name with `UNKNOWN`, corroborating that binding.
 
 ## What it must do
 
@@ -29,7 +29,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `caf669b3a28143b86dd45ae1f8eeca25e4b0a66992b5ce70640e3520ee1432bf`, scratchpad-only), own rerun 4/4 exit0. RED was produced by forcing the cached branch, not by reverting to the parent producer. Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-25-123, prose-2026-03-31-180 under new capability `raid-roster-unknown-name`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows prose-2026-03-25-123, prose-2026-03-31-180 under new capability `raid-roster-unknown-name`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

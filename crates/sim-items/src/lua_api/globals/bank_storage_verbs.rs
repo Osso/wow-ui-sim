@@ -12,7 +12,7 @@ use sim_inventory::BagItem;
 
 /// Legacy guild-bank globals of the Retail, Forever and classic
 /// `Blizzard_GuildBankUI`. Every name in `GUILD_BANK_GLOBALS` is a `_G` row in
-/// `data/secure-publication/retail-12-1-5-70688.csv`. The pinned
+/// `data/project/secure-publication/retail-12-1-5-70688.csv`. The pinned
 /// `Blizzard_APIDocumentationGenerated` trees document none of them.
 pub fn register_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_guild_bank_action_globals(lua)?;

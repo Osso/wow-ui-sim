@@ -1,6 +1,6 @@
 # VertexColor animation
 
-Patch 10.2.5 introduces texture vertex-color interpolation. [Literal source](../../data/patch-api/sources/10.2.5-api-changes.txt), lines 15–47, specifies individual RGBA interpolation and equivalent two-second red/blue BOUNCE Lua/XML examples. The active retail cache's `Blizzard_APIDocumentationGenerated/SimpleAnimVertexColorAPIDocumentation.lua` specifies four endpoints: setters take one non-nil ColorMixin `colorRGBA`; getters return one non-nil ColorMixin `colorRGBA`. [Publication audit](patch-10-2-5-publication-sweep.md) remains separate from behavioral proof.
+Patch 10.2.5 introduces texture vertex-color interpolation. [Literal source](../../data/third-party/warcraft-wiki/patch-api/sources/10.2.5-api-changes.txt), lines 15–47, specifies individual RGBA interpolation and equivalent two-second red/blue BOUNCE Lua/XML examples. The active retail cache's `Blizzard_APIDocumentationGenerated/SimpleAnimVertexColorAPIDocumentation.lua` specifies four endpoints: setters take one non-nil ColorMixin `colorRGBA`; getters return one non-nil ColorMixin `colorRGBA`. [Publication audit](patch-10-2-5-publication-sweep.md) remains separate from behavioral proof.
 
 ## What it must do
 

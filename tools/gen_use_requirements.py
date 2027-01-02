@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write what a player must have to use an item, a set or an enchantment: `data/use_requirements/`.
+"""Write what a player must have to use an item, a set or an enchantment: `data/blizzard/use_requirements/`.
 
 Usage: gen_use_requirements.py CACHE_DIR [CLIENT...]
 
@@ -25,7 +25,7 @@ import json
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 from gen_item_effect_texts import ROOT, write_rows
 
-OUTPUT = ROOT / "data/use_requirements"
+OUTPUT = ROOT / "data/blizzard/use_requirements"
 CLIENTS = sorted(BUILDS | MAINLINE_BUILDS)
 SIDES = {0: "A", 1: "H", 2: "N"}
 # `ChrRaces.Flags`: no player can have the race (VERIFIED, clean room answer 627: the race list leaves it out).

@@ -44,7 +44,7 @@ The primary power of a class is VERIFIED table data. The rest is an INFERRED sim
 
 ## Implementation inventory
 
-- `crates/sim-base/src/lua_api/start_pools.rs`; `crates/sim-base/src/class_power.rs`; `data/class_power/` and `data/power_types/` from `tools/gen_spell_recovery.py`
+- `crates/sim-base/src/lua_api/start_pools.rs`; `crates/sim-base/src/class_power.rs`; `data/blizzard/class_power/` and `data/blizzard/power_types/` from `tools/gen_spell_recovery.py`
 - `crates/sim-base/src/lua_api/state/sim_state.rs`; `src/lua_api/globals/real/shapeshift.rs`; `crates/sim-base/src/lua_api/state/shipped_scenario.rs`
 
 ## Tests asserting this spec

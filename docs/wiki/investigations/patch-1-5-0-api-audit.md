@@ -16,7 +16,7 @@ Owned `p150-page`, clean-start base `b02b9f544ada14ee5d229b74f4f819c6ab4d7f5f`; 
 
 ## Frozen identity
 
-Page372076/revision3587158/timestamp2020-04-13T00:49:38Z; captured2026-10-09T08:51:36.403227+00:00. Revision timestamp is not release date. Pre-derivation verified body SHA256 `96679828d7b158a7117a5123bcd91a92be223cfa2c285d6ba84beba2606a48b2`, response `2c9b0c82a720c895e0fe3c66416d80e1a5059adcf02ed082459d62633959b811`, manifest `b07fc204377842c8d5303f9cd4597acba02290bbe6874efe4ab160143c27d6ba`, linked registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c` (101 pages ending1.0.0).
+Page372076/revision3587158/timestamp2020-04-13T00:49:38Z; captured2026-10-09T08:51:36.403227+00:00. Revision timestamp is not release date. Pre-derivation verified body SHA256 `96679828d7b158a7117a5123bcd91a92be223cfa2c285d6ba84beba2606a48b2`, response `2c9b0c82a720c895e0fe3c66416d80e1a5059adcf02ed082459d62633959b811`, manifest `c915e18d8bcebf7c60486df3f7cae97cae295069cf79bfd38100d476b1c30682`, linked registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c` (101 pages ending1.0.0).
 
 ## History and development proof
 

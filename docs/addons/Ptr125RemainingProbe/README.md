@@ -33,7 +33,7 @@ No tests run automatically on login. Commands are `structures`, `secrets`, and `
 
 The two XML templates are probe-owned controls. Their dimensions let the capture distinguish a processed `templateName` from an ignored argument. Compare a candidate table-form call only when its matching positional control succeeds. The clock must be a verified public, accessible, finite number before deadline arithmetic. A populated-map return shape is inspected only after `HasSignal` and `GetSignalTime` confirm the scheduled key and time; a successful call alone is insufficient. No generated-documentation structure is fabricated as a global.
 
-The first structure capture recorded `matchesPinnedBuild = true`; its non-secret observations are kept only in the [audit artifact](../../baselines/ptr-12-1-5-remaining-structures.lua). `secrets` remains deferred. Commit `d48aa95da` skips absent or inaccessible aura records, but no post-fix native rerun has been reviewed.
+The first structure capture recorded `matchesPinnedBuild = true`; its non-secret observations are kept only in the [audit artifact](../../../data/blizzard/baselines/ptr-12-1-5-remaining-structures.lua). `secrets` remains deferred. Commit `d48aa95da` skips absent or inaccessible aura records, but no post-fix native rerun has been reviewed.
 
 For clean captures, record which other addons were enabled; they may wrap APIs. This probe does not change addon settings. If cleanup cannot confirm an empty map, the run records that limitation and retries once; reload after saving when safe.
 
@@ -51,6 +51,6 @@ These use controlled fake APIs and secret markers **only in tests**. They prove 
 
 ## Evidence boundary
 
-Source inventory: [`12.1.5-register.json`](../../../data/patch-api/sources/12.1.5-register.json). Current dispositions: [PTR occurrence inventory](../../wiki/investigations/patch-12-1-5-occurrence-inventory.md).
+Source inventory: [`12.1.5-register.json`](../../../data/project/patch-api/sources/12.1.5-register.json). Current dispositions: [PTR occurrence inventory](../../wiki/investigations/patch-12-1-5-occurrence-inventory.md).
 
 Do not upgrade the ten rows from this preparation work. Interpret a native capture per operation, client build, execution context, and whether the required secret fixture was actually established.

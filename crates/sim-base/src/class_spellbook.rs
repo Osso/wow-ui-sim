@@ -1,5 +1,5 @@
 //! Class spells and abilities of the Classic clients and Forever, from
-//! `data/spellbook/<client>.tsv`.
+//! `data/blizzard/spellbook/<client>.tsv`.
 //! `tools/gen_classic_spellbook.py` describes the rows. Anniversary reads the Era table.
 
 use std::collections::{HashMap, HashSet};
@@ -8,13 +8,13 @@ use std::sync::OnceLock;
 use crate::lua_api::state::SimState;
 
 #[cfg(feature = "client-wrath")]
-const ROWS: &str = include_str!("../../../data/spellbook/wrath.tsv");
+const ROWS: &str = include_str!("../../../data/blizzard/spellbook/wrath.tsv");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const ROWS: &str = include_str!("../../../data/spellbook/era.tsv");
+const ROWS: &str = include_str!("../../../data/blizzard/spellbook/era.tsv");
 #[cfg(feature = "client-mists")]
-const ROWS: &str = include_str!("../../../data/spellbook/mists.tsv");
+const ROWS: &str = include_str!("../../../data/blizzard/spellbook/mists.tsv");
 #[cfg(feature = "client-wowforever")]
-const ROWS: &str = include_str!("../../../data/spellbook/wowforever.tsv");
+const ROWS: &str = include_str!("../../../data/blizzard/spellbook/wowforever.tsv");
 
 pub struct Tab {
     pub class_id: i32,

@@ -3,17 +3,17 @@
 
 /// Sorted by spell ID.
 #[cfg(feature = "client-retail")]
-static PEACEFUL_SPELLS: &[u32] = include!("../../../data/peaceful_spells/retail.rs");
+static PEACEFUL_SPELLS: &[u32] = include!("../../../data/blizzard/peaceful_spells/retail.rs");
 #[cfg(feature = "client-ptr")]
-static PEACEFUL_SPELLS: &[u32] = include!("../../../data/peaceful_spells/ptr.rs");
+static PEACEFUL_SPELLS: &[u32] = include!("../../../data/blizzard/peaceful_spells/ptr.rs");
 #[cfg(feature = "client-wowforever")]
-static PEACEFUL_SPELLS: &[u32] = include!("../../../data/peaceful_spells/wowforever.rs");
+static PEACEFUL_SPELLS: &[u32] = include!("../../../data/blizzard/peaceful_spells/wowforever.rs");
 #[cfg(feature = "client-wrath")]
-static PEACEFUL_SPELLS: &[u32] = include!("../../../data/peaceful_spells/wrath.rs");
+static PEACEFUL_SPELLS: &[u32] = include!("../../../data/blizzard/peaceful_spells/wrath.rs");
 #[cfg(feature = "client-mists")]
-static PEACEFUL_SPELLS: &[u32] = include!("../../../data/peaceful_spells/mists.rs");
+static PEACEFUL_SPELLS: &[u32] = include!("../../../data/blizzard/peaceful_spells/mists.rs");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static PEACEFUL_SPELLS: &[u32] = include!("../../../data/peaceful_spells/era.rs");
+static PEACEFUL_SPELLS: &[u32] = include!("../../../data/blizzard/peaceful_spells/era.rs");
 
 /// VERIFIED on Retail and Mists (clean room answer 306, B); INFERRED on the other clients. The
 /// auras that allow such a spell in combat are not modeled.

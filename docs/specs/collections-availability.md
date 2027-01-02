@@ -22,7 +22,7 @@ exist for the active character. The contract lives in
       client `MountEquipment.csv`. There is no separate availability state.
 - [x] WoW Forever: all three are false. The three files are in the installed
       build 1.60.1.71139 with 0 records each (**VERIFIED**, by file ID, see
-      `data/db2/wowforever-1.60.1.71139/collection-tables.provenance.json`).
+      `data/blizzard/db2/wowforever-1.60.1.71139/collection-tables.provenance.json`).
       For 1.60.1.70707, 0 rows are **VERIFIED** for `MountEquipment` (R88h245) and
       **INFERRED** for `Heirloom` and `WarbandScene`. The start state has no
       heirlooms and no warband scenes.

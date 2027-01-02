@@ -1,0 +1,1500 @@
+{
+  "schema": "framexml-patch-audit/v2",
+  "patch": "12.1.0",
+  "target": {
+    "flavor": "ptr",
+    "build": "12.1.0",
+    "cache_manifest": "data/project/patch-api/sources/12.1.0-ptr-cache-manifest.txt"
+  },
+  "source": {
+    "path": "data/project/patch-api/sources/12.1-behaviors.json",
+    "added_count": 0,
+    "changed_count": 54,
+    "removed_count": 0
+  },
+  "output": {
+    "checklist": "data/project/generated/patch-12-1-behavior-checklist.md",
+    "inventory": "docs/wiki/investigations/patch-12-1-behavior-inventory.md"
+  },
+  "rows": [
+    {
+      "id": "changed:Patch12_1.UnitAura.AddonSecretError",
+      "symbol": "Patch12_1.UnitAura.AddonSecretError",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "UnitAura secrecy",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/globals/auras.rs",
+          "summary": "Public AuraData exists, but exact addon-vs-Blizzard secret error behavior is not modeled."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Public AuraData exists, but exact addon-vs-Blizzard secret error behavior is not modeled."
+    },
+    {
+      "id": "changed:Patch12_1.UnitAura.BlizzardSecretAccess",
+      "symbol": "Patch12_1.UnitAura.BlizzardSecretAccess",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "UnitAura secrecy",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/globals/auras.rs",
+          "summary": "Public AuraData exists, but exact caller-sensitive Blizzard/internal secret access behavior is not modeled."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Public AuraData exists, but exact caller-sensitive Blizzard/internal secret access behavior is not modeled."
+    },
+    {
+      "id": "changed:Patch12_1.UnitAura.SecretAuraData",
+      "symbol": "Patch12_1.UnitAura.SecretAuraData",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "UnitAura secrecy",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/globals/auras.rs",
+          "summary": "Public AuraData exists, but exact secret field accessibility and retail object behavior are not modeled."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Public AuraData exists, but exact secret field accessibility and retail object behavior are not modeled."
+    },
+    {
+      "id": "changed:Patch12_1.UnitAura.SecretEventPayload",
+      "symbol": "Patch12_1.UnitAura.SecretEventPayload",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "UnitAura secrecy",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/globals/auras.rs",
+          "summary": "Public AuraData exists, but exact secret UNIT_AURA payload values and tuple behavior are not modeled."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Public AuraData exists, but exact secret UNIT_AURA payload values and tuple behavior are not modeled."
+    },
+    {
+      "id": "changed:Patch12_1.PrivateScriptObjects.PrivateIdentity",
+      "symbol": "Patch12_1.PrivateScriptObjects.PrivateIdentity",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Private Script Objects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/script_object_transfer.rs",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/env_init/shared_bootstrap.lua",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/button_anchor_hierarchy/hierarchy.rs",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/script-object-environments.md",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_interns_isolated_private_views",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_preserves_native_parent_identity",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_does_not_turn_ordinary_tables_into_frame_parents",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_transfer_preserves_ordinary_frame_fields",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_aura_provider_creates_children_through_outbound_bridge",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated",
+          "summary": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+        }
+      ],
+      "tests": [
+        "tests/userdata_proxy.rs::forbidden_partition_interns_isolated_private_views",
+        "tests/userdata_proxy.rs::forbidden_partition_preserves_native_parent_identity",
+        "tests/userdata_proxy.rs::forbidden_partition_does_not_turn_ordinary_tables_into_frame_parents",
+        "tests/userdata_proxy.rs::forbidden_partition_transfer_preserves_ordinary_frame_fields",
+        "tests/userdata_proxy.rs::forbidden_partition_aura_provider_creates_children_through_outbound_bridge",
+        "tests/userdata_proxy.rs::forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated"
+      ],
+      "assertions": [],
+      "commit": "8787273ad",
+      "approval_id": null,
+      "notes": "Bounded simulator projection policy: public and forbidden Lua views are distinct and interned for one underlying frame; native parent/method calls preserve simulator identity and ordinary tables cannot impersonate it. Native private-object identity, authority, and security remain unverified."
+    },
+    {
+      "id": "changed:Patch12_1.PrivateScriptObjects.InaccessiblePublicKeys",
+      "symbol": "Patch12_1.PrivateScriptObjects.InaccessiblePublicKeys",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Private Script Objects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/env_init/shared_bootstrap.lua",
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
+        },
+        {
+          "kind": "source",
+          "reference": "src/loader/xml_frame_codegen.rs",
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/script-object-environments.md",
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_interns_isolated_private_views",
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/userdata_proxy.rs::forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated",
+          "summary": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
+        }
+      ],
+      "tests": [
+        "tests/userdata_proxy.rs::forbidden_partition_interns_isolated_private_views",
+        "tests/userdata_proxy.rs::forbidden_partition_aura_initializer_keeps_public_and_private_views_isolated"
+      ],
+      "assertions": [],
+      "commit": "8787273ad",
+      "approval_id": null,
+      "notes": "Bounded simulator partition policy: private fields and methods stay separate from same-named public assignments, while explicit public exports/delegates remain available. This does not establish a native inaccessible-key list, caller authority, or security enforcement."
+    },
+    {
+      "id": "changed:Patch12_1.PrivateScriptObjects.ChildVisibility",
+      "symbol": "Patch12_1.PrivateScriptObjects.ChildVisibility",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Private Script Objects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "docs/wiki/systems/xml-template-system.md",
+          "summary": "Two-partition/delegate mechanics exist; exact private/forbidden child traversal visibility is unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Two-partition/delegate mechanics exist; exact private/forbidden child traversal visibility is unknown."
+    },
+    {
+      "id": "changed:Patch12_1.PrivateScriptObjects.HookBoundary",
+      "symbol": "Patch12_1.PrivateScriptObjects.HookBoundary",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Private Script Objects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "docs/wiki/systems/xml-template-system.md",
+          "summary": "Two-partition/delegate mechanics exist; exact private/forbidden hook and taint boundaries are unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Two-partition/delegate mechanics exist; exact private/forbidden hook and taint boundaries are unknown."
+    },
+    {
+      "id": "changed:Patch12_1.PrivateScriptObjects.ScriptStorage",
+      "symbol": "Patch12_1.PrivateScriptObjects.ScriptStorage",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Private Script Objects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "docs/wiki/systems/xml-template-system.md",
+          "summary": "Two-partition/delegate mechanics exist; exact private script storage and access behavior are unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Two-partition/delegate mechanics exist; exact private script storage and access behavior are unknown."
+    },
+    {
+      "id": "changed:Patch12_1.PrivateScriptObjects.SecureDelegateEnforcement",
+      "symbol": "Patch12_1.PrivateScriptObjects.SecureDelegateEnforcement",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Private Script Objects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "docs/wiki/systems/xml-template-system.md",
+          "summary": "Two-partition/delegate mechanics exist; exact secure delegate receiver and taint enforcement are unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Two-partition/delegate mechanics exist; exact secure delegate receiver and taint enforcement are unknown."
+    },
+    {
+      "id": "changed:Patch12_1.ForbiddenAspects.UntrustedScriptExecution",
+      "symbol": "Patch12_1.ForbiddenAspects.UntrustedScriptExecution",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Forbidden Aspects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
+          "summary": "Aspect masks, inheritance, and queries exist; runtime enforcement for trusted script execution is unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Aspect masks, inheritance, and queries exist; runtime enforcement for trusted script execution is unknown."
+    },
+    {
+      "id": "changed:Patch12_1.ForbiddenAspects.UntrustedLayoutScriptExecution",
+      "symbol": "Patch12_1.ForbiddenAspects.UntrustedLayoutScriptExecution",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Forbidden Aspects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
+          "summary": "Aspect masks, inheritance, and queries exist; runtime layout-script enforcement is unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Aspect masks, inheritance, and queries exist; runtime layout-script enforcement is unknown."
+    },
+    {
+      "id": "changed:Patch12_1.ForbiddenAspects.EventRegistrations",
+      "symbol": "Patch12_1.ForbiddenAspects.EventRegistrations",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Forbidden Aspects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
+          "summary": "Simulator policy: EventRegistrations rejects the eight annotated Lua registration/query mutations from addon-tainted callers before membership, callback, unit-filter, all-event or hlist changes, while secure Blizzard callers are exempt (AuraContainer intrinsic registers under EventRegistrations). Existing listeners and callbacks keep delivering; native security, error wording, and engine-internal behavior remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/text_attribute_event/events.rs",
+          "summary": "Simulator policy: EventRegistrations rejects the eight annotated Lua registration/query mutations from addon-tainted callers before membership, callback, unit-filter, all-event or hlist changes, while secure Blizzard callers are exempt (AuraContainer intrinsic registers under EventRegistrations). Existing listeners and callbacks keep delivering; native security, error wording, and engine-internal behavior remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/forbidden-aspect-event-input.md",
+          "summary": "Specified simulator policy for EventRegistrations: tainted-caller rejection before mutation, secure-caller exemption, AuraContainer intrinsic ownership, and unchanged existing delivery."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_rejects_addon_callers_and_permits_secure_callers",
+          "summary": "Focused test: addon callers are rejected and secure callers may register."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_preserves_existing_listener_delivery",
+          "summary": "Focused test: existing listener delivery is unchanged."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_preserves_callbacks_when_replacement_is_rejected",
+          "summary": "Focused test: callbacks survive a rejected replacement."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_leaves_zero_mask_mutations_and_delivery_unchanged",
+          "summary": "Focused zero-mask control: mutations and delivery are unchanged."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged",
+          "summary": "Focused zero-mask control: callback delivery is unchanged."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_enforcement.rs::aura_container_intrinsic_event_registrations_block_addons_not_blizzard",
+          "summary": "Focused test: the AuraContainer intrinsic blocks addon callers but permits Blizzard secure callers."
+        }
+      ],
+      "tests": [
+        "tests/forbidden_aspect_creation.rs::event_registration_aspect_rejects_addon_callers_and_permits_secure_callers",
+        "tests/forbidden_aspect_creation.rs::event_registration_aspect_preserves_existing_listener_delivery",
+        "tests/forbidden_aspect_creation.rs::event_registration_aspect_preserves_callbacks_when_replacement_is_rejected",
+        "tests/forbidden_aspect_creation.rs::event_registration_aspect_leaves_zero_mask_mutations_and_delivery_unchanged",
+        "tests/forbidden_aspect_creation.rs::event_registration_aspect_leaves_zero_mask_callback_delivery_unchanged",
+        "tests/forbidden_aspect_enforcement.rs::aura_container_intrinsic_event_registrations_block_addons_not_blizzard"
+      ],
+      "assertions": [],
+      "commit": "4a303f6d0",
+      "approval_id": null,
+      "notes": "Simulator policy: EventRegistrations rejects addon-tainted callers before any listener, callback, unit-filter, all-event or hlist change, and exempts secure Blizzard callers so the AuraContainer intrinsic can register. Existing registrations and delivery remain usable. Native security, error wording, and engine-internal behavior remain unverified."
+    },
+    {
+      "id": "changed:Patch12_1.ForbiddenAspects.AlwaysPropagateInput",
+      "symbol": "Patch12_1.ForbiddenAspects.AlwaysPropagateInput",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Forbidden Aspects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/text_attribute_event/events.rs",
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/key_dispatch.rs",
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/forbidden-aspect-event-input.md",
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/keyboard.rs::always_propagate_input_forces_state_and_rejects_disabling",
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/keyboard.rs::always_propagate_input_inherited_by_new_child_forces_key_route",
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/keyboard.rs::always_propagate_input_added_during_handler_applies_to_current_key",
+          "summary": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+        }
+      ],
+      "tests": [
+        "tests/keyboard.rs::always_propagate_input_forces_state_and_rejects_disabling",
+        "tests/keyboard.rs::always_propagate_input_inherited_by_new_child_forces_key_route",
+        "tests/keyboard.rs::always_propagate_input_added_during_handler_applies_to_current_key"
+      ],
+      "assertions": [],
+      "commit": "5125e2407",
+      "approval_id": null,
+      "notes": "Simulator policy: AlwaysPropagateInput makes effective keyboard propagation true, including inherited and handler-added masks; disabling errors without state change. The existing post-handler parent OnKeyDown routing uses that effective state. Native routing, caller authority, other input paths, and security remain unverified."
+    },
+    {
+      "id": "changed:Patch12_1.ForbiddenAspects.ScriptedInput",
+      "symbol": "Patch12_1.ForbiddenAspects.ScriptedInput",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Forbidden Aspects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/button_anchor_hierarchy/buttons.rs",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/widgets/editbox.rs",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/forbidden-aspect-scripted-input-query-focus.md",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_rejects_click_before_checkbutton_or_handler_changes",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_preserves_focus_and_cursor_while_engine_typing_continues",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections",
+          "summary": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+        }
+      ],
+      "tests": [
+        "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_rejects_click_before_checkbutton_or_handler_changes",
+        "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_preserves_focus_and_cursor_while_engine_typing_continues",
+        "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_scripted_click_rejects_lua_but_preserves_physical_click",
+        "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_editbox_focus_and_typing_survive_scripted_rejections"
+      ],
+      "assertions": [],
+      "commit": "7d4ff6e8d",
+      "approval_id": null,
+      "notes": "Uniform simulator policy rejects Button.Click and EditBox.SetFocus, ClearFocus, SetCursorPosition before state or callback changes. Actual GUI click-to-focus, button clicks and keyboard input remain usable. Native authority, error timing and security remain unverified."
+    },
+    {
+      "id": "changed:Patch12_1.ForbiddenAspects.QueryFocus",
+      "symbol": "Patch12_1.ForbiddenAspects.QueryFocus",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Forbidden Aspects",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/widgets/editbox.rs",
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/core_state/region.rs",
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/frame/methods/forbidden_aspects.rs",
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/forbidden-aspect-scripted-input-query-focus.md",
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_query_rejection_preserves_real_keyboard_focus",
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
+        },
+        {
+          "kind": "test",
+          "reference": "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query",
+          "summary": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
+        }
+      ],
+      "tests": [
+        "tests/forbidden_aspect_creation.rs::scripted_focus_aspect_query_rejection_preserves_real_keyboard_focus",
+        "crates/sim-gui/src/iced_app/mouse_tests/forbidden_aspects.rs::forbidden_aspect_mouse_query_focus_rejects_only_annotated_query"
+      ],
+      "assertions": [],
+      "commit": "7d4ff6e8d",
+      "approval_id": null,
+      "notes": "Uniform simulator policy rejects EditBox.HasFocus and Region.IsMouseMotionFocus without changing focus or hover delivery. GetMouseFocus, GetMouseFoci, IsMouseOver and actual keyboard/mouse input remain usable. Native authority, error timing and security remain unverified."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.CreationTypes",
+      "symbol": "Patch12_1.AuraContainer.CreationTypes",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_aura_frame_types_create",
+          "summary": "AuraContainer, AuraButton, and ManagedAuraContainer creation returns the compatible frame object types."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_aura_frame_types_create"
+      ],
+      "assertions": [],
+      "commit": "856bd7c6d",
+      "approval_id": null,
+      "notes": "AuraContainer, AuraButton, and ManagedAuraContainer creation returns the compatible frame object types."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.Assignment",
+      "symbol": "Patch12_1.AuraContainer.Assignment",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_group_assigns_and_releases_frames_by_aura_instance",
+          "summary": "Aura groups assign aura data to frames by auraInstanceID and preserve retained frame ownership while removed frames are released."
+        }
+      ],
+      "tests": [
+        "patch-tests/patch_12_1/aura_container.rs::aura_container_group_assigns_and_releases_frames_by_aura_instance"
+      ],
+      "assertions": [],
+      "commit": "1ef98b6c7",
+      "approval_id": null,
+      "notes": "Assignment/ownership: aura groups assign aura data to frames by auraInstanceID; retained frames remain owned while removed entries are released."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.Filtering",
+      "symbol": "Patch12_1.AuraContainer.Filtering",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_filters_helpful_harmful_and_player_auras",
+          "summary": "Aura groups select HELPFUL, HARMFUL, and PLAYER aura subsets through compatible filter combinations."
+        }
+      ],
+      "tests": [
+        "patch-tests/patch_12_1/aura_container.rs::aura_container_filters_helpful_harmful_and_player_auras"
+      ],
+      "assertions": [],
+      "commit": "1ef98b6c7",
+      "approval_id": null,
+      "notes": "HELPFUL/HARMFUL/PLAYER filtering: aura groups select compatible aura subsets."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.Sorting",
+      "symbol": "Patch12_1.AuraContainer.Sorting",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_honors_configured_sort_order",
+          "summary": "Aura groups honor a configured comparator ordering; this does not claim the retail default comparator."
+        }
+      ],
+      "tests": [
+        "patch-tests/patch_12_1/aura_container.rs::aura_container_honors_configured_sort_order"
+      ],
+      "assertions": [],
+      "commit": "1ef98b6c7",
+      "approval_id": null,
+      "notes": "Configured comparator ordering, not retail default comparator."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.PartitionPlacement",
+      "symbol": "Patch12_1.AuraContainer.PartitionPlacement",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_selects_public_private_and_edit_mode_partitions",
+          "summary": "Aura containers select public-only, public-and-private, and edit-mode aura source partitions compatibly."
+        }
+      ],
+      "tests": [
+        "patch-tests/patch_12_1/aura_container.rs::aura_container_selects_public_private_and_edit_mode_partitions"
+      ],
+      "assertions": [],
+      "commit": "cda0bc3f9",
+      "approval_id": null,
+      "notes": "Partition placement: managed AuraContainer selects public-only, public-and-private, or edit-mode aura source lists from its local compatibility state."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.ManagedButtonLifecycle",
+      "symbol": "Patch12_1.AuraContainer.ManagedButtonLifecycle",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "patch-tests/patch_12_1/aura_container.rs::aura_container_group_assigns_and_releases_frames_by_aura_instance",
+          "summary": "Aura groups acquire, release, and reacquire frames as auraInstanceID entries are removed and re-added."
+        }
+      ],
+      "tests": [
+        "patch-tests/patch_12_1/aura_container.rs::aura_container_group_assigns_and_releases_frames_by_aura_instance"
+      ],
+      "assertions": [],
+      "commit": "1ef98b6c7",
+      "approval_id": null,
+      "notes": "Acquire-release-reacquire lifecycle for managed frames as auraInstanceID entries change."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.TooltipBinding",
+      "symbol": "Patch12_1.AuraContainer.TooltipBinding",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "patch-tests/patch_12_1/aura_tooltip.rs::aura_button_tooltip_binding_uses_filter_instance_id_and_leave_hide",
+          "summary": "Aura buttons bind HELPFUL/HARMFUL filters, aura-instance tooltip lookup, and leave-hide behavior."
+        }
+      ],
+      "tests": [
+        "patch-tests/patch_12_1/aura_tooltip.rs::aura_button_tooltip_binding_uses_filter_instance_id_and_leave_hide"
+      ],
+      "assertions": [],
+      "commit": "b49f99a20",
+      "approval_id": null,
+      "notes": "Tooltip filter/instance/leave-hide binding: aura buttons bind HELPFUL/HARMFUL filters, aura-instance lookup, and leave-hide behavior."
+    },
+    {
+      "id": "changed:Patch12_1.AuraContainer.SecretVisibility",
+      "symbol": "Patch12_1.AuraContainer.SecretVisibility",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "AuraContainer",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "patch-tests/patch_12_1/aura_container.rs",
+          "summary": "Public/private/EditMode mechanics are covered; secret exposure, taint, and error behavior are unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Public/private/EditMode mechanics are covered; secret exposure, taint, and error behavior are unknown."
+    },
+    {
+      "id": "changed:Patch12_1.TextureRadialProgress.Surface",
+      "symbol": "Patch12_1.TextureRadialProgress.Surface",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Texture radial progress",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state",
+          "summary": "A created Texture exposes the radial method family without claiming a standalone RadialProgress constructor or object."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state"
+      ],
+      "assertions": [],
+      "commit": "2ef0bd475",
+      "approval_id": null,
+      "notes": "Texture method availability and value storage are tested; exact retail clamping and visual rendering remain best-effort."
+    },
+    {
+      "id": "changed:Patch12_1.TextureRadialProgress.MethodDispatch",
+      "symbol": "Patch12_1.TextureRadialProgress.MethodDispatch",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Texture radial progress",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state",
+          "summary": "Radial progress methods dispatch on a Texture receiver."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state"
+      ],
+      "assertions": [],
+      "commit": "2ef0bd475",
+      "approval_id": null,
+      "notes": "Texture method availability and value storage are tested; exact retail clamping and visual rendering remain best-effort."
+    },
+    {
+      "id": "changed:Patch12_1.TextureRadialProgress.StateBehavior",
+      "symbol": "Patch12_1.TextureRadialProgress.StateBehavior",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Texture radial progress",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state",
+          "summary": "Texture-backed radial progress defaults, setters/getters, visual mode, and Clear reset are modeled."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/frames_and_attributes.rs::test_patch_12_1_texture_radial_progress_surface_and_state"
+      ],
+      "assertions": [],
+      "commit": "2ef0bd475",
+      "approval_id": null,
+      "notes": "Texture method availability and value storage are tested; exact retail clamping and visual rendering remain best-effort."
+    },
+    {
+      "id": "changed:Patch12_1.DurationTextBinding.Lifetime",
+      "symbol": "Patch12_1.DurationTextBinding.Lifetime",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "DurationTextBinding",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_duration_binding_reference_lifetime_and_identity",
+          "summary": "A binding retained through a Lua table remains usable after the original local reference is released and garbage collection runs."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_duration_binding_reference_lifetime_and_identity"
+      ],
+      "assertions": [],
+      "commit": "27f8fb213",
+      "approval_id": null,
+      "notes": "A binding retained through a Lua table remains usable after the original local reference is released and garbage collection runs."
+    },
+    {
+      "id": "changed:Patch12_1.DurationTextBinding.StableIdentity",
+      "symbol": "Patch12_1.DurationTextBinding.StableIdentity",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "DurationTextBinding",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_duration_binding_reference_lifetime_and_identity",
+          "summary": "Factory calls return distinct userdata handles whose identity and methods remain stable while referenced; native ownership and finalization remain unverified."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_duration_binding_reference_lifetime_and_identity"
+      ],
+      "assertions": [],
+      "commit": "d7bcd3589",
+      "approval_id": null,
+      "notes": "Factory calls return distinct userdata handles whose identity and methods remain stable while referenced; native ownership and finalization remain unverified."
+    },
+    {
+      "id": "changed:Patch12_1.DurationTextBinding.RepresentationFidelity",
+      "symbol": "Patch12_1.DurationTextBinding.RepresentationFidelity",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "DurationTextBinding",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/c_api/duration_text_binding.rs",
+          "summary": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified."
+        },
+        {
+          "kind": "source",
+          "reference": "git:93125f591108a45dac8b124dee1cc59a9524fa2b:docs/specs/duration-text-binding.md",
+          "summary": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified.",
+          "source_hash": "553e526609e7644b12d5d543b12e036f7eb326d0e875612a03c305e0a82886f9"
+        },
+        {
+          "kind": "test",
+          "reference": "tests/duration_text_binding_copy.rs::duration_binding_userdata_copy_retains_resources_through_collection",
+          "summary": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified."
+        }
+      ],
+      "tests": [
+        "tests/duration_text_binding_copy.rs::duration_binding_userdata_copy_retains_resources_through_collection"
+      ],
+      "assertions": [],
+      "commit": "9a8189612",
+      "approval_id": null,
+      "notes": "Modeled userdata binding identity, raw table-access rejection, independent copied configuration, and retained duration/clock/formatter/font-string/curve references through collection. Native metatable, finalization, ownership/invalidation, GC timing, and secrecy equivalence remain unverified."
+    },
+    {
+      "id": "changed:Patch12_1.DurationTextBinding.Formatter",
+      "symbol": "Patch12_1.DurationTextBinding.Formatter",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "DurationTextBinding",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
+          "summary": "Duration binding formatting methods preserve the documented compatibility-table values."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding"
+      ],
+      "assertions": [],
+      "commit": "0198c5cb6",
+      "approval_id": null,
+      "notes": "Duration binding formatting methods preserve the documented compatibility-table values."
+    },
+    {
+      "id": "changed:Patch12_1.DurationTextBinding.ColorCurve",
+      "symbol": "Patch12_1.DurationTextBinding.ColorCurve",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "DurationTextBinding",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges",
+          "summary": "Duration binding color-curve methods exist and preserve compatible state."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_cvar_aura_duration_bridges"
+      ],
+      "assertions": [],
+      "commit": "85c2b11d3",
+      "approval_id": null,
+      "notes": "Duration binding color-curve methods exist and preserve compatible state."
+    },
+    {
+      "id": "changed:Patch12_1.DurationTextBinding.FontStringUpdate",
+      "symbol": "Patch12_1.DurationTextBinding.FontStringUpdate",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "DurationTextBinding",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding",
+          "summary": "Duration binding FontString assignment and update-facing methods preserve the documented compatibility contract."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_0_7_duration_objects_and_text_binding"
+      ],
+      "assertions": [],
+      "commit": "0198c5cb6",
+      "approval_id": null,
+      "notes": "Duration binding FontString assignment and update-facing methods preserve the documented compatibility contract."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Discord.OAuthState",
+      "symbol": "Patch12_1.Service.Discord.OAuthState",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface",
+          "summary": "Discord authorization and refresh operations update and expose local compatibility state."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface"
+      ],
+      "assertions": [],
+      "commit": "1701c1c4e",
+      "approval_id": null,
+      "notes": "Discord authorization and refresh operations update and expose local compatibility state."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Discord.GuildState",
+      "symbol": "Patch12_1.Service.Discord.GuildState",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface",
+          "summary": "Discord guild link, unlink, settings, and lobby operations update local compatibility state."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface"
+      ],
+      "assertions": [],
+      "commit": "1701c1c4e",
+      "approval_id": null,
+      "notes": "Discord guild link, unlink, settings, and lobby operations update local compatibility state."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Discord.ServerChannelPayload",
+      "symbol": "Patch12_1.Service.Discord.ServerChannelPayload",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface",
+          "summary": "Discord server and channel getters return the seeded local compatibility payloads."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_discord_state_surface"
+      ],
+      "assertions": [],
+      "commit": "1701c1c4e",
+      "approval_id": null,
+      "notes": "Discord server and channel getters return the seeded local compatibility payloads."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Housing.OwnedHouseState",
+      "symbol": "Patch12_1.Service.Housing.OwnedHouseState",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_inside_owned_state_and_reset",
+          "summary": "Owned-house and plot queries plus ResetHouse follow the local housing state model."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_inside_owned_state_and_reset"
+      ],
+      "assertions": [],
+      "commit": "4728e37ab",
+      "approval_id": null,
+      "notes": "Owned-house and plot queries plus ResetHouse follow the local housing state model."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Housing.BlueprintPayload",
+      "symbol": "Patch12_1.Service.Housing.BlueprintPayload",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_blueprint_best_effort_state",
+          "summary": "Blueprint export, validation, import, rename, delete, and request calls follow the local housing blueprint model."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_blueprint_best_effort_state"
+      ],
+      "assertions": [],
+      "commit": "ec807facb",
+      "approval_id": null,
+      "notes": "Blueprint export, validation, import, rename, delete, and request calls follow the local housing blueprint model."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Housing.AvailabilityCodes",
+      "symbol": "Patch12_1.Service.Housing.AvailabilityCodes",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_blueprint_availability_state",
+          "summary": "Housing blueprint availability helpers return configurable local result codes."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_blueprint_availability_state"
+      ],
+      "assertions": [],
+      "commit": "d91e8a342",
+      "approval_id": null,
+      "notes": "Housing blueprint availability helpers return configurable local result codes."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Housing.EditorDecorLayoutPayload",
+      "symbol": "Patch12_1.Service.Housing.EditorDecorLayoutPayload",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_editor_decor_layout_state",
+          "summary": "Housing editor, decor, room, budget, and layout calls read or update the local housing state model."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_housing_editor_decor_layout_state"
+      ],
+      "assertions": [],
+      "commit": "96299bb1b",
+      "approval_id": null,
+      "notes": "Housing editor, decor, room, budget, and layout calls read or update the local housing state model."
+    },
+    {
+      "id": "changed:Patch12_1.Service.BattleNet.FriendInvitePayload",
+      "symbol": "Patch12_1.Service.BattleNet.FriendInvitePayload",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
+          "summary": "Verified friend invites create one deduplicated local pending invite and expose modeled invite fields."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges"
+      ],
+      "assertions": [],
+      "commit": "78f8053ec",
+      "approval_id": null,
+      "notes": "Verified friend invites create one deduplicated local pending invite and expose modeled ID, account, level, and timestamp fields; server validation and lifecycle semantics remain unmodeled."
+    },
+    {
+      "id": "changed:Patch12_1.Service.BattleNet.TitleFriendPayload",
+      "symbol": "Patch12_1.Service.BattleNet.TitleFriendPayload",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_friend_detail_bridges",
+          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state."
+        },
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
+          "summary": "Title-friend custom names, tags, feature probes, and friend metadata use local compatibility state."
+        },
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state",
+          "summary": "Appear-offline intent is recorded in local Battle.net presence state."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_friend_detail_bridges",
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_invite_bridges",
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state"
+      ],
+      "assertions": [],
+      "commit": "fdcdd4c62",
+      "approval_id": null,
+      "notes": "Title-friend custom names, tags, feature probes, friend metadata, and appear-offline intent use local compatibility state; exact service gating, persistence, events, and full payloads remain unmodeled."
+    },
+    {
+      "id": "changed:Patch12_1.Service.BattleNet.TitleFriendUnitInvite",
+      "symbol": "Patch12_1.Service.BattleNet.TitleFriendUnitInvite",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state",
+          "summary": "Title-friend unit invite eligibility returns the documented deterministic unsupported-state result."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_battle_net_presence_state"
+      ],
+      "assertions": [],
+      "commit": "fdcdd4c62",
+      "approval_id": null,
+      "notes": "Title-friend unit invite eligibility deterministically returns false because service eligibility is not modeled; this is not a claim about retail eligibility results."
+    },
+    {
+      "id": "changed:Patch12_1.Service.EncounterJournal.DifficultyPayload",
+      "symbol": "Patch12_1.Service.EncounterJournal.DifficultyPayload",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_lfg_pvp_encounter_bridges",
+          "summary": "Encounter Journal base and valid difficulty helpers return the generated-data compatibility guesses."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_lfg_pvp_encounter_bridges"
+      ],
+      "assertions": [],
+      "commit": "1211024cef",
+      "approval_id": null,
+      "notes": "Encounter Journal base and valid difficulty helpers return the generated-data compatibility guesses."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Cooldown.Payloads",
+      "symbol": "Patch12_1.Service.Cooldown.Payloads",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_spell_cooldown_payload",
+          "summary": "Seeded and inactive spell cooldown queries return the modeled start, duration, enabled, active, and rate fields."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_spell_cooldown_payload"
+      ],
+      "assertions": [],
+      "commit": "16fefe3b5",
+      "approval_id": null,
+      "notes": "C_Spell.GetSpellCooldown returns a deterministic local cooldown table with startTime, duration, isEnabled, isActive, and modRate; secret-field semantics and update payloads remain unmodeled."
+    },
+    {
+      "id": "changed:Patch12_1.Service.Pet.Payloads",
+      "symbol": "Patch12_1.Service.Pet.Payloads",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_pet_and_lfg_payloads",
+          "summary": "Seeded and unknown species queries verify the modeled 12.1 pet information fields and nil boundary."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_pet_and_lfg_payloads"
+      ],
+      "assertions": [],
+      "commit": "856bd7c6d",
+      "approval_id": null,
+      "notes": "C_PetJournal.GetPetInfoTableBySpeciesID returns modeled identity, battle, trade, obtainability, decor, and scale fields for seeded pets and nil for unknown species; complete retail ownership and validation semantics remain unmodeled."
+    },
+    {
+      "id": "changed:Patch12_1.Service.LFG.Payloads",
+      "symbol": "Patch12_1.Service.LFG.Payloads",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_pet_and_lfg_payloads",
+          "summary": "Seeded and unknown search-result queries verify the modeled LFG identity, activity, size, GUID, and censored fields."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_pet_and_lfg_payloads"
+      ],
+      "assertions": [],
+      "commit": "856bd7c6d",
+      "approval_id": null,
+      "notes": "C_LFGList.GetSearchResultInfo returns modeled listing identity, activity IDs, member counts, party GUID, and censored=false for seeded results and nil for unknown IDs; server result and requirement semantics remain unmodeled."
+    },
+    {
+      "id": "changed:Patch12_1.Service.PlayerChoice.Payloads",
+      "symbol": "Patch12_1.Service.PlayerChoice.Payloads",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_player_choice_payload_and_mutator_intent",
+          "summary": "Default and seeded PlayerChoice queries expose the generated nested payload shape while response, reroll, and close calls record local intent."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_player_choice_payload_and_mutator_intent"
+      ],
+      "assertions": [],
+      "commit": "75caab884",
+      "approval_id": null,
+      "notes": "C_PlayerChoice exposes deterministic no-choice defaults, seeded PlayerChoiceInfo/options/buttons/rewards, and local response/reroll/close intent. Retail timing, server validation, reroll economics, events, and live service values remain unmodeled."
+    },
+    {
+      "id": "changed:Patch12_1.Service.TieredEntrance.Payloads",
+      "symbol": "Patch12_1.Service.TieredEntrance.Payloads",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_tiered_entrance_payloads",
+          "summary": "Seeded and default C_DelvesUI TieredEntrance queries expose the documented tier and nested reward fields."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/patch_12_1_service_payloads.rs::test_patch_12_1_tiered_entrance_payloads"
+      ],
+      "assertions": [],
+      "commit": "efc164112",
+      "approval_id": null,
+      "notes": "Deterministic C_DelvesUI TieredEntrance rows and nested rewards are modeled; live reward IDs, quantities, unlock timing, eligibility, and economics are not claimed."
+    },
+    {
+      "id": "changed:Patch12_1.Service.PrivateAura.Payloads",
+      "symbol": "Patch12_1.Service.PrivateAura.Payloads",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Service payloads",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "git:3061fa5c94e7e1503c09fbd5e0db8ddf9ba9b509:src/lua_api/workarounds/temporary/private_aura_state.rs",
+          "summary": "Deterministic private-aura mechanics exist; inaccessible and secret payload fidelity is unknown."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": null,
+      "approval_id": null,
+      "notes": "Deterministic private-aura mechanics exist; inaccessible and secret payload fidelity is unknown."
+    },
+    {
+      "id": "changed:Patch12_1.StrictRemoval.PreStartupVisibility",
+      "symbol": "Patch12_1.StrictRemoval.PreStartupVisibility",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Strict removal timing",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/startup.rs",
+          "summary": "The startup sequence fires BAG_UPDATE_DELAYED before its final post-event workaround step; this source does not prove CVar wrapper identities change at that event."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/strict-removal-timing.md",
+          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/env_events.rs",
+          "summary": "The dispatcher applies post-event workarounds after PLAYER_ENTERING_WORLD listeners; this call alone does not prove CVar wrapper retirement."
+        },
+        {
+          "kind": "source",
+          "reference": "src/ptr/compat_bootstrap.rs",
+          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": "960877d1c",
+      "approval_id": null,
+      "notes": "Needs a passing runtime proof: the lifecycle probe observed global CVar wrapper identities unchanged at BAG_UPDATE_DELAYED. The native-absence test does not prove this lifecycle policy; no simulator behavior change is made."
+    },
+    {
+      "id": "changed:Patch12_1.StrictRemoval.BlizzardLoadCompatibility",
+      "symbol": "Patch12_1.StrictRemoval.BlizzardLoadCompatibility",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Strict removal timing",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "patch-tests/patch_12_1/remaining_observations.rs::remaining_symbols_match_observed_publications",
+          "summary": "Full-LoD PTR loading confirms representative compatibility functions in this probe are callable before startup events. This test does not prove enum-field availability or post-event retirement."
+        }
+      ],
+      "tests": [
+        "patch-tests/patch_12_1/remaining_observations.rs::remaining_symbols_match_observed_publications"
+      ],
+      "assertions": [],
+      "commit": "9fa01d4f1",
+      "approval_id": null,
+      "notes": "Full-LoD PTR loading confirms representative compatibility functions in this probe are callable before startup events. This test does not prove enum-field availability or post-event retirement."
+    },
+    {
+      "id": "changed:Patch12_1.StrictRemoval.PostStartupHiding",
+      "symbol": "Patch12_1.StrictRemoval.PostStartupHiding",
+      "change": "changed",
+      "status": "best-effort",
+      "resolution": "behavioral",
+      "owner": "Strict removal timing",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "test",
+          "reference": "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_strict_removed_symbols_are_hidden",
+          "summary": "Strictly removed 12.1 symbols are absent from addon-facing globals after startup."
+        }
+      ],
+      "tests": [
+        "src/loader/tests/wow_api_globals/startup_globals.rs::test_patch_12_1_strict_removed_symbols_are_hidden"
+      ],
+      "assertions": [],
+      "commit": "390086d312",
+      "approval_id": null,
+      "notes": "Strictly removed 12.1 symbols are absent from addon-facing globals after startup."
+    },
+    {
+      "id": "changed:Patch12_1.StrictRemoval.WrapperTiming",
+      "symbol": "Patch12_1.StrictRemoval.WrapperTiming",
+      "change": "changed",
+      "status": "evidence-required",
+      "resolution": "unsafe",
+      "owner": "Strict removal timing",
+      "load_addon": null,
+      "evidence": [
+        {
+          "kind": "source",
+          "reference": "src/startup.rs",
+          "summary": "The startup sequence fires BAG_UPDATE_DELAYED before its final post-event workaround step; this source does not prove CVar wrapper identities change at that event."
+        },
+        {
+          "kind": "source",
+          "reference": "docs/specs/strict-removal-timing.md",
+          "summary": "The tracked spec states the intended simulator timing policy; the current merged-HEAD lifecycle probe does not establish it."
+        },
+        {
+          "kind": "source",
+          "reference": "src/lua_api/env_events.rs",
+          "summary": "The dispatcher applies post-event workarounds after PLAYER_ENTERING_WORLD listeners; this call alone does not prove CVar wrapper retirement."
+        },
+        {
+          "kind": "source",
+          "reference": "src/ptr/compat_bootstrap.rs",
+          "summary": "The PTR post-load bootstrap restores compatibility globals and enum data; no wrapper-retirement trigger is established here."
+        }
+      ],
+      "tests": [],
+      "assertions": [],
+      "commit": "960877d1c",
+      "approval_id": null,
+      "notes": "Needs a passing runtime proof: the lifecycle probe observed global CVar wrapper identities unchanged at BAG_UPDATE_DELAYED. The native-absence test does not prove this lifecycle policy; no simulator behavior change is made."
+    }
+  ]
+}

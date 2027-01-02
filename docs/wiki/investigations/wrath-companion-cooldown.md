@@ -43,7 +43,7 @@ GetCompanionCooldown's nil-call boundary has a staged producer, not a demonstrat
 
 Verified 2026-10-24: generated-data commit `70f185cd8` refreshes traits first,
 then spells/descriptions/power from the same 70391 exports. The
-[per-file receipt](../../../data/spell-catalog/70391-refresh-source.json) records
+[per-file receipt](../../../data/project/spell-catalog/70391-refresh-source.json) records
 input/output hashes and generator source identity. All 58,685 imported trait
 rows and 5,709 SpellInfo rows match their CSV fields. There are 426 dangling
 trait spell-reference occurrences across 184 IDs, all already absent from the
@@ -79,7 +79,7 @@ hand-added spell row is used. Nine distinct IDs have a generator regression.
 Regeneration and all new test execution remain pending; this is not S49 GREEN.
 See the [seeded backing contract](../../specs/wrath-s49-companion-producer-design.md#seeded-mount-spell-backing).
 
-The [refresh receipt](../../../data/spell-catalog/70391-refresh-source.json) now
+The [refresh receipt](../../../data/project/spell-catalog/70391-refresh-source.json) now
 uses `$WOW_DATA_EXPORT/12.1.5.70391/` for CSV source paths and
 `$S49_GENERATION_EVIDENCE/` for the sealed generator command. These are named
 external roots, not literal filesystem paths. Only its 22 path strings changed;

@@ -17,7 +17,7 @@ Audit historical retail pageid 554410, revision 5344081, as the literal `#REDIRE
 
 ## Implementation inventory
 
-- `data/patch-api/sources/5.0.1-*` — source, provenance, empty register, extract and ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/5.0.1-*` — source, provenance, empty register, extract and ledger.
 - `tests/patch_5_0_1_publication_sweep.rs`, `tests/data/patch_5_0_1_sweep_known_gaps.json` — zero-row prefork case.
 - `data/patch-api/evidence/5.0.1-session-2026-10-08/` — pinned receipts, proofs and historical validator.
 

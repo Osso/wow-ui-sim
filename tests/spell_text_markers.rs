@@ -6,7 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 macro_rules! item_spells {
     ($client:literal) => {
         include_str!(concat!(
-            "../data/item_effect_texts/",
+            "../data/blizzard/item_effect_texts/",
             $client,
             "-spells.tsv"
         ))

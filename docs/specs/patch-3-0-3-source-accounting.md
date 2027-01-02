@@ -16,7 +16,7 @@ Bounded audit of frozen page 560990/revision 5407654 (2010-03-28T14:26:47Z), fro
 ## Implementation inventory
 
 - `tools/gen_patch_wikitext_register.py`: opt-in `--legacy-cvar-definitions`.
-- `data/patch-api/sources/3.0.3-*`: exact source, provenance, register, extract and current source ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/3.0.3-*`: exact source, provenance, register, extract and current source ledger.
 - `data/patch-api/evidence/3.0.3-session-2026-10-09/`: immutable original ledger, gap records and historical replay inputs.
 
 ## Tests asserting this spec

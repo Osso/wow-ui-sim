@@ -9,11 +9,11 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 const MAP_DIFFICULTY_CSV: &str = if cfg!(feature = "client-wowforever") {
-    include_str!("../../../../data/db2/wowforever-1.60.1.71619/MapDifficulty.csv")
+    include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.71619/MapDifficulty.csv")
 } else if cfg!(feature = "client-mists") {
-    include_str!("../../../../data/db2/mists-5.5.4.70268/MapDifficulty.csv")
+    include_str!("../../../../data/blizzard/db2/mists-5.5.4.70268/MapDifficulty.csv")
 } else {
-    include_str!("../../../../data/db2/retail-12.1.5.70961/MapDifficulty.csv")
+    include_str!("../../../../data/blizzard/db2/retail-12.1.5.70961/MapDifficulty.csv")
 };
 
 #[derive(Clone, Copy)]
@@ -44,7 +44,7 @@ pub fn content_tuning_at(state: &LuaState, difficulty_id: i32) -> LuaResult<u32>
 
 #[cfg(feature = "retail-12-1-5")]
 const DIFFICULTY_CSV: &str =
-    include_str!("../../../../data/db2/retail-12.1.5.70961/Difficulty.csv");
+    include_str!("../../../../data/blizzard/db2/retail-12.1.5.70961/Difficulty.csv");
 
 /// The creation context of the loot in the selected instance: that of the map when it has one, else
 /// that of the difficulty. VERIFIED on Retail (clean-room answer 683); the meaning of the column of

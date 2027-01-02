@@ -8,7 +8,7 @@
 
 ## Best-guess basis
 
-Retail `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua:917` declares the set-name query; `ItemDocumentation.lua:630` declares `setID` nilable. WM23 item-a and WM34-A for retail 12.1.5/70688 verify the direct ItemSet lookup, int32 numeric-string parsing and the absent-record nil (emulated). Original consumer: `Blizzard_FrameXML/BossBannerToast.lua:95`. `tools/gen_item_sets.py` writes the sets of each client: `crates/sim-data-profile/data/item_sets_<client>.bin`.
+Retail `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua:917` declares the set-name query; `ItemDocumentation.lua:630` declares `setID` nilable. WM23 item-a and WM34-A for retail 12.1.5/70688 verify the direct ItemSet lookup, int32 numeric-string parsing and the absent-record nil (emulated). Original consumer: `Blizzard_FrameXML/BossBannerToast.lua:95`. `tools/gen_item_sets.py` writes the sets of each client: `crates/sim-data-profile/data/blizzard/item_sets_<client>.bin`.
 
 ## Known gaps
 

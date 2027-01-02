@@ -11,15 +11,16 @@ pub const TREE_MARKER: u32 = 3524;
 /// The context that a tree node has for "no context".
 pub const NO_CONTEXT: u8 = 21;
 
-const ITEM_TREES: &str = include_str!("../../../../../data/item-bonus-trees/item-trees.tsv");
-const TREES: &str = include_str!("../../../../../data/item-bonus-trees/trees.tsv");
-const NODES: &str = include_str!("../../../../../data/item-bonus-trees/nodes.tsv");
-const SELECTORS: &str = include_str!("../../../../../data/item-bonus-trees/selectors.tsv");
-const GROUPS: &str = include_str!("../../../../../data/item-bonus-trees/groups.tsv");
+const ITEM_TREES: &str =
+    include_str!("../../../../../data/blizzard/item-bonus-trees/item-trees.tsv");
+const TREES: &str = include_str!("../../../../../data/blizzard/item-bonus-trees/trees.tsv");
+const NODES: &str = include_str!("../../../../../data/blizzard/item-bonus-trees/nodes.tsv");
+const SELECTORS: &str = include_str!("../../../../../data/blizzard/item-bonus-trees/selectors.tsv");
+const GROUPS: &str = include_str!("../../../../../data/blizzard/item-bonus-trees/groups.tsv");
 const CONTEXT_GROUPS: &str =
-    include_str!("../../../../../data/item-bonus-trees/context-groups.tsv");
+    include_str!("../../../../../data/blizzard/item-bonus-trees/context-groups.tsv");
 const CASTER_WEAPONS: &str =
-    include_str!("../../../../../data/item-bonus-trees/caster-weapons.tsv");
+    include_str!("../../../../../data/blizzard/item-bonus-trees/caster-weapons.tsv");
 
 const ONLY_CASTER_WEAPONS: u32 = 8;
 const NO_CASTER_WEAPONS: u32 = 16;

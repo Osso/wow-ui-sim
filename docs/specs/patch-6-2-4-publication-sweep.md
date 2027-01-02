@@ -1,6 +1,6 @@
 # Patch 6.2.4 publication sweep
 
-Audit [Warcraft Wiki page 212964, revision 2072181](../../data/patch-api/sources/6.2.4-api-changes.wikitext). Current retail publication/absence does not establish historical native numeric-ID or tuple parity.
+Audit [Warcraft Wiki page 212964, revision 2072181](../../data/third-party/warcraft-wiki/patch-api/sources/6.2.4-api-changes.wikitext). Current retail publication/absence does not establish historical native numeric-ID or tuple parity.
 
 ## What it must do
 
@@ -22,7 +22,7 @@ Audit [Warcraft Wiki page 212964, revision 2072181](../../data/patch-api/sources
 - `tools/extract_patch_non_inventory.py`: opt-in `--retain-patch-diff-reference`, recorded alongside existing `--preserve-examples`.
 - `tests/patch_6_2_4_publication_sweep.rs`, `tests/data/patch_6_2_4_sweep_known_gaps.json`: register-driven cached publication and exact gaps.
 - `tests/patch_6_2_4_behavior.rs`: existing C_BattleNet parent/game IDs, wrong-kind GUIDs, friend index vs ID, secondary lookup and removal/count mutation.
-- `data/patch-api/sources/6.2.4-page-coverage.json` and `data/patch-api/evidence/6.2.4-session-2026-10-08/`: complete occurrence accounting and portable proof.
+- `data/project/patch-api/sources/6.2.4-page-coverage.json` and `data/patch-api/evidence/6.2.4-session-2026-10-08/`: complete occurrence accounting and portable proof.
 
 ## Tests asserting this spec
 

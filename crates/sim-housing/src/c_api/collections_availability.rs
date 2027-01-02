@@ -29,13 +29,13 @@ use std::sync::LazyLock;
 
 #[cfg(feature = "client-ptr")]
 const MOUNT_EQUIPMENT_CSV: &str =
-    include_str!("../../../../data/db2/ptr-12.1.7.70493/MountEquipment.csv");
+    include_str!("../../../../data/blizzard/db2/ptr-12.1.7.70493/MountEquipment.csv");
 #[cfg(feature = "client-wowforever")]
 const MOUNT_EQUIPMENT_CSV: &str =
-    include_str!("../../../../data/db2/wowforever-1.60.1.71139/MountEquipment.csv");
+    include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.71139/MountEquipment.csv");
 #[cfg(not(any(feature = "client-ptr", feature = "client-wowforever")))]
 const MOUNT_EQUIPMENT_CSV: &str =
-    include_str!("../../../../data/db2/retail-12.1.5.70783/MountEquipment.csv");
+    include_str!("../../../../data/blizzard/db2/retail-12.1.5.70783/MountEquipment.csv");
 
 /// The items of the client `MountEquipment` table.
 pub(crate) static MOUNT_EQUIPMENT_ITEMS: LazyLock<Vec<u32>> = LazyLock::new(|| {

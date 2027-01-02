@@ -10,7 +10,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 fn env_with_important_flash_of_light() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     // A name selects the highest known rank (spec spell-cast-times). Forever's paladin knows
-    // ranks up to 19943 (data/spellbook/wowforever.tsv); here he knows Rank 1 only.
+    // ranks up to 19943 (data/blizzard/spellbook/wowforever.tsv); here he knows Rank 1 only.
     env.state().borrow_mut().known_spells = [19750].into();
     env.state()
         .borrow_mut()

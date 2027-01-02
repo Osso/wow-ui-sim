@@ -9,7 +9,7 @@
 - [x] Suppress callbacks and render dirtying for repeated identical offsets.
 - [x] Keep range queries independent of requested offsets.
 
-[Recorded client observations](../wow-client-diff/README.md#section-1-behavior-divergences) report vertical `-50` and horizontal `999` returning unchanged. This work adds simulator regressions, not a new native probe. Callback ordering and same-value suppression retain the existing simulator policy.
+[Recorded client observations](../../data/project/wow-client-diff/README.md#section-1-behavior-divergences) report vertical `-50` and horizontal `999` returning unchanged. This work adds simulator regressions, not a new native probe. Callback ordering and same-value suppression retain the existing simulator policy.
 
 ## How it works
 

@@ -1,6 +1,6 @@
 # Patch 6.1.0 publication sweep
 
-Audit the pinned [6.1.0 page](../../data/patch-api/sources/6.1.0-api-changes.provenance.json), recording current-retail publication/absence independently from historical behavior. [Audit](../wiki/investigations/patch-6-1-0-api-audit.md) describes accounting and evidence.
+Audit the pinned [6.1.0 page](../../data/third-party/warcraft-wiki/patch-api/sources/6.1.0-api-changes.provenance.json), recording current-retail publication/absence independently from historical behavior. [Audit](../wiki/investigations/patch-6-1-0-api-audit.md) describes accounting and evidence.
 
 ## What it must do
 
@@ -22,7 +22,7 @@ Audit the pinned [6.1.0 page](../../data/patch-api/sources/6.1.0-api-changes.pro
 - `tests/data/patch_6_1_0_sweep_known_gaps.json` — exact known gaps; empty, because Retail no longer publishes the global SendChatMessage.
 - `tools/gen_patch_wikitext_register.py` — opt-in colon-prefixed standalone API bullet parser.
 - `tools/extract_patch_non_inventory.py` — borrowed opt-in unexpanded patch-diff reference rendering.
-- `data/patch-api/sources/6.1.0-page-coverage.json` — per-occurrence coverage SSOT.
+- `data/project/patch-api/sources/6.1.0-page-coverage.json` — per-occurrence coverage SSOT.
 - `data/patch-api/evidence/6.1.0-session-2026-10-08/validate.py` — read-only historical gate with explicit rebase/blob mapping.
 - `data/patch-api/evidence/6.1.0-session-2026-10-08/integrated/validate.py` — pinned integrated receipts, exact master observation comparison and retained historical proof.
 

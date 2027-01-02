@@ -342,8 +342,8 @@ Historical replay: add `--features tools` before `--` to the recorded Cargo util
 
 `wow-cli generate ui-map-help-text-positions` regenerates the separate
 `UiMapID -> HelpTextPosition` tables from
-`data/db2/retail-12.1.5.70961/UiMap.csv` and
-`data/db2/wowforever-1.60.1.70707/UiMap.csv`. It records each CSV hash in the
+`data/blizzard/db2/retail-12.1.5.70961/UiMap.csv` and
+`data/blizzard/db2/wowforever-1.60.1.70707/UiMap.csv`. It records each CSV hash in the
 generated table and does not rewrite the existing `UiMapInfo` fields.
 
 ## Writing Tests

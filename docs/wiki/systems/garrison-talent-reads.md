@@ -11,7 +11,7 @@ VERIFIED (Retail 70783 source): `Blizzard_OrderHallUI.toc:4,7–8` selects the o
 ## Sources
 
 - [Garrison talent contract](../../specs/garrison-talent-reads.md)
-- [Exact Retail CSV provenance](../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.provenance.json)
+- [Exact Retail CSV provenance](../../../data/blizzard/db2/retail-12.1.5.70783/garrison-talent-catalog.provenance.json)
 - [Host input format](../../admin-api/scenario-observations.md#garrison-talent-catalog-and-progress)
 
 ## See Also

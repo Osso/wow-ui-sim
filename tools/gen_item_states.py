@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/item_states: the upgrade levels, the crafting qualities and the locks of items.
+"""Generate data/blizzard/item_states: the upgrade levels, the crafting qualities and the locks of items.
 
 Usage: python3 tools/gen_item_states.py CACHE_DIR
 
@@ -20,7 +20,7 @@ from pathlib import Path
 from classic_db2 import Tables, cache_argument
 from gen_item_use import effect_build
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/item_states"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/item_states"
 UPGRADE_GROUP = "34"
 ITEM_ENTRY, SKILL_ENTRY = "1", "2"
 DISENCHANT_EFFECT = "99"

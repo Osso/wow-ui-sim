@@ -4,17 +4,17 @@
 /// Records of 16 bytes, sorted by effect ID, little endian: effect ID (u32), cooldown (i32),
 /// category cooldown (i32), spell category (u16), charges (i16).
 #[cfg(feature = "client-retail")]
-static ITEM_USES: &[u8] = include_bytes!("../../../data/item_use/retail.bin");
+static ITEM_USES: &[u8] = include_bytes!("../../../data/blizzard/item_use/retail.bin");
 #[cfg(feature = "client-ptr")]
-static ITEM_USES: &[u8] = include_bytes!("../../../data/item_use/ptr.bin");
+static ITEM_USES: &[u8] = include_bytes!("../../../data/blizzard/item_use/ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static ITEM_USES: &[u8] = include_bytes!("../../../data/item_use/wowforever.bin");
+static ITEM_USES: &[u8] = include_bytes!("../../../data/blizzard/item_use/wowforever.bin");
 #[cfg(feature = "client-wrath")]
-static ITEM_USES: &[u8] = include_bytes!("../../../data/item_use/wrath.bin");
+static ITEM_USES: &[u8] = include_bytes!("../../../data/blizzard/item_use/wrath.bin");
 #[cfg(feature = "client-mists")]
-static ITEM_USES: &[u8] = include_bytes!("../../../data/item_use/mists.bin");
+static ITEM_USES: &[u8] = include_bytes!("../../../data/blizzard/item_use/mists.bin");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static ITEM_USES: &[u8] = include_bytes!("../../../data/item_use/era.bin");
+static ITEM_USES: &[u8] = include_bytes!("../../../data/blizzard/item_use/era.bin");
 
 /// The times are in milliseconds; -1 is an absent time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,7 +69,7 @@ mod tests {
 
     /// The record count that the generator wrote, so that a cut file fails here.
     fn generated_rows() -> u64 {
-        let provenance = include_str!("../../../data/item_use/provenance.json");
+        let provenance = include_str!("../../../data/blizzard/item_use/provenance.json");
         let provenance: serde_json::Value = serde_json::from_str(provenance).unwrap();
         let client = match ACTIVE {
             ClientProfile::Anniversary => ClientProfile::Era,

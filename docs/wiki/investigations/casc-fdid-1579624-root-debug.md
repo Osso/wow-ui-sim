@@ -23,13 +23,13 @@ line endings: CRLF
 The local listfiles agree:
 
 ```text
-data/wow-ui-sim-listfile.csv:
+data/third-party/wow-listfile/wow-ui-sim-listfile.csv:
 1579624;interface/addons/blizzard_apidocumentation/baseapimixin.lua
 
 data/full-community-listfile.csv:
 1579624;interface/addons/blizzard_apidocumentation/baseapimixin.lua
 
-data/blizzard-ui-files/retail.txt:
+data/blizzard/blizzard-ui-files/retail.txt:
 Blizzard_APIDocumentation/BaseAPIMixin.lua
 ```
 
@@ -72,7 +72,7 @@ file type: TrueType Font data
 The local listfiles agree:
 
 ```text
-data/wow-ui-sim-listfile.csv:
+data/third-party/wow-listfile/wow-ui-sim-listfile.csv:
 615960;Fonts/FRIZQT__.TTF
 
 data/full-community-listfile.csv:
@@ -100,7 +100,7 @@ asset-cache byte resolve failed: fdid 615960: CASC read FDID 615960 via listfile
 
 Root cause:
 
-- `data/wow-ui-sim-listfile.csv` stored bundled font rows as lowercase paths.
+- `data/third-party/wow-listfile/wow-ui-sim-listfile.csv` stored bundled font rows as lowercase paths.
 - `WowFontSystem` also lowercased the requested CASC font filename.
 - When the asset-resolver resolution cache did not contain those font FDIDs, `resolve_bytes(fdid)` fell back to the listfile path and asked CASC for the lowercase path, which this root file rejected.
 
@@ -156,9 +156,9 @@ If a Windows-side parser cannot find FDID `1579624` or `615960` in root:
 
 ## Sources
 
-- [data/wow-ui-sim-listfile.csv](../../../data/wow-ui-sim-listfile.csv) — local FDID-to-path listfile entry.
+- [data/third-party/wow-listfile/wow-ui-sim-listfile.csv](../../../data/third-party/wow-listfile/wow-ui-sim-listfile.csv) — local FDID-to-path listfile entry.
 - [data/full-community-listfile.csv](../../../data/full-community-listfile.csv) — community listfile entry.
-- [data/blizzard-ui-files/retail.txt](../../../data/blizzard-ui-files/retail.txt) — Blizzard UI manifest path.
+- [data/blizzard/blizzard-ui-files/retail.txt](../../../data/blizzard/blizzard-ui-files/retail.txt) — Blizzard UI manifest path.
 - `~/.cache/asset-resolver/casc/wow/7b498dd7e196bf4161d631064f617189/resolution.sqlite` — local FDID to content/encoding key cache.
 - `/syncthing/World of Warcraft/.build.info` — active local WoW product/build metadata.
 - `https://raw.githubusercontent.com/Gethe/wow-ui-source/12.0.5/Interface/AddOns/Blizzard_APIDocumentation/BaseAPIMixin.lua` — Gethe source mirror used for CRLF hash comparison.

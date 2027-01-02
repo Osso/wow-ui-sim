@@ -50,10 +50,10 @@ pub struct ClassRow {
 }
 
 #[cfg(feature = "client-mists")]
-include!("../../../../../../data/character-creation/mists-5.5.4.70268-classic.rs");
+include!("../../../../../../data/blizzard/character-creation/mists-5.5.4.70268-classic.rs");
 
 #[cfg(not(feature = "client-mists"))]
-include!("../../../../../../data/character-creation/era-1.15.9.70003-classic.rs");
+include!("../../../../../../data/blizzard/character-creation/era-1.15.9.70003-classic.rs");
 
 pub fn race(id: u32) -> Option<&'static RaceRow> {
     RACES.iter().find(|race| race.id == id)

@@ -16,7 +16,7 @@ What the profession windows say about a recipe and about the owner of the recipe
 
 - `crates/sim-items/src/lua_api/globals/missing_surface/professions_recipe_needs.rs`, `professions.rs`
 - `crates/sim-items/src/c_api/c_trade_skill_cooldown.rs`
-- `data/professions/`, `tools/gen_mainline_recipes.py`
+- `data/blizzard/professions/`, `tools/gen_mainline_recipes.py`
 
 ## Tests asserting this spec
 

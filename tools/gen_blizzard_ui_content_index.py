@@ -286,7 +286,7 @@ def build_content_index(
     source_paths = source_paths_by_normalized_path(source_dir)
     if listfile_path is None:
         listfile_path = (
-            Path(__file__).resolve().parent.parent / "data/wow-ui-sim-listfile.csv"
+            Path(__file__).resolve().parent.parent / "data/third-party/wow-listfile/wow-ui-sim-listfile.csv"
         )
     paths_by_file_data_id = parse_listfile_paths(listfile_path)
     encoding_keys = parse_download_encoding_keys(metadata_path(prefix, "download.bin"))

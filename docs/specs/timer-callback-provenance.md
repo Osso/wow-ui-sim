@@ -13,7 +13,7 @@ Opt-in simulator diagnostics identify timer callbacks. Source: `src/lua_api/hand
 - [ ] **INFERRED:** Retail callback containers retain independent original callback and cancellation state even if callers assign ordinary fields named `_callback` or `_cancelled`. The original Group Loot UI removes each need-roll frame at its own timer deadline.
 - [x] INFERRED (R88y; native evidence pending): After accepts a FunctionContainer, invokes it with no arguments, and Cancel suppresses its callback while the queued one-shot remains until due. This preserves the former adapter behavior; the 12.0.7 probe did not test After.
 
-**VERIFIED:** Retail 70688 `data/secure-publication/retail-12-1-5-70688.csv:1617` records CreateCallback publication. No generated declaration was found on the pinned Retail UI. `Blizzard_UIPanels_Game_Mainline.toc:43–44` selects `Mainline/GroupLootFrame.lua` and `.xml`. Lines 256–282 create, schedule and cancel the need-roll callback. The native ordinary-field collision behavior is UNKNOWN. `tests/workaround_consumer_models.rs` checks two distinct deadlines against these methods.
+**VERIFIED:** Retail 70688 `data/project/secure-publication/retail-12-1-5-70688.csv:1617` records CreateCallback publication. No generated declaration was found on the pinned Retail UI. `Blizzard_UIPanels_Game_Mainline.toc:43–44` selects `Mainline/GroupLootFrame.lua` and `.xml`. Lines 256–282 create, schedule and cancel the need-roll callback. The native ordinary-field collision behavior is UNKNOWN. `tests/workaround_consumer_models.rs` checks two distinct deadlines against these methods.
 
 ## How it works
 

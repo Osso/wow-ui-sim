@@ -1,6 +1,6 @@
 # Table freezing
 
-`table.freeze` and `table.isfrozen` expose shallow table immutability through modeled Lua APIs, independently of rilua's recursive GC-freeze optimization. The pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json) changes the argument type from `LuaValueReference` to `table`; PTR additionally returns the frozen table. Both functions already exist in the pinned earlier contract.
+`table.freeze` and `table.isfrozen` expose shallow table immutability through modeled Lua APIs, independently of rilua's recursive GC-freeze optimization. The pinned [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json) changes the argument type from `LuaValueReference` to `table`; PTR additionally returns the frozen table. Both functions already exist in the pinned earlier contract.
 
 ## What it must do
 
@@ -38,7 +38,7 @@ Commit `a4cce2db1`. RED: not observed: default retail includes retail-12-1-0, wh
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b98-verify-events-commands.md) SHA256 `72c3dbad682b576a045792d498f279ba54e7ef7b6094d5364da3d8a5817b4ac3`. Partial until a strict 12.0.5 build executes the test. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-25-094 partial-development-green under capability `table-freeze-addon-read-only`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-25-094 partial-development-green under capability `table-freeze-addon-read-only`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

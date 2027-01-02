@@ -39,8 +39,8 @@ Final targeted proof passes: 57 publication/factory cases, 2 prefork and 2 stand
 
 ## Sources
 
-- [Coverage ledger](../../../data/patch-api/sources/5.4.0-page-coverage.json) — all 159 occurrence IDs.
-- [Provenance](../../../data/patch-api/sources/5.4.0-api-changes.provenance.json) — parent/page/diff pins and opt-in recipes.
+- [Coverage ledger](../../../data/project/patch-api/sources/5.4.0-page-coverage.json) — all 159 occurrence IDs.
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.4.0-api-changes.provenance.json) — parent/page/diff pins and opt-in recipes.
 - [Spec](../../specs/patch-5-4-0-publication-sweep.md) — publication contract and exclusions.
 - [Evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/5.4.0-session-2026-10-08) — original responses, complete grep scans, command receipts and portable validator.
 

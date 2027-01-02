@@ -1,12 +1,12 @@
 //! Generator for map_art.rs from WoW DB2 CSV exports.
 //!
-//! Reads from data/db2/:
+//! Reads from data/blizzard/db2/:
 //!   - UiMapXMapArt.csv    (mapID → artID)
 //!   - UiMapArt.csv        (artID → styleID)
 //!   - UiMapArtStyleLayer.csv (styleID → layer dimensions)
 //!   - UiMapArtTile.csv    (artID + layerIndex → fileDataIDs)
 //!
-//! Generates: crates/sim-data/data/map_art.rs
+//! Generates: crates/sim-data/data/blizzard/map_art.rs
 
 use super::csv_util::parse_csv_line;
 use super::csv_util::read_csv_records;
@@ -31,7 +31,7 @@ struct StyleLayer {
 }
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let db2_dir = Path::new("data/db2");
+    let db2_dir = Path::new("data/blizzard/db2");
 
     println!("Loading UiMapArtStyleLayer...");
     // styleID → Vec<StyleLayer> (sorted by layer_index)
@@ -49,7 +49,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     // mapID → artID (PhaseID=0 only)
     let map_art = load_map_art(&db2_dir.join("UiMapXMapArt.csv"))?;
 
-    let output_path = Path::new("crates/sim-data/data/map_art.rs");
+    let output_path = Path::new("crates/sim-data/data/blizzard/map_art.rs");
     std::fs::create_dir_all("data")?;
     let mut out = File::create(output_path)?;
 

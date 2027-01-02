@@ -1,6 +1,6 @@
 # PTR eager load-order fixture
 
-`ptr-12-1-5-eager-load-order.txt` pins all 211 names returned by `discover_blizzard_addons` for PTR **12.1.5.69594**, product `wowxptr`, Gethe `ptr2` revision `49b69918fcdc77e109813281e4f537d45ec7dcbf`. Authoritative bytes: `data/blizzard-ui-builds/ptr.json`, build key `4a9973f37906f8cfb344f8a9fe6777e0`; paths: `data/blizzard-ui-files/ptr.txt`.
+`ptr-12-1-5-eager-load-order.txt` pins all 211 names returned by `discover_blizzard_addons` for PTR **12.1.5.69594**, product `wowxptr`, Gethe `ptr2` revision `49b69918fcdc77e109813281e4f537d45ec7dcbf`. Authoritative bytes: `data/blizzard/blizzard-ui-builds/ptr.json`, build key `4a9973f37906f8cfb344f8a9fe6777e0`; paths: `data/blizzard/blizzard-ui-files/ptr.txt`.
 
 Captured after `9d96dbba0` fixed metadata game-type filtering. This is the eager discovery contract, not the newer startup stream containing bootstrap-only nodes. Retail's inline snapshot remains unchanged.
 

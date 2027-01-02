@@ -86,9 +86,9 @@ use crate::client_map_tables::{
     WORLD_MAP_OVERLAY as OVERLAY_ROWS, WORLD_MAP_OVERLAY_TILE as OVERLAY_TILES,
 };
 #[cfg(not(client_map_tables))]
-const OVERLAY_ROWS: &str = include_str!("../../../data/db2/WorldMapOverlay.csv");
+const OVERLAY_ROWS: &str = include_str!("../../../data/blizzard/db2/WorldMapOverlay.csv");
 #[cfg(not(client_map_tables))]
-const OVERLAY_TILES: &str = include_str!("../../../data/db2/WorldMapOverlayTile.csv");
+const OVERLAY_TILES: &str = include_str!("../../../data/blizzard/db2/WorldMapOverlayTile.csv");
 
 pub fn get_overlays_for_map(map_id: u32) -> Option<&'static [MapExplorationOverlay]> {
     let art_id = crate::map_art::get_map_art(map_id)?.art_id;

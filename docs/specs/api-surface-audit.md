@@ -7,7 +7,7 @@ This audit compares the API functions that Blizzard documents for a client profi
 ### Documented surface
 
 - [x] Load every `Blizzard_APIDocumentationGenerated/*.lua` file from the active profile's Blizzard UI cache into a separate sandboxed Lua VM. `APIDocumentation:AddDocumentationTable` collects each `Type = "Function"` entry of each `Type = "System"` table as `Namespace.Name`, or as `Name` when the table has no `Namespace` (`_G`). `ScriptObject` tables document widget methods, not globals, so the audit excludes them. A `Namespace` of the function itself replaces the one of its table; an empty one is `_G`.
-- [x] Retail only: add the `_G` and namespace rows of `data/secure-publication/retail-12-1-5-70688.csv` whose context is not `Glue`. Glue-only rows do not exist in the native Game environment.
+- [x] Retail only: add the `_G` and namespace rows of `data/project/secure-publication/retail-12-1-5-70688.csv` whose context is not `Glue`. Glue-only rows do not exist in the native Game environment.
 - [ ] Forever only: add the names of the wowless table `sim_data_profile::api_profile::API_NAMES`. The table is for build 71427 and the pinned client is 70707. A gap that the 70707 documentation does not have ends with the reason `wowless 71427 only`. Such a row is a question, not a proven gap: it is no reason to add a function until stock 70707 code, the documentation or a clean-room answer shows the function.
 
 ### Runtime surface

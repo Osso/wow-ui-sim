@@ -39,7 +39,7 @@ const PRESET_COUNT: usize = 10;
 // INFERRED on PTR: these are Retail 70688 rows. The component table is native
 // client data, not a public DB2 table, so no PTR rows can be generated.
 const PRESET_STEPS: &[(&str, [u8; PRESET_COUNT])] =
-    include!("../../../../../data/retail-70688-graphics-preset-projection.rs");
+    include!("../../../../../data/blizzard/retail-70688-graphics-preset-projection.rs");
 
 // INFERRED: Forever and the classic clients use the Retail steps.
 // R88h240: out-of-range levels return no values and unknown names return zero.

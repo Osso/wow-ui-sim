@@ -30,7 +30,7 @@ MODERN_BUILDS = {
     "wowforever": "1.60.1.71619",
 }
 
-# Retail and PTR: the build of `data/blizzard-ui-builds`. Forever: newer tables than its UI files and native lists,
+# Retail and PTR: the build of `data/blizzard/blizzard-ui-builds`. Forever: newer tables than its UI files and native lists,
 # which are of 1.60.1.70707. See `docs/specs/forever-builds.md`.
 MAINLINE_BUILDS = {
     "retail": "12.1.5.70783",

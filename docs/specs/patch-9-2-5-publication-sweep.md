@@ -1,6 +1,6 @@
 # Patch 9.2.5 publication sweep
 
-Account for Warcraft Wiki page 237255 revision 2301036 against current retail 12.1.0. Sources live under `data/patch-api/sources/9.2.5-*`; [audit](../wiki/investigations/patch-9-2-5-api-audit.md) describes implementation and proof boundaries. Publication accounting is not complete compatibility.
+Account for Warcraft Wiki page 237255 revision 2301036 against current retail 12.1.0. Sources live under `data/{project,third-party/warcraft-wiki}/patch-api/sources/9.2.5-*`; [audit](../wiki/investigations/patch-9-2-5-api-audit.md) describes implementation and proof boundaries. Publication accounting is not complete compatibility.
 
 ## What it must do
 
@@ -19,7 +19,7 @@ Account for Warcraft Wiki page 237255 revision 2301036 against current retail 12
 
 ## Implementation inventory
 
-- `data/patch-api/sources/9.2.5-*` — pinned source, register, extract, provenance and coverage ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/9.2.5-*` — pinned source, register, extract, provenance and coverage ledger.
 - `src/c_api/patch_retired_members.rs` — separate nine-member retail retirement const.
 - `tools/{extract_patch_non_inventory,gen_patch_wikitext_register}.py` — fixture-backed source/default retention.
 - `tests/patch_9_2_5_*.rs` — publication, bare/cached retirement proofs.

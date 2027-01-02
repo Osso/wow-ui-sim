@@ -1,6 +1,6 @@
 # Widget button-state and scroll-offset secret aspects — B37–B38
 
-Eight Retail 12.0.7 widget changes add `ButtonState`/`ScrollOffset` input and output annotations in the [retained API source](../../data/patch-api/sources/12.0.7-api-changes.txt). Producers must read live per-widget state and authenticate actual VM secrets. The later retail cache supplies declaration context, not native historical proof. Integrated bounded development proof: eight Retail cases and narrow button/scroll/font/slider regressions pass. Native historical policy and independent final acceptance remain unproved. See [Lua API](../lua-api.md) for runtime architecture.
+Eight Retail 12.0.7 widget changes add `ButtonState`/`ScrollOffset` input and output annotations in the [retained API source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt). Producers must read live per-widget state and authenticate actual VM secrets. The later retail cache supplies declaration context, not native historical proof. Integrated bounded development proof: eight Retail cases and narrow button/scroll/font/slider regressions pass. Native historical policy and independent final acceptance remain unproved. See [Lua API](../lua-api.md) for runtime architecture.
 
 | Source row | API | Required delta | Live input |
 |---|---|---|---|

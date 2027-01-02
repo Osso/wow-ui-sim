@@ -16,9 +16,9 @@ This contract defines profile-selected class and race FileDataID lookups in `cra
 ## Implementation inventory
 
 - `tools/gen_chr_select_screen_data.py`: exports selected fields from local DB2 files and writes profile data plus provenance.
-- `data/chr-select-screen/definitions/`: the two pinned WoWDBDefs schemas used by the exporter.
-- `data/chr-select-screen/retail-12.1.5.70783/`: generated Retail rows and provenance.
-- `data/chr-select-screen/forever-1.60.1.70888/`: generated Forever rows and provenance.
+- `data/third-party/WoWDBDefs/chr-select-screen/definitions/`: the two pinned WoWDBDefs schemas used by the exporter.
+- `data/blizzard/chr-select-screen/retail-12.1.5.70783/`: generated Retail rows and provenance.
+- `data/blizzard/chr-select-screen/forever-1.60.1.70888/`: generated Forever rows and provenance.
 - `crates/sim-system/src/c_api/chr_select_screen_data.rs`: profile-selected lookups and row tests.
 - `src/c_api/mod.rs`: registers the data module.
 

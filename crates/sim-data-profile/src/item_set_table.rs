@@ -11,18 +11,18 @@ const PIECE_BYTES: usize = 4;
 const LEGACY_FLAG: u8 = 1;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sets_retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sets_retail.bin");
 #[cfg(feature = "client-ptr")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sets_ptr.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sets_ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sets_wowforever.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sets_wowforever.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sets_mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sets_mists.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sets_wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sets_wrath.bin");
 // The Anniversary client is the same 1.15.9 product and build as Era.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_sets_era.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_sets_era.bin");
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct ItemSet {

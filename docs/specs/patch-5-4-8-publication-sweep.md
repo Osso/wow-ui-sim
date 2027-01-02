@@ -1,6 +1,6 @@
 # Patch 5.4.8 publication and combat restrictions
 
-Audit the pinned [2014 retail source](../../data/patch-api/sources/5.4.8-api-changes.wikitext), not Mists Classic. [Audit](../wiki/investigations/patch-5-4-8-api-audit.md) owns occurrence accounting and historical limits.
+Audit the pinned [2014 retail source](../../data/third-party/warcraft-wiki/patch-api/sources/5.4.8-api-changes.wikitext), not Mists Classic. [Audit](../wiki/investigations/patch-5-4-8-api-audit.md) owns occurrence accounting and historical limits.
 
 ## What it must do
 

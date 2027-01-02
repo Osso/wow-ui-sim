@@ -15,9 +15,9 @@ why the older frame-method note is not a modern data-getter oracle.
   must not suppress the existing eligible cost fixture.
 - [x] Read supplied context first, otherwise normal mode 0 with content
   suppression clear. Normal getter defaults are source-backed by WM98.
-- [ ] Without a context the attribute comes from the client table (`data/spell_ranges/`). A spell
+- [ ] Without a context the attribute comes from the client table (`data/blizzard/spell_ranges/`). A spell
   without a record has clear bits.
-- [ ] Without a host text the costs come from `data/spell_power/`. An empty host text hides them.
+- [ ] Without a host text the costs come from `data/blizzard/spell_power/`. An empty host text hides them.
 
 Clean room answers 321 and 325. VERIFIED on Retail, Mists and Forever unless a rule names a client. INFERRED:
 PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.

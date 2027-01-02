@@ -86,7 +86,7 @@ fn id_for_identifier_finds_only_spellbook_names() {
     let env = env();
     env.exec("A_Admin.SetPlayerClass(2)").unwrap();
     // A name selects the highest known rank (spec spell-cast-times). Forever's paladin knows
-    // ranks up to 19943 (data/spellbook/wowforever.tsv); here he knows Rank 1 only.
+    // ranks up to 19943 (data/blizzard/spellbook/wowforever.tsv); here he knows Rank 1 only.
     env.state().borrow_mut().known_spells = [FLASH_OF_LIGHT].into();
     env.exec(
         r#"

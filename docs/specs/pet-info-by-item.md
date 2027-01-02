@@ -32,8 +32,8 @@ pinned consumers:
 ## How it works
 
 - The catalog is profile-selected generated data. An `include_str!` cfg in
-  `crates/sim-housing/src/c_api/c_pet_item.rs` embeds `data/pet-item-catalog/ptr.json` when the `client-ptr` feature
-  is enabled, `wowforever.json` for `client-wowforever` and `data/pet-item-catalog/retail.json`
+  `crates/sim-housing/src/c_api/c_pet_item.rs` embeds `data/blizzard/pet-item-catalog/ptr.json` when the `client-ptr` feature
+  is enabled, `wowforever.json` for `client-wowforever` and `data/blizzard/pet-item-catalog/retail.json`
   otherwise, so each profile answers from the
   build its pinned UI cache was taken from.
 - [C API and Lua boundary](../lua-api.md)
@@ -42,14 +42,14 @@ pinned consumers:
 
 - `tools/generate_pet_item_catalog.py --build <build>` — derives the item-to-species data from a
   labelled DB2 CSV export and records that label in the provenance.
-- `data/pet-item-catalog/retail.json` and `retail.provenance.json` — 12.1.5.70391 export, 1636
+- `data/blizzard/pet-item-catalog/retail.json` and `retail.provenance.json` — 12.1.5.70391 export, 1636
   records, input hashes, and unresolved display IDs.
-- `data/pet-item-catalog/ptr.json` and `ptr.provenance.json` — 12.1.7.70493 export, 1645 records,
+- `data/blizzard/pet-item-catalog/ptr.json` and `ptr.provenance.json` — 12.1.7.70493 export, 1645 records,
   same inputs regenerated from the 70493 tables. It adds 9 item ids (283375, 283378, 284094,
   284103, 286652-286655, 286661), removes none, and changes 3 records: item 277270 renames
   `Kirin Tor Kitty` to `Bewitching Familiar` with a new source line, and items 274923 and 275020
   change description text. `output_sha256` is `ad18acfe...9009397014`.
-- `data/pet-item-catalog/wowforever.json` and `wowforever.provenance.json` — 1.60.1.70707 export, 95
+- `data/blizzard/pet-item-catalog/wowforever.json` and `wowforever.provenance.json` — 1.60.1.70707 export, 95
   records.
 - `crates/sim-housing/src/c_api/c_pet_item.rs` — namespace registration, profile-selected catalog,
   argument parsing, and tuple projection.

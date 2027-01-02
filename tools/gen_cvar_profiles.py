@@ -12,7 +12,8 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / "crates" / "sim-data-profile" / "data"
+OUT_DIR = ROOT / "crates/sim-data-profile/data/third-party/wowless"
+NAMES_DIR = ROOT / "crates/sim-data-profile/data/project"
 SIMULATOR_CVARS = ROOT / "crates/sim-base/src/cvars.rs"
 REVISION = "74352f0cca5771652346baf862081ec87ebbe129"
 # The last capture of product `wow` before it moved from 12.1.5 to 12.1.7.
@@ -205,7 +206,7 @@ def render_names(products):
         "];",
         "",
     ]
-    path = OUT_DIR / "cvar_names.rs"
+    path = NAMES_DIR / "cvar_names.rs"
     path.write_text("\n".join(lines))
     print(f"wrote {path} ({len(names)} names)")
 

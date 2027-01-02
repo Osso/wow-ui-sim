@@ -1,12 +1,12 @@
 //! Generator for quest_ui_map.rs from WoW QuestPOIBlob CSV export.
 //!
-//! Reads from data/db2/:
+//! Reads from data/blizzard/db2/:
 //!   - QuestPOIBlob.csv
 //!
 //! Only includes quest IDs referenced by the simulator's quest data
 //! (same sampling pattern as gen_spells.rs).
 //!
-//! Generates: crates/sim-data/data/quest_ui_map.rs
+//! Generates: crates/sim-data/data/blizzard/quest_ui_map.rs
 
 use super::csv_util::parse_csv_line;
 use super::csv_util::read_csv_records;
@@ -16,7 +16,7 @@ use std::io::{BufReader, Write};
 use std::path::Path;
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let csv_path = Path::new("data/db2/QuestPOIBlob.csv");
+    let csv_path = Path::new("data/blizzard/db2/QuestPOIBlob.csv");
     println!("Loading QuestPOIBlob from {}...", csv_path.display());
 
     let required_ids = collect_required_quest_ids()?;
@@ -26,7 +26,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let reader = BufReader::new(file);
 
     std::fs::create_dir_all("data")?;
-    let output_path = Path::new("crates/sim-data/data/quest_ui_map.rs");
+    let output_path = Path::new("crates/sim-data/data/blizzard/quest_ui_map.rs");
     let mut out = File::create(output_path)?;
 
     let quest_map = collect_quest_map(reader, &required_ids)?;

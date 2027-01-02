@@ -2,11 +2,11 @@
 
 /// Rows of `milliseconds<TAB>spell IDs`, from the client tables.
 #[cfg(feature = "client-wrath")]
-const TABLE: &str = include_str!("../../../data/channel_times/wrath.tsv");
+const TABLE: &str = include_str!("../../../data/blizzard/channel_times/wrath.tsv");
 #[cfg(feature = "client-mists")]
-const TABLE: &str = include_str!("../../../data/channel_times/mists.tsv");
+const TABLE: &str = include_str!("../../../data/blizzard/channel_times/mists.tsv");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const TABLE: &str = include_str!("../../../data/channel_times/era.tsv");
+const TABLE: &str = include_str!("../../../data/blizzard/channel_times/era.tsv");
 /// Retail, PTR and Forever have no table: only `A_Admin` starts a channel there.
 #[cfg(any(
     feature = "client-retail",

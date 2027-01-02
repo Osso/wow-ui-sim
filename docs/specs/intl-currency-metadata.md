@@ -1,6 +1,6 @@
 # Intl currency metadata
 
-PTR `C_Intl.GetCurrencyName`, `LuaLocaleContext:GetCurrencyName`, and `C_Intl.GetCurrencyFractionDigits` query ICU4C currency data. The [pinned register](../../data/patch-api/sources/12.1.5-register.json) requires currency strings and name-style selectors, permits no result, and marks arguments `AllowedWhenUntainted`. Audit credit is bounded in the [PTR occurrence inventory](../wiki/investigations/patch-12-1-5-occurrence-inventory.md); the [native linking contract](intl-native-linking.md) remains unchanged.
+PTR `C_Intl.GetCurrencyName`, `LuaLocaleContext:GetCurrencyName`, and `C_Intl.GetCurrencyFractionDigits` query ICU4C currency data. The [pinned register](../../data/project/patch-api/sources/12.1.5-register.json) requires currency strings and name-style selectors, permits no result, and marks arguments `AllowedWhenUntainted`. Audit credit is bounded in the [PTR occurrence inventory](../wiki/investigations/patch-12-1-5-occurrence-inventory.md); the [native linking contract](intl-native-linking.md) remains unchanged.
 
 ## What it must do
 

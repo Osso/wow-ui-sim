@@ -1,6 +1,6 @@
 # Patch 1.10.1 frozen SOURCE accounting
 
-Bounded accounting of frozen page152527/revision1493942/timestamp2020-04-23T00:43:16Z in `data/patch-api/source-cache/legacy-2026-10-09/manifest.json`. Revision timestamp is not release date. [Audit](../wiki/investigations/patch-1-10-1-api-audit.md) records development proof.
+Bounded accounting of frozen page152527/revision1493942/timestamp2020-04-23T00:43:16Z in `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json`. Revision timestamp is not release date. [Audit](../wiki/investigations/patch-1-10-1-api-audit.md) records development proof.
 
 ## What it must do
 

@@ -452,7 +452,8 @@ fn mists_spread(average: f32, fields: Fields) -> (f32, f32) {
 }
 
 #[cfg(feature = "client-mists")]
-const CAST_TIMES: &str = include_str!("../../../data/item_effect_texts/mists-cast-times.tsv");
+const CAST_TIMES: &str =
+    include_str!("../../../data/blizzard/item_effect_texts/mists-cast-times.tsv");
 
 /// The cast time of a spell whose `SpellScaling` row makes it grow with the level of the player.
 /// VERIFIED (clean room answer 106, item 2): that row wins over `SpellCastTimes`.

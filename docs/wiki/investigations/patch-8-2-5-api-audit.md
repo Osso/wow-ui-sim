@@ -4,11 +4,11 @@ Verified October 8, 2026. Warcraft Wiki page 83383, revision 6471405 (September 
 
 ## Source accounting and series endpoint
 
-[Occurrence ledger](../../../data/patch-api/sources/8.2.5-page-coverage.json) accounts for **216 unique IDs**: **198 inventory**, **14 extract**, **four comparison captions**. Statuses: **54 bounded-coverage**, **83 partial-development-green**, **65 audit-pending**, **14 metadata-only**. Pending rows comprise **61 publication failures and four substantive prose statements**. Published methods/events remain publication-only, not populated-output, signature, payload, security or native-parity proof.
+[Occurrence ledger](../../../data/project/patch-api/sources/8.2.5-page-coverage.json) accounts for **216 unique IDs**: **198 inventory**, **14 extract**, **four comparison captions**. Statuses: **54 bounded-coverage**, **83 partial-development-green**, **65 audit-pending**, **14 metadata-only**. Pending rows comprise **61 publication failures and four substantive prose statements**. Published methods/events remain publication-only, not populated-output, signature, payload, security or native-parity proof.
 
 All consolidated numerical headers match their parsed counts: global functions 103 added / 35 removed, widget methods 17 added, events 29 added / nine removed, four CVars and one command. The mixed `CVar`/`Command` category labels require opt-in `--legacy-inventory-labels`; `DefragmentGPU` stays a command, not a CVar. Inline hardware-event source citation is retained with recorded extractor flags. Both rebase sides survive: 8.3.0 legacy column/diff additions and 8.2.5 mixed labels. Rebase auto-merge duplicated `--retain-reference-notes` in argparse; a concrete CLI subprocess RED reproduced the conflict before deleting the duplicate. All **29 extractor and 20 generator fixtures pass**, and prior default/example modes are unchanged.
 
-[Exhaustive page list](../../../data/patch-api/sources/api-change-pages-remaining.json) contains **101 pages older than 8.3.0, including this page**, ending at **Patch 1.0.0/API changes**. Two retained allpages response batches exhaust continuation. After this audit, **100 listed pages remain**, next **8.2.0**. Page inventory is not an implementation claim for those pages.
+[Exhaustive page list](../../../data/project/patch-api/sources/api-change-pages-remaining.json) contains **101 pages older than 8.3.0, including this page**, ending at **Patch 1.0.0/API changes**. Two retained allpages response batches exhaust continuation. After this audit, **100 listed pages remain**, next **8.2.0**. Page inventory is not an implementation claim for those pages.
 
 [Literal extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.2.5-session-2026-10-08/p825-extract-scout.json) maps each nonblank extract occurrence to its exact raw line. Hardware-event protection of SendWho, partial SendChatMessage protection, the cited channel/SAY/YELL/instance policy and broad Party Sync/RAF overhaul remain pending. Build comparison, diff URLs, deprecated-file reference and References marker are metadata, not behavior. Every raw inventory identity and table caption is separately retained.
 
@@ -63,7 +63,7 @@ Audit accounting and requested targeted gates are complete. The **61 publication
 
 ## Sources
 
-- [Pinned raw](../../../data/patch-api/sources/8.2.5-api-changes.wikitext), [extract](../../../data/patch-api/sources/8.2.5-api-changes.txt), [register](../../../data/patch-api/sources/8.2.5-wikitext-register.json), [provenance](../../../data/patch-api/sources/8.2.5-api-changes.provenance.json).
+- [Pinned raw](../../../data/third-party/warcraft-wiki/patch-api/sources/8.2.5-api-changes.wikitext), [extract](../../../data/third-party/warcraft-wiki/patch-api/sources/8.2.5-api-changes.txt), [register](../../../data/project/patch-api/sources/8.2.5-wikitext-register.json), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.2.5-api-changes.provenance.json).
 - [Specification](../../specs/patch-8-2-5-publication-sweep.md).
 - [8.3.0 template](patch-8-3-0-api-audit.md), [9.2.5 follow-up](patch-9-2-5-api-audit.md).
 

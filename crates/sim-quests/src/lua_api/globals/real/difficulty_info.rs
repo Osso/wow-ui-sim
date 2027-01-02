@@ -22,7 +22,7 @@ macro_rules! difficulty_csv {
     ($build:literal) => {
         include_str!(concat!(
             env!("WOW_UI_SIM_SOURCE_ROOT"),
-            "/data/db2/",
+            "/data/blizzard/db2/",
             $build,
             "/Difficulty.csv"
         ))

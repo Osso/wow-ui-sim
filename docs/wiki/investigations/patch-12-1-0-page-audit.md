@@ -1,11 +1,11 @@
 # Patch 12.1.0 page audit
 
-Row-by-row audit of the [Patch 12.1.0/API changes](https://warcraft.wiki.gg/wiki/Patch_12.1.0/API_changes) page. Ledger and SSOT for row status: [12.1.0-page-coverage.json](../../../data/patch-api/sources/12.1.0-page-coverage.json). Earlier occurrence-level work on 12.1 is in [patch-12-1-api-audit](patch-12-1-api-audit.md); its statuses are cross-references, not proof for this ledger. Method follows the [12.0.7 audit](patch-12-0-7-api-audit.md).
+Row-by-row audit of the [Patch 12.1.0/API changes](https://warcraft.wiki.gg/wiki/Patch_12.1.0/API_changes) page. Ledger and SSOT for row status: [12.1.0-page-coverage.json](../../../data/project/patch-api/sources/12.1.0-page-coverage.json). Earlier occurrence-level work on 12.1 is in [patch-12-1-api-audit](patch-12-1-api-audit.md); its statuses are cross-references, not proof for this ledger. Method follows the [12.0.7 audit](patch-12-0-7-api-audit.md).
 
 ## Source
 
 - Plaintext extract (333 non-blank lines): notes, blue posts, enumerations, structures, deprecated API.
-- The extract drops six collapsed tables. They come from the raw wikitext (revision 6886719) via [12.1.0-wikitext-register.json](../../../data/patch-api/sources/12.1.0-wikitext-register.json): 778 symbols across Global API, FrameXML, ScriptObjects, Widgets, Events and CVars.
+- The extract drops six collapsed tables. They come from the raw wikitext (revision 6886719) via [12.1.0-wikitext-register.json](../../../data/project/patch-api/sources/12.1.0-wikitext-register.json): 778 symbols across Global API, FrameXML, ScriptObjects, Widgets, Events and CVars.
 - 1,111 rows in total. Triage and batch plans: [evidence directory](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/12.1.0-session-2026-10-04).
 
 ## Round 1 — proof batches C01–C10 — 2026-10-04

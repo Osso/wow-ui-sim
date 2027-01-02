@@ -97,7 +97,7 @@ The Round 7 `C_TooltipInfo` getters use native argument readers and tooltip buil
 - `src/c_api/c_tooltip_info_azerite_essence.rs` — Retail essence/slot rank selection, type-8 composition, and the bounded next-rank source stage.
 - `crates/sim-items/src/c_api/azerite_essence_spell_selector.rs` — isolated INFERRED spell-role-to-column mapping.
 - `crates/sim-items/src/c_api/tooltip_azerite_catalog_data.rs` — generated essence, rank, spell and raw source-column data from the 12.1.5.70391 DB2 CSV inputs.
-- `tools/gen_tooltip_azerite_catalog.py` and `data/db2/retail-12.1.5.70391/` — catalog generator, source tables and provenance.
+- `tools/gen_tooltip_azerite_catalog.py` and `data/blizzard/db2/retail-12.1.5.70391/` — catalog generator, source tables and provenance.
 - `src/c_api/recipe_rank_tooltip.rs` and `src/lua_api/globals/missing_surface/tooltip_info/recipe_rank.rs` — empty-by-default recipe display-cache input and shared rank tooltip composition.
 - `crates/sim-base/src/lua_api/state/sim_state.rs` — host-supplied recipe rank cache storage.
 - `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/quest_progress.rs` — quest progress rows.

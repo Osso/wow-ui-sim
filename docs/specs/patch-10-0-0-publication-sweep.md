@@ -23,7 +23,7 @@ The saved `983f02fbf` default prefork sweep failed only on resolved/stale entrie
 
 ## Implementation inventory
 
-- `data/patch-api/sources/10.0.0-*` — source, provenance, register, extract and 1,082-ID ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/10.0.0-*` — source, provenance, register, extract and 1,082-ID ledger.
 - `tests/patch_10_0_0_publication_sweep.rs` — prefork sweep and animation-construction regression.
 - `tests/common/publication_sweep.rs` — shared classifier; no production API changes.
 - `tools/gen_patch_wikitext_register.py` and `tools/extract_patch_non_inventory.py` — fixture-backed prepatch markup/shared-reference support.

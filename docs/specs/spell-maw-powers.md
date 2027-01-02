@@ -1,6 +1,6 @@
 # Spell Maw-power identifiers
 
-`C_Spell.GetMawPowerBorderAtlasBySpellID(spellID)` and `C_Spell.GetMawPowerLinkBySpellID(spellID)` query explicit host-declared strings using resolved spell identifiers. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 296–299 change both argument types: `# arg1.Type number -> SpellIdentifier`. Source IDs: `global api-C_Spell-GetMawPowerBorderAtlasBySpellID-297` and `global api-C_Spell-GetMawPowerLinkBySpellID-299`.
+`C_Spell.GetMawPowerBorderAtlasBySpellID(spellID)` and `C_Spell.GetMawPowerLinkBySpellID(spellID)` query explicit host-declared strings using resolved spell identifiers. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 296–299 change both argument types: `# arg1.Type number -> SpellIdentifier`. Source IDs: `global api-C_Spell-GetMawPowerBorderAtlasBySpellID-297` and `global api-C_Spell-GetMawPowerLinkBySpellID-299`.
 
 There is **no cached declaration for `GetMawPowerBorderAtlasBySpellID` in current retail generated documentation**. Its one nullable string / nil-on-miss contract is **INFERRED**, not native-verified, from the existing simulator nil shim and cached Blizzard deprecated wrapper. Search of retail cached Lua/XML found no direct consumer call to this symbol: the only occurrence is this definition in `Blizzard_Deprecated/Mainline/Deprecated_12_0_7.lua:24–27`:
 
@@ -89,7 +89,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `c82a251027147d0fa6068c968bb8769cc466fb4634ffd683a37d2c7fe111561b`, scratchpad-only), own rerun 10/10 exit0. Row 297 is partial: no cached declaration, full-load reassignment by `Deprecated_12_0_7.lua`, retained older-profile shim. Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows 297, 299 under new capability `spell-maw-powers`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows 297, 299 under new capability `spell-maw-powers`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

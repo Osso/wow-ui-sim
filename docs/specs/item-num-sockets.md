@@ -34,7 +34,7 @@ Consequences the simulator implements:
 
 - [x] A record reports at most 3 sockets, because only the first three fixed slots count.
 - [x] The record type holds exactly those three slots (`public socket_types: [u8; 3]`,
-      `crates/sim-data/data/items.rs:22`, generated in `src/bin/wow_cli/gen_items.rs:1451`), so a
+      `crates/sim-data/data/blizzard/items.rs:22`, generated in `src/bin/wow_cli/gen_items.rs:1451`), so a
       wider record is unrepresentable rather than counted and then clamped.
 - [x] A link that carries bonus-id fields still reports the record count: the bonus half adds 0.
 - [ ] The three types come from `ItemSparse` of the client (`tools/gen_item_sockets.py`). Retail and

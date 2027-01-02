@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/base_mana/<client>.rs: the base mana of each class by level.
+"""Write data/blizzard/base_mana/<client>.rs: the base mana of each class by level.
 
 Usage: python3 tools/gen_base_mana.py CACHE_DIR [CLIENT...]
 
@@ -15,7 +15,7 @@ import json
 import urllib.request
 from pathlib import Path
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/base_mana"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/base_mana"
 URL = "https://wago.tools/api/casc/{file}?version={build}"
 BASE_MP, BY_CLASS = ("BaseMp", 1391664), ("OCTBaseMPByClass", 4049853)
 # Build, table and FileDataID. VERIFIED (clean room answer 323, E): Mists reads the second table.

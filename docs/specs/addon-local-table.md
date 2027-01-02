@@ -1,6 +1,6 @@
 # Addon local-table access
 
-`C_AddOns.GetAddOnLocalTable` returns the actual second Lua-chunk argument of a loaded addon opting in with `AllowAddOnTableAccess: 1`. [Patch 11.1.7 source](../../data/patch-api/sources/11.1.7-api-changes.txt) and cached `AddOnsDocumentation.lua:149–162` establish opt-in and denial of Blizzard addon tables to insecure callers. Native absent-target/error shape is unknown; policies below are explicit simulator choices.
+`C_AddOns.GetAddOnLocalTable` returns the actual second Lua-chunk argument of a loaded addon opting in with `AllowAddOnTableAccess: 1`. [Patch 11.1.7 source](../../data/third-party/warcraft-wiki/patch-api/sources/11.1.7-api-changes.txt) and cached `AddOnsDocumentation.lua:149–162` establish opt-in and denial of Blizzard addon tables to insecure callers. Native absent-target/error shape is unknown; policies below are explicit simulator choices.
 
 ## What it must do
 

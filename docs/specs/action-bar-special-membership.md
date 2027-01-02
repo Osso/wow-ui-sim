@@ -1,6 +1,6 @@
 # Explicit special-bar membership — row245 extension
 
-`C_ActionBar.IsOnBarOrSpecialBar(SpellIdentifier)` extends [existing public direct membership](action-bar-membership.md) with explicit per-environment host special-bar spell IDs. The [12.0.5 delta](../../data/patch-api/sources/12.0.5-api-changes.txt), row245, changes arg1 from number to `SpellIdentifier`. Cached retail `ActionBarFrameDocumentation.lua:826–837` declares one required identifier, `SecretArguments = 'AllowedWhenTainted'`, and one nonnil boolean. This is an INFERRED public host model, not native security or special-bar acquisition proof.
+`C_ActionBar.IsOnBarOrSpecialBar(SpellIdentifier)` extends [existing public direct membership](action-bar-membership.md) with explicit per-environment host special-bar spell IDs. The [12.0.5 delta](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt), row245, changes arg1 from number to `SpellIdentifier`. Cached retail `ActionBarFrameDocumentation.lua:826–837` declares one required identifier, `SecretArguments = 'AllowedWhenTainted'`, and one nonnil boolean. This is an INFERRED public host model, not native security or special-bar acquisition proof.
 
 ## What it must do
 
@@ -33,7 +33,7 @@ Commit `4d142e325`. RED: 0 PASS / 5 FAIL. GREEN: 5/5 special-bar cases. This sec
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun), [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b99-verify-housing-bars.md) SHA256 `6cc70517c54675b995a442bc47d2fa681c21e457ea32e5dd0d9d582baa6fc65d`. Identifier grammar and secret permission unmodeled; special-bar acquisition is host-declared. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): global api-C_ActionBar-IsOnBarOrSpecialBar-245 partial-development-green under capability `action-bar-special-membership`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): global api-C_ActionBar-IsOnBarOrSpecialBar-245 partial-development-green under capability `action-bar-special-membership`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

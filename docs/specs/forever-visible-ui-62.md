@@ -101,7 +101,7 @@ for index 6, 1200000 ms for index 40, 3600000 ms for index 42, and
   (base, `EffectRealPointsPerLevel`, `EffectAuraPeriod`, and coefficients)
   and the default-misc `DurationIndex` for each selected spell. Only Forever
   decodes these inputs. Missing numeric fields are errors, not zeroes.
-- `data/item_effect_texts/wowforever-amounts.tsv` — the amounts and the
+- `data/blizzard/item_effect_texts/wowforever-amounts.tsv` — the amounts and the
   durations of these spells, from the client tables.
 - `src/spell_description_resolver.rs` — `forever_audit62_values_render_at_level_20`
   unit test (distinct level 20).

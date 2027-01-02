@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/spellbook/flyouts-<client>.tsv from SpellFlyout and SpellFlyoutItem.
+"""Write data/blizzard/spellbook/flyouts-<client>.tsv from SpellFlyout and SpellFlyoutItem.
 
 A row is one flyout: ID, class mask, race mask, icon, members in slot order, name,
 description. The masks have bit 0 for class 1 and the race bit of the client; a race mask of 0 is all
@@ -43,7 +43,7 @@ def main():
     parser.add_argument("cache", help="folder of the DB2 tables")
     cache = parser.parse_args().cache
     for client, name in CLIENTS.items():
-        write_client(Tables(client, cache), ROOT / f"data/spellbook/flyouts-{client}.tsv", name)
+        write_client(Tables(client, cache), ROOT / f"data/blizzard/spellbook/flyouts-{client}.tsv", name)
 
 
 def write_client(tables, path, name):

@@ -33,7 +33,7 @@ INFERRED (Classic): an omitted release type is 1; features are empty; Anniversar
 UNKNOWN (Classic): the source of `GetClientDisplayExpansionLevel`, which keeps 4 on Mists and 0 on Era and Anniversary; whether the icon table is in the Classic CASC data.
 
 ## What it must do
-- [ ] Every client except Wrath, without a supplied catalog, answers from its own `expansion-display-records.json` (`tools/gen_expansion_display.py`; `data/db2/` `wowforever-1.60.1.70707`, `retail-12.1.5.70783`, `ptr-12.1.7.70493`, `mists-5.5.4.70268`, `era-1.15.9.70003`): the record with that level and release type, else nil.
+- [ ] Every client except Wrath, without a supplied catalog, answers from its own `expansion-display-records.json` (`tools/gen_expansion_display.py`; `data/blizzard/db2/` `wowforever-1.60.1.70707`, `retail-12.1.5.70783`, `ptr-12.1.7.70493`, `mists-5.5.4.70268`, `era-1.15.9.70003`): the record with that level and release type, else nil.
 - [ ] Wrath has no export and keeps one empty display table.
 - [ ] Forever display and account expansion levels are 0; Retail and PTR account level is the current expansion unless supplied.
 - [ ] INFERRED: `A_Admin.SetGlobalObservations` accepts `expansionDisplayRecords`, each with `expansionLevel`, optional `releaseType`, and `info` matching the documented structure.

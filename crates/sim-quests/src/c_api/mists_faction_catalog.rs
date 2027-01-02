@@ -1,7 +1,7 @@
 use sim_base::c_api::mists_faction_catalog::data_lines;
 pub(crate) use sim_base::c_api::mists_faction_catalog::record;
 /// `Flags` of every faction of the client.
-const FLAGS: &str = include_str!("../../../../data/factions/mists-flags.tsv");
+const FLAGS: &str = include_str!("../../../../data/blizzard/factions/mists-flags.tsv");
 
 /// VERIFIED (clean room answer 174): either bit makes the reputation account-wide.
 const ACCOUNT_WIDE_FLAGS: u32 = 0x14;

@@ -4,7 +4,7 @@ The selected Mists settings constructor used a foreign generated string table. O
 
 ## Source and selection
 
-The [contract](../../specs/mists-global-strings.md) and [provenance manifest](../../../data/db2/mists-5.5.4.70268/global-strings-provenance.json) bind the CSV and generated PHF to the verified complete decrypted DB2. WDC5's two physical sections share concatenated logical record/string spaces. Relative pointer zero means empty text; Flags indexes the palette. The decrypted second section is included. The generator uses Python's multiline-safe CSV algorithm, preserving quoted text and format tokens.
+The [contract](../../specs/mists-global-strings.md) and [provenance manifest](../../../data/blizzard/db2/mists-5.5.4.70268/global-strings-provenance.json) bind the CSV and generated PHF to the verified complete decrypted DB2. WDC5's two physical sections share concatenated logical record/string spaces. Relative pointer zero means empty text; Flags indexes the palette. The decrypted second section is included. The generator uses Python's multiline-safe CSV algorithm, preserving quoted text and format tokens.
 
 `client-mists` forwards the data-crate feature. The established `sim-data-profile` cfg_attr selection site chooses the Mists module; the root re-export is unchanged. Both Lua registration and XML fontstring lookup therefore use this table. Other profiles do not compile the Mists PHF. Missing tags do not consult another profile's table: the enemy-castbar tooltip is genuinely absent in this build.
 

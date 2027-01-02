@@ -32,7 +32,7 @@
 
 ## Implementation inventory
 
-- `tools/gen_battlegrounds.py` writes `crates/sim-data-profile/data/battlegrounds_<client>.rs`: the listed rows in order, with the brackets. Each file names its build and the sha256 of its tables.
+- `tools/gen_battlegrounds.py` writes `crates/sim-data-profile/data/blizzard/battlegrounds_<client>.rs`: the listed rows in order, with the brackets. Each file names its build and the sha256 of its tables.
 - `src/c_api/c_pvp/catalog.rs` has `PvpCatalog::battlegrounds`, the list; a host can replace it.
 - `src/lua_api/globals/pvp_probes.rs` has the globals.
 

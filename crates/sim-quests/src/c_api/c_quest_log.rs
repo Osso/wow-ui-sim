@@ -449,7 +449,7 @@ fn get_zone_story_info(state: &mut LuaState) -> LuaResult<u32> {
 /// faction of the player. INFERRED from the columns of the table; that of Forever is empty.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn zone_story(sim: &crate::lua_api::SimState, map_id: i32) -> Option<(i32, i32)> {
-    const TABLE: &str = include_str!("../../../../data/zone_stories.tsv");
+    const TABLE: &str = include_str!("../../../../data/blizzard/zone_stories.tsv");
     if let Some(&supplied) = sim.zone_story_info.get(&map_id) {
         return Some(supplied);
     }

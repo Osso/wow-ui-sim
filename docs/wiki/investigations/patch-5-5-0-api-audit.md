@@ -1,6 +1,6 @@
 # Patch 5.5.0 API audit
 
-Source refetched for the 2026-10-08 audit: Warcraft Wiki pageid `628475`, current revision `6303391`, timestamp `2025-04-25T00:47:08Z`. This is the Mists of Pandaria Classic launch page, following Cataclysm Classic 4.4.2, not retail MoP. [Pinned response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.5.0-session-2026-10-08/p550-source-response.json), [wikitext](../../../data/patch-api/sources/5.5.0-api-changes.wikitext) and [provenance](../../../data/patch-api/sources/5.5.0-api-changes.provenance.json).
+Source refetched for the 2026-10-08 audit: Warcraft Wiki pageid `628475`, current revision `6303391`, timestamp `2025-04-25T00:47:08Z`. This is the Mists of Pandaria Classic launch page, following Cataclysm Classic 4.4.2, not retail MoP. [Pinned response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.5.0-session-2026-10-08/p550-source-response.json), [wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.0-api-changes.wikitext) and [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.0-api-changes.provenance.json).
 
 ## Profile and client history
 
@@ -16,7 +16,7 @@ The page states TOC `50500`: an ancestor in the `505xx` Mists Classic line, audi
 | Modeled additions / retirements | 0 / 0 | No source-listed API contract or removal |
 | Linked retail page and GitHub comparisons | Unexpanded boundaries | Not silently promoted into verified API inventories |
 
-[Coverage ledger](../../../data/patch-api/sources/5.5.0-page-coverage.json) accounts for all six extract IDs. Unlike 5.5.1–5.5.4, this page contains a summary assertion, but it still contains no real identity inventory. No runtime model change is justified by that unbounded assertion. The identity-gap fixture remains empty; this does not close the problematic prose row. Whole-word `/usr/bin/grep` context scans retain complete Mists-cache output (excluding Documentation) and src/tests output with command/hash/count receipts. No absence-based retirement claim is made: there are no candidates to scan or remove, and successors list no re-additions.
+[Coverage ledger](../../../data/project/patch-api/sources/5.5.0-page-coverage.json) accounts for all six extract IDs. Unlike 5.5.1–5.5.4, this page contains a summary assertion, but it still contains no real identity inventory. No runtime model change is justified by that unbounded assertion. The identity-gap fixture remains empty; this does not close the problematic prose row. Whole-word `/usr/bin/grep` context scans retain complete Mists-cache output (excluding Documentation) and src/tests output with command/hash/count receipts. No absence-based retirement claim is made: there are no candidates to scan or remove, and successors list no re-additions.
 
 ## Loader decision and guidance for Classic Era
 

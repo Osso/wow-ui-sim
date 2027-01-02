@@ -1,6 +1,6 @@
 # Intl number and currency formatting
 
-The PTR `C_Intl` namespace and locale contexts expose number/currency formatting and parsing through ICU4C. Contracts come from the [pinned register](../../data/patch-api/sources/12.1.5-register.json); [native linking](intl-native-linking.md) describes required build/runtime support. Existing ICU4X operations remain unchanged.
+The PTR `C_Intl` namespace and locale contexts expose number/currency formatting and parsing through ICU4C. Contracts come from the [pinned register](../../data/project/patch-api/sources/12.1.5-register.json); [native linking](intl-native-linking.md) describes required build/runtime support. Existing ICU4X operations remain unchanged.
 
 ## What it must do
 

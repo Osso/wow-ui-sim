@@ -24,7 +24,9 @@ fn manifest_dir() -> PathBuf {
 
 #[cfg(feature = "optional-tests")]
 fn parse_enum_names(file_name: &str) -> BTreeSet<String> {
-    let path = manifest_dir().join("docs/wow-client-diff").join(file_name);
+    let path = manifest_dir()
+        .join("data/blizzard/wow-client-diff")
+        .join(file_name);
     fs::read_to_string(path)
         .unwrap()
         .lines()

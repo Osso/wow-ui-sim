@@ -7,10 +7,11 @@ use publication_sweep::{Entry, SweepSpec, probe_entry, run_publication_sweep, ru
 use std::collections::BTreeMap;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const INVENTORY: &str = include_str!("../data/patch-api/sources/3.4.2-source-inventory.json");
+const INVENTORY: &str =
+    include_str!("../data/project/patch-api/sources/3.4.2-source-inventory.json");
 const SPEC: SweepSpec = SweepSpec {
     register: INVENTORY,
-    known_gaps: include_str!("../data/patch-api/3.4.2-factory-known-gaps.json"),
+    known_gaps: include_str!("../data/project/patch-api/3.4.2-factory-known-gaps.json"),
     row_count: 155,
     register_env: "WOW_SIM_P342_FACTORY_REGISTER",
     out_env: "WOW_SIM_P342_FACTORY_OUT",

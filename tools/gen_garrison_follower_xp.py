@@ -11,7 +11,7 @@ def main():
     parser.add_argument("--input", type=Path, required=True, help="GarrFollowerLevelXP.csv")
     parser.add_argument(
         "--output", type=Path,
-        default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/garrison_follower_xp.rs",
+        default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/blizzard/garrison_follower_xp.rs",
     )
     args = parser.parse_args()
     rows = {}

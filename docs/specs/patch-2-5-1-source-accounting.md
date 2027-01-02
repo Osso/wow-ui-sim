@@ -1,6 +1,6 @@
 # TBC Classic 2.5.1 SOURCE accounting
 
-Account for frozen page 71215/revision 701879 (`2022-02-06T21:22:09Z`), separate from retail and other Classic histories. [Audit](../wiki/investigations/patch-2-5-1-api-audit.md); [frozen input](../../data/patch-api/source-cache/legacy-2026-10-09/2.5.1-wikitext.txt).
+Account for frozen page 71215/revision 701879 (`2022-02-06T21:22:09Z`), separate from retail and other Classic histories. [Audit](../wiki/investigations/patch-2-5-1-api-audit.md); [frozen input](../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/2.5.1-wikitext.txt).
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Account for frozen page 71215/revision 701879 (`2022-02-06T21:22:09Z`), separate
 
 ## Implementation inventory
 
-- `data/patch-api/sources/2.5.1-*` — owned literal source, plaintext and contract ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/2.5.1-*` — owned literal source, plaintext and contract ledger.
 - `data/patch-api/evidence/2.5.1-session-2026-10-09/` — immutable historical inputs, local source validator, tests, seals and replay receipts.
 
 ## Tests asserting this spec

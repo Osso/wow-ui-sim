@@ -31,7 +31,7 @@ Cached `Blizzard_APIDocumentationGenerated/UnitDocumentation.lua:3935–3951` de
 
 Cached `Blizzard_Game/Mainline/EventImplementation.lua:804–818` consumes the pending-query sequence with exactly these record fields on entering world. This establishes consumer expectations, not a generated query return declaration. Cached `SpellConstantsDocumentation.lua:13–17` supplies enum values used by the fixtures: BonusRoll `1`, StaticTextAlert `3`, SimpleWarningAlert `4`.
 
-Retained patch clause: `data/patch-api/sources/12.0.5-api-changes.txt:559–562` appends event fields 8–10. Fixtures use distinct concrete `220081`, `23`, `71` in those positions, plus a second independent record and a replacement with different values. These are caller-supplied fixture values, not real gameplay records.
+Retained patch clause: `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:559–562` appends event fields 8–10. Fixtures use distinct concrete `220081`, `23`, `71` in those positions, plus a second independent record and a replacement with different values. These are caller-supplied fixture values, not real gameplay records.
 
 ### Evidence limits
 

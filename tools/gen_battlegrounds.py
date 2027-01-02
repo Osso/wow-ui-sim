@@ -2,7 +2,7 @@
 """Generate the battleground list of each client from its own tables.
 
 Usage: tools/gen_battlegrounds.py [--cache DIR]
-Writes crates/sim-data-profile/data/battlegrounds_<client>.rs and, without Wrath, war_games_<client>.rs. The rules
+Writes crates/sim-data-profile/data/blizzard/battlegrounds_<client>.rs and, without Wrath, war_games_<client>.rs. The rules
 are in docs/specs/battleground-list.md and docs/specs/war-games.md.
 """
 
@@ -26,7 +26,7 @@ RANDOM_BATTLEGROUND = 32
 BATTLEGROUND_KINDS = (0, 3)
 ARENA_KINDS = (1, 4)
 MISTS_FIRST = (32, 1082, 1083, 1084)
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def first_maps(tables):

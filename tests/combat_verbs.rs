@@ -154,7 +154,7 @@ const USABLE_ITEM: ClientSpell = ClientSpell {
     millis: 0,
 };
 
-/// The time on Era and Anniversary changes with the level (`data/cast_times/era-level.tsv`):
+/// The time on Era and Anniversary changes with the level (`data/blizzard/cast_times/era-level.tsv`):
 /// 3 seconds at the start level.
 const RECIPE: ClientSpell = ClientSpell {
     id: 2660,

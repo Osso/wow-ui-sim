@@ -7,29 +7,29 @@ use std::cmp::Ordering;
 macro_rules! tables {
     ($client:literal) => {
         pub const SPELLS: &str = include_str!(concat!(
-            "../../../data/item_effect_texts/",
+            "../../../data/blizzard/item_effect_texts/",
             $client,
             "-spells.tsv"
         ));
         pub const LEARN: &str = include_str!(concat!(
-            "../../../data/item_effect_texts/",
+            "../../../data/blizzard/item_effect_texts/",
             $client,
             "-learn.tsv"
         ));
         /// The aura texts of the client with their variables. Same columns, the flag is empty.
         const AURAS: &str = include_str!(concat!(
-            "../../../data/item_effect_texts/",
+            "../../../data/blizzard/item_effect_texts/",
             $client,
             "-auras.tsv"
         ));
         pub const AMOUNTS: &str = include_str!(concat!(
-            "../../../data/item_effect_texts/",
+            "../../../data/blizzard/item_effect_texts/",
             $client,
             "-amounts.tsv"
         ));
         /// The curves of the amounts that depend on a level, see `spell_amounts`.
         pub const CURVES: &str = include_str!(concat!(
-            "../../../data/item_effect_texts/",
+            "../../../data/blizzard/item_effect_texts/",
             $client,
             "-curves.tsv"
         ));
@@ -51,11 +51,11 @@ tables!("era");
 
 /// The amounts of a talent by rank, see `spell_amounts::talent_points`. The other clients have none.
 pub(crate) const TALENT_POINTS: &str = if cfg!(feature = "client-retail") {
-    include_str!("../../../data/item_effect_texts/retail-talent-points.tsv")
+    include_str!("../../../data/blizzard/item_effect_texts/retail-talent-points.tsv")
 } else if cfg!(feature = "client-ptr") {
-    include_str!("../../../data/item_effect_texts/ptr-talent-points.tsv")
+    include_str!("../../../data/blizzard/item_effect_texts/ptr-talent-points.tsv")
 } else if cfg!(feature = "client-wowforever") {
-    include_str!("../../../data/item_effect_texts/wowforever-talent-points.tsv")
+    include_str!("../../../data/blizzard/item_effect_texts/wowforever-talent-points.tsv")
 } else {
     ""
 };

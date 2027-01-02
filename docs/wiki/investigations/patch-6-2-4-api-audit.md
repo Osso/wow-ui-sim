@@ -4,7 +4,7 @@ Warcraft Wiki page **212964**, revision **2072181**, timestamp **2023-09-27T22:2
 
 ## Source and extraction boundary
 
-- [Pinned raw source](../../../data/patch-api/sources/6.2.4-api-changes.wikitext), [provenance](../../../data/patch-api/sources/6.2.4-api-changes.provenance.json), [register](../../../data/patch-api/sources/6.2.4-wikitext-register.json), [coverage ledger](../../../data/patch-api/sources/6.2.4-page-coverage.json).
+- [Pinned raw source](../../../data/third-party/warcraft-wiki/patch-api/sources/6.2.4-api-changes.wikitext), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/6.2.4-api-changes.provenance.json), [register](../../../data/project/patch-api/sources/6.2.4-wikitext-register.json), [coverage ledger](../../../data/project/patch-api/sources/6.2.4-page-coverage.json).
 - Additive generator flag `--indented-api-lists` retains three standalone New references, both identities in three indented rename examples, 25 bare removal names, and the explicitly removed `realmName` CVar. Default generator behavior is unchanged.
 - Additive extractor flag `--retain-patch-diff-reference` retains `Patch 6.2.4/API changes/diff` as an **unexpanded** source reference. The diff subpage is not silently dropped or credited as audited. Existing `--preserve-examples` is recorded alongside it.
 - Both new flags have concrete RED/GREEN fixtures. One extractor fixture's initial expected heading spacing was corrected; original failed log remains retained. Final fixture suites pass.

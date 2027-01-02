@@ -1,6 +1,6 @@
 # Intl character properties
 
-PTR `C_Intl.GetCharacterProperties(text)` returns Unicode properties for the first scalar of valid UTF-8 text. The pinned contract is in `data/patch-api/sources/12.1.5-register.json`; implementation is in `crates/sim-system/src/c_api/c_intl/character_properties.rs`. Shared context: [locale context storage](../wiki/systems/locale-context-storage.md).
+PTR `C_Intl.GetCharacterProperties(text)` returns Unicode properties for the first scalar of valid UTF-8 text. The pinned contract is in `data/project/patch-api/sources/12.1.5-register.json`; implementation is in `crates/sim-system/src/c_api/c_intl/character_properties.rs`. Shared context: [locale context storage](../wiki/systems/locale-context-storage.md).
 
 ## What it must do
 

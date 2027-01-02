@@ -1,6 +1,6 @@
 # Encounter-end unit status
 
-`A_Admin.SimulateBossKill` supplies explicit non-secret encounter-end snapshots for the 12.0.7 `ENCOUNTER_END.encounterUnitStatus` addition. The pinned [API-change snapshot](../../data/patch-api/sources/12.0.7-api-changes.txt) names the list and its three fields. This is simulator input, not native encounter tracking.
+`A_Admin.SimulateBossKill` supplies explicit non-secret encounter-end snapshots for the 12.0.7 `ENCOUNTER_END.encounterUnitStatus` addition. The pinned [API-change snapshot](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) names the list and its three fields. This is simulator input, not native encounter tracking.
 
 ## What it must do
 

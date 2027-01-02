@@ -2,7 +2,7 @@
 """Generate the garrison mission catalogue: missions, their encounters and mechanics.
 
 Usage: tools/gen_garrison_missions.py [--cache DIR]
-Writes crates/sim-data/data/garrison_missions.tsv (format: tools/garrison_rows.py).
+Writes crates/sim-data/data/blizzard/garrison_missions.tsv (format: tools/garrison_rows.py).
 
   M  mission: ID, name, location, description, map x, y, world x, y, garrison type, mission type,
      follower type, followers at most, cost, cost currency, offered texture, texture kit,

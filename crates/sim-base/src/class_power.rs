@@ -8,17 +8,17 @@ use crate::spell_power::{MANA_POWER_TYPE, base_maximum, default_amount, power_ty
 type ClassPower = (i32, i8);
 
 #[cfg(feature = "client-retail")]
-static CLASS_POWERS: &[ClassPower] = include!("../../../data/class_power/retail.rs");
+static CLASS_POWERS: &[ClassPower] = include!("../../../data/blizzard/class_power/retail.rs");
 #[cfg(feature = "client-ptr")]
-static CLASS_POWERS: &[ClassPower] = include!("../../../data/class_power/ptr.rs");
+static CLASS_POWERS: &[ClassPower] = include!("../../../data/blizzard/class_power/ptr.rs");
 #[cfg(feature = "client-wowforever")]
-static CLASS_POWERS: &[ClassPower] = include!("../../../data/class_power/wowforever.rs");
+static CLASS_POWERS: &[ClassPower] = include!("../../../data/blizzard/class_power/wowforever.rs");
 #[cfg(feature = "client-wrath")]
-static CLASS_POWERS: &[ClassPower] = include!("../../../data/class_power/wrath.rs");
+static CLASS_POWERS: &[ClassPower] = include!("../../../data/blizzard/class_power/wrath.rs");
 #[cfg(feature = "client-mists")]
-static CLASS_POWERS: &[ClassPower] = include!("../../../data/class_power/mists.rs");
+static CLASS_POWERS: &[ClassPower] = include!("../../../data/blizzard/class_power/mists.rs");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLASS_POWERS: &[ClassPower] = include!("../../../data/class_power/era.rs");
+static CLASS_POWERS: &[ClassPower] = include!("../../../data/blizzard/class_power/era.rs");
 
 /// The pool of a unit, in displayed points.
 #[derive(Debug, Clone, Copy, PartialEq)]

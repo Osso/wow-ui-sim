@@ -1,6 +1,6 @@
 # Active game mode
 
-`C_GameRules.GetActiveGameMode` returns the published `Enum.GameMode` value. Retail `Blizzard_APIDocumentationGenerated/GameRulesDocumentation.lua:36-41` declares the return type; the retained live-client discovery at `docs/wow-client-diff/WowDiscovery.lua:14648-14652` records Standard=1, Plunderstorm=2, and WoWHack=3.
+`C_GameRules.GetActiveGameMode` returns the published `Enum.GameMode` value. Retail `Blizzard_APIDocumentationGenerated/GameRulesDocumentation.lua:36-41` declares the return type; the retained live-client discovery at `data/project/wow-client-diff/WowDiscovery.lua:14648-14652` records Standard=1, Plunderstorm=2, and WoWHack=3.
 
 ## What it must do
 

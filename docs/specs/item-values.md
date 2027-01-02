@@ -6,7 +6,7 @@ VERIFIED and INFERRED name the clean room answers 366, 369 and 379 to 381. Where
 
 ## Data
 
-- `tools/gen_item_values.py` writes `crates/sim-data-profile/data/item_values_<client>.bin` from wago.tools exports; provenance is beside the files. The program contains only the file of its client, and nothing is decoded at start. Era and Anniversary read one file.
+- `tools/gen_item_values.py` writes `crates/sim-data-profile/data/blizzard/item_values_<client>.bin` from wago.tools exports; provenance is beside the files. The program contains only the file of its client, and nothing is decoded at start. Era and Anniversary read one file.
 - Retail uses 12.1.5.70783, the build of its item table. VERIFIED: all columns that the generator reads give the same values in 70448; only `Flags_1` of 251903 differs, in a bit that is not used.
 - Wrath uses 3.4.3.54261, and its item table 53788. VERIFIED: all columns that the generator reads are equal.
 

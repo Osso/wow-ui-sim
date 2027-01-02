@@ -52,7 +52,7 @@ The native rules are VERIFIED for Mists 5.5.4.70631 (clean room answer 195, stat
 
 ### `SetHyperlinkCompareItem` (Wrath)
 
-`hasComparison = tooltip:SetHyperlinkCompareItem(link, index, shift, owner)` fills one tooltip with the worn item number `index` for the item of `link`. No native source of Wrath was examined, so everything here is INFERRED. The basis is the stock `GameTooltip_ShowCompareItem` (`GameTooltip.lua:217`) and the public API note of patch 2.1.0 (`data/patch-api/sources/2.1.0-api-changes.txt:37`).
+`hasComparison = tooltip:SetHyperlinkCompareItem(link, index, shift, owner)` fills one tooltip with the worn item number `index` for the item of `link`. No native source of Wrath was examined, so everything here is INFERRED. The basis is the stock `GameTooltip_ShowCompareItem` (`GameTooltip.lua:217`) and the public API note of patch 2.1.0 (`data/third-party/warcraft-wiki/patch-api/sources/2.1.0-api-changes.txt:37`).
 
 - [ ] The result is true if there is that comparison item, else false, and false keeps the tooltip as it is.
 - [ ] Index 1 and 2 are the first and the second tooltip of `SetCompareItem`, with the same slots, rows and script order. The owner does not change.

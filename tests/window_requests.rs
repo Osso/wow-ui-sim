@@ -193,10 +193,10 @@ fn each_guild_party_answer_sends_the_state() {
 fn a_unit_has_the_roles_of_its_class() {
     let env = env();
     for table in [
-        include_str!("../data/db2/era-1.15.9.70003/ChrClasses.csv"),
-        include_str!("../data/db2/mists-5.5.4.70268/ChrClasses.csv"),
-        include_str!("../data/db2/wowforever-1.60.1.70707/ChrClasses.csv"),
-        include_str!("../data/db2/retail-12.1.5.70783/ChrClasses.csv"),
+        include_str!("../data/blizzard/db2/era-1.15.9.70003/ChrClasses.csv"),
+        include_str!("../data/blizzard/db2/mists-5.5.4.70268/ChrClasses.csv"),
+        include_str!("../data/blizzard/db2/wowforever-1.60.1.70707/ChrClasses.csv"),
+        include_str!("../data/blizzard/db2/retail-12.1.5.70783/ChrClasses.csv"),
     ] {
         let mut rows = table.lines().map(|row| row.split(',').collect::<Vec<_>>());
         let header = rows.next().unwrap();

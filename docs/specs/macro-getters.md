@@ -44,7 +44,7 @@ A binary has one table, 4 bytes for each icon (Retail 121 kB, Era 23 kB). It is 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/macro_getters.rs` — legacy getter registrations and shared row projections.
-- `crates/sim-base/src/macro_icon_catalog.rs` — the icon table of the client, from `data/macro_icons/<client>.rs` (`tools/gen_macro_icons.py`).
+- `crates/sim-base/src/macro_icon_catalog.rs` — the icon table of the client, from `data/blizzard/macro_icons/<client>.rs` (`tools/gen_macro_icons.py`).
 - `src/c_api/c_macro.rs` — `C_Macro` getters and macro test-state setters.
 - `crates/sim-combat/src/c_api/c_macro/readers.rs` — the two `C_Macro` readers of each client but Wrath.
 - `crates/sim-combat/src/c_api/c_macro/icon_count.rs` — `C_Macro.GetNumIcons`.

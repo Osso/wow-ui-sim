@@ -11,7 +11,7 @@ use sim_data_profile::api_profile::API_NAMES;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-const SECURE_PUBLICATION_CSV: &str = "data/secure-publication/retail-12-1-5-70688.csv";
+const SECURE_PUBLICATION_CSV: &str = "data/project/secure-publication/retail-12-1-5-70688.csv";
 const CATEGORIES: [&str; 3] = ["intentionally-unsupported", "not-yet", NOT_IN_CLIENT];
 /// A clean-room answer shows that the examined client does not have the name. Never register it.
 const NOT_IN_CLIENT: &str = "documented by Blizzard, not in the client";

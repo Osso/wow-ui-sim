@@ -34,8 +34,8 @@ Environment keys inspected before retention; environment values omitted. Credent
 
 ## Sources
 
-- [Frozen manifest](../../../data/patch-api/source-cache/legacy-2026-10-09/manifest.json)
-- [Registry](../../../data/patch-api/sources/api-change-pages-remaining.json)
+- [Frozen manifest](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json)
+- [Registry](../../../data/project/patch-api/sources/api-change-pages-remaining.json)
 - [Ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/1.10.2-session-2026-10-09/ledger.json)
 - [Development proof ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/1.10.2-session-2026-10-09/proof-ledger.json)
 - [Spec](../../specs/patch-1-10-2-source-accounting.md)

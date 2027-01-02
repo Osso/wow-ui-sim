@@ -1,6 +1,6 @@
 # Abbreviated number formatter
 
-Retail 12.0.5 adds `C_StringUtil.CreateAbbreviatedNumberFormatter`. The typed model lives in `src/c_api/abbreviated_number_formatter/`; duration objects consume it through their documented `Format*Duration` methods. Sources: `data/patch-api/sources/12.0.5-api-changes.txt:19`, cached `AbbreviatedNumberFormatterAPIDocumentation.lua`, `NumericFormatterAPIDocumentation.lua`, `StringUtilDocumentation.lua`, `LocalizationSharedDocumentation.lua`, `LocalizationDocumentation.lua`, and `LuaDurationObjectAPIDocumentation.lua`. All examples/policies below lack native-client probe evidence unless explicitly identified as documentation examples.
+Retail 12.0.5 adds `C_StringUtil.CreateAbbreviatedNumberFormatter`. The typed model lives in `src/c_api/abbreviated_number_formatter/`; duration objects consume it through their documented `Format*Duration` methods. Sources: `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:19`, cached `AbbreviatedNumberFormatterAPIDocumentation.lua`, `NumericFormatterAPIDocumentation.lua`, `StringUtilDocumentation.lua`, `LocalizationSharedDocumentation.lua`, `LocalizationDocumentation.lua`, and `LuaDurationObjectAPIDocumentation.lua`. All examples/policies below lack native-client probe evidence unless explicitly identified as documentation examples.
 
 ## What it must do
 

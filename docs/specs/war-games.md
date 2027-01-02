@@ -19,7 +19,7 @@ The third button of the Mists PvP window lists the war games (`Blizzard_PVPUI/Mi
 
 ## Implementation inventory
 
-- `tools/gen_battlegrounds.py` writes `crates/sim-data-profile/data/war_games_<client>.rs` for each client but Wrath.
+- `tools/gen_battlegrounds.py` writes `crates/sim-data-profile/data/blizzard/war_games_<client>.rs` for each client but Wrath.
 - `src/lua_api/globals/real/war_games.rs`
 
 ## Limits

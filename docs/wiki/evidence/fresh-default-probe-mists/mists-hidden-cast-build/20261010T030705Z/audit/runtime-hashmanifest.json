@@ -82,7 +82,7 @@
     {
       "bytes": 9706,
       "path": "/home/osso/.local/state/wow-ui-sim/verification/mists-hidden-cast-build/20261010T030705Z/audit/hash-report.json",
-      "sha256": "57ba9786a43c5df9264a3078d5c587cfbaab512c5965062c6074a759c82a01be",
+      "sha256": "f4e1cec9980aca4565dc83a678df008c747bb42ce849d04eeb83e25056719f42",
       "stable_during_read": true
     },
     {
@@ -100,7 +100,7 @@
     {
       "bytes": 502069,
       "path": "/home/osso/.local/state/wow-ui-sim/verification/mists-hidden-cast-build/20261010T030705Z/audit/scoped-manifest.json",
-      "sha256": "5c8c62cbff6898b8ff08f95b2ca4e94fadcf698d4d95f77ea1180090ef5d4590",
+      "sha256": "3e5800c4892c3c5f65007dc72ef8127adbf0761d8cf97c4e86727247e8e28fa9",
       "stable_during_read": true
     },
     {

@@ -1,6 +1,6 @@
 # Patch 3.4.0 source accounting
 
-Account only the frozen Wrath Classic [page](../../data/patch-api/sources/3.4.0-api-changes.wikitext), preserving publication claims separately from model/native proof. [Audit](../wiki/investigations/patch-3-4-0-api-audit.md) explains the boundaries.
+Account only the frozen Wrath Classic [page](../../data/third-party/warcraft-wiki/patch-api/sources/3.4.0-api-changes.wikitext), preserving publication claims separately from model/native proof. [Audit](../wiki/investigations/patch-3-4-0-api-audit.md) explains the boundaries.
 
 ## What it must do
 
@@ -16,7 +16,7 @@ Account only the frozen Wrath Classic [page](../../data/patch-api/sources/3.4.0-
 
 ## Implementation inventory
 
-- `data/patch-api/sources/3.4.0-page-coverage.json` — literal source and signature ledger.
+- `data/project/patch-api/sources/3.4.0-page-coverage.json` — literal source and signature ledger.
 - `data/patch-api/evidence/3.4.0-session-2026-10-09/` — exact source pins, static model/profile observations and owned replay fixtures.
 
 ## Tests asserting this spec

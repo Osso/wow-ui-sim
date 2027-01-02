@@ -1,6 +1,6 @@
 # Retail 12.0.7 UI asset IDs
 
-B01, `global api-C_UIFileAsset-GetFileID-049` in the [retained 12.0.7 source](../../data/patch-api/sources/12.0.7-api-changes.txt) define this bounded authoring slice. Current generated declarations may postdate 12.0.7; declarations are not native behavior evidence. Bounded tests pass on the default cumulative retail build; strict historical and older-epoch builds were not run. See [Lua API architecture](../lua-api.md).
+B01, `global api-C_UIFileAsset-GetFileID-049` in the [retained 12.0.7 source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) define this bounded authoring slice. Current generated declarations may postdate 12.0.7; declarations are not native behavior evidence. Bounded tests pass on the default cumulative retail build; strict historical and older-epoch builds were not run. See [Lua API architecture](../lua-api.md).
 
 ## What it must do
 

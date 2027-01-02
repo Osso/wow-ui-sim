@@ -23,8 +23,8 @@ Earliest supported retail epoch is `retail-12-0-0`; no 11.x runtime exists. Defa
 
 ## Sources
 
-- `data/patch-api/sources/11.2.7-api-changes.wikitext` and provenance.
-- `data/patch-api/sources/11.2.7-wikitext-register.json`.
+- `data/third-party/warcraft-wiki/patch-api/sources/11.2.7-api-changes.wikitext` and provenance.
+- `data/project/patch-api/sources/11.2.7-wikitext-register.json`.
 - [Session evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/11.2.7-session-2026-10-06).
 
 ## Retirement fixes

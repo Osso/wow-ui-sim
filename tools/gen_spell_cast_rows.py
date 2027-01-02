@@ -1,9 +1,9 @@
-"""Generate data/spell_cast_rows/<client>.bin: the rules of the cast row of a spell tooltip.
+"""Generate data/blizzard/spell_cast_rows/<client>.bin: the rules of the cast row of a spell tooltip.
 
 One little endian u32 for each spell with a rule, sorted: the spell ID << 11 | the flags.
 Tables: SpellMisc, SpellCastTimes and SpellEffect at difficulty 0, SpellEmpower and SpellName.
 A spell without a SpellMisc row gets NO_CAST_DATA.
-Anniversary uses the file of Era. Builds, record counts and hashes: data/spell_cast_rows/provenance.json.
+Anniversary uses the file of Era. Builds, record counts and hashes: data/blizzard/spell_cast_rows/provenance.json.
 See docs/specs/tooltip-spell-composition.md.
 """
 
@@ -98,7 +98,7 @@ def effect_rows(tables):
 
 
 def time_flag(time):
-    """The flag of a cast time row that data/cast_times leaves out.
+    """The flag of a cast time row that data/blizzard/cast_times leaves out.
 
     A time that changes with the level has an unknown formula. So has a negative time with
     a minimum of 0 or more.
@@ -142,7 +142,7 @@ def write_client(client, cache):
         if flags
     ]
     data = struct.pack(f"<{len(records)}I", *records)
-    (ROOT / f"data/spell_cast_rows/{client}.bin").write_bytes(data)
+    (ROOT / f"data/blizzard/spell_cast_rows/{client}.bin").write_bytes(data)
     print(client, len(records), "spells,", len(data), "bytes")
     sources = {f"{name} sha256": digest for name, digest in sorted(tables.used.items())}
     return {"build": tables.build, "rows": len(records), "sha256": hashlib.sha256(data).hexdigest(), **sources}
@@ -152,7 +152,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("cache", help="directory of the DB2 CSV files; missing files are downloaded")
     cache = parser.parse_args().cache
-    folder = ROOT / "data/spell_cast_rows"
+    folder = ROOT / "data/blizzard/spell_cast_rows"
     folder.mkdir(exist_ok=True)
     provenance = {client: write_client(client, cache) for client in (*BUILDS, *MAINLINE_BUILDS)}
     (folder / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")

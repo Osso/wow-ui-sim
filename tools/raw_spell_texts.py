@@ -1,7 +1,7 @@
 """The spell texts whose `$` tokens the simulator resolves itself.
 
 `gen_item_effect_texts.py` uses this module: each effect that such a text names needs a row in
-`data/item_effect_texts/<client>-amounts.tsv`. The texts are in Rust sources, except the ones that
+`data/blizzard/item_effect_texts/<client>-amounts.tsv`. The texts are in Rust sources, except the ones that
 Forever reads for the spells of a fixed list and the aura texts.
 """
 
@@ -13,20 +13,20 @@ from class_ability_rows import class_ability_rows, talent_spells as class_talent
 from talent_points import CLIENTS as TALENT_CLIENTS
 
 ROOT = Path(__file__).resolve().parent.parent
-SHARED = "crates/sim-data/data/spell_descriptions.rs"
+SHARED = "crates/sim-data/data/blizzard/spell_descriptions.rs"
 RESOLVER = "crates/sim-combat/src/spell_description_resolver.rs"
 FOREVER = (
     "crates/sim-combat/src/spell_descriptions.rs",
     "crates/sim-combat/src/forever_starter_spells.rs",
     "crates/sim-combat/src/c_api/forever_talents/spell_catalog.rs",
 )
-FOREVER_SPELL_IDS = "data/forever-spell-ids.txt"
+FOREVER_SPELL_IDS = "data/blizzard/forever-spell-ids.txt"
 BOOK = "crates/sim-base/src/lua_api/globals/spellbook_data.rs"
 RETAIL_BOOK = "crates/sim-base/src/lua_api/globals/spellbook_data/retail.rs"
 # The auras that the simulator applies itself: the buffs and debuffs of the seeded units, and the seeded mounts.
 SEEDED_AURAS = "crates/sim-base/src/lua_api/game_data/seeded_auras.rs"
 SEEDED_MOUNTS = "crates/sim-base/src/lua_api/state_defaults.rs"
-FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.71619/MountRows.tsv"
+FOREVER_MOUNTS = "data/blizzard/db2/wowforever-1.60.1.71619/MountRows.tsv"
 
 RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
 SHARED_ENTRY = re.compile(r"\(\s*(\d+),\s*" + RUST_TEXT, re.S)
@@ -168,7 +168,7 @@ def book_spells(client):
     if client in ("retail", "ptr"):
         source += (ROOT / RETAIL_BOOK).read_text()
         return set(map(int, BOOK_SPELL.findall(source)))
-    rows = (ROOT / f"data/spellbook/{client}.tsv").read_text()
+    rows = (ROOT / f"data/blizzard/spellbook/{client}.tsv").read_text()
     professions = "".join(PROFESSIONS.findall(source))
     return set(map(int, re.findall(r"^S\t(\d+)\t", rows, re.M) + BOOK_SPELL.findall(professions)))
 
@@ -176,7 +176,7 @@ def book_spells(client):
 def glyph_spells(client):
     """The applied spells of the glyphs, and the spells that a glyph puts in the place of a spell of the book. Only
     Mists has such glyphs."""
-    path = ROOT / f"data/glyphs/{client}.tsv"
+    path = ROOT / f"data/blizzard/glyphs/{client}.tsv"
     if not path.exists():
         return set()
     applied = {int(row.split("\t")[4]) for row in own_lines(path)}
@@ -189,7 +189,7 @@ def own_lines(path):
 
 def trainer_spells(client):
     """The spells of the class trainers. Only the clients with such trainers have a list."""
-    path = ROOT / f"data/class_trainers/{client}.tsv"
+    path = ROOT / f"data/blizzard/class_trainers/{client}.tsv"
     if not path.exists():
         return set()
     return {int(row.split("\t")[1]) for row in path.read_text().splitlines() if not row.startswith("#")}

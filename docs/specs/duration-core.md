@@ -90,7 +90,7 @@ These corrections remain shared with earlier simulator profiles because this pro
 
 ## Common numeric formatting
 
-Retail 12.0.5 source `data/patch-api/sources/12.0.5-api-changes.txt:19` names AbbreviatedNumberFormatter, NumericRuleFormatter, and SecondsFormatter as duration Format consumers. Cached `NumericFormatterAPIDocumentation.lua` defines `FormatNumber(number) -> string` with `SecretArguments = "AllowedWhenUntainted"`; duration documentation declares all three Format methods with NumericFormatter arguments, RealTime default modifiers, and `SecretWhenNumericFormatterSecret`.
+Retail 12.0.5 source `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:19` names AbbreviatedNumberFormatter, NumericRuleFormatter, and SecondsFormatter as duration Format consumers. Cached `NumericFormatterAPIDocumentation.lua` defines `FormatNumber(number) -> string` with `SecretArguments = "AllowedWhenUntainted"`; duration documentation declares all three Format methods with NumericFormatter arguments, RealTime default modifiers, and `SecretWhenNumericFormatterSecret`.
 
 - [x] Accept real instances of all three formatter types in `FormatElapsedDuration`, `FormatRemainingDuration`, and `FormatTotalDuration`. Reuse each existing formatter's numeric contract, not an arbitrary Lua callback or a duck-typed table.
 - [x] Apply the existing duration getter's omitted/nil, RealTime, or BaseTime modifier exactly once, returning one string. Reject unknown formatters and invalid modifiers without changing duration timing or formatter configuration.

@@ -1,6 +1,6 @@
 # Battle.net friend-of-friend replies
 
-INFERRED Retail 12.1.5 behavior from `Blizzard_FriendsFrame/Mainline/FriendsFriendsFrame.lua:223,235,267`. VERIFIED game publication in `data/secure-publication/retail-12-1-5-70688.csv:4815,4819,4828`.
+INFERRED Retail 12.1.5 behavior from `Blizzard_FriendsFrame/Mainline/FriendsFriendsFrame.lua:223,235,267`. VERIFIED game publication in `data/project/secure-publication/retail-12-1-5-70688.csv:4815,4819,4828`.
 
 ## What it must do
 

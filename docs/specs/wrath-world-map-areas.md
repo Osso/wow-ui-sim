@@ -11,7 +11,7 @@
 ## Implementation inventory
 
 - `crates/sim-system/src/lua_api/globals/real/wrath_globals/world_trade/world_map/overlays.rs`, `floors.rs`, `zones.rs`
-- `data/wrath_map_overlays.tsv` from `tools/gen_wrath_map_overlays.py`
+- `data/blizzard/wrath_map_overlays.tsv` from `tools/gen_wrath_map_overlays.py`
 
 ## Tests asserting this spec
 

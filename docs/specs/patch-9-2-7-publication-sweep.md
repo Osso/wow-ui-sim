@@ -13,7 +13,7 @@ Account for Warcraft Wiki page 542130, revision 5227425 (2022-09-04T12:19:59Z), 
 
 ## Implementation inventory
 
-- `data/patch-api/sources/9.2.7-*` — retained source, provenance, register, extract and page ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/9.2.7-*` — retained source, provenance, register, extract and page ledger.
 - `tests/patch_9_2_7_publication_sweep.rs` — isolated prefork publication sweep.
 - `tools/test_extract_patch_non_inventory.py` — event-only page extraction behavior.
 - `data/patch-api/evidence/9.2.7-session-2026-10-07/` — source/caller scans and proof.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/talents/mists.tsv, data/glyphs/mists.tsv and data/glyphs/mists-overrides.tsv
+"""Generate data/blizzard/talents/mists.tsv, data/blizzard/glyphs/mists.tsv and data/blizzard/glyphs/mists-overrides.tsv
 from the Mists DB2 tables.
 
 Usage: python3 tools/gen_mists_talents.py CACHE_DIR
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-DATA = Path(__file__).resolve().parents[1] / "data"
+DATA = Path(__file__).resolve().parents[1] / "data/blizzard"
 # A fourth column has only the row "Dummy 5.0 Talent".
 COLUMNS = 3
 PASSIVE = 0x40

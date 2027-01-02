@@ -1,6 +1,6 @@
 # Unit aura instance filter query
 
-Bounded Retail 12.0.5 contract for `C_UnitAuras.IsAuraFilteredOutByInstanceID`. Source facts: committed `data/patch-api/sources/12.0.5-api-changes.txt:397–399` and profile-cached `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua:472–487`. Existing aura model/filter mechanics are described in [Lua API](../wiki/systems/lua-api.md). Bounded producer implemented after parent-owned corrected compiled RED; parent owns GREEN and integration acceptance.
+Bounded Retail 12.0.5 contract for `C_UnitAuras.IsAuraFilteredOutByInstanceID`. Source facts: committed `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:397–399` and profile-cached `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua:472–487`. Existing aura model/filter mechanics are described in [Lua API](../wiki/systems/lua-api.md). Bounded producer implemented after parent-owned corrected compiled RED; parent owns GREEN and integration acceptance.
 
 ## What it must do
 

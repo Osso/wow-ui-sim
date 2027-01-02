@@ -19,7 +19,7 @@ Audit the pinned Warcraft Wiki page 686954 revision 6778077 as Mists Classic, no
 ## Implementation inventory
 
 - `tests/patch_5_5_1_publication_sweep.rs`: Mists-only publication boundary.
-- `data/patch-api/sources/5.5.1-*`: pinned source, register and metadata accounting.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/5.5.1-*`: pinned source, register and metadata accounting.
 - `data/patch-api/evidence/5.5.1-session-2026-10-08/`: reproduction, scans, proof receipts and validator.
 
 ## Tests asserting this spec

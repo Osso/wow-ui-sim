@@ -7,20 +7,20 @@ use crate::lua_api::SimState;
 type ClassRows = &'static [(u8, &'static [i32])];
 
 #[cfg(feature = "client-retail")]
-static TABLE: ClassRows = include!("../../../data/base_mana/retail.rs");
+static TABLE: ClassRows = include!("../../../data/blizzard/base_mana/retail.rs");
 #[cfg(feature = "client-ptr")]
-static TABLE: ClassRows = include!("../../../data/base_mana/ptr.rs");
-/// INFERRED for Era and Anniversary: `data/base_mana/provenance.json` has the evidence.
+static TABLE: ClassRows = include!("../../../data/blizzard/base_mana/ptr.rs");
+/// INFERRED for Era and Anniversary: `data/blizzard/base_mana/provenance.json` has the evidence.
 #[cfg(any(
     feature = "client-wowforever",
     feature = "client-era",
     feature = "client-anniversary"
 ))]
-static TABLE: ClassRows = include!("../../../data/base_mana/wowforever.rs");
+static TABLE: ClassRows = include!("../../../data/blizzard/base_mana/wowforever.rs");
 #[cfg(feature = "client-mists")]
-static TABLE: ClassRows = include!("../../../data/base_mana/mists.rs");
+static TABLE: ClassRows = include!("../../../data/blizzard/base_mana/mists.rs");
 #[cfg(feature = "client-wrath")]
-static TABLE: ClassRows = include!("../../../data/base_mana/wrath.rs");
+static TABLE: ClassRows = include!("../../../data/blizzard/base_mana/wrath.rs");
 
 /// The supplied value, else the value of the client for the class and the level.
 pub fn player_base_mana(sim: &SimState) -> i32 {

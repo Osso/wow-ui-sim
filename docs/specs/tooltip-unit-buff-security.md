@@ -1,6 +1,6 @@
 # Tooltip unit-buff input security
 
-B79 **exact342** removes arg1 `NeverSecret` from `C_TooltipInfo.GetUnitBuff` in [the Retail12.0.5 source](../../data/patch-api/sources/12.0.5-api-changes.txt). This bounded producer slice requires meaningful existing-model lookup and the pinned VM's secure secret-input boundary. Modern input/lookup ownership lives in `src/c_api/c_tooltip_info_unit_buff.rs`; [Lua API architecture](../lua-api.md) describes the runtime boundary. **Exact342 stays pending.** Main supplied actual compiled RED before implementation and accepts [bounded independent evidence](#independent-bounded-acceptance--2026-10-03). Native access/output and whole-source acceptance remain open.
+B79 **exact342** removes arg1 `NeverSecret` from `C_TooltipInfo.GetUnitBuff` in [the Retail12.0.5 source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt). This bounded producer slice requires meaningful existing-model lookup and the pinned VM's secure secret-input boundary. Modern input/lookup ownership lives in `src/c_api/c_tooltip_info_unit_buff.rs`; [Lua API architecture](../lua-api.md) describes the runtime boundary. **Exact342 stays pending.** Main supplied actual compiled RED before implementation and accepts [bounded independent evidence](#independent-bounded-acceptance--2026-10-03). Native access/output and whole-source acceptance remain open.
 
 ## What it must do
 

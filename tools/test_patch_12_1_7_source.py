@@ -9,7 +9,8 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = Path("data/patch-api/sources")
+SOURCES = Path("data/project/patch-api/sources")
+WIKI_SOURCES = Path("data/third-party/warcraft-wiki/patch-api/sources")
 LEDGER = SOURCES / "12.1.7-source-accounting.json"
 INHERITED = SOURCES / "12.1.7-inherited-1.60.1.json"
 
@@ -19,11 +20,12 @@ class SourceAccountingTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        (self.root / SOURCES).mkdir(parents=True)
-        for source in (ROOT / SOURCES).glob("12.1.7-*"):
-            shutil.copyfile(source, self.root / SOURCES / source.name)
-        shutil.copyfile(ROOT / "data/patch-api/patch-page-index.json",
-                        self.root / "data/patch-api/patch-page-index.json")
+        for folder in (SOURCES, WIKI_SOURCES):
+            (self.root / folder).mkdir(parents=True)
+            for source in (ROOT / folder).glob("12.1.7-*"):
+                shutil.copyfile(source, self.root / folder / source.name)
+        shutil.copyfile(ROOT / "data/project/patch-api/patch-page-index.json",
+                        self.root / "data/project/patch-api/patch-page-index.json")
 
     def mutate(self, path, change):
         target = self.root / path
@@ -81,13 +83,13 @@ class SourceAccountingTests(unittest.TestCase):
         self.assert_rejected("inherited occurrence identities")
 
     def test_patch_index_omission_is_rejected(self):
-        self.mutate(Path("data/patch-api/patch-page-index.json"), lambda data: data.update(
+        self.mutate(Path("data/project/patch-api/patch-page-index.json"), lambda data: data.update(
             api_change_pages=[row for row in data["api_change_pages"]
                               if row["title"] != "Patch 12.1.7/API changes"]))
         self.assert_rejected("patch index entry")
 
     def test_changed_source_body_is_rejected(self):
-        with (self.root / SOURCES / "12.1.7-api-changes.wikitext").open("a") as handle:
+        with (self.root / WIKI_SOURCES / "12.1.7-api-changes.wikitext").open("a") as handle:
             handle.write("\n* A changed source.\n")
         self.assert_rejected("source body identity")
 

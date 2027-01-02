@@ -1,6 +1,6 @@
 # Flyouts in the spell book
 
-Retail, PTR and Forever show some groups of spells as one item with a popup, for example Call Pet, Teleport, Blessings and Stances. The rows come from `SpellFlyout` and `SpellFlyoutItem` of the client (`data/spellbook/flyouts-<client>.tsv`, made by `tools/gen_spell_flyouts.py`; PTR uses those of Retail). The rules are VERIFIED on Retail and Forever by clean room answer 712, and INFERRED on PTR, unless a line says more.
+Retail, PTR and Forever show some groups of spells as one item with a popup, for example Call Pet, Teleport, Blessings and Stances. The rows come from `SpellFlyout` and `SpellFlyoutItem` of the client (`data/blizzard/spellbook/flyouts-<client>.tsv`, made by `tools/gen_spell_flyouts.py`; PTR uses those of Retail). The rules are VERIFIED on Retail and Forever by clean room answer 712, and INFERRED on PTR, unless a line says more.
 
 ## The item
 

@@ -1,6 +1,6 @@
 # Cataclysm Classic 4.4.1 source accounting
 
-Account for Warcraft Wiki page 608915, revision 6234252, TOC 40401 at pinned source commit `5960d3b73c48895dc216c4ecf1afccc8b51aa074`. [Source-only ledger](../../data/patch-api/sources/4.4.1-page-coverage.json) and [audit](../wiki/investigations/patch-4-4-1-api-audit.md) distinguish exact source proof from unsupported runtime claims.
+Account for Warcraft Wiki page 608915, revision 6234252, TOC 40401 at pinned source commit `5960d3b73c48895dc216c4ecf1afccc8b51aa074`. [Source-only ledger](../../data/project/patch-api/sources/4.4.1-page-coverage.json) and [audit](../wiki/investigations/patch-4-4-1-api-audit.md) distinguish exact source proof from unsupported runtime claims.
 
 ## What it must do
 
@@ -17,9 +17,9 @@ Account for Warcraft Wiki page 608915, revision 6234252, TOC 40401 at pinned sou
 
 ## Implementation inventory
 
-- `data/patch-api/sources/4.4.1-api-changes.wikitext`: exact pinned source.
-- `data/patch-api/sources/4.4.1-api-changes.txt`: reproduced non-inventory text.
-- `data/patch-api/sources/4.4.1-page-coverage.json`: source-only occurrence/metadata ledger, not a runtime register.
+- `data/third-party/warcraft-wiki/patch-api/sources/4.4.1-api-changes.wikitext`: exact pinned source.
+- `data/third-party/warcraft-wiki/patch-api/sources/4.4.1-api-changes.txt`: reproduced non-inventory text.
+- `data/project/patch-api/sources/4.4.1-page-coverage.json`: source-only occurrence/metadata ledger, not a runtime register.
 - `data/patch-api/evidence/4.4.1-session-2026-10-08/`: returned response, provenance, validator and final receipt.
 
 ## Tests asserting this spec

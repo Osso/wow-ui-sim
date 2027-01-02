@@ -16,7 +16,7 @@ Three unused removed members remain absent after repeated ordinary/raw lookup. N
 
 ## Sources
 
-- `data/patch-api/sources/11.0.2-api-changes.provenance.json`
+- `data/third-party/warcraft-wiki/patch-api/sources/11.0.2-api-changes.provenance.json`
 - `data/patch-api/evidence/11.0.2-session-2026-10-06/p1102-retirement-consumers.json`
 - Cached `Blizzard_APIDocumentationGenerated/ItemConstantsDocumentation.lua:179–195`: ItemBind 9 is ToBnetAccountUntilEquipped.
 

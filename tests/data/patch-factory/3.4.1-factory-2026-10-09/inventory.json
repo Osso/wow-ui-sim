@@ -13,8 +13,8 @@
     "response_sha256": "8fd09b4b807c4191b62843d4e2dbfc18a5313e15796a6e284e24016694e99afe",
     "wikitext_sha256": "b336b152bea05e3609de06ac3971a98e7d2584129e4e3b74a5c333c6fc060ed1",
     "wikitext_bytes": 21020,
-    "response_path": "data/patch-api/source-cache/legacy-2026-10-09/3.4.1-response.json",
-    "wikitext_path": "data/patch-api/source-cache/legacy-2026-10-09/3.4.1-wikitext.txt"
+    "response_path": "data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/3.4.1-response.json",
+    "wikitext_path": "data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/3.4.1-wikitext.txt"
   },
   "header_counts": [
     {
@@ -3567,8 +3567,8 @@
     }
   ],
   "derivation": {
-    "path": "data/patch-api/sources/3.4.1-page-coverage.json",
-    "sha256": "ead1761b90fef662a124723560ef5d6abd7f0d3bb3b6e22b9bb0443874d238db",
+    "path": "data/project/patch-api/sources/3.4.1-page-coverage.json",
+    "sha256": "f1da42062f99a5cf8c9a7380762bcfa275a05c7f6f6b7507aa3d59d1e95a8b8a",
     "policy": "literal occurrence identities and metadata only; historical statuses not rewritten"
   }
 }

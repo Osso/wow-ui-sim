@@ -4,7 +4,7 @@ Source accounting only, verified source identity 2026-10-08. Warcraft Wiki page 
 
 ## Exact ID/proof matrix
 
-[Ledger](../../../data/patch-api/sources/4.4.1-page-coverage.json): every nonblank wikitext line, including table markup. Blank lines 2 and 6 remain in the pinned source. Metadata proof is exact source identity only; both occurrence runtime claims are UNPROVEN.
+[Ledger](../../../data/project/patch-api/sources/4.4.1-page-coverage.json): every nonblank wikitext line, including table markup. Blank lines 2 and 6 remain in the pinned source. Metadata proof is exact source identity only; both occurrence runtime claims are UNPROVEN.
 
 | Source ID | Wikitext line | Literal metadata or API identity | Proof classification |
 |---|---:|---|---|
@@ -36,7 +36,7 @@ Navigation says prev=4.4.0 and next=4.4.2. Both external resource diffs compare 
 
 ## Source proof versus runtime proof
 
-Returned response: 1206 bytes, SHA-256 `6f022bc0d02bb1c67f4f531ae52d18309682ae9bb96f58f42f4f4641b1205579`. Main-slot content equals the 883-byte wikitext exactly, SHA-256 `076080f53193f5c8808f255e5630b9e83db8e9e284c53eff7a7ed7b84623284a`. Non-inventory plaintext: 131 bytes, SHA-256 `c27d366a643a97442af4cf11344153de401492753bca984e49f7b7f83a3b7400`. It omits the inventory table; the ledger retains its metadata and both occurrences separately. Serialized ledger SHA-256 `4469d9bc2d8583cc145709bdaad8d60bc582b5295e329ca876b3272f1ce55dd5`.
+Returned response: 1206 bytes, SHA-256 `6f022bc0d02bb1c67f4f531ae52d18309682ae9bb96f58f42f4f4641b1205579`. Main-slot content equals the 883-byte wikitext exactly, SHA-256 `076080f53193f5c8808f255e5630b9e83db8e9e284c53eff7a7ed7b84623284a`. Non-inventory plaintext: 131 bytes, SHA-256 `c27d366a643a97442af4cf11344153de401492753bca984e49f7b7f83a3b7400`. It omits the inventory table; the ledger retains its metadata and both occurrences separately. Serialized ledger SHA-256 `cd0ef3c9a955827e61506c8e7f594426328af36f4cab380f923224d76283573c`.
 
 [Validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.1-session-2026-10-08/validate.py) checks committed response identity, source/text bytes, exact metadata/occurrence matrix, direction, placeholders, serialized ledger hash and no runtime credit. Four tests include 19 negative cases: response revision/bytes, source/text bytes, pin revision, omitted metadata/each occurrence, added/removed credit, capability credit, reversed direction, invented count/date, retail profile, register, supersession, shared pin and equivalent ledger reformatting. No live shared-file hashes or HEAD-dependent assertions: extractor provenance is Git revision `5960d3b73c48895dc216c4ecf1afccc8b51aa074`, blob `6fcc1724827c7588b91d23e3c815324d86a33b97`. Historical validator uses only local external artifacts and fixed contracts, so unrelated later source/tool/wiki/register edits do not invalidate it.
 
@@ -50,8 +50,8 @@ Returned response: 1206 bytes, SHA-256 `6f022bc0d02bb1c67f4f531ae52d18309682ae9b
 
 ## Sources
 
-- [Pinned wikitext](../../../data/patch-api/sources/4.4.1-api-changes.wikitext), [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.1-session-2026-10-08/source-response.json), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.1-session-2026-10-08/source-pin.json).
-- [Plaintext](../../../data/patch-api/sources/4.4.1-api-changes.txt), [ledger](../../../data/patch-api/sources/4.4.1-page-coverage.json), [spec](../../specs/patch-4-4-1-source-accounting.md).
+- [Pinned wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/4.4.1-api-changes.wikitext), [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.1-session-2026-10-08/source-response.json), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.1-session-2026-10-08/source-pin.json).
+- [Plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/4.4.1-api-changes.txt), [ledger](../../../data/project/patch-api/sources/4.4.1-page-coverage.json), [spec](../../specs/patch-4-4-1-source-accounting.md).
 
 ## See Also
 

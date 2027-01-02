@@ -8,14 +8,18 @@ type Texts = (&'static str, &'static str);
 
 static TEXTS: LazyLock<HashMap<&str, Texts>> = LazyLock::new(|| {
     rows(match ACTIVE {
-        ClientProfile::Retail => include_str!("../../../../../data/emote_texts/retail.tsv"),
-        ClientProfile::Ptr => include_str!("../../../../../data/emote_texts/ptr.tsv"),
-        ClientProfile::WowForever => include_str!("../../../../../data/emote_texts/wowforever.tsv"),
-        ClientProfile::Mists => include_str!("../../../../../data/emote_texts/mists.tsv"),
-        ClientProfile::Wrath => include_str!("../../../../../data/emote_texts/wrath.tsv"),
+        ClientProfile::Retail => {
+            include_str!("../../../../../data/blizzard/emote_texts/retail.tsv")
+        }
+        ClientProfile::Ptr => include_str!("../../../../../data/blizzard/emote_texts/ptr.tsv"),
+        ClientProfile::WowForever => {
+            include_str!("../../../../../data/blizzard/emote_texts/wowforever.tsv")
+        }
+        ClientProfile::Mists => include_str!("../../../../../data/blizzard/emote_texts/mists.tsv"),
+        ClientProfile::Wrath => include_str!("../../../../../data/blizzard/emote_texts/wrath.tsv"),
         // Anniversary is 1.15.9 and reads the Era files.
         ClientProfile::Era | ClientProfile::Anniversary => {
-            include_str!("../../../../../data/emote_texts/era.tsv")
+            include_str!("../../../../../data/blizzard/emote_texts/era.tsv")
         }
     })
 });

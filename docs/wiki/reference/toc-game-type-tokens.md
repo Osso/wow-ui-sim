@@ -22,7 +22,7 @@ The retained `/tmp/allowload-game-types-list.md` research inventories 1,539 TOCs
 
 ## Literal source evidence
 
-Paths below are relative to `/home/osso/.cache/wow-ui-sim/blizzard-ui/`. Quotes retain source spelling, separators, and whitespace. The [tiny tracked capture](../../../data/toc-evidence/allowload-game-types-2026-10-09.json) retains these lines, full-source SHA-256 identities, and cache metadata.
+Paths below are relative to `/home/osso/.cache/wow-ui-sim/blizzard-ui/`. Quotes retain source spelling, separators, and whitespace. The [tiny tracked capture](../../../data/blizzard/toc-evidence/allowload-game-types-2026-10-09.json) retains these lines, full-source SHA-256 identities, and cache metadata.
 
 | Local TOC and line | Exact source line |
 |---|---|
@@ -52,7 +52,7 @@ The simulator's active Classic profile labels include `classic_era`, `classic_an
 
 - Native behavior handoffs: Retail 70688 `TOC_AllowLoadGameType.md`; Forever 70707 F1 `TOC_AllowLoadGameType.md`; PTR 12.1.7 F5 `TOC_AllowLoadGameType.md` — supplied clean-room behavioral evidence.
 - Local TOC paths/line numbers quoted above — observed literals only.
-- [Tracked source capture](../../../data/toc-evidence/allowload-game-types-2026-10-09.json) — exact selected snippets, hashes, and cache metadata.
+- [Tracked source capture](../../../data/blizzard/toc-evidence/allowload-game-types-2026-10-09.json) — exact selected snippets, hashes, and cache metadata.
 - `/tmp/allowload-game-types-list.md` — original bounded inventory; temporary research path, not a durable acceptance authority.
 - [Client profile spec](../../specs/client-profiles.md) — simulator contract, not a native vocabulary specification.
 

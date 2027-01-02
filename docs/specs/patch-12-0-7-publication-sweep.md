@@ -1,6 +1,6 @@
 # Retail 12.0.7 supplemental publication sweep
 
-A data-driven breadth probe covers every entry in the [12.0.7 wikitext register](../../data/patch-api/sources/12.0.7-wikitext-register.json), parsed from the page's collapsed consolidated tables that the plaintext extract (and the [crawler register](../../data/patch-api/sources/12.0.7-register.json)) dropped. It reuses the [12.1.0 sweep](patch-12-1-0-publication-sweep.md) classifier and proof limits: publication or absence only, never behavior.
+A data-driven breadth probe covers every entry in the [12.0.7 wikitext register](../../data/project/patch-api/sources/12.0.7-wikitext-register.json), parsed from the page's collapsed consolidated tables that the plaintext extract (and the [crawler register](../../data/project/patch-api/sources/12.0.7-register.json)) dropped. It reuses the [12.1.0 sweep](patch-12-1-0-publication-sweep.md) classifier and proof limits: publication or absence only, never behavior.
 
 ## What it must do
 

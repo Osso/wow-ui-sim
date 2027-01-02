@@ -10,7 +10,7 @@ Literal source: “This is the pre-patch for” the linked **Burning Crusade Cla
 
 ## Exact source coverage matrix
 
-[Ledger](../../../data/patch-api/sources/2.5.5-page-coverage.json) preserves every nonblank raw row; blank lines 2/4 carry no capabilities.
+[Ledger](../../../data/project/patch-api/sources/2.5.5-page-coverage.json) preserves every nonblank raw row; blank lines 2/4 carry no capabilities.
 
 | Raw line / ID | Literal statement | Proof level |
 |---|---|---|
@@ -68,7 +68,7 @@ Actual same-line 2.5.6 source is now integrated at `93bcc6afe`. It supplies no e
 
 ## Sources
 
-- [Raw](../../../data/patch-api/sources/2.5.5-api-changes.wikitext), [plaintext](../../../data/patch-api/sources/2.5.5-api-changes.txt), [ledger](../../../data/patch-api/sources/2.5.5-page-coverage.json).
+- [Raw](../../../data/third-party/warcraft-wiki/patch-api/sources/2.5.5-api-changes.wikitext), [plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/2.5.5-api-changes.txt), [ledger](../../../data/project/patch-api/sources/2.5.5-page-coverage.json).
 - [Own spec](../../specs/patch-2-5-5-source-accounting.md), [historical evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/2.5.5-session-2026-10-09).
 - Read-only templates: canonical 3.4.3 source accounting, sibling `p256-source` source accounting. No foreign contracts copied as proof.
 

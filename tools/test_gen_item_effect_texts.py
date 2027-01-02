@@ -1,4 +1,4 @@
-"""Tests of data/item_effect_texts and its generator: python3 -m unittest tools/test_gen_item_effect_texts.py"""
+"""Tests of data/blizzard/item_effect_texts and its generator: python3 -m unittest tools/test_gen_item_effect_texts.py"""
 
 import json
 import re

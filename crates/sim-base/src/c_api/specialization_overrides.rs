@@ -5,7 +5,7 @@ use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use std::sync::LazyLock;
 
 const ROWS: &str =
-    include_str!("../../../../data/db2/retail-12.1.5.70783/SpecializationSpells.csv");
+    include_str!("../../../../data/blizzard/db2/retail-12.1.5.70783/SpecializationSpells.csv");
 
 pub struct SpecializationOverride {
     spec_id: u32,

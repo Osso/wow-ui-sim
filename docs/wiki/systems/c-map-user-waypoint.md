@@ -29,7 +29,7 @@ The Retail `WaypointLocationDataProvider` calls `GetUserWaypointPositionForMap` 
 - [SimState](../../../crates/sim-base/src/lua_api/state/sim_state.rs) and [state initialization](../../../src/lua_api/state.rs) — session storage and empty default.
 - [Original-consumer test](../../../tests/test_c_map_user_waypoint.rs) — Retail provider click, original pin tracking consumer, replacement and refresh behavior.
 - [SuperTrack state](super-track-state.md#user-waypoint-supertracking) — native flag behavior and evidence limits.
-- [Retail Blizzard UI manifest](../../../data/blizzard-ui-files/retail.txt) — selected profile file list.
+- [Retail Blizzard UI manifest](../../../data/blizzard/blizzard-ui-files/retail.txt) — selected profile file list.
 - [Lua API](lua-api.md) — broader C_Map surface.
 - [Mists corpse map position](mists-corpse-map-position.md) — separate map-position query and supplied-state boundary.
 

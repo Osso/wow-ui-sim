@@ -1,6 +1,6 @@
 # Retail 12.0.7 host events and identity defaults — B39–B44
 
-Bounded host-input slice integrated on `p1207-r6`; targeted default-profile RED/GREEN proven, historical/native parity unproved. The [retained source](../../data/patch-api/sources/12.0.7-api-changes.txt) removes chat-lockdown secrecy from nine chat events, restores three profiling APIs, adds a URL texture event, changes unsupported identity defaults, and mentions a strata secret bugfix. Later cached declarations are contract context, not authenticated historical/native proof.
+Bounded host-input slice integrated on `p1207-r6`; targeted default-profile RED/GREEN proven, historical/native parity unproved. The [retained source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) removes chat-lockdown secrecy from nine chat events, restores three profiling APIs, adds a URL texture event, changes unsupported identity defaults, and mentions a strata secret bugfix. Later cached declarations are contract context, not authenticated historical/native proof.
 
 | Rows | Proposed input / output boundary | Status |
 |---|---|---|

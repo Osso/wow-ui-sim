@@ -1,6 +1,6 @@
 # Texture actual-file dimensions
 
-On Wrath, `Texture:GetFileWidth()` and `Texture:GetFileHeight()` report dimensions of the actual source image, not the Texture widget. The frozen [3.3.0 source](../../data/patch-api/sources/3.3.0-api-changes.wikitext), Texture section, lines 27–28, literally introduces both methods and describes “width/height of the actual file in use by the texture” and “0 if we can't access the texture for some reason”. It also warns that some Blizzard UI images returned incorrect values; this spec does not reproduce undocumented historical bugs. See [texture loading](../texture-atlas-system.md) for existing resolution behavior.
+On Wrath, `Texture:GetFileWidth()` and `Texture:GetFileHeight()` report dimensions of the actual source image, not the Texture widget. The frozen [3.3.0 source](../../data/third-party/warcraft-wiki/patch-api/sources/3.3.0-api-changes.wikitext), Texture section, lines 27–28, literally introduces both methods and describes “width/height of the actual file in use by the texture” and “0 if we can't access the texture for some reason”. It also warns that some Blizzard UI images returned incorrect values; this spec does not reproduce undocumented historical bugs. See [texture loading](../texture-atlas-system.md) for existing resolution behavior.
 
 ## What it must do
 

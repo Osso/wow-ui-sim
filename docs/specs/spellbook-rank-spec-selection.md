@@ -7,7 +7,7 @@ PTR and WoWForever declare these queries in their pinned `SpellBookDocumentation
 - [ ] PTR: `C_SpellBook.IsSpellBookItemLowRank(slot, bank)` returns the supplied low-rank status of the corresponding modeled player spellbook item. The scenario starts with no low-rank spell IDs; this is not a native rank claim. Unmodeled banks and slots return false as a scenario policy, not a native claim.
 - [ ] WoWForever: `C_SpellBook.IsSpellBookItemLowRank(slot, bank)` follows from the player book (native rule VERIFIED by clean-room answer 272):
   - In each tab, spells with the same name are one group. The first spell with the highest `SpellLevels.SpellLevel` is kept. Another spell of the group is low when its level is lower, or when the levels are equal and its ID is lower.
-  - The level comes from `data/spellbook/wowforever.tsv`; a spell without a record has level 0.
+  - The level comes from `data/blizzard/spellbook/wowforever.tsv`; a spell without a record has level 0.
   - A pet bank item is low only when the player book has the same spell ID as a low rank.
   - A slot without a spell gives false. A missing or non-numeric argument and a bank other than 0 and 1 give the usage error.
   - `ShowAllSpellRanks` does not change the result; the stock filter reads it.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/factions/{era,mists}.tsv from the client's Faction DB2 table.
+"""Generate data/blizzard/factions/{era,mists}.tsv from the client's Faction DB2 table.
 
 Usage: python3 tools/gen_classic_factions.py CACHE_DIR
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from classic_db2 import Tables
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/factions"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/factions"
 
 # Factions of the simulator's default character, a choice of the simulator: both
 # sides' cities, the Steamwheedle Cartel and the neutral factions without a header.

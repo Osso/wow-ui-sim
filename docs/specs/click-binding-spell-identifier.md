@@ -1,6 +1,6 @@
 # Click-binding spell identifier — row 255
 
-`C_ClickBindings.CanSpellBeClickBound(spellID)` reports host-declared spell eligibility. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) line 255 changes `# arg1.Type number -> SpellIdentifier`. Source ID: `global api-C_ClickBindings-CanSpellBeClickBound-255`.
+`C_ClickBindings.CanSpellBeClickBound(spellID)` reports host-declared spell eligibility. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) line 255 changes `# arg1.Type number -> SpellIdentifier`. Source ID: `global api-C_ClickBindings-CanSpellBeClickBound-255`.
 
 Cached retail `Blizzard_APIDocumentationGenerated/ClickBindingsDocumentation.lua` lines 11–23 declare `SecretArguments = "AllowedWhenTainted"`, one nonnil `spellID: SpellIdentifier`, documented as **"Base spellID for spell, spellID for PetAction"**, and one nonnil `canBeBound: bool`. There is no second argument. Declaration is contract context, not native execution evidence.
 
@@ -46,7 +46,7 @@ Inputs and producer landed together in `a0e23199d`. RED with the producers withh
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `a273fa728f03621dee89db3ef7ed675e9e1304b2ce29bcaaba88028d079800de`, scratchpad-only), own rerun 9/9 exit0. Empty default is a visible retail behavior change; loaded click-binding UI was not exercised. Checked requirements are bounded simulator proof on the tested fixtures, not native parity. No `cargo check`, broad suite or older-profile run.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows 255 under new capability `click-binding-spell-identifier`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows 255 under new capability `click-binding-spell-identifier`; **107 capabilities/362 IDs; 77 pending /239 bounded /13 partial /33 metadata**.
 
 ## Known gaps (current cycle)
 

@@ -1,6 +1,6 @@
 # CombatText active-unit state
 
-Pinned `data/patch-api/sources/12.0.0-register.json` declares `C_CombatText.GetActiveUnit() -> string?` and `SetActiveUnit(unitToken: UnitToken) -> no returns`. This slice models explicit selection only.
+Pinned `data/project/patch-api/sources/12.0.0-register.json` declares `C_CombatText.GetActiveUnit() -> string?` and `SetActiveUnit(unitToken: UnitToken) -> no returns`. This slice models explicit selection only.
 
 ## What it must do
 

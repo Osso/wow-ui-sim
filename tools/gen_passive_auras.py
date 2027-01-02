@@ -3,7 +3,7 @@
 CLASS_PASSIVES, `(class ID, spell ID)`: SkillRaceClassInfo gives the class skill line (category 7, one class). Its rows
 of SkillLineAbility with AcquireMethod 2 whose spell is passive and hidden and has no level in SpellLevels.
 SPECIALIZATION_PASSIVES of Mists, `(ChrSpecialization ID, spell ID)`: the passive spells of SpecializationSpells. Retail
-and PTR use `crates/sim-data/data/spec_display_spells.rs`.
+and PTR use `crates/sim-data/data/blizzard/spec_display_spells.rs`.
 """
 
 import argparse
@@ -12,7 +12,7 @@ from pathlib import Path
 from classic_db2 import Tables
 from spell_durations import PASSIVE, has
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 CLASS_CATEGORY = "7"
 AUTOMATIC = "2"
 HIDDEN = (0, 0x80)

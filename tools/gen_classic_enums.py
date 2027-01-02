@@ -15,7 +15,7 @@ from pathlib import Path
 
 PRODUCTS = {"mists": "wow_classic", "era": "wow_classic_era", "anniversary": "wow_classic_era"}
 META_KEYS = ("MinValue", "MaxValue", "NumValues")
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/client_enums_classic.rs"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard/client_enums_classic.rs"
 
 TABLE = re.compile(r'Name = "(\w+)",\s*Type = "Enumeration",(.*?)Fields\s*=\s*\{(.*?)\n\s*\},\s*\n\s*\},', re.S)
 FIELD = re.compile(r'\{\s*Name = "(\w+)", Type = "\w+", EnumValue = (-?(?:0x[0-9A-Fa-f]+|\d+))')

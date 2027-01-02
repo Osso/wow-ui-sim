@@ -26,7 +26,7 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 
 **VERIFIED (70707 CSV bytes):** `SkillLineAbility`, `ChrClasses`, `SkillLine`, `SpellName`, `SpellMisc` and `SpellLevels` identify automatic class abilities. Warrior has Heroic Strike (78) and Battle Stance (2457); Mage has Fireball (133) and Frost Armor (168). The original Camelot SpellBookFrame builds its categories from the supplied skill lines. The action button consumes the supplied slot and icon; it does not infer class membership.
 
-**Replaced (2026-12-24):** every class, also Paladin, now reads the generated table `data/spellbook/wowforever.tsv` of the build 1.60.1.70707 ([spec](../../specs/spell-usability.md)). `SpecializationSpells` is unavailable for this build.
+**Replaced (2026-12-24):** every class, also Paladin, now reads the generated table `data/blizzard/spellbook/wowforever.tsv` of the build 1.60.1.70707 ([spec](../../specs/spell-usability.md)). `SpecializationSpells` is unavailable for this build.
 
 ## Catalog migration regressions
 
@@ -39,17 +39,17 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 ## Sources
 
 - [Host quest scenario](../../admin-api/quests.md#host-quest-scenario)
-- [Map exploration provenance](../../../data/db2/wowforever-1.60.1.70707/map-exploration-provenance.json)
+- [Map exploration provenance](../../../data/blizzard/db2/wowforever-1.60.1.70707/map-exploration-provenance.json)
 - [Catalog contract](../../specs/forever-camelot-catalogs.md)
 - Traits: `tools/gen_forever_talents.py`
 - Challenges: `tools/gen_forever_achievements.py`
-- [Legacy Track provenance](../../../data/db2/wowforever-1.60.1.70707/legacy-track-provenance.json)
-- [Default map art provenance](../../../data/db2/wowforever-1.60.1.70707/default-map-art-provenance.json)
-- [Currency catalog provenance](../../../data/db2/wowforever-1.60.1.71619/currency-catalog-provenance.json)
-- [LFG catalog provenance](../../../data/db2/wowforever-1.60.1.71619/lfg-catalog-provenance.json)
-- [Crafting output provenance](../../../data/db2/wowforever-1.60.1.70707/crafting-output-provenance.json)
-- [Starter spellbook provenance](../../../data/db2/wowforever-1.60.1.70707/starter-spellbook-provenance.json)
-- [Westfall scenario provenance](../../../data/db2/wowforever-1.60.1.70707/westfall-scenario-provenance.json)
+- [Legacy Track provenance](../../../data/blizzard/db2/wowforever-1.60.1.70707/legacy-track-provenance.json)
+- [Default map art provenance](../../../data/blizzard/db2/wowforever-1.60.1.70707/default-map-art-provenance.json)
+- [Currency catalog provenance](../../../data/blizzard/db2/wowforever-1.60.1.71619/currency-catalog-provenance.json)
+- [LFG catalog provenance](../../../data/blizzard/db2/wowforever-1.60.1.71619/lfg-catalog-provenance.json)
+- [Crafting output provenance](../../../data/blizzard/db2/wowforever-1.60.1.70707/crafting-output-provenance.json)
+- [Starter spellbook provenance](../../../data/blizzard/db2/wowforever-1.60.1.70707/starter-spellbook-provenance.json)
+- [Westfall scenario provenance](../../../data/blizzard/db2/wowforever-1.60.1.70707/westfall-scenario-provenance.json)
 
 ## See Also
 

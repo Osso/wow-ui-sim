@@ -144,7 +144,7 @@ pub struct CalendarSelection {
 
 pub(crate) fn seeded_event_indices() -> HashMap<i32, CalendarEventIndexInfo> {
     serde_json::from_str(include_str!(
-        "../../../../data/calendar/demo-event-indices.json"
+        "../../../../data/project/calendar/demo-event-indices.json"
     ))
-    .expect("failed to parse calendar event index fixture data/calendar/demo-event-indices.json")
+    .expect("failed to parse calendar event index fixture data/project/calendar/demo-event-indices.json")
 }

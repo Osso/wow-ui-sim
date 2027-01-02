@@ -7,9 +7,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-# Optional argument: a data/db2/<profile-build> directory; default is Retail.
+# Optional argument: a data/blizzard/db2/<profile-build> directory; default is Retail.
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / (sys.argv[1] if len(sys.argv) > 1 else 'data/db2/retail-12.1.5.70783')
+DATA = ROOT / (sys.argv[1] if len(sys.argv) > 1 else 'data/blizzard/db2/retail-12.1.5.70783')
 BUILD = DATA.name.split('-', 1)[1]
 TABLES = (
     'GarrTalentTree', 'GarrTalent', 'GarrTalentRank', 'GarrTalentCost',

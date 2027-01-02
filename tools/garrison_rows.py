@@ -1,4 +1,4 @@
-"""Rows of the garrison catalogues (`crates/sim-data/data/garrison_*.tsv`).
+"""Rows of the garrison catalogues (`crates/sim-data/blizzard/data/garrison_*.tsv`).
 
 A row is a tag and its columns, separated by tabs; `\\n` is a line break in a text. The reader
 is crates/sim-data/src/garrison_rows.rs. Retail and PTR have the same rows; the table export of
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from classic_db2 import Tables
 
-DATA = Path(__file__).resolve().parent.parent / "crates/sim-data/data"
+DATA = Path(__file__).resolve().parent.parent / "crates/sim-data/data/blizzard"
 
 
 def line(tag, values):

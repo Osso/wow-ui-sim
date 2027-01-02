@@ -79,16 +79,16 @@ class CVarInfoGeneratorTests(unittest.TestCase):
             patch.object(GENERATOR, "source", side_effect=source),
         ):
             outputs = GENERATOR.generate(None)
-        output_path = "crates/sim-data-profile/data/cvar_info_retail.rs"
+        output_path = "crates/sim-data-profile/data/third-party/wowless/cvar_info_retail.rs"
         rust = outputs[output_path]
         self.assertIn(b"snapshot 12.1.5.70575", rust)
         self.assertIn(GENERATOR.REVISION.encode(), rust)
-        self.assertIn(b"data/cvars-info/LICENSE.wowless", rust)
+        self.assertIn(b"data/third-party/wowless/cvars-info/LICENSE.wowless", rust)
         self.assertIn(b'    "scoped" => 1u8,\n    "zero" => 0u8,\n', rust)
         self.assertNotIn(b'"missing"', rust)
-        self.assertNotIn("data/cvars-info/retail.json", outputs)
-        self.assertEqual(outputs["data/cvars-info/LICENSE.wowless"], license_source)
-        provenance = json.loads(outputs["data/cvars-info/provenance.json"])
+        self.assertNotIn("data/third-party/wowless/cvars-info/retail.json", outputs)
+        self.assertEqual(outputs["data/third-party/wowless/cvars-info/LICENSE.wowless"], license_source)
+        provenance = json.loads(outputs["data/third-party/wowless/cvars-info/provenance.json"])
         profile = provenance["profiles"]["retail"]
         self.assertEqual(provenance["schema"], 2)
         self.assertEqual(profile["snapshot_version"], "12.1.5.70575")
@@ -101,9 +101,9 @@ class CVarInfoGeneratorTests(unittest.TestCase):
 
     def test_check_mode_covers_repo_relative_rust_license_and_provenance_without_writing(self):
         outputs = {
-            "crates/sim-data-profile/data/cvar_info_retail.rs": b"rust output",
-            "data/cvars-info/LICENSE.wowless": b"license",
-            "data/cvars-info/provenance.json": b"provenance",
+            "crates/sim-data-profile/data/third-party/wowless/cvar_info_retail.rs": b"rust output",
+            "data/third-party/wowless/cvars-info/LICENSE.wowless": b"license",
+            "data/third-party/wowless/cvars-info/provenance.json": b"provenance",
         }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -117,14 +117,14 @@ class CVarInfoGeneratorTests(unittest.TestCase):
                     path.write_bytes(data)
                 with patch.object(Path, "write_bytes", side_effect=AssertionError("check wrote a file")):
                     self.assertEqual(GENERATOR.write_outputs(outputs, True), [])
-                license_path = "data/cvars-info/LICENSE.wowless"
+                license_path = "data/third-party/wowless/cvars-info/LICENSE.wowless"
                 (root / license_path).write_bytes(b"modified license")
                 with patch.object(Path, "write_bytes", side_effect=AssertionError("check wrote a file")):
                     self.assertEqual(GENERATOR.write_outputs(outputs, True), [license_path])
 
     def test_license_line_endings_are_preserved_without_relaxing_rust_output_checks(self):
         license_path = GENERATOR.LICENSE_PATH
-        rust_path = "crates/sim-data-profile/data/cvar_info_retail.rs"
+        rust_path = "crates/sim-data-profile/data/third-party/wowless/cvar_info_retail.rs"
         outputs = {license_path: b"MIT\nCopyright\n", rust_path: b"rust row\n"}
         existing_license = b"MIT\r\nCopyright\r\n"
         with tempfile.TemporaryDirectory() as directory:

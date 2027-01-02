@@ -1,6 +1,6 @@
 # Retail 12.0.7 Battle.net invitation input
 
-B02, `prose-undated-021` and `global api-C_BattleNet-InviteFriend-027` in the [retained 12.0.7 source](../../data/patch-api/sources/12.0.7-api-changes.txt) define this bounded authoring slice. Current generated declarations may postdate 12.0.7; declarations are not native behavior evidence. Bounded tests pass on the default cumulative retail build; strict historical and older-epoch builds were not run. See [Lua API architecture](../lua-api.md).
+B02, `prose-undated-021` and `global api-C_BattleNet-InviteFriend-027` in the [retained 12.0.7 source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) define this bounded authoring slice. Current generated declarations may postdate 12.0.7; declarations are not native behavior evidence. Bounded tests pass on the default cumulative retail build; strict historical and older-epoch builds were not run. See [Lua API architecture](../lua-api.md).
 
 ## What it must do
 

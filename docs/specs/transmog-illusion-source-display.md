@@ -22,7 +22,7 @@ Retail and Forever expose the documented illusion source record and independentl
 
 - `src/c_api/collection_observation/collection_illusion.rs` — keyed source and string queries.
 - `src/c_api/c_transmog_collection/illusion_info.rs` — common documented record projection.
-- `src/c_api/c_transmog_collection/illusion_catalog.rs`, `data/illusions.tsv`, `tools/gen_illusions.py` — client rows.
+- `src/c_api/c_transmog_collection/illusion_catalog.rs`, `data/blizzard/illusions.tsv`, `tools/gen_illusions.py` — client rows.
 
 ## Tests asserting this spec
 

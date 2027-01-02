@@ -1,5 +1,5 @@
 //! Item class names and auction subclass lists of the classic clients.
-//! Expectations are rows of `data/db2/<build>/{ItemClass,ItemSubClass}.csv`.
+//! Expectations are rows of `data/blizzard/db2/<build>/{ItemClass,ItemSubClass}.csv`.
 #![cfg(any(
     feature = "client-era",
     feature = "client-anniversary",

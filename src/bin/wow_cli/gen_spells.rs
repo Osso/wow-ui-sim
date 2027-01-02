@@ -4,8 +4,8 @@
 //!   - Spell.csv (ID, NameSubtext_lang, Description_lang, ...)
 //!   - SpellEffect.csv (ID, ..., DifficultyID[2], EffectIndex[3], Effect[4], SpellID[36])
 //!
-//! Generates: crates/sim-data/data/spell_descriptions.rs, or with `--spell-effects-only`
-//! crates/sim-data/data/spell_effects.rs. `tools/gen_spell_table.py` writes the other spell values.
+//! Generates: crates/sim-data/data/blizzard/spell_descriptions.rs, or with `--spell-effects-only`
+//! crates/sim-data/data/blizzard/spell_effects.rs. `tools/gen_spell_table.py` writes the other spell values.
 
 use super::csv_util::read_csv_records;
 use super::csv_util::{escape_str, parse_csv_line, wow_data_dir};
@@ -46,7 +46,7 @@ fn generate_spell_descriptions(
     descriptions: &HashMap<u32, String>,
     required_ids: &BTreeSet<u32>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let descriptions_path = Path::new("crates/sim-data/data/spell_descriptions.rs");
+    let descriptions_path = Path::new("crates/sim-data/data/blizzard/spell_descriptions.rs");
     let mut desc_out = File::create(descriptions_path)?;
     let description_count = write_spell_descriptions(&mut desc_out, descriptions, required_ids)?;
     println!("Generated {} compact spell descriptions", description_count);
@@ -141,7 +141,7 @@ fn load_spell_descriptions(
 /// Collect all spell IDs the simulator actually needs.
 ///
 /// Sources:
-/// - `crates/sim-data/data/traits.rs`: spell_id, overrides_spell_id, visible_spell_id, override_icon fields
+/// - `crates/sim-data/data/blizzard/traits.rs`: spell_id, overrides_spell_id, visible_spell_id, override_icon fields
 /// - `src/lua_api/globals/spellbook_data.rs`: spell(N) and passive(N) calls
 /// - Seeded mount catalog: every summon spell, regardless of collection/usability
 /// - Hardcoded baseline: action bar spells, trinket/item procs not covered elsewhere
@@ -150,7 +150,7 @@ fn collect_required_spell_ids(
     wow_data: &Path,
 ) -> Result<BTreeSet<u32>, Box<dyn std::error::Error>> {
     let trait_ids = collect_ids_from_file(
-        "crates/sim-data/data/traits.rs",
+        "crates/sim-data/data/blizzard/traits.rs",
         &[
             "spell_id: ",
             "overrides_spell_id: ",
@@ -375,7 +375,7 @@ fn generate_spell_effect_0_table(
         count += 1;
     }
 
-    let output_path = Path::new("crates/sim-data/data/spell_effects.rs");
+    let output_path = Path::new("crates/sim-data/data/blizzard/spell_effects.rs");
     let mut out = File::create(output_path)?;
     let source_hash = spell_effect_csv_hash(source_path)?;
     writeln!(

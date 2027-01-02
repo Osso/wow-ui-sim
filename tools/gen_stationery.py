@@ -2,7 +2,7 @@
 """Generate the letter stationeries of each client.
 
 Usage: tools/gen_stationery.py [--cache DIR]
-Writes crates/sim-data-profile/data/stationery_<client>.rs for each client.
+Writes crates/sim-data-profile/data/blizzard/stationery_<client>.rs for each client.
 """
 
 import argparse
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 COLUMNS = ("ID", "ItemID", "TextureFileDataID_0", "TextureFileDataID_1")
 WRATH_NOTE = "//! INFERRED for the 3.3.5a client: the table is that of 3.4.3."
 

@@ -1,5 +1,5 @@
 //! Each widget type has the methods of the native client: no extra ones, and the missing ones
-//! are in `crates/sim-data-profile/data/missing_methods/`. Wrath has no native method list.
+//! are in `crates/sim-data-profile/data/project/missing_methods/`. Wrath has no native method list.
 #![cfg(not(feature = "client-wrath"))]
 
 use std::collections::BTreeSet;

@@ -1,6 +1,6 @@
 # Action cooldown output restriction — exact Retail 12.0.5 row 233
 
-`C_ActionBar.GetActionCooldown` must apply the bounded output restriction policy below to its existing cooldown DTO. Exact source: `data/patch-api/sources/12.0.5-api-changes.txt:233`, `SecretWhenActionCooldownRestricted -> SecretWhenCooldownsRestricted`. Batch64 implements only this output annotation after genuine compiled RED at `9ac29940debec17ce7ffe9bde6dbeb4839309122`; GREEN and acceptance remain main-owned and pending. [Lua API architecture](../wiki/systems/lua-api.md) provides subsystem context.
+`C_ActionBar.GetActionCooldown` must apply the bounded output restriction policy below to its existing cooldown DTO. Exact source: `data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:233`, `SecretWhenActionCooldownRestricted -> SecretWhenCooldownsRestricted`. Batch64 implements only this output annotation after genuine compiled RED at `9ac29940debec17ce7ffe9bde6dbeb4839309122`; GREEN and acceptance remain main-owned and pending. [Lua API architecture](../wiki/systems/lua-api.md) provides subsystem context.
 
 ## What it must do
 

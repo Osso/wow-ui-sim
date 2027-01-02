@@ -1,6 +1,6 @@
 # Combat-audio format-setting state
 
-Pinned `data/patch-api/sources/12.0.0-register.json` declares `GetFormatSetting(unit, alertType) -> number` and `SetFormatSetting(unit, alertType, newVal:number) -> success:boolean`. Numeric enum IDs are Player=0, Target=1; Health=0, Cast=1.
+Pinned `data/project/patch-api/sources/12.0.0-register.json` declares `GetFormatSetting(unit, alertType) -> number` and `SetFormatSetting(unit, alertType, newVal:number) -> success:boolean`. Numeric enum IDs are Player=0, Target=1; Health=0, Cast=1.
 
 ## What it must do
 

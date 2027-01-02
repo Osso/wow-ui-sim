@@ -8,7 +8,7 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 use sim_base::combat_ratings::Rating;
 
-static ROWS: &str = include_str!("../../../../../../../data/spell_empower.tsv");
+static ROWS: &str = include_str!("../../../../../../../data/blizzard/spell_empower.tsv");
 
 struct EmpowerRow {
     duration_ms: f64,

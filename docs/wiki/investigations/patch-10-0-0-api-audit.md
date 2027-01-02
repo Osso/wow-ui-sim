@@ -6,7 +6,7 @@ Warcraft Wiki page 530068 exists. Revision 6789768 (July 31, 2026, 04:32:53 UTC)
 
 639 inventory occurrences: 488 added, 134 removed, 17 changed. Global API 277/64/12, widgets 56/29/0, events 62/25/5, CVars including two Command records 93/16/0. Published event headers say 63 added and 26 removed, each one higher than the actual source list. Other header counts match. Missing event names are not invented to satisfy headers. All 25 chronological later registers from 10.0.2 through 12.1.0 apply.
 
-[Coverage ledger](../../../data/patch-api/sources/10.0.0-page-coverage.json) accounts for 1,082 unique IDs: 639 inventory, 439 nonblank extract occurrences and four separately retained inventory-context lines. Statuses: 466 bounded-coverage, 600 audit-pending, 16 metadata-only. Pending comprises 173 exact publication gaps, 424 extract occurrences and three widget migration summaries. All populated outputs, annotations, payloads, security, native and historical parity remain unproved. Metadata has no runtime credit.
+[Coverage ledger](../../../data/project/patch-api/sources/10.0.0-page-coverage.json) accounts for 1,082 unique IDs: 639 inventory, 439 nonblank extract occurrences and four separately retained inventory-context lines. Statuses: 466 bounded-coverage, 600 audit-pending, 16 metadata-only. Pending comprises 173 exact publication gaps, 424 extract occurrences and three widget migration summaries. All populated outputs, annotations, payloads, security, native and historical parity remain unproved. Metadata has no runtime credit.
 
 [Literal scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.0.0-session-2026-10-07/p1000-extract-scout.json) retains each extract line, source ID and section without attributing unrelated tests to it. Settings canvas/vertical categories and historical registration examples, stable aura instance IDs and full/incremental UNIT_AURA processing, interaction-manager show/hide events, deprecated templates, enum/DTO additions and 9.x constant migrations remain pending. Lua examples are retained verbatim using `--preserve-examples`. The same extract fails without that flag by design; it is not labeled reproducible in both modes.
 
@@ -92,9 +92,9 @@ All rows use exact gap fixtures; publication-only OK does not mean API parity. L
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.0.0-api-changes.provenance.json) and [raw page](../../../data/patch-api/sources/10.0.0-api-changes.wikitext).
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.0.0-api-changes.provenance.json) and [raw page](../../../data/third-party/warcraft-wiki/patch-api/sources/10.0.0-api-changes.wikitext).
 - [Publication contract](../../specs/patch-10-0-0-publication-sweep.md).
-- [Coverage ledger](../../../data/patch-api/sources/10.0.0-page-coverage.json).
+- [Coverage ledger](../../../data/project/patch-api/sources/10.0.0-page-coverage.json).
 - [Register reproduction](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.0.0-session-2026-10-07/p1000-register-reproduction.json).
 
 ## See Also

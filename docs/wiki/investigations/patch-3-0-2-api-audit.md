@@ -71,8 +71,8 @@ Discovery at `982ccc3d9` with empty gaps exits 101 after writing all 373 observa
 Historical before/after hash snapshots verify all 36 original seals, one closure seal and two separate receipt seals unchanged, including the seal manifests themselves. No prior archive or source accounting changed. [Handoff and proof ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.0.2-factory-2026-10-09/handoff.md) retain full streams/argv/environment overrides and exact revisions/hashes separately; six inherited iced manifest and six non-vendor no-default-feature build warnings remain untouched. No broad/check/lint/readability/coverage/startup/final gate or model/native claim.
 
 ## Sources
-- [Frozen raw](../../../data/patch-api/source-cache/legacy-2026-10-09/3.0.2-wikitext.txt), [response](../../../data/patch-api/source-cache/legacy-2026-10-09/3.0.2-response.json), [capture manifest](../../../data/patch-api/source-cache/legacy-2026-10-09/manifest.json).
-- [Ledger](../../../data/patch-api/sources/3.0.2-page-coverage.json) and [spec](../../specs/patch-3-0-2-publication-sweep.md).
+- [Frozen raw](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/3.0.2-wikitext.txt), [response](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/3.0.2-response.json), [capture manifest](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json).
+- [Ledger](../../../data/project/patch-api/sources/3.0.2-page-coverage.json) and [spec](../../specs/patch-3-0-2-publication-sweep.md).
 - [Archives](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.0.2-session-2026-10-09/original/ledger.json).
 
 ## See Also

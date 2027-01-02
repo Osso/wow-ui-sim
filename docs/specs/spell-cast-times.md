@@ -13,7 +13,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
   milliseconds. Fireball: 1500 at level 1, 1855 at 10, 2250 from 20. Test:
   `a_cast_time_grows_with_the_level_of_the_player`.
 - [x] Era, Anniversary and Wrath: some times fall with the level of the caster
-  (`data/cast_times/{era,wrath}-level.tsv`, most are recipes). INFERRED: base plus the change for each level, not below the minimum. Copper Chain
+  (`data/blizzard/cast_times/{era,wrath}-level.tsv`, most are recipes). INFERRED: base plus the change for each level, not below the minimum. Copper Chain
   Pants on Era: 5000 at level 1, 3000 from 17. Rough Bronze Leggings on Wrath: 12250 at level 1, 5000
   from 30. Test: `a_time_falls_with_the_level_to_its_minimum`.
 - [x] A cast with a time sends `UNIT_SPELLCAST_START`, fills `UnitCastingInfo` for
@@ -136,7 +136,7 @@ cast producer, `GetSpellInfo`, `C_Spell.GetSpellInfo` and the spell tooltip.
 ## Sources
 
 - VERIFIED, `SpellMisc.CastingTimeIndex` and `SpellCastTimes.Base` of the client
-  build named in `data/cast_times/provenance.json`
+  build named in `data/blizzard/cast_times/provenance.json`
   (`tools/gen_cast_times.py`, difficulty 0). Each client has one binary file: 8 bytes for each
   spell, ID and milliseconds as little endian u32, sorted by ID.
 - The tables have all spells of the client: Retail 12.1.5.70783, PTR 12.1.7.70493,
@@ -215,7 +215,7 @@ events.
 
 ## Channels on Classic: data and consumers
 
-`crates/sim-combat/src/spell_channel_times.rs` reads `data/channel_times/`. The events and values are VERIFIED on
+`crates/sim-combat/src/spell_channel_times.rs` reads `data/blizzard/channel_times/`. The events and values are VERIFIED on
 Mists (clean room request 106) unless this spec says INFERRED, and INFERRED on Wrath, Era and
 Anniversary. The second value of `UnitChannelInfo` is the text `CHANNELING`.
 

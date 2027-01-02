@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/guild_tabard.tsv: the textures and the colors of the guild tabards of Retail 12.1.5. The textures of
+"""Generate data/blizzard/guild_tabard.tsv: the textures and the colors of the guild tabards of Retail 12.1.5. The textures of
 Mists, Era and WoW Forever are equal.
 
 Usage: python3 tools/gen_guild_tabard.py CACHE_DIR
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/guild_tabard.tsv"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/guild_tabard.tsv"
 STYLES = {"Background": None, "Border": "BorderID", "Emblem": "EmblemID"}
 # `Component`: the upper and the lower half of the chest.
 UPPER, LOWER = "3", "4"

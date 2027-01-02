@@ -6,9 +6,9 @@ pub use sim_base::c_api::classic_talents::catalog::Talent;
 use std::sync::OnceLock;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const TABLE: &str = include_str!("../../../../../data/talents/era.tsv");
+const TABLE: &str = include_str!("../../../../../data/blizzard/talents/era.tsv");
 #[cfg(feature = "client-wrath")]
-const TABLE: &str = include_str!("../../../../../data/talents/wrath.tsv");
+const TABLE: &str = include_str!("../../../../../data/blizzard/talents/wrath.tsv");
 
 fn tabs() -> &'static [Tab] {
     static TABS: OnceLock<Vec<Tab>> = OnceLock::new();

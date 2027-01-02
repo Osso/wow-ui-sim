@@ -22,7 +22,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 
 ## Retail scenario provenance
 
-Pinned 12.1.5.70688 DB2 extracts and source hashes are stored under `data/db2/retail-12.1.5.70688/`: `reputation-description-source.tsv`, `journey-faction-seed-source.tsv`, `merchant-npc-seed-source.tsv` and `profession-action-source.tsv`. Character progress and vendor identity are scenario choices, not live server observations. Journey classification and profession action membership are INFERRED from the selected original Blizzard consumers and pinned data.
+Pinned 12.1.5.70688 DB2 extracts and source hashes are stored under `data/blizzard/db2/retail-12.1.5.70688/`: `reputation-description-source.tsv`, `journey-faction-seed-source.tsv`, `merchant-npc-seed-source.tsv` and `profession-action-source.tsv`. Character progress and vendor identity are scenario choices, not live server observations. Journey classification and profession action membership are INFERRED from the selected original Blizzard consumers and pinned data.
 
 ## Implementation inventory
 

@@ -34,11 +34,11 @@ static CATALOG: LazyLock<Option<Catalog>> = LazyLock::new(|| {
         // Anniversary runs the vanilla content, like Era.
         ClientProfile::Era | ClientProfile::Anniversary => include_str!(concat!(
             env!("WOW_UI_SIM_SOURCE_ROOT"),
-            "/data/classic-item-catalog-era.json"
+            "/data/blizzard/classic-item-catalog-era.json"
         )),
         ClientProfile::Mists => include_str!(concat!(
             env!("WOW_UI_SIM_SOURCE_ROOT"),
-            "/data/classic-item-catalog-mists.json"
+            "/data/blizzard/classic-item-catalog-mists.json"
         )),
         _ => return None,
     };

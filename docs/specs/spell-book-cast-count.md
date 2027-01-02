@@ -1,6 +1,6 @@
 # Spell book item cast count — B94
 
-`C_SpellBook.GetSpellBookItemCastCount(spellBookItemSlotIndex, spellBookItemSpellBank)` reports how many times a spell book entry can be cast. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 317–318 rename its output restriction: `# SecretWhenSpellCooldownRestricted -> SecretWhenCooldownsRestricted`. Source ID: `global api-C_SpellBook-GetSpellBookItemCastCount-318`. Before this work the simulator did not register the function.
+`C_SpellBook.GetSpellBookItemCastCount(spellBookItemSlotIndex, spellBookItemSpellBank)` reports how many times a spell book entry can be cast. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 317–318 rename its output restriction: `# SecretWhenSpellCooldownRestricted -> SecretWhenCooldownsRestricted`. Source ID: `global api-C_SpellBook-GetSpellBookItemCastCount-318`. Before this work the simulator did not register the function.
 
 Cached retail `SpellBookDocumentation.lua` lines 160–176 declare nonnil `spellBookItemSlotIndex: luaIndex` and `spellBookItemSpellBank: SpellBookSpellBank`, one nonnil `castCount: number`, `SecretWhenCooldownsRestricted`, `SecretArguments = "AllowedWhenUntainted"`, and the note "Always returns 0 if item is not found or is not a spell". Contract context, not native execution evidence.
 
@@ -31,7 +31,7 @@ Inputs `ffd50c5d1` did not compile (the fixture read the spell ID as `u32`); cor
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `b549a8d5f36a10ae8ff94da33458a912c76fbd7e2cbb4b8f24251b79a8bf46c2`, scratchpad-only). It reran both filters itself, 5/5 and 30/30, exit0; confirmed both selectors are authenticated before the model is read, the zero and restriction policy matches `C_Spell.GetSpellCastCount`, the decoy count keyed by the slot number is meaningful (slot 5 is spell 19750), and no cached Blizzard code calls the function outside a documentation comment.
 
-Checked requirements are bounded simulator proof. [Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): row318 `bounded-coverage` under new capability `spell-book-cast-count`.
+Checked requirements are bounded simulator proof. [Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): row318 `bounded-coverage` under new capability `spell-book-cast-count`.
 
 ## Known gaps (current cycle)
 

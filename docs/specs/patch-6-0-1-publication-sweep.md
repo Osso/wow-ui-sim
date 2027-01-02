@@ -21,7 +21,7 @@ Audit Warcraft Wiki pageid 3058 revision 31159 as the literal redirect to Patch 
 
 - `tests/patch_6_0_1_publication_sweep.rs` — prefork case, no API observations.
 - `tests/data/patch_6_0_1_sweep_known_gaps.json` — empty expected gaps.
-- `data/patch-api/sources/6.0.1-*` — pinned source, provenance, register, extract and ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/6.0.1-*` — pinned source, provenance, register, extract and ledger.
 - `data/patch-api/evidence/6.0.1-session-2026-10-08/` — complete proofs and read-only validator.
 
 ## Tests asserting this spec

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/professions/<client>.tsv: the recipes the simulated character knows.
+"""Generate data/blizzard/professions/<client>.tsv: the recipes the simulated character knows.
 
 Usage: python3 tools/gen_classic_professions.py CACHE_DIR
 
@@ -27,7 +27,7 @@ from classic_db2 import (
     cache_argument, category_rows, profession_categories,
 )
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/professions"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/professions"
 BLACKSMITHING = 164
 ENCHANTING = 333
 # Skill lines and the rank of the character in them (`START_RANKS` in skill_lines.rs).

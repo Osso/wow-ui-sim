@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write data/item-bonus-trees: the client tables that give a dropped item its bonus lists.
+"""Write data/blizzard/item-bonus-trees: the client tables that give a dropped item its bonus lists.
 
 The tables are those of the pinned Retail build (`classic_db2.MAINLINE_BUILDS`). The reader is
 crates/sim-base/src/c_api/item_descriptor/trees.rs, the rules are in docs/specs/item-levels.md.
@@ -162,7 +162,7 @@ def generate(tables, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True, help="directory of the downloaded tables")
-    parser.add_argument("--output", type=Path, default=ROOT / "data/item-bonus-trees")
+    parser.add_argument("--output", type=Path, default=ROOT / "data/blizzard/item-bonus-trees")
     args = parser.parse_args()
     generate(Tables("retail", args.cache, MAINLINE_BUILDS["retail"]), args.output)
 

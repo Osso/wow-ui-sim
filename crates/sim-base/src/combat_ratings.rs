@@ -4,10 +4,10 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state_types::{CharacterStats, PlayerState};
 use std::sync::LazyLock;
 
-static ROWS: &str = include_str!("../../../data/combat_ratings.tsv");
+static ROWS: &str = include_str!("../../../data/blizzard/combat_ratings.tsv");
 
 /// The simulator has one crit and one haste rating for melee, ranged and spells. The order is the one of the
-/// columns of `data/combat_ratings.tsv`.
+/// columns of `data/blizzard/combat_ratings.tsv`.
 #[derive(Clone, Copy)]
 pub enum Rating {
     Crit,

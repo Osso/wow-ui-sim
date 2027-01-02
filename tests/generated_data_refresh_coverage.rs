@@ -24,8 +24,7 @@ fn manifest_dir() -> PathBuf {
 
 fn manifest_path() -> PathBuf {
     manifest_dir()
-        .join("docs")
-        .join("wow-client-diff")
+        .join("data/project/wow-client-diff")
         .join("generated_data_refresh_manifest.json")
 }
 

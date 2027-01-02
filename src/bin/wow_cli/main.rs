@@ -19,7 +19,7 @@
 mod audit_api;
 mod csv_util;
 mod direct_maps;
-#[path = "../../../crates/sim-data-profile/data/gen_area_table.rs"]
+#[path = "../../../crates/sim-data-profile/data/project/gen_area_table.rs"]
 mod gen_area_table;
 mod gen_atlas;
 mod gen_currencies;
@@ -271,25 +271,25 @@ struct AuditApiArgs {
 enum GenerateTarget {
     /// Compare pinned generated Blizzard API documentation snapshots
     PatchApiDocs(gen_patch_api_docs::Options),
-    /// Generate crates/sim-data/data/spell_descriptions.rs from the spell CSVs
+    /// Generate crates/sim-data/data/blizzard/spell_descriptions.rs from the spell CSVs
     Spells(gen_spells::Options),
     /// Generate shared item data or profile-pinned full item effects
     Items(gen_items::Options),
-    /// Generate crates/sim-data-profile/data/atlas.rs from UiTextureAtlas CSVs
+    /// Generate crates/sim-data-profile/data/blizzard/atlas.rs from UiTextureAtlas CSVs
     Atlas(gen_atlas::Options),
     /// Write the `phf_map!` tables of generated Rust files as direct data, which builds faster
     DirectMaps(direct_maps::Options),
-    /// Generate crates/sim-data/data/currencies.rs from CurrencyTypes CSV
+    /// Generate crates/sim-data/data/blizzard/currencies.rs from CurrencyTypes CSV
     Currencies,
-    /// Generate crates/sim-data-profile/data/global_strings.rs from GlobalStrings CSV
+    /// Generate crates/sim-data-profile/data/blizzard/global_strings.rs from GlobalStrings CSV
     GlobalStrings,
     /// Generate Retail GlobalColor rows from the pinned local DB2 CSV
     GlobalColors,
-    /// Generate crates/sim-data/data/manifest_interface_data.rs from ManifestInterfaceData CSV
+    /// Generate crates/sim-data/data/blizzard/manifest_interface_data.rs from ManifestInterfaceData CSV
     Manifest,
-    /// Generate crates/sim-data/data/traits.rs from Trait* CSVs
+    /// Generate crates/sim-data/data/blizzard/traits.rs from Trait* CSVs
     Traits,
-    /// Generate crates/sim-data/data/ui_maps.rs and Retail and PTR UiMapAssignment data
+    /// Generate crates/sim-data/data/blizzard/ui_maps.rs and Retail and PTR UiMapAssignment data
     UiMaps,
     /// Generate Retail and Forever UiMap.HelpTextPosition data from the pinned UiMap CSVs
     UiMapHelpTextPositions,
@@ -297,11 +297,11 @@ enum GenerateTarget {
     UiMapAssignments,
     /// Generate the Retail AreaTable ID/u16 lookup from the pinned DB2 CSV
     AreaTable,
-    /// Generate crates/sim-data/data/map_art.rs from UiMap* DB2 CSVs
+    /// Generate crates/sim-data/data/blizzard/map_art.rs from UiMap* DB2 CSVs
     MapArt,
-    /// Generate crates/sim-data/data/quest_ui_map.rs from QuestPOIBlob CSV
+    /// Generate crates/sim-data/data/blizzard/quest_ui_map.rs from QuestPOIBlob CSV
     QuestPoi,
-    /// Generate crates/sim-data/data/encounter_journal.rs from Journal* CSVs
+    /// Generate crates/sim-data/data/blizzard/encounter_journal.rs from Journal* CSVs
     EncounterJournal,
 }
 

@@ -1,6 +1,6 @@
 # Housing catalog destroyable count
 
-Bounded query slice for `C_HousingCatalog.GetDestroyableInstanceCount(entryVariantID)`, extending the [compound catalog model](housing-catalog-variants.md). Retained [12.0.5 changes](../../data/patch-api/sources/12.0.5-api-changes.txt): `global api-C_HousingCatalog-GetDestroyableInstanceCount-288` renames `entryID` to `entryVariantID`; `global api-C_HousingCatalog-GetDestroyableInstanceCount-289` changes its type to `HousingCatalogEntryVariantID`. Neither row establishes count policy. Only these two exact parameter rows receive bounded coverage; no whole-row/page completion.
+Bounded query slice for `C_HousingCatalog.GetDestroyableInstanceCount(entryVariantID)`, extending the [compound catalog model](housing-catalog-variants.md). Retained [12.0.5 changes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt): `global api-C_HousingCatalog-GetDestroyableInstanceCount-288` renames `entryID` to `entryVariantID`; `global api-C_HousingCatalog-GetDestroyableInstanceCount-289` changes its type to `HousingCatalogEntryVariantID`. Neither row establishes count policy. Only these two exact parameter rows receive bounded coverage; no whole-row/page completion.
 
 ## What it must do
 

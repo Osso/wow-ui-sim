@@ -8,7 +8,7 @@ import argparse
 import csv
 from pathlib import Path
 
-OUTPUT = Path(__file__).resolve().parents[1] / "crates/sim-data/data/item_spec_inputs.rs"
+OUTPUT = Path(__file__).resolve().parents[1] / "crates/sim-data/data/blizzard/item_spec_inputs.rs"
 
 
 def read_rows(data, name):

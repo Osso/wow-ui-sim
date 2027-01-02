@@ -24,15 +24,15 @@
 
 ### Retail data regeneration
 
-`data/character-service-info/retail-12.1.5.70783.csv` is the exact CSV exported from local Retail build `12.1.5.70783`. The adjacent provenance file records the FDID, WDC5 layout, scanned WoWDBDefs hash, exporter hash and CSV hash. `python3 tools/gen_character_creation_trial_boost.py` verifies the CSV and definition hashes, then writes the Rust tuple table without reordering the CSV. **VERIFIED (exporter source and CSV):** the exporter sorts records by ID, and the 13 `(ServiceType, BoostType)` pairs are unique. Thus current lookup results do not depend on this export order; future duplicate keys require the host's actual table iteration order.
+`data/blizzard/character-service-info/retail-12.1.5.70783.csv` is the exact CSV exported from local Retail build `12.1.5.70783`. The adjacent provenance file records the FDID, WDC5 layout, scanned WoWDBDefs hash, exporter hash and CSV hash. `python3 tools/gen_character_creation_trial_boost.py` verifies the CSV and definition hashes, then writes the Rust tuple table without reordering the CSV. **VERIFIED (exporter source and CSV):** the exporter sorts records by ID, and the 13 `(ServiceType, BoostType)` pairs are unique. Thus current lookup results do not depend on this export order; future duplicate keys require the host's actual table iteration order.
 
 **VERIFIED:** the selector-2 row agrees with the separate R61 observation from Retail `12.1.5.70688`; the installed `70783` data is labeled with its own build and was not adjusted to match the older observation.
 
 ## Sources
 
 - [Feature contract](../../specs/character-create-trial-boost-level.md)
-- [Retail CSV](../../../data/character-service-info/retail-12.1.5.70783.csv)
-- [Retail provenance](../../../data/character-service-info/retail-12.1.5.70783.provenance.json)
+- [Retail CSV](../../../data/blizzard/character-service-info/retail-12.1.5.70783.csv)
+- [Retail provenance](../../../data/blizzard/character-service-info/retail-12.1.5.70783.provenance.json)
 - [C API model](../../../src/c_api/c_character_creation_trial_boost.rs)
 - [Data generator](../../../tools/gen_character_creation_trial_boost.py)
 

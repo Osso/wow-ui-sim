@@ -43,9 +43,9 @@ Wiki index/log line counts were checked before every commit against 2675/398; bo
 ## Sources
 
 - [Pinned fetch](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/6.2.2-session-2026-10-08/p622-fetch.json).
-- [Provenance](../../../data/patch-api/sources/6.2.2-api-changes.provenance.json).
-- [Raw source](../../../data/patch-api/sources/6.2.2-api-changes.wikitext).
-- [Register](../../../data/patch-api/sources/6.2.2-wikitext-register.json) and [ledger](../../../data/patch-api/sources/6.2.2-page-coverage.json).
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/6.2.2-api-changes.provenance.json).
+- [Raw source](../../../data/third-party/warcraft-wiki/patch-api/sources/6.2.2-api-changes.wikitext).
+- [Register](../../../data/project/patch-api/sources/6.2.2-wikitext-register.json) and [ledger](../../../data/project/patch-api/sources/6.2.2-page-coverage.json).
 - [Spec](../../specs/patch-6-2-2-publication-sweep.md).
 - [Validator and evidence](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/6.2.2-session-2026-10-08/validate.py).
 

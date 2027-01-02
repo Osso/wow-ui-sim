@@ -23,9 +23,13 @@ struct Member {
 
 static MEMBERS: LazyLock<Vec<Member>> = LazyLock::new(|| {
     let table = match ACTIVE {
-        ClientProfile::Retail => include_str!("../../../../../data/ui_map_groups/retail.tsv"),
-        ClientProfile::Ptr => include_str!("../../../../../data/ui_map_groups/ptr.tsv"),
-        ClientProfile::Mists => include_str!("../../../../../data/ui_map_groups/mists.tsv"),
+        ClientProfile::Retail => {
+            include_str!("../../../../../data/blizzard/ui_map_groups/retail.tsv")
+        }
+        ClientProfile::Ptr => include_str!("../../../../../data/blizzard/ui_map_groups/ptr.tsv"),
+        ClientProfile::Mists => {
+            include_str!("../../../../../data/blizzard/ui_map_groups/mists.tsv")
+        }
         _ => "",
     };
     table

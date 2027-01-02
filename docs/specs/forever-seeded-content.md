@@ -26,7 +26,7 @@ The simulator starts with example mounts, companions, titles, auras and renown f
 
 ## Implementation inventory
 
-- `tools/gen_forever_seed_rows.py`: writes `data/db2/wowforever-1.60.1.70707/{MountRows,BattlePetSpeciesRows,CharTitlesRows}.tsv` from the client tables.
+- `tools/gen_forever_seed_rows.py`: writes `data/blizzard/db2/wowforever-1.60.1.70707/{MountRows,BattlePetSpeciesRows,CharTitlesRows}.tsv` from the client tables.
 - `crates/sim-base/src/lua_api/state_defaults/forever_seeds.rs`: mounts, companions and titles.
 - `crates/sim-base/src/lua_api/game_data/seeded_auras.rs`: auras of all clients.
 - `crates/sim-base/src/lua_api/start_pools.rs`: `start_health`, `start_power`; `src/lua_api/game_data.rs`: the members, with a unit test.

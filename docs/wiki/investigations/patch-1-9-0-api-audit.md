@@ -18,7 +18,7 @@ Page278324/revision2690597/timestamp `2020-04-05T21:06:37Z`, captured `2026-10-0
 | Headers/count claims/templates | 0/0/0 | None published |
 | Meaningful model/runtime/native subset | 0/0/0 | No grounded behavior |
 
-Body SHA256 `96679828d7b158a7117a5123bcd91a92be223cfa2c285d6ba84beba2606a48b2`; response `506f008a1792fc53fbb2b01f83aaa0677b1ab1f3b26ab92470a5764a6c1435b7`; manifest `b07fc204377842c8d5303f9cd4597acba02290bbe6874efe4ab160143c27d6ba`; registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c` (101 pages ending1.0.0). Verified before derivation; copied identities revalidated during replay.
+Body SHA256 `96679828d7b158a7117a5123bcd91a92be223cfa2c285d6ba84beba2606a48b2`; response `506f008a1792fc53fbb2b01f83aaa0677b1ab1f3b26ab92470a5764a6c1435b7`; manifest `c915e18d8bcebf7c60486df3f7cae97cae295069cf79bfd38100d476b1c30682`; registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c` (101 pages ending1.0.0). Verified before derivation; copied identities revalidated during replay.
 
 Target revision/content and patch-specific historical delta absent. Callable identities, arguments/returns/defaults, events, transitions, security and native equivalence UNPROVEN. No guessed current API/default or speculative runtime test supplies this contract.
 
@@ -34,7 +34,7 @@ Environment key names inspected, values omitted. No credential-bearing key names
 
 ## Sources
 
-- [Frozen manifest](../../../data/patch-api/source-cache/legacy-2026-10-09/manifest.json)
+- [Frozen manifest](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json)
 - [Literal ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/1.9.0-session-2026-10-09/ledger.json)
 - [Proof ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/1.9.0-session-2026-10-09/proof-ledger.json)
 - [Spec](../../specs/patch-1-9-0-source-accounting.md)

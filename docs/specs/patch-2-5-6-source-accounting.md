@@ -1,6 +1,6 @@
 # Patch 2.5.6 Classic/TBC source accounting
 
-Account for frozen page `685353`, revision `6778086`, timestamp `2026-07-22T05:42:00Z`; literal TOC **20506** defines the 205xx Classic/TBC source boundary, not historical retail. [Ledger](../../data/patch-api/sources/2.5.6-page-coverage.json); [audit](../wiki/investigations/patch-2-5-6-api-audit.md).
+Account for frozen page `685353`, revision `6778086`, timestamp `2026-07-22T05:42:00Z`; literal TOC **20506** defines the 205xx Classic/TBC source boundary, not historical retail. [Ledger](../../data/project/patch-api/sources/2.5.6-page-coverage.json); [audit](../wiki/investigations/patch-2-5-6-api-audit.md).
 
 ## What it must do
 
@@ -16,8 +16,8 @@ Account for frozen page `685353`, revision `6778086`, timestamp `2026-07-22T05:4
 
 ## Implementation inventory
 
-- `data/patch-api/sources/2.5.6-api-changes.{wikitext,txt}` — raw source and limited plaintext.
-- `data/patch-api/sources/2.5.6-page-coverage.json` — source ledger, not publication register.
+- `data/third-party/warcraft-wiki/patch-api/sources/2.5.6-api-changes.{wikitext,txt}` — raw source and limited plaintext.
+- `data/project/patch-api/sources/2.5.6-page-coverage.json` — source ledger, not publication register.
 - `data/patch-api/evidence/2.5.6-session-2026-10-09/` — frozen response/pin/registry/manifest, copied tools/configuration, observation, validator, tests, controls and seals.
 
 ## Tests asserting this spec

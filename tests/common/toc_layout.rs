@@ -32,7 +32,7 @@ pub fn ptr() -> bool {
 }
 
 /// True for the profiles whose pinned cache stores the 218-addon classic set
-/// (`data/blizzard-ui-files/{mists,era,anniversary}.txt`), plus Wrath's
+/// (`data/blizzard/blizzard-ui-files/{mists,era,anniversary}.txt`), plus Wrath's
 /// 23-addon set. Those caches ship flavor-suffixed TOCs such as
 /// `<AddOn>_Mists.toc`, `<AddOn>_Vanilla.toc`, `<AddOn>_Wrath.toc` and
 /// `<AddOn>_Classic.toc` instead of the Retail `_Mainline` / bare pair.

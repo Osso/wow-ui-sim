@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Project battle-pet DB2 CSV rows into the immutable Lua query catalog.
 
-Usage: gen_pet_ability_catalog.py [data/db2/<build> directory]; default is Retail.
+Usage: gen_pet_ability_catalog.py [data/blizzard/db2/<build> directory]; default is Retail.
 """
 import collections
 import csv
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "data/db2/retail-12.1.5.70783")
+DATA = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "data/blizzard/db2/retail-12.1.5.70783")
 
 
 def rows(name):

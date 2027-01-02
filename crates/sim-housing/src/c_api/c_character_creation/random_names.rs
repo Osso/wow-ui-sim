@@ -24,10 +24,10 @@ const NAME_EDGE: char = '_';
 
 #[cfg(not(feature = "client-wowforever"))]
 const NAMES_JSON: &str =
-    include_str!("../../../../../data/db2/retail-12.1.5.70961/character-names.json");
+    include_str!("../../../../../data/blizzard/db2/retail-12.1.5.70961/character-names.json");
 #[cfg(feature = "client-wowforever")]
 const NAMES_JSON: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.71139/character-names.json");
+    include_str!("../../../../../data/blizzard/db2/wowforever-1.60.1.71139/character-names.json");
 
 static NAMES: LazyLock<Names> =
     LazyLock::new(|| serde_json::from_str(NAMES_JSON).expect("invalid character name projection"));

@@ -1,6 +1,6 @@
 # Duration, specialization, level, profession, disenchant, PvP level, socket, random and inactive effect rows of an item tooltip
 
-Keys, colors, types and conditions are VERIFIED on Retail and Forever by the clean room answers 708 and 711, if a rule does not say INFERRED. The data is in `data/item_details` and `data/item_states`, from `tools/gen_item_details.py` and `tools/gen_item_states.py`. Only Retail, PTR and Forever have these rows, except the level row. All have the type 0 and no wrap, if a rule does not say more.
+Keys, colors, types and conditions are VERIFIED on Retail and Forever by the clean room answers 708 and 711, if a rule does not say INFERRED. The data is in `data/item_details` and `data/blizzard/item_states`, from `tools/gen_item_details.py` and `tools/gen_item_states.py`. Only Retail, PTR and Forever have these rows, except the level row. All have the type 0 and no wrap, if a rule does not say more.
 
 ## What it must do
 

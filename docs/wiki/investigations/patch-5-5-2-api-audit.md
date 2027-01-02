@@ -1,6 +1,6 @@
 # Patch 5.5.2 API audit
 
-Verified source: 2026-10-08. Warcraft Wiki pageid `686956`, revision `6778080` (2026-07-22T05:39:42Z), refetched through MediaWiki and pinned in `39bb21f41`. This is a Mists of Pandaria Classic resources-only stub. [Wikitext](../../../data/patch-api/sources/5.5.2-api-changes.wikitext), [provenance](../../../data/patch-api/sources/5.5.2-api-changes.provenance.json).
+Verified source: 2026-10-08. Warcraft Wiki pageid `686956`, revision `6778080` (2026-07-22T05:39:42Z), refetched through MediaWiki and pinned in `39bb21f41`. This is a Mists of Pandaria Classic resources-only stub. [Wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.2-api-changes.wikitext), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.5.2-api-changes.provenance.json).
 
 ## Profile and register-chain decision
 
@@ -20,7 +20,7 @@ Only later Classic registers 5.5.3 and 5.5.4 belong in this page's `later_regist
 | Linked comparisons | Unexpanded | External boundaries, not silently covered |
 | Publisher loading | Mists SharedXMLBase and SharedXML | Not full-Game startup or native parity |
 
-[Coverage ledger](../../../data/patch-api/sources/5.5.2-page-coverage.json) accounts for every extract row. No runtime, shim, vendor, Wowless or generated WowlessData changes. Both later Classic inventories are also empty; no listed re-additions. Whole-word Mists cache scans exclude Documentation; complete src/tests scans use `/usr/bin/grep` and retain untruncated output. These are page-context scans, not positive consumer-free retirement proofs for invented identities.
+[Coverage ledger](../../../data/project/patch-api/sources/5.5.2-page-coverage.json) accounts for every extract row. No runtime, shim, vendor, Wowless or generated WowlessData changes. Both later Classic inventories are also empty; no listed re-additions. Whole-word Mists cache scans exclude Documentation; complete src/tests scans use `/usr/bin/grep` and retain untruncated output. These are page-context scans, not positive consumer-free retirement proofs for invented identities.
 
 ## Verification
 

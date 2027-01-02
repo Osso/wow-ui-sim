@@ -1,6 +1,6 @@
 # Retail 12.0.7 named CVar additions
 
-Six additions in the retained [12.0.7 API excerpt](../../data/patch-api/sources/12.0.7-api-changes.txt), lines 166–171, expose mutable CVar values through the public global and `C_CVar` APIs. Source IDs: `cvars-assistedCombatReduceHighlights-166`, `cvars-developerLogFilterDebug-167`, `cvars-developerLogFilterError-168`, `cvars-developerLogFilterFatal-169`, `cvars-developerLogFilterNormal-170`, `cvars-developerLogFilterSpam-171`. The excerpt names additions only; it does not establish native defaults, flags, validation, security or persistence. All defaults below are **INFERRED simulator choices**, not historical client evidence.
+Six additions in the retained [12.0.7 API excerpt](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt), lines 166–171, expose mutable CVar values through the public global and `C_CVar` APIs. Source IDs: `cvars-assistedCombatReduceHighlights-166`, `cvars-developerLogFilterDebug-167`, `cvars-developerLogFilterError-168`, `cvars-developerLogFilterFatal-169`, `cvars-developerLogFilterNormal-170`, `cvars-developerLogFilterSpam-171`. The excerpt names additions only; it does not establish native defaults, flags, validation, security or persistence. All defaults below are **INFERRED simulator choices**, not historical client evidence.
 
 ## What it must do
 

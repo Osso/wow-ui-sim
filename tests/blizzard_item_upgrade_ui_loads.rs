@@ -288,10 +288,10 @@ fn blizzard_item_upgrade_directory_matches_pinned_profile_layout() {
     assert_eq!(
         entries, expected,
         "Directory entries must match the active profile's pinned manifest. The Retail manifest \
-         lists 7 files under Blizzard_ItemUpgradeUI (data/blizzard-ui-files/retail.txt:2296-2302): \
+         lists 7 files under Blizzard_ItemUpgradeUI (data/blizzard/blizzard-ui-files/retail.txt:2296-2302): \
          the shared bootstrap, the `_Mainline` and `_Mists` flavor TOCs, and the Mainline and \
          Mists source directories — 5 top-level entries. The pinned PTR manifest lists 4 files \
-         (data/blizzard-ui-files/ptr.txt:2536-2539) because PTR ships one unified \
+         (data/blizzard/blizzard-ui-files/ptr.txt:2536-2539) because PTR ships one unified \
          Blizzard_ItemUpgradeUI.toc whose `[Family]` placeholders select the Mainline files, and \
          no Mists source directory — 3 top-level entries"
     );
@@ -602,7 +602,7 @@ fn ptr_item_upgrade_publishes_hide_wrapper_from_pinned_bootstrap() {
     assert!(
         source.ends_with("Blizzard_ItemUpgradeUI/Blizzard_ItemUpgradeUI_Bootstrap.lua"),
         "HideItemUpgradeFrame must come from the pinned PTR bootstrap, not from a simulator stub: \
-         data/blizzard-ui-files/ptr.txt:2537 pins \
+         data/blizzard/blizzard-ui-files/ptr.txt:2537 pins \
          Blizzard_ItemUpgradeUI/Blizzard_ItemUpgradeUI_Bootstrap.lua, whose line 13 defines \
          `function HideItemUpgradeFrame()` guarding on C_AddOns.IsAddOnLoaded and delegating to \
          ItemUpgradeFrame_Hide. Source reported: {source}"

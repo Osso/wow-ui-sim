@@ -33,8 +33,8 @@ Seven later observation maps match retained 11.2.0 evidence exactly. 11.2.7 diff
 ## Sources
 
 - [Publication contract](../../specs/patch-11-1-7-publication-sweep.md)
-- [Source provenance](../../../data/patch-api/sources/11.1.7-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/11.1.7-page-coverage.json)
+- [Source provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/11.1.7-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/11.1.7-page-coverage.json)
 - [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.1.7-session-2026-10-06/p1117-extract-scout.md)
 - [Proof ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.1.7-session-2026-10-06/p1117-proof.json)
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.1.7-session-2026-10-06/p1117-validate.py)

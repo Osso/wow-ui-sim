@@ -5,7 +5,7 @@ The Retail and Forever Legion and Remix artifact models expose supplied presenta
 ## What it must do
 
 - [ ] INFERRED: `A_Admin.SetArtifactObservations(json)` replaces supplied artifact observations. It rejects malformed input, unknown fields, and a current Remix item without its supplied appearance record without changing the old state.
-- [x] On Retail and PTR `SocketInventoryItem` and `C_Container.SocketContainerItem` open the view of an artifact item and fire `ARTIFACT_UPDATE(true)`; only the second returns a value, true. Names, art, appearances, powers, links and relic socket types come from the client tables (`data/artifacts.tsv`, `tools/gen_artifacts.py`). VERIFIED for Retail (answer 688); PTR is INFERRED.
+- [x] On Retail and PTR `SocketInventoryItem` and `C_Container.SocketContainerItem` open the view of an artifact item and fire `ARTIFACT_UPDATE(true)`; only the second returns a value, true. Names, art, appearances, powers, links and relic socket types come from the client tables (`data/blizzard/artifacts.tsv`, `tools/gen_artifacts.py`). VERIFIED for Retail (answer 688); PTR is INFERRED.
 - [x] An artifact item has no purchased ranks, power or relics: each power has rank 0, its table maximum and the cost of the first row of `gametables/artifactlevelxp.txt` (100 in both tiers), and hidden powers (flag 8) are left out. VERIFIED (answers 688 and 689).
 - [x] `IsArtifactDisabled()` is false only for artifact category 2 (VERIFIED, answer 689), so the original window shows a Legion weapon as disabled: grey title, no points.
 - [x] An appearance is unlocked without an unlock condition and not obtainable with flag 8. VERIFIED (answer 689).

@@ -50,7 +50,7 @@ Raw SHA-256 `4731263a025f95ff2c7cdb3f734817d7eefa0e4d16b88231c809f2b11a9bed98` (
 
 ## Sources
 
-- [Exact source](../../../data/patch-api/sources/2.1.0-api-changes.wikitext), [register](../../../data/patch-api/sources/2.1.0-wikitext-register.json), [ledger](../../../data/patch-api/sources/2.1.0-page-coverage.json).
+- [Exact source](../../../data/third-party/warcraft-wiki/patch-api/sources/2.1.0-api-changes.wikitext), [register](../../../data/project/patch-api/sources/2.1.0-wikitext-register.json), [ledger](../../../data/project/patch-api/sources/2.1.0-page-coverage.json).
 - [Pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.1.0-session-2026-10-09/source-pin.json), [spec](../../specs/patch-2-1-0-source-accounting.md).
 
 ## See Also

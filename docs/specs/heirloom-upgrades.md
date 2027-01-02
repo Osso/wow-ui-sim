@@ -17,7 +17,7 @@ The shipped character has ten heirlooms at their last level, and the amulet 1226
 
 ## Implementation
 
-`src/c_api/c_heirloom/upgrades.rs` and `crates/sim-housing/src/c_api/c_heirloom/upgrades.rs`; the row in `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/heirloom_line.rs`; `crates/sim-base/src/heirloom_upgrades.rs` reads `data/heirloom_upgrades.tsv` from `tools/gen_heirloom_upgrades.py`.
+`src/c_api/c_heirloom/upgrades.rs` and `crates/sim-housing/src/c_api/c_heirloom/upgrades.rs`; the row in `crates/sim-items/src/lua_api/globals/missing_surface/tooltip_info/heirloom_line.rs`; `crates/sim-base/src/heirloom_upgrades.rs` reads `data/blizzard/heirloom_upgrades.tsv` from `tools/gen_heirloom_upgrades.py`.
 
 ## Tests
 

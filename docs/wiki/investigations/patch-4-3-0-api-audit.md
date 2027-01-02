@@ -12,7 +12,7 @@ Pinned pageid **167555**, revision **1639407**, timestamp **2021-08-22T03:08:50Z
 | Modeled behavior / native parity | Zero newly proved | No output, security, gameplay or historical-signature credit |
 | Retirement | Seven source removals already absent | Zero runtime retirements; complete consumer scans preserved |
 
-[Ledger](../../../data/patch-api/sources/4.3.0-page-coverage.json) contains **84 IDs**: 58 bounded publication-only, 25 audit-pending, one metadata-only. These numbers describe retained observations; validation derives totals from register/results/ledger and reviewed gap IDs rather than freezing them in code.
+[Ledger](../../../data/project/patch-api/sources/4.3.0-page-coverage.json) contains **84 IDs**: 58 bounded publication-only, 25 audit-pending, one metadata-only. These numbers describe retained observations; validation derives totals from register/results/ledger and reviewed gap IDs rather than freezing them in code.
 
 ## Gap assessment
 
@@ -34,7 +34,7 @@ Historical development used 5.0.1 and newer retail registers, excluding Classic 
 
 ## Sources
 
-- [Pinned source](../../../data/patch-api/sources/4.3.0-api-changes.wikitext), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.0-session-2026-10-09/source-pin.json) and [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.0-session-2026-10-09/source-response.json).
+- [Pinned source](../../../data/third-party/warcraft-wiki/patch-api/sources/4.3.0-api-changes.wikitext), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.0-session-2026-10-09/source-pin.json) and [response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.3.0-session-2026-10-09/source-response.json).
 - [Publication spec](../../specs/patch-4-3-0-publication-sweep.md).
 - [Binding prompt](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/page-agent-prompt.md).
 

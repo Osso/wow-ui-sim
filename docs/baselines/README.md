@@ -4,7 +4,7 @@ Validation artifacts for supported client profiles.
 
 ## PTR 70493 authenticated-source capture — 2026-11-14
 
-[`ptr-lua-errors.json`](ptr-lua-errors.json) is the exact stock `lua-errors` stdout captured at `0214e7d83c8f1f23b3525a7e0b1fd00148c0997a` (lt-7f57). Build `wowt 12.1.7.70493`, Interface 120107, owner-pinned cache. [Metadata](ptr-lua-errors.meta.json) binds the source, profile manifest/index, authenticated cache provenance, binary, and child-only CVar environment.
+[`ptr-lua-errors.json`](../../data/project/baselines/ptr-lua-errors.json) is the exact stock `lua-errors` stdout captured at `0214e7d83c8f1f23b3525a7e0b1fd00148c0997a` (lt-7f57). Build `wowt 12.1.7.70493`, Interface 120107, owner-pinned cache. [Metadata](../../data/project/baselines/ptr-lua-errors.meta.json) binds the source, profile manifest/index, authenticated cache provenance, binary, and child-only CVar environment.
 
 **CLEAN stock: 0 records / 0 occurrences, exit 0.** Immediate baseline `af5225577dd5e9817b2114149a9a66bcefcf495c` had 20 records / 274 occurrences, including ScriptErrors echoes. The existing simulator-backed honor reward, achievement tracked IDs, combat audio, spell visibility, and Midnight unlock APIs are now published on PTR from its pinned declarations. The former 432-record 2026-10-24 inventory remains available in Git history; this is a stock result, not native, rendered, panel, or full-suite acceptance.
 
@@ -36,7 +36,7 @@ including its trailing LF, using the approved build cache and an isolated
 
 ```bash
 cargo build -j1 --bin wow-sim
-WOW_SIM_NO_SAVED_VARS=1 WOW_SIM_NO_ADDONS=1 timeout 90 "${CARGO_TARGET_DIR}/debug/wow-sim" lua-errors > docs/baselines/retail-lua-errors.json
+WOW_SIM_NO_SAVED_VARS=1 WOW_SIM_NO_ADDONS=1 timeout 90 "${CARGO_TARGET_DIR}/debug/wow-sim" lua-errors > data/project/baselines/retail-lua-errors.json
 ```
 
 Set `CARGO_TARGET_DIR` to the approved shared cache before building. Keep CASC
@@ -72,7 +72,7 @@ and the [EditBox contract](../specs/editbox-text-position-selection.md).
 
 ### Mists
 
-**VERIFIED (2026-12-31, `b8edacb501`, build server without a game install):** `mists-lua-errors.json` contains **0 records, exit 0**. The first Edit Mode layouts now follow `PLAYER_ENTERING_WORLD`, so `Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14` has its form count. Source and hash: [`mists-lua-errors.meta.json`](mists-lua-errors.meta.json). The Mists CI guard accepts exactly this file (`scripts/check-mists-lua-errors.sh`).
+**VERIFIED (2026-12-31, `b8edacb501`, build server without a game install):** `mists-lua-errors.json` contains **0 records, exit 0**. The first Edit Mode layouts now follow `PLAYER_ENTERING_WORLD`, so `Blizzard_ActionBar/Classic/StanceBarOverrides.lua:14` has its form count. Source and hash: [`mists-lua-errors.meta.json`](../../data/project/baselines/mists-lua-errors.meta.json). The Mists CI guard accepts exactly this file (`scripts/check-mists-lua-errors.sh`).
 
 **Earlier captures:** 1 record at `7fb951a5d8` (that stance bar warning), 0 records at `bc0a2ddd5` (2026-11-16), and before it 4 records / 10 occurrences from `C_CombatAudioAlert.IsEnabled` and `C_Spell.GetVisibilityInfo`.
 
@@ -80,7 +80,7 @@ and the [EditBox contract](../specs/editbox-text-position-selection.md).
 
 ```bash
 cargo build --no-default-features --features "sound,gui,casc,client-mists" --bin wow-sim
-WOW_SIM_NO_SAVED_VARS=1 WOW_SIM_NO_ADDONS=1 timeout 90 ./target/debug/wow-sim lua-errors > docs/baselines/mists-lua-errors.json
+WOW_SIM_NO_SAVED_VARS=1 WOW_SIM_NO_ADDONS=1 timeout 90 ./target/debug/wow-sim lua-errors > data/project/baselines/mists-lua-errors.json
 ```
 
 Verified scoped capture on 2026-10-16: **0 records / 0 occurrences, exit0**;
@@ -136,7 +136,7 @@ Observed prerequisite failures include nil table keys in Classic Constants/UnitP
 
 Anniversary bare controls separately passed 39/39 at `70ebaee0e`; no claim that they were rerun at this data-only revision. Existing Anniversary profile targets Vanilla, not Gethe current `classic_anniversary` TBC 2.5.6. Native parity, GUI and full-suite acceptance remain unproven. Metadata files bind seals, argv, source, provenance and capture hashes. These are failing compatibility inventories, not clean baselines or startup acceptance at current master.
 
-Files: [Era JSON](era-lua-errors.json), [Era metadata](era-lua-errors.meta.json), [Anniversary JSON](anniversary-lua-errors.json), [Anniversary metadata](anniversary-lua-errors.meta.json). The clean-capture-only refresh rule above applies to Mists; these initial inventories record actual failures without blessing them.
+Files: [Era JSON](../../data/project/baselines/era-lua-errors.json), [Era metadata](../../data/project/baselines/era-lua-errors.meta.json), [Anniversary JSON](../../data/project/baselines/anniversary-lua-errors.json), [Anniversary metadata](../../data/project/baselines/anniversary-lua-errors.meta.json). The clean-capture-only refresh rule above applies to Mists; these initial inventories record actual failures without blessing them.
 
 Only Era/Anniversary source manifests changed. No existing mapped path/FDID was lost from any remaining profile. Wrath mapping coverage improves from 57/382 to 103/382 (325 to 279 unmapped); it is not unchanged. Wrath UI acquisition uses its separate pinned source snapshot (`src/blizzard_ui_sync.rs::sync_wrath_ui_to`), not those added CASC UI mappings. The other five source manifests are unchanged. This audit proves mapping preservation, not fresh runtime acceptance for those profiles.
 
@@ -188,7 +188,7 @@ That capture's historical metadata bound the observation to source, manifest has
 
 ## Forever Lua Errors
 
-The 2026-11-14 capture records the owner-pinned Linux Game-screen run for `wowf 1.60.1.70707` at `2ea03fb7123d79525ca9ee6bde8db0feedb286c4` (lt-b573), whose tree is exactly reproduced by the retained per-API commit `a6b43c5c65b87279081f6fc61f2572ee3397dea7`. [Raw JSON](wowforever-lua-errors.json) and [metadata](wowforever-lua-errors.meta.json) bind the exact stock command, copied CVars, verified cache and artifacts.
+The 2026-11-14 capture records the owner-pinned Linux Game-screen run for `wowf 1.60.1.70707` at `2ea03fb7123d79525ca9ee6bde8db0feedb286c4` (lt-b573), whose tree is exactly reproduced by the retained per-API commit `a6b43c5c65b87279081f6fc61f2572ee3397dea7`. [Raw JSON](../../data/project/baselines/wowforever-lua-errors.json) and [metadata](../../data/project/baselines/wowforever-lua-errors.meta.json) bind the exact stock command, copied CVars, verified cache and artifacts.
 
 **HISTORICAL CLEAN stock (2026-11-14): 0 records / 0 occurrences, exit 0.** Immediate baseline `b6a1079940a25527adb0544a0db3d0d52a747aa1` had 18 records / 262 occurrences, including ScriptErrors echoes. The existing honor reward, tracked content, combat audio availability and spell visibility APIs are now published on Forever from pinned declarations. This historical capture is not current startup acceptance.
 

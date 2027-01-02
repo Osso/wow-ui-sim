@@ -55,7 +55,7 @@ Consumer fixture loads unchanged contiguous CompactUnitFrame_UpdateName/IsTapDen
 - [x] Replace modern raw extraction with original-value VM authentication before nullable strict UTF-8 string validation. Cached current Retail UnitDocumentation.lua:1579–1592 declares AllowedWhenUntainted, nullable UnitToken, nonnil bool; this is not historical 10.2.5 secret-policy evidence.
 - [ ] Native/PTR parity and slot lifetimes remain unverified. PartyMember has no GUID; current identity is slot-derived, so regrowth can reuse a GUID. No epoch/generation or slot-reuse contract is introduced.
 
-Source limits: draft inspected cached Retail API/CompactUnitFrame sources and repository identity/group helpers, not native execution. [10.2.5 publication source](../../data/patch-api/sources/10.2.5-api-changes.wikitext) row 108 establishes publication only. Current UnitInParty is token-spelling based and cannot directly satisfy GUID-alias requirements; pet/vehicle lack represented GUIDs. Supplied AI is distinct from npc_follower_guids.
+Source limits: draft inspected cached Retail API/CompactUnitFrame sources and repository identity/group helpers, not native execution. [10.2.5 publication source](../../data/third-party/warcraft-wiki/patch-api/sources/10.2.5-api-changes.wikitext) row 108 establishes publication only. Current UnitInParty is token-spelling based and cannot directly satisfy GUID-alias requirements; pet/vehicle lack represented GUIDs. Supplied AI is distinct from npc_follower_guids.
 
 ## Out of scope
 

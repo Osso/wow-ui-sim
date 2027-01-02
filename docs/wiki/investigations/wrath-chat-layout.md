@@ -17,7 +17,7 @@ Wrath leaves activation geometry to original FrameXML. Existing non-Wrath normal
 - [Chat initialization](../../../src/lua_api/chat_init.rs).
 - [Startup](../../../src/startup.rs).
 - [Native regression](../../../tests/chat_frame/native_layout.rs).
-- [Committed Wrath inventory](../../../data/blizzard-ui-files/wrath.txt), loading original `FrameXML/FloatingChatFrame.xml` and `FrameXML/ChatFrame.xml`.
+- [Committed Wrath inventory](../../../data/blizzard/blizzard-ui-files/wrath.txt), loading original `FrameXML/FloatingChatFrame.xml` and `FrameXML/ChatFrame.xml`.
 
 ## See Also
 

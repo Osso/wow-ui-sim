@@ -1,6 +1,6 @@
 # Retail 12.0.7 merchant currencies — B19
 
-Source row [037](../../data/patch-api/sources/12.0.7-api-changes.txt) adds `C_MerchantFrame.GetMerchantCurrencies`. Cached MerchantFrame documentation describes a number array; cached `Deprecated_12_0_7.lua` unpacks it for the retired global. Cache may postdate 12.0.7; no native historical proof.
+Source row [037](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) adds `C_MerchantFrame.GetMerchantCurrencies`. Cached MerchantFrame documentation describes a number array; cached `Deprecated_12_0_7.lua` unpacks it for the retired global. Cache may postdate 12.0.7; no native historical proof.
 
 ## What it must do
 

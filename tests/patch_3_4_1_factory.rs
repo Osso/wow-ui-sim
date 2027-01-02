@@ -20,7 +20,7 @@ const SPEC: SweepSpec = SweepSpec {
     out_env: "WOW_SIM_P341_FACTORY_OUT",
     // 3.4.3 contains no explicit identities; foreign client lines are excluded.
     later_registers: &[include_str!(
-        "../data/patch-api/sources/3.4.2-source-inventory.json"
+        "../data/project/patch-api/sources/3.4.2-source-inventory.json"
     )],
 };
 
@@ -34,7 +34,7 @@ fn patch_3_4_1_exact_factory_publication_gaps() {
 #[test]
 fn literal_inventory_retains_every_historical_occurrence() {
     let source: Value = serde_json::from_str(include_str!(
-        "../data/patch-api/sources/3.4.1-page-coverage.json"
+        "../data/project/patch-api/sources/3.4.1-page-coverage.json"
     ))
     .unwrap();
     let current: Value = serde_json::from_str(INVENTORY).unwrap();

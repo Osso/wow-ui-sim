@@ -28,11 +28,11 @@ Every command uses explicit cwd p1025-page and own target. Worktree creation use
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.2.5-api-changes.provenance.json).
-- [Coverage ledger](../../../data/patch-api/sources/10.2.5-page-coverage.json).
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.2.5-api-changes.provenance.json).
+- [Coverage ledger](../../../data/project/patch-api/sources/10.2.5-page-coverage.json).
 - [Publication contract](../../specs/patch-10-2-5-publication-sweep.md).
-- [Register](../../../data/patch-api/sources/10.2.5-wikitext-register.json).
-- [Verbatim-code extract](../../../data/patch-api/sources/10.2.5-api-changes.txt).
+- [Register](../../../data/project/patch-api/sources/10.2.5-wikitext-register.json).
+- [Verbatim-code extract](../../../data/third-party/warcraft-wiki/patch-api/sources/10.2.5-api-changes.txt).
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.5-session-2026-10-07/p1025-validate.py) — source hashes, all 415 IDs, exact chronological sweeps/gaps, negative control, proof scopes and 101 retained inputs.
 - [10.2.6 comparison](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.5-session-2026-10-07/p1025-possible-1026-supersessions.json) — read-only register fingerprint, no matching gap symbols.
 

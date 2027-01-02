@@ -21,13 +21,13 @@ struct Catalog {
 
 #[cfg(feature = "client-retail")]
 const EFFECTS_JSON: &str =
-    include_str!("../../../../data/db2/retail-12.1.5.70783/pet-ability-effects.json");
+    include_str!("../../../../data/blizzard/db2/retail-12.1.5.70783/pet-ability-effects.json");
 #[cfg(feature = "client-ptr")]
 const EFFECTS_JSON: &str =
-    include_str!("../../../../data/db2/ptr-12.1.7.70493/pet-ability-effects.json");
+    include_str!("../../../../data/blizzard/db2/ptr-12.1.7.70493/pet-ability-effects.json");
 #[cfg(feature = "client-mists")]
 const EFFECTS_JSON: &str =
-    include_str!("../../../../data/db2/mists-5.5.4.70268/pet-ability-effects.json");
+    include_str!("../../../../data/blizzard/db2/mists-5.5.4.70268/pet-ability-effects.json");
 /// VERIFIED: the pet ability tables of Forever (1.60.1.71139) and Era (1.15.9.70576) have no rows.
 #[cfg(any(
     feature = "client-wowforever",

@@ -17,7 +17,7 @@ Client profile bundles select the runtime cache and API epoch exposed by wow-ui-
 - [x] PTR asset lookup uses the `wowxptr` CASC product. The [pinned UI source](ptr-blizzard-ui-source.md) separately uses `wowt` 12.1.7.70493.
 - [x] PTR `GetBuildInfo()` reports `12.1.7`, build `70493` and TOC interface `120107`; Retail builds publish version `12.1.5` and interface `120105` with `retail-12-1-5`, `12.1.0`/`120100` with `retail-12-1-0`, otherwise `12.0.7`/`120007`. Retail build and date remain temporary defaults, not installed-build identity.
 - [ ] `GetBuildInfo()` return 5 is `VERSION`; return 6 is `RELEASE_BUILD`, one space and `X64_BUILD`, without parentheses (VERIFIED Retail, Mists, Forever: clean-room request 147; INFERRED PTR, Era, Anniversary).
-- [ ] VERIFIED on Mists 5.5.4.70631 (clean-room request 239), INFERRED on the other clients: each string is empty where its `GlobalStrings.Flags` lack the screen bit (1 Game, 2 Glue). Mists reads the live Lua globals (VERIFIED); the simulator reads its string table, so a Lua assignment to `VERSION`, `RELEASE_BUILD` or `X64_BUILD` has no effect. The world answers `""`, `" "` (wowless `GetBuildInfo_10_1`); Glue screens answer `Version`, `Release x64`. The three tags have flags 2 in the Retail 12.1.5.70448, PTR 12.1.7.70493, Forever 1.60.1.70707 and Mists 5.5.4.70268 exports (VERIFIED). The Era 1.15.9.70003 export gives `RELEASE_BUILD` 3 (`data/db2/era-1.15.9.70003/GlobalStrings-build-info-subset.csv`, three rows of the Wago export, SHA256 `56b036f0c0d476e34e6f21f19e9d31c2b9720f846f916f69b5e77e856f352631`), so the Era world answers `""`, `"Release "` (wowless `GetBuildInfo_1_15_0`). Anniversary follows the Era pin; wowless expects `" "` for its own 2.5.6 product. The same flags also gate the Lua globals ([addon load phases](addon-load-phases.md#r88ac-globalstrings-secure-publication-evidence-pr46-49-decomp-answersmd-sections-r88ac)). Wrath has no flags table and takes 2.
+- [ ] VERIFIED on Mists 5.5.4.70631 (clean-room request 239), INFERRED on the other clients: each string is empty where its `GlobalStrings.Flags` lack the screen bit (1 Game, 2 Glue). Mists reads the live Lua globals (VERIFIED); the simulator reads its string table, so a Lua assignment to `VERSION`, `RELEASE_BUILD` or `X64_BUILD` has no effect. The world answers `""`, `" "` (wowless `GetBuildInfo_10_1`); Glue screens answer `Version`, `Release x64`. The three tags have flags 2 in the Retail 12.1.5.70448, PTR 12.1.7.70493, Forever 1.60.1.70707 and Mists 5.5.4.70268 exports (VERIFIED). The Era 1.15.9.70003 export gives `RELEASE_BUILD` 3 (`data/blizzard/db2/era-1.15.9.70003/GlobalStrings-build-info-subset.csv`, three rows of the Wago export, SHA256 `56b036f0c0d476e34e6f21f19e9d31c2b9720f846f916f69b5e77e856f352631`), so the Era world answers `""`, `"Release "` (wowless `GetBuildInfo_1_15_0`). Anniversary follows the Era pin; wowless expects `" "` for its own 2.5.6 product. The same flags also gate the Lua globals ([addon load phases](addon-load-phases.md#r88ac-globalstrings-secure-publication-evidence-pr46-49-decomp-answersmd-sections-r88ac)). Wrath has no flags table and takes 2.
 - UNKNOWN: the native resolved strings and the China build keys.
 - [x] PTR 12.1.5 publishes `Enum.CurioRarity.EpicTier2 = 5` and metadata through 5; earlier retail epochs retain the four-value contract.
 - [x] Same-epoch profiles may have source-proven post-startup removals: retail 12.1 keeps `C_RecruitAFriend.IsEnabled`, while PTR hides it after startup.
@@ -39,7 +39,7 @@ Runtime and preservation source `20398a9eb` is production-equivalent to correcte
 
 ## Separate pinned Wrath source restoration
 
-Wrath retains the historical Gethe 3.3.5 source pin in `data/blizzard-ui-builds/wrath.json`, not the installed Mists product. Its separate source snapshot is `~/.cache/wow-ui-sim/wow-ui-source/wrath`, containing `AddOns` and `FrameXML`; Mists/classic and Forever snapshots must not be overwritten.
+Wrath retains the historical Gethe 3.3.5 source pin in `data/blizzard/blizzard-ui-builds/wrath.json`, not the installed Mists product. Its separate source snapshot is `~/.cache/wow-ui-sim/wow-ui-source/wrath`, containing `AddOns` and `FrameXML`; Mists/classic and Forever snapshots must not be overwritten.
 
 `tools/gen_blizzard_ui_manifest.py wrath --no-refresh` validates that snapshot's `.wow-ui-sim-wrath-source.json` revision against the committed pin, then enumerates AddOns-relative paths plus `FrameXML/…` paths. Missing FrameXML or a mismatched pin rejects before replacing the manifest. Wrath has no moving branch refresh; other profiles retain their existing branch workflow.
 
@@ -77,7 +77,7 @@ The [historical failing Wrath startup inventory](../baselines/README.md#wrath-lu
 - `src/client_profile.rs` — active profile/epoch selection and interface constants.
 - `src/toc/mod.rs` — maps `OnlyBetaAndPTR` to the active PTR build classification.
 - `src/asset_resolver_config.rs` — profile-to-CASC-product mapping (`client-ptr` uses `wowxptr`; Forever uses `wowf`).
-- `data/blizzard-ui-files/wowforever.txt` — Forever manifest generated from `/home/osso/.cache/wow-ui-sim/wow-ui-source/forever`; source branch `forever` and runtime cache profile `wowforever` are intentionally distinct.
+- `data/blizzard/blizzard-ui-files/wowforever.txt` — Forever manifest generated from `/home/osso/.cache/wow-ui-sim/wow-ui-source/forever`; source branch `forever` and runtime cache profile `wowforever` are intentionally distinct.
 - `crates/sim-loading/src/blizzard_ui_sync/pinned.rs` — reads the pinned PTR version/build identity.
 - `src/lua_api/globals/real/build_info.rs` — exposes the modeled `GetBuildInfo()` identity.
 - `src/ptr/strict_removals.lua` — PTR-only post-startup removals, including `C_RecruitAFriend.IsEnabled`.
@@ -150,7 +150,7 @@ Counts assume exactly one named public `client-*` profile feature. The gates nam
 - [ ] Full Forever UI/data compatibility is not established by profile selection. Profile tests and separate startup checks pass, but optional panels, game data and third-party dependencies retain explicit coverage limits; see the [Forever report](../wowforever-1.60.1.md). Event acceptance remains a finite, source-backed surface rather than accepting arbitrary names.
 - [ ] Forever `GetBuildInfo()` date retains the existing temporary default, not a native build-date claim.
 
-- [x] The [PTR startup baseline](../baselines/ptr-lua-errors.meta.json) records clean 70493 stock startup. This does not establish panel or native compatibility.
+- [x] The [PTR startup baseline](../../data/project/baselines/ptr-lua-errors.meta.json) records clean 70493 stock startup. This does not establish panel or native compatibility.
 - [ ] Representative PTR panel interactions remain unproven.
 - [ ] PTR `GetBuildInfo()` date remains a temporary default until the live PTR capture establishes it.
 

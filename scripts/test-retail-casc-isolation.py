@@ -168,7 +168,7 @@ def run_sync(prefix: list[str], cache: Path) -> tuple[int, Path]:
 
 
 def cache_entry_problems(cache: Path) -> list[str]:
-    manifest_path = REPO_ROOT / "data/blizzard-ui-files/retail.txt"
+    manifest_path = REPO_ROOT / "data/blizzard/blizzard-ui-files/retail.txt"
     cache_root = cache / "wow-ui-sim/blizzard-ui/retail/AddOns"
     manifest = [
         line.strip()

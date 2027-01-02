@@ -176,7 +176,7 @@ fn seed_tooltip_talent(env: &wow_ui_sim::lua_api::WowLuaEnv) {
 #[cfg(feature = "client-wowforever")]
 fn supply_forever_anima_catalog(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let catalog: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json"
+        "../../../data/blizzard/db2/retail-12.1.5.70783/garrison-talent-catalog.json"
     ))
     .unwrap();
     let scenario = serde_json::json!({

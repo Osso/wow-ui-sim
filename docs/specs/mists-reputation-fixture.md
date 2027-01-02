@@ -4,7 +4,7 @@ The Mists reputation list of the game scenario, and the `C_Reputation` members o
 
 ## What it must do
 
-- [ ] VERIFIED (Faction table of client build 5.5.4.70268): the IDs, headers, names, descriptions and reputation indices of the list. Source: `data/factions/mists.tsv`; the table has sha256 `6d9b0bf59bac4579848d2e1800f691b1bbffb5fa39ef3d204bbb24901a98dc6f`.
+- [ ] VERIFIED (Faction table of client build 5.5.4.70268): the IDs, headers, names, descriptions and reputation indices of the list. Source: `data/blizzard/factions/mists.tsv`; the table has sha256 `6d9b0bf59bac4579848d2e1800f691b1bbffb5fa39ef3d204bbb24901a98dc6f`.
 - [ ] Simulator choice, not native evidence: which factions the list has. The scenario shows "Mists of Pandaria", "Cataclysm" and the cities of the side of the player. The sample list leaves out the factions below a second header, for example The Tillers and The Anglers.
 - [ ] Sample data of the simulator, not native evidence: every standing, and Golden Lotus as the watched faction.
 - [ ] INFERRED: headers are in descending order of `Expansion`. Factions of a header are in order of their names.
@@ -24,7 +24,7 @@ A library environment starts with an empty list. `SimState.reputation.factions` 
 
 ## Implementation inventory
 
-- `tools/gen_classic_factions.py`: makes `data/factions/mists.tsv` and `mists-flags.tsv` from the client table.
+- `tools/gen_classic_factions.py`: makes `data/blizzard/factions/mists.tsv` and `mists-flags.tsv` from the client table.
 - `src/c_api/mists_faction_catalog.rs`: the records.
 - `crates/sim-quests/src/c_api/mists_reputation.rs`: the `C_Reputation` members.
 - `crates/sim-base/src/lua_api/state/shipped_scenario/mists_reputation.rs`: the default list and the sample standings.

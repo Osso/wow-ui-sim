@@ -10,7 +10,7 @@ import struct
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-STRINGS = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+STRINGS = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 # As in crates/sim-data-profile/src/lib.rs.
 STRING_FILES = {
     "retail": "global_strings_retail.rs",

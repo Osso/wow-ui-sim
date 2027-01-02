@@ -41,7 +41,7 @@ SIMULATOR SCENARIO DATA. The ranks and the choice of lines are not native claims
 - [ ] A shipped Era or Anniversary session gives the player the group "Professions" ([rules](classic-professions.md)), the header "Weapon Skills" and the lines Defense, Unarmed and the line of each weapon in the main hand, off hand and ranged slots. The default character has Defense, Two-Handed Maces and Unarmed.
 - [ ] Each line has the rank and the maximum 5 x level and the modifier 0.
 - [ ] The Skills tab shows these lines without a Lua error.
-- [ ] The names and descriptions come from `data/db2/era-1.15.9.70003/SkillLine.csv`. VERIFIED: table rows of build 1.15.9.70003, see `skill-line-provenance.json`. Anniversary reads the Era table.
+- [ ] The names and descriptions come from `data/blizzard/db2/era-1.15.9.70003/SkillLine.csv`. VERIFIED: table rows of build 1.15.9.70003, see `skill-line-provenance.json`. Anniversary reads the Era table.
 
 Wrath has its own list in the same session state ([Wrath character pane](wrath-character-stats.md)). Mists has no skill list.
 

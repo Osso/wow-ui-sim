@@ -53,7 +53,7 @@ fn racial_abilities(race_id: i64) -> Vec<AlliedRaceRacialAbility> {
     static DATA: OnceLock<RacialAbilityData> = OnceLock::new();
     let data = DATA.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../../../data/allied-races/racial-abilities.json"
+            "../../../../../data/blizzard/allied-races/racial-abilities.json"
         ))
         .expect("valid allied race abilities")
     });

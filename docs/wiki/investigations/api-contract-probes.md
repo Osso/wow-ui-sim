@@ -214,7 +214,7 @@ The name recorder's prior 13 fixtures plus 12 supplemental checks remain valid w
 
 ## Complete preparation inventory
 
-[Preparation inventory](../../baselines/native-probe-preparation.json) retains all 282 snapshot plans: 275 active, covering 1,083 rows, and seven without active rows. Snapshot membership excludes best-effort residual gaps and exceptions; their separate reconciliation remains pending.
+[Preparation inventory](../../../data/project/baselines/native-probe-preparation.json) retains all 282 snapshot plans: 275 active, covering 1,083 rows, and seven without active rows. Snapshot membership excludes best-effort residual gaps and exceptions; their separate reconciliation remains pending.
 
 At `17948d0c9`, 112 plans have shared publication/event recording components, 19 have partially reviewed dedicated observations, 142 still need design/recorder review, and two are explicitly deferred security plans. Later recorder additions require inventory reconciliation before these counts are reused. No whole-plan completion is claimed from these counts. Existing older probes may supply more coverage but must be inspected before credit.
 
@@ -227,7 +227,7 @@ All-probe preparation remains open. No installation or native execution is autho
 - [Recorder spec](../../specs/api-contract-probe.md)
 - [Manual capture protocol](../../addons/ApiContractProbe/README.md)
 - [Dispel probe spec](../../specs/aura-dispel-curve-probe.md)
-- [Preparation inventory](../../baselines/native-probe-preparation.json)
+- [Preparation inventory](../../../data/project/baselines/native-probe-preparation.json)
 - Commit `20691891d` — bounded crafting-enchant-items recorder
 
 ## See Also

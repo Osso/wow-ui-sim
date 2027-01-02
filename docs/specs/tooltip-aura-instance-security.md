@@ -6,7 +6,7 @@ Retail12.0.5 exact source rows **339/340/344/345/349/350** cover three `C_Toolti
 
 ### Exact source scope
 
-[`data/patch-api/sources/12.0.5-api-changes.txt`](../../data/patch-api/sources/12.0.5-api-changes.txt) supplies only these six changes:
+[`data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt`](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) supplies only these six changes:
 
 | Rows | Exact namespace query | Change |
 |---|---|---|

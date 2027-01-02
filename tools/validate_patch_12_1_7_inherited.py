@@ -10,16 +10,17 @@ import sys
 
 from validate_patch_12_1_7_source import DISCOVERY_FIELDS, validate as validate_i0
 
-SOURCES = Path("data/patch-api/sources")
+SOURCES = Path("data/project/patch-api/sources")
+WIKI_SOURCES = Path("data/third-party/warcraft-wiki/patch-api/sources")
 MATRIX = SOURCES / "12.1.7-inherited-applicability.json"
 INHERITED = SOURCES / "12.1.7-inherited-1.60.1.json"
 BASE = "571284aaa8bb29f17d27e90110e4f863921d9330"
 I0_HASHES = {
-    "12.1.7-api-changes.provenance.json": "1d83fa103b00a6067b3fbdb1fb314d2c506a81c2e6f48bac38cc40f95b9e819c",
+    "12.1.7-api-changes.provenance.json": "cd034f92f22ba5f00b2ef1af4132c67b969850d373da4035e0fb792840215170",
     "12.1.7-api-changes.wikitext": "8c7081afc2b249188f96e5032d7e8a78803a72953562406ab22845492d26c22c",
-    "12.1.7-inherited-1.60.1.json": "85b7ace7bd50fa6496457f3146e6d1ac9b0cedea7da5ad8544a065fe35b00771",
+    "12.1.7-inherited-1.60.1.json": "10c69214de0a15a348002b86ccb4a18c1b58f2376f44f4bf8575a475423ae66e",
     "12.1.7-inherited-1.60.1.wikitext": "470ec0cb303d5e5756b51f12b0a21d805cc5126cee044c80223b674c5f9f8941",
-    "12.1.7-source-accounting.json": "5f8d0c8f57c4af12679b44976518077087ef2427f82ae69d3e864fa0f6133e70",
+    "12.1.7-source-accounting.json": "10a463128c5b7edfee32b7ae27ef978bf6bb28a7cf609b1dbc06b7fa63b64373",
     "12.1.7-toc-format.wikitext": "1be73ae99d92d15cea78fd15d0cb754b0aa920e267ac79316e0ff1a6d3890e21",
 }
 # Bounded historical scope, not a glob over future patch additions.
@@ -60,7 +61,7 @@ def reject_private_paths(value):
 
 def validate_i0_bytes(root):
     for name, expected in I0_HASHES.items():
-        actual = hashlib.sha256((root / SOURCES / name).read_bytes()).hexdigest()
+        actual = hashlib.sha256(next(path for path in (root / SOURCES / name, root / WIKI_SOURCES / name) if path.exists()).read_bytes()).hexdigest()
         require(actual == expected, f"immutable I0 bytes changed: {name}")
     validate_i0(root)  # Reparse frozen raw occurrences, not counts alone.
 

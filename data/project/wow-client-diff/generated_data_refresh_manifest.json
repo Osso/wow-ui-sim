@@ -1,0 +1,18 @@
+{
+  "generated_files": [
+    {
+      "path": "crates/sim-system/src/lua_api/globals/enum_data/missing_enums.lua",
+      "source": "~/Repos/wowless/data/products/wow/globals.yaml",
+      "sha256": "e85e735de6b35148c64797a0b778e7c9df1a2f93378f9dced5af333ef6b2164d",
+      "bytes": 300731,
+      "lines": 15326
+    },
+    {
+      "path": "crates/sim-system/src/lua_api/globals/enum_data/missing_constants.lua",
+      "source": "data/blizzard/wow-client-diff/diff_constants_missing.txt",
+      "sha256": "68b43edab55efb420b004a23b8ed3f4498248d271b41a77e0c745f734de31dac",
+      "bytes": 17537,
+      "lines": 214
+    }
+  ]
+}

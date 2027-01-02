@@ -151,7 +151,7 @@ class I4cTests(unittest.TestCase):
                 self.assertIn("Survives", entry[profile].get("runtime_question", ""))
 
     def test_checked_in_concrete_occurrences(self):
-        root = Path(__file__).resolve().parents[1] / "data/patch-api/sources"
+        root = Path(__file__).resolve().parents[1] / "data/project/patch-api/sources"
         original = json.loads((root / "12.1.7-inherited-1.60.1.json").read_text())[
             "entries"
         ]

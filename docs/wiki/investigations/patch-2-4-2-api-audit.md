@@ -8,7 +8,7 @@ Frozen page 81145/revision 803933, revision timestamp **2021-12-28T02:03:05Z**, 
 
 | Input | SHA-256 | Bytes |
 |---|---|---:|
-| Original source manifest | `b07fc204377842c8d5303f9cd4597acba02290bbe6874efe4ab160143c27d6ba` | 51,323 |
+| Original source manifest | `c915e18d8bcebf7c60486df3f7cae97cae295069cf79bfd38100d476b1c30682` | 51,323 |
 | Response | `334db0c7e0245ae9fd4255663f811456e18405c38688175ab0ef4286894163a8` | 3,083 |
 | Wikitext | `c3602daf94581eb87a0974d68bc0cf476be5d35015cae0c10792690782c07c29` | 2,769 |
 | Full finite remaining-page registry | `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c` | See sealed snapshot |
@@ -17,7 +17,7 @@ Registry contains 101 page identities through 1.0.0; pin and minimum boundary ar
 
 ## Literal accounting
 
-[Coverage ledger](../../../data/patch-api/sources/2.4.2-page-coverage.json) retains **53 unique IDs: 2 bounded publication, 44 pending, 7 metadata**. Raw rows retain every nonblank original line; separate occurrences avoid converting callable existence into signature or prose credit.
+[Coverage ledger](../../../data/project/patch-api/sources/2.4.2-page-coverage.json) retains **53 unique IDs: 2 bounded publication, 44 pending, 7 metadata**. Raw rows retain every nonblank original line; separate occurrences avoid converting callable existence into signature or prose credit.
 
 | Occurrence class | Count | Proof/limits |
 |---|---:|---|
@@ -97,7 +97,7 @@ No broad/check/lint/readability/profile/startup/full-suite/final gates, model CL
 
 ## Sources
 
-- [Frozen raw page](../../../data/patch-api/sources/2.4.2-api-changes.wikitext) and [rendered extract](../../../data/patch-api/sources/2.4.2-api-changes.txt).
+- [Frozen raw page](../../../data/third-party/warcraft-wiki/patch-api/sources/2.4.2-api-changes.wikitext) and [rendered extract](../../../data/third-party/warcraft-wiki/patch-api/sources/2.4.2-api-changes.txt).
 - [Spec](../../specs/patch-2-4-2-publication-sweep.md), [handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.4.2-session-2026-10-09/handoff.md).
 - [Current currency model](../../../src/c_api/item_spell/c_currency.rs) and [owned factory tests](../../../tests/patch_2_4_2_factory.rs).
 

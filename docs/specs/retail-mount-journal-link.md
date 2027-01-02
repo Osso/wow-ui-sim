@@ -18,9 +18,9 @@
 
 - `src/c_api/c_mount_spell_lookup.rs`: resolves the mount and formats the selected fields.
 - `src/lua_api/state_types/collections.rs`: stores ordered display rows, the supplied player mask/condition outcomes, model relationship counts and appearance query outputs. The existing resolved selection remains available to Forever.
-- `data/db2/retail-12.1.5.70688/MountLinkDisplays.tsv` and `MountLinkModelCounts.tsv`: VERIFIED retained base display rows and relationship counts; source digests are in `MountLinkDisplays.provenance.json`.
+- `data/blizzard/db2/retail-12.1.5.70688/MountLinkDisplays.tsv` and `MountLinkModelCounts.tsv`: VERIFIED retained base display rows and relationship counts; source digests are in `MountLinkDisplays.provenance.json`.
 - `crates/sim-base/src/lua_api/state_defaults.rs`: INFERRED demo policy seeds only the retained display rows and counts, mask zero, no appearance overrides. Unknown condition fields are not asserted to be zero.
-- `data/db2/wowforever-1.60.1.71139/MountLinkDisplays.tsv`: INFERRED for Forever 70707, use the user-approved readable 71139 rows as the demo selections for spells 458 and 23227. R88h249 verifies zero ChrModel matches for both displays. The adjacent provenance records the build mismatch, decoded record ranges, and unreadable sections; the full association lists and native order remain UNKNOWN.
+- `data/blizzard/db2/wowforever-1.60.1.71139/MountLinkDisplays.tsv`: INFERRED for Forever 70707, use the user-approved readable 71139 rows as the demo selections for spells 458 and 23227. R88h249 verifies zero ChrModel matches for both displays. The adjacent provenance records the build mismatch, decoded record ranges, and unreadable sections; the full association lists and native order remain UNKNOWN.
 
 ## Tests asserting this spec
 

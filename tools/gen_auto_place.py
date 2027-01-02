@@ -1,4 +1,4 @@
-"""Generate data/auto_place/<client>.bin, <client>.tsv and provenance.json for the clients with the stock intro animation.
+"""Generate data/blizzard/auto_place/<client>.bin, <client>.tsv and provenance.json for the clients with the stock intro animation.
 
 The client puts a newly learned spell on the action bar. The rules are in
 docs/specs/spell-auto-place.md.
@@ -16,7 +16,7 @@ from pathlib import Path
 from classic_db2 import Tables
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "data/auto_place"
+FOLDER = ROOT / "data/blizzard/auto_place"
 # Anniversary reads the Era files. Wrath has no intro animation.
 CLIENTS = ("era", "mists", "ptr", "retail", "wowforever")
 # Tables that a client build does not have. Era then has page 1 for each spell.

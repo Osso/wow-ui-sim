@@ -2,7 +2,7 @@
 """Generate the uniqueness rules of items and the spells that teach transmog sets.
 
 Usage: tools/gen_item_rules.py [--cache DIR] [CLIENT ...]
-Writes crates/sim-data-profile/data/item_rules_<client>.rs for every client; Anniversary uses the file of Era.
+Writes crates/sim-data-profile/data/blizzard/item_rules_<client>.rs for every client; Anniversary uses the file of Era.
 """
 
 import argparse
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import MAINLINE_BUILDS, Tables
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 UNIQUE_EQUIPPED = 0x80000  # ItemSparse.Flags_0
 LIMITS_EQUIPPED = 1  # ItemLimitCategory.Flags
 CLIENTS = [*MAINLINE_BUILDS, "mists", "era", "wrath"]

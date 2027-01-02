@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Write data/cvars-info/spellings.txt: the client spelling of CVars.
+"""Write data/third-party/wowless/cvars-info/spellings.txt: the client spelling of CVars.
 
 The CVar captures have lower-case names only. This list gives the spelling of each captured name
 that crates/sim-base/src/cvars.yaml does not have. Sources, the first one wins: the patch pages in
-data/patch-api/sources, then quoted names, then other names
+data/third-party/warcraft-wiki/patch-api/sources, then quoted names, then other names
 in the stock Lua files of Retail, PTR and Forever.
 """
 
@@ -13,14 +13,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENTS = ("retail", "ptr", "wowforever")
-OUTPUT = ROOT / "data/cvars-info/spellings.txt"
+OUTPUT = ROOT / "data/third-party/wowless/cvars-info/spellings.txt"
 STOCK = Path.home() / ".cache/wow-ui-sim/blizzard-ui"
 
 
 def captured_names():
     names = set()
     for client in CLIENTS:
-        text = (ROOT / f"crates/sim-data-profile/data/cvar_profile_{client}.rs").read_text()
+        text = (ROOT / f"crates/sim-data-profile/data/third-party/wowless/cvar_profile_{client}.rs").read_text()
         names |= set(re.findall(r'^    "([^"]+)" =>', text, re.M))
     yaml = (ROOT / "crates/sim-base/src/cvars.yaml").read_text()
     spelled = re.findall(r"^['\"]?([\w.-]+)['\"]?:", yaml, re.M)
@@ -28,7 +28,7 @@ def captured_names():
 
 
 def source_texts():
-    for page in sorted((ROOT / "data/patch-api/sources").glob("*.wikitext")):
+    for page in sorted((ROOT / "data/third-party/warcraft-wiki/patch-api/sources").glob("*.wikitext")):
         yield re.findall(r"[\w.-]+", page.read_text())
     for pattern in (r"""["']([\w.-]+)["']""", r"\w+"):
         for client in CLIENTS:

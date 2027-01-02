@@ -1,6 +1,6 @@
 # Upgrade, quality, creator, lock, transmog, profession gear and refund rows of an item tooltip
 
-Keys, colors, types and places are VERIFIED on Retail and Forever by the clean room answers 681-2, 681-3, 681-4, 681-6-9 and 704, if a rule does not say INFERRED. The data is in `data/item_states` from `tools/gen_item_states.py`. Only Retail, PTR and Forever have these rows.
+Keys, colors, types and places are VERIFIED on Retail and Forever by the clean room answers 681-2, 681-3, 681-4, 681-6-9 and 704, if a rule does not say INFERRED. The data is in `data/blizzard/item_states` from `tools/gen_item_states.py`. Only Retail, PTR and Forever have these rows.
 
 ## What it must do
 

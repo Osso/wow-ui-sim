@@ -1,6 +1,6 @@
 # Patch 5.5.3 API page audit
 
-Audit the pinned [source](../../data/patch-api/sources/5.5.3-api-changes.wikitext) as `mists-classic`, against the current `client-mists` profile. TOC 50503 is an ancestor build of the 50504 profile; same client line.
+Audit the pinned [source](../../data/third-party/warcraft-wiki/patch-api/sources/5.5.3-api-changes.wikitext) as `mists-classic`, against the current `client-mists` profile. TOC 50503 is an ancestor build of the 50504 profile; same client line.
 
 ## What it must do
 

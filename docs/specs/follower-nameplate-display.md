@@ -1,6 +1,6 @@
 # Follower player-display classification
 
-Bounded host-backed input for retail 12.0.5 prose row `prose-2026-03-31-174` in [patch source](../../data/patch-api/sources/12.0.5-api-changes.txt). This slice exposes follower classification through `UnitTreatAsPlayerForDisplay`; it does **not** establish that loaded nameplates consume both CVars successfully. Row-level completion remains blocked by the unsupported live-nameplate lifecycle/hit-test boundary documented in the authoring handoff. No executed proof yet.
+Bounded host-backed input for retail 12.0.5 prose row `prose-2026-03-31-174` in [patch source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt). This slice exposes follower classification through `UnitTreatAsPlayerForDisplay`; it does **not** establish that loaded nameplates consume both CVars successfully. Row-level completion remains blocked by the unsupported live-nameplate lifecycle/hit-test boundary documented in the authoring handoff. No executed proof yet.
 
 ## What it must do
 
@@ -33,7 +33,7 @@ Commit `4d142e325`. RED: 0 PASS / 7 FAIL. GREEN: 7/7. This section supersedes wo
 
 Main accepts an independent GPT-6.1-sol source review (no test rerun), [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b99-verify-auras-nav.md) SHA256 `c810ea3b9a7e3468a21bae71c13d18bedfe71c13c51e4438eb1f8a280ef11b20`. Query only; nameplate consumers are outside the simulator's modeled surface; pet/vehicle default changed. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-31-174 partial-development-green under capability `follower-nameplate-display`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-31-174 partial-development-green under capability `follower-nameplate-display`; **131 capabilities/362 IDs; 28 pending /269 bounded /30 partial /35 metadata**.
 
 ## Known gaps (current cycle)
 

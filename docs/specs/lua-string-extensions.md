@@ -1,6 +1,6 @@
 # PTR Lua string extensions
 
-Five PTR-only string methods provide byte-oriented matching and one-sided trimming in `crates/sim-system/src/lua_api/globals/real/string_extensions.rs`. The pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json) records their signatures; [Lua API architecture](../lua-api.md) describes registration.
+Five PTR-only string methods provide byte-oriented matching and one-sided trimming in `crates/sim-system/src/lua_api/globals/real/string_extensions.rs`. The pinned [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json) records their signatures; [Lua API architecture](../lua-api.md) describes registration.
 
 ## What it must do
 

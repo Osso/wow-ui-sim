@@ -11,8 +11,8 @@
 ## Sources
 
 - [Feature contract](../../specs/chr-select-screen-data.md)
-- [Generated data and provenance](../../../data/chr-select-screen/)
-- [WoWDBDefs schemas](../../../data/chr-select-screen/definitions/)
+- [Generated data and provenance](../../../data/blizzard/chr-select-screen/)
+- [WoWDBDefs schemas](../../../data/third-party/WoWDBDefs/chr-select-screen/definitions/)
 
 ## See Also
 

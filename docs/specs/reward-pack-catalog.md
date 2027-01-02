@@ -1,6 +1,6 @@
 # Legacy reward pack catalog
 
-INFERRED Retail 12.1.5 projections of supplied reward records. VERIFIED game publication in `data/secure-publication/retail-12-1-5-70688.csv:5707–5712` and consumer shape in `Blizzard_FrameXML/PVPHonorSystem.lua:117,266–285`.
+INFERRED Retail 12.1.5 projections of supplied reward records. VERIFIED game publication in `data/project/secure-publication/retail-12-1-5-70688.csv:5707–5712` and consumer shape in `Blizzard_FrameXML/PVPHonorSystem.lua:117,266–285`.
 
 ## What it must do
 

@@ -31,7 +31,7 @@ This contract defines the `C_CharacterCreation.GetTrialBoostStartingLevel` resul
 - `crates/sim-base/src/lua_api/state/sim_state.rs` and `src/lua_api/state.rs` — per-environment backing state.
 - `src/lua_api/env_runtime.rs` — refreshes screen-scoped registration when the screen changes.
 - `tools/gen_character_creation_trial_boost.py` — regenerates the Rust row tuples from the checked export.
-- `data/character-service-info/` — Retail CSV, scanned DBD definition and provenance.
+- `data/blizzard/character-service-info/` — Retail CSV, scanned DBD definition and provenance.
 
 ## Tests asserting this spec
 - `src/c_api/c_character_creation_trial_boost_tests.rs`

@@ -5,16 +5,16 @@ Retail extract does not have or has with other words.
 Usage: python3 tools/gen_item_effect_texts.py CACHE_DIR [CLIENT...]
 
 CACHE_DIR keeps the downloaded DB2 tables. The build is the newer one of
-crates/sim-data-profile/data/item_effects_<client>.rs and spells_<client>.provenance.json. Era and Anniversary share the Era files.
+crates/sim-data-profile/data/blizzard/item_effects_<client>.rs and spells_<client>.provenance.json. Era and Anniversary share the Era files.
 
-data/item_effect_texts/<client>-spells.tsv: spell ID, flag, description of each spell of an item
+data/blizzard/item_effect_texts/<client>-spells.tsv: spell ID, flag, description of each spell of an item
 effect, of the spellbook of each class, of its glyphs and of the pets. The flag "h" hides the total cooldown (attribute 6 bit 0).
-data/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of each item that
+data/blizzard/item_effect_texts/<client>-learn.tsv: item ID, flag, item description of each item that
 teaches a spell. The flag "c" marks a taught spell that creates an item.
 Both are sorted by ID. A text keeps its line breaks (CR LF or LF) and spaces: a line without a tab belongs to the
 row before it. A text whose amounts are not known is left out: provenance.json counts these spells by reason, and names
 those of a spellbook. "$z", the home of the player, stays.
-data/item_effect_texts/<client>-talent-points.tsv: the amounts by the rank of a talent, see talent_points.py.
+data/blizzard/item_effect_texts/<client>-talent-points.tsv: the amounts by the rank of a talent, see talent_points.py.
 "${1234}" is an amount of 1000 or more and "${280:360}" a range: the client writes them with its
 settings, see src/spell_description_resolver/amount_text.rs.
 """
@@ -43,7 +43,7 @@ from spell_enchants import READ_ENCHANT, keep_enchants
 from talent_points import CLIENTS as TALENT_CLIENTS, changeable_effects, changes, point_rows
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / "data/item_effect_texts"
+OUTPUT = ROOT / "data/blizzard/item_effect_texts"
 # A token of a spell in the name of an enchantment (answer 660).
 ENCHANTMENT_TOKEN = re.compile(r"\$(?:spell|\d+)@spelldesc\d+|\$\d+[A-Za-z]+\d*")
 NAME_TEXT = re.compile(r"@spelldesc(\d+)")
@@ -791,14 +791,14 @@ def enchantment_tokens(tables):
 
 def text_build(client):
     """The newer build of the item effects and the spell table: an amount needs the effects that the table counts."""
-    path = ROOT / f"crates/sim-data-profile/data/spells_{client}.provenance.json"
+    path = ROOT / f"crates/sim-data-profile/data/blizzard/spells_{client}.provenance.json"
     builds = effect_build(client), json.loads(path.read_text())["build"]
     return max(builds, key=lambda build: [int(part) for part in build.split(".")])
 
 
 def write_client(client, cache):
     tables = NamedDurations(client, cache, text_build(client))
-    source = (ROOT / f"crates/sim-data-profile/data/item_effects_{client}.rs").read_text()
+    source = (ROOT / f"crates/sim-data-profile/data/blizzard/item_effects_{client}.rs").read_text()
     effects = [tuple(map(int, row)) for row in ROW.findall(source)]
     spells = {spell for _, _, spell, trigger, _ in effects if trigger != LEARN and spell > 0}
     taught = {}

@@ -2,7 +2,7 @@
   "schema": "patch-api-wikitext-register/v1",
   "patch": "3.0.2",
   "source": {
-    "path": "data/patch-api/sources/3.0.2-api-changes.wikitext",
+    "path": "data/third-party/warcraft-wiki/patch-api/sources/3.0.2-api-changes.wikitext",
     "revid": 4638841,
     "sha256": "378d50cd422c48559714b2ddfe5f04942615d87cc131cc49eaf3e8622b326f2d"
   },

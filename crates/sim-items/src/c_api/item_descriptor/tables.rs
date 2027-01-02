@@ -8,9 +8,9 @@ use sim_base::c_api::item_descriptor::tables::unsigned;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 const GEM_PROPERTIES: &str =
-    include_str!("../../../../../data/item-descriptor/70391/gem-properties.tsv");
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/gem-properties.tsv");
 const SPELL_ENCHANTMENTS: &str =
-    include_str!("../../../../../data/item-descriptor/70391/spell-enchantments.tsv");
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/spell-enchantments.tsv");
 
 /// WM97 DQ4: `GemProperties` row selected by `ItemSparse.Gem_properties`.
 pub(super) struct GemProperty {

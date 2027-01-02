@@ -14,7 +14,7 @@ Initial cached sweep records 28 publication gaps. Two unused removed C_PvP membe
 
 ## Coverage ledger and boundaries
 
-[Ledger](../../../data/patch-api/sources/9.2.0-page-coverage.json) accounts for all **95 unique IDs**: 80 inventory, fourteen nonblank extract and one historical build caption. Twelve bounded-coverage rows prove current absence (including two closed retirements); 42 partial-development-green rows prove publication/registration only; 32 audit-pending rows comprise 26 publication gaps plus six summary contracts; nine metadata-only rows receive no runtime credit. [Gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.0-session-2026-10-07/p920-gap-review.json) gives every retained ID its literal, observation and specific missing-model/scope reason. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.0-session-2026-10-07/p920-extract-scout.json) maps all fourteen extract rows back to exact source lines.
+[Ledger](../../../data/project/patch-api/sources/9.2.0-page-coverage.json) accounts for all **95 unique IDs**: 80 inventory, fourteen nonblank extract and one historical build caption. Twelve bounded-coverage rows prove current absence (including two closed retirements); 42 partial-development-green rows prove publication/registration only; 32 audit-pending rows comprise 26 publication gaps plus six summary contracts; nine metadata-only rows receive no runtime credit. [Gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.0-session-2026-10-07/p920-gap-review.json) gives every retained ID its literal, observation and specific missing-model/scope reason. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.0-session-2026-10-07/p920-extract-scout.json) maps all fourteen extract rows back to exact source lines.
 
 Pending summary contracts: click-to-cast routing, mouseover target/modifier routing, device LED transitions, notch-aware layout, Cosmic combat-log school payload and raid-marker 9–18 rejection. No unrelated test or static declaration receives behavior credit. CMAA2Quality remains current default `3` versus historical page `2`; this is a separately reported default mismatch, not a new publication gap or justification to overwrite current retail state.
 
@@ -76,7 +76,7 @@ All commands explicitly run with this worktree as cwd; own target only. No agent
 ## Sources
 
 - [Source response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.0-session-2026-10-07/p920-fetch.json) — original revision and wikitext.
-- [Register](../../../data/patch-api/sources/9.2.0-wikitext-register.json) — every inventory ID.
+- [Register](../../../data/project/patch-api/sources/9.2.0-wikitext-register.json) — every inventory ID.
 - [Spec](../../specs/patch-9-2-0-publication-sweep.md) — proof requirements.
 - [Qualified scan](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.0-session-2026-10-07/p920-retirement-qualified.txt) and [bare scan](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.2.0-session-2026-10-07/p920-retirement-bare.txt) — read-only cached references.
 

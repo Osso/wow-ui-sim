@@ -1,6 +1,6 @@
 # Locale transforms
 
-PTR `C_Intl.TransformLocale(transform)` and `LuaLocaleContext:TransformLocale(transform)` return transformed current/context locale identifiers without mutating storage. Pinned declarations are in `data/patch-api/sources/12.1.5-register.json`.
+PTR `C_Intl.TransformLocale(transform)` and `LuaLocaleContext:TransformLocale(transform)` return transformed current/context locale identifiers without mutating storage. Pinned declarations are in `data/project/patch-api/sources/12.1.5-register.json`.
 
 ## What it must do
 

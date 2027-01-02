@@ -8,8 +8,8 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "crates/sim-data/data/encounter_events.rs"
-# (static name, label, data/db2 prefix, build)
+OUTPUT = ROOT / "crates/sim-data/data/blizzard/encounter_events.rs"
+# (static name, label, data/blizzard/db2 prefix, build)
 TABLES = (
     ("RETAIL", "Retail", "retail", "12.1.5.70783"),
     ("PTR", "PTR", "ptr", "12.1.7.70493"),
@@ -21,7 +21,7 @@ COLUMNS = ("ID", "SpellID", "Severity", STATE_COLUMN, "Flags", "IconFileDataID")
 
 
 def data_dir(prefix, build):
-    return ROOT / f"data/db2/{prefix}-{build}"
+    return ROOT / f"data/blizzard/db2/{prefix}-{build}"
 
 
 def sha256(path):

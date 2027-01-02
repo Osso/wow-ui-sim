@@ -1,4 +1,4 @@
-"""Generate data/prompts_kept_on_escape.txt: the PTR spells for which
+"""Generate data/blizzard/prompts_kept_on_escape.txt: the PTR spells for which
 `C_Spell.GetConfirmationPromptHideOnEscape` gives false.
 
 The first Apply Aura effect of a spell with the aura type 394 or 469 decides: its second misc value is not 0
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/prompts_kept_on_escape.txt"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/prompts_kept_on_escape.txt"
 APPLY_AURA = "6"
 PROMPT_AURAS = ("394", "469")
 

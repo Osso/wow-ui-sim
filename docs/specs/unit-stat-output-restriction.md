@@ -1,6 +1,6 @@
 # Unit-stat output restriction
 
-The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) marks exactly 50 player/unit stat APIs `SecretWhenUnitStatsRestricted`. This bounded implementation covers secrecy for 40 existing concrete default-retail functions, not native parity of their underlying stat models.
+The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) marks exactly 50 player/unit stat APIs `SecretWhenUnitStatsRestricted`. This bounded implementation covers secrecy for 40 existing concrete default-retail functions, not native parity of their underlying stat models.
 
 ## What it must do
 
@@ -41,7 +41,7 @@ All 40 existing APIs below are implemented; batch7 restriction fixtures PASS 4/4
 
 ## Batch52 exact-row annotation audit — 2026-10-01
 
-Scope: five retained IDs only. Literal deltas in the [retained GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) are quoted below; line numbers identify the added annotation. Each adds output restriction only, not a signature, ordinary value, argument policy, or native activation rule.
+Scope: five retained IDs only. Literal deltas in the [retained GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) are quoted below; line numbers identify the added annotation. Each adds output restriction only, not a signature, ordinary value, argument policy, or native activation rule.
 
 | Exact retained ID | Literal source delta | Existing concrete fixture (ordered results) | Model limits, separate from annotation mechanism |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Prior40-API partial capability, other unaccepted source rows and broad unchecked
 
 ## Batch54 exact-eight annotation supplement — 2026-10-02
 
-Scope: numeric output wrapping on the current explicit player outputs for exactly eight retained rows. Full subject blocks in the [retained source](../../data/patch-api/sources/12.0.5-api-changes.txt) and full [register](../../data/patch-api/sources/12.0.5-register.json) records were inspected: each contains only the literal delta `+ SecretWhenUnitStatsRestricted`, with the exact added-line ID below. No signature, formula, selector policy or activation change is present in these eight source blocks. All eight [page-coverage records](../../data/patch-api/sources/12.0.5-page-coverage.json) remain `audit-pending`, with empty capabilities.
+Scope: numeric output wrapping on the current explicit player outputs for exactly eight retained rows. Full subject blocks in the [retained source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) and full [register](../../data/project/patch-api/sources/12.0.5-register.json) records were inspected: each contains only the literal delta `+ SecretWhenUnitStatsRestricted`, with the exact added-line ID below. No signature, formula, selector policy or activation change is present in these eight source blocks. All eight [page-coverage records](../../data/project/patch-api/sources/12.0.5-page-coverage.json) remain `audit-pending`, with empty capabilities.
 
 The cached retail `Blizzard_APIDocumentationGenerated/{PlayerScript,Unit}Documentation.lua` declarations were also inspected in full for these functions. All eight declare `SecretWhenUnitStatsRestricted = true`. `GetCombatRatingBonus` takes nonnil `ratingIndex: luaIndex` and declares a nullable numeric result; `GetVersatilityBonus` takes nonnil `combatRating: luaIndex` and declares a nonnil numeric result. Both, and the two Unit queries taking nonnil `unit: UnitToken`, declare `SecretArguments = "AllowedWhenUntainted"`. That existing declaration is not an additional delta in these retained rows or proof of selector compliance. The other four player functions declare no arguments. Ordered return names below come from those declarations; all results except the rating-bonus result are declared nonnil numbers. Cached declarations are contract context, not native execution evidence.
 
@@ -159,7 +159,7 @@ Main-supplied data commit `ec7386f86` promotes these four rows/adds one capabili
 
 ## B83 exact486 annotation supplement — 2026-10-03
 
-Scope: **`global api-PlayerScript GetSpellCritChance-486` only**. [Retained source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 485–486 read `PlayerScript GetSpellCritChance` / `+ SecretWhenUnitStatsRestricted`; the [register](../../data/patch-api/sources/12.0.5-register.json) record is `kind: delta`, `source_lines: [486]`. The delta adds an output annotation only: no signature, argument, formula or activation change.
+Scope: **`global api-PlayerScript GetSpellCritChance-486` only**. [Retained source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 485–486 read `PlayerScript GetSpellCritChance` / `+ SecretWhenUnitStatsRestricted`; the [register](../../data/project/patch-api/sources/12.0.5-register.json) record is `kind: delta`, `source_lines: [486]`. The delta adds an output annotation only: no signature, argument, formula or activation change.
 
 Cached retail `Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua` lines 895–903 declare `SecretWhenUnitStatsRestricted = true` and one nonnil `result: number`. The declaration has **no `Arguments` and no `SecretArguments`**, so B82's original-school authentication guard has no counterpart here and is not copied. Cached declarations are contract context, not native execution evidence.
 
@@ -192,11 +192,11 @@ Main accepts an independent GPT-6.1-sol read-only audit of the supplement at `49
 
 Evidence class: fresh source inspection plus the **committed** B82 record, which states an aggregate "4 existing restriction controls" PASS at `d21d4a208`, not four individually named raw result lines. No test, build, check, formatter or startup ran for B83. Raw `/tmp/patch-12.0.5-*` artifacts were absent on the audit host, so historical PASS, timings and hashes are not independently re-established. The audit report (SHA256 `d82dd28128ae506dc3cbcd74e43a07a368f6150711e3eb72ee2894b869551517`) lives in a session scratchpad and is not durable; this section is the retained record.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): row486 `bounded-coverage` under new capability `spell-crit-restricted-output`; **87 capabilities/362 ordered IDs; 164 pending/180 bounded/11 partial/7 metadata**. Other 361 rows and prior 86 capabilities unchanged. Limits above, B82's qualified check protocol and all prior partial/annotation scopes stay as recorded. No neighboring row, native, older-profile or full-suite credit; audit remains in progress.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): row486 `bounded-coverage` under new capability `spell-crit-restricted-output`; **87 capabilities/362 ordered IDs; 164 pending/180 bounded/11 partial/7 metadata**. Other 361 rows and prior 86 capabilities unchanged. Limits above, B82's qualified check protocol and all prior partial/annotation scopes stay as recorded. No neighboring row, native, older-profile or full-suite credit; audit remains in progress.
 
 ## B84 exact474/476 annotation supplement — 2026-10-03
 
-Scope: **`global api-PlayerScript GetRangedCritChance-474` and `global api-PlayerScript GetRangedHaste-476` only**. [Retained source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 473–476 give each subject the single delta `+ SecretWhenUnitStatsRestricted`; both [register](../../data/patch-api/sources/12.0.5-register.json) records are `kind: delta` with `source_lines` `[474]` and `[476]`. Output annotations only.
+Scope: **`global api-PlayerScript GetRangedCritChance-474` and `global api-PlayerScript GetRangedHaste-476` only**. [Retained source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 473–476 give each subject the single delta `+ SecretWhenUnitStatsRestricted`; both [register](../../data/project/patch-api/sources/12.0.5-register.json) records are `kind: delta` with `source_lines` `[474]` and `[476]`. Output annotations only.
 
 Cached retail `PlayerScriptDocumentation.lua` lines 745–753 and 755–763 declare `SecretWhenUnitStatsRestricted = true` and one nonnil `result: number` each, with no `Arguments` and no `SecretArguments`. Contract context, not native execution evidence.
 
@@ -225,11 +225,11 @@ Its one failed sub-item was the supplement's repository-wide "only" claim about 
 
 Evidence class: fresh source inspection plus the committed B82 aggregate record, as for [B83](#b83-independent-bounded-acceptance--2026-10-03). No test, build, check, formatter or startup ran for B84; raw `/tmp/patch-12.0.5-*` artifacts absent. The audit report (SHA256 `0775c67b49eb6e3a491795fc65e046fa96afeac62b506d07eb0d973a28c11d7f`) lives in a session scratchpad and is not durable; this section is the retained record.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows474/476 `bounded-coverage` under new capability `ranged-crit-haste-restricted-outputs`; **88 capabilities/362 ordered IDs; 162 pending/182 bounded/11 partial/7 metadata**. Other 360 rows and prior 87 capabilities unchanged. No ranged-specific model, native, older-profile or full-suite credit; audit remains in progress.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows474/476 `bounded-coverage` under new capability `ranged-crit-haste-restricted-outputs`; **88 capabilities/362 ordered IDs; 162 pending/182 bounded/11 partial/7 metadata**. Other 360 rows and prior 87 capabilities unchanged. No ranged-specific model, native, older-profile or full-suite credit; audit remains in progress.
 
 ## B85 exact502/508/512 annotation supplement — 2026-10-03
 
-Scope: **`global api-Unit UnitAttackPower-502`, `global api-Unit UnitRangedAttackPower-508` and `global api-Unit UnitSpellHaste-512` only**. [Retained source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 501–502, 507–508 and 511–512 give each subject the single delta `+ SecretWhenUnitStatsRestricted`. Output annotations only.
+Scope: **`global api-Unit UnitAttackPower-502`, `global api-Unit UnitRangedAttackPower-508` and `global api-Unit UnitSpellHaste-512` only**. [Retained source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 501–502, 507–508 and 511–512 give each subject the single delta `+ SecretWhenUnitStatsRestricted`. Output annotations only.
 
 Cached retail `UnitDocumentation.lua` function declarations (lines 654–670, 2855–2871, 3023–3037) carry `SecretWhenUnitStatsRestricted = true`, nonnil `unit: UnitToken` and `SecretArguments = "AllowedWhenUntainted"`. That argument policy is an existing declaration, not a delta in these rows and not proof of selector compliance. Returns: `attackPower, posBuff, negBuff` (three nonnil numbers) for both attack-power queries; one nonnil `result` for spell haste. Same-named `Type = "Event"` entries in that file are unrelated.
 
@@ -262,4 +262,4 @@ It also established that the reused B82 record cannot prove compiled-source equi
 
 The audit report (SHA256 `6c08fc4a4a6ddfe9bb80c8aaa2a2ac15db2c69d2eb82bb3af789c9232c7bb41e`) and run log live in a session scratchpad and are not durable; this section is the retained record.
 
-[Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): rows502/508/512 `bounded-coverage` under new capability `attack-power-spell-haste-restricted-outputs`; **89 capabilities/362 ordered IDs; 159 pending/185 bounded/11 partial/7 metadata**. Rows478/504 stay `audit-pending`. No native formula, selector, nonplayer, older-profile or full-suite credit; audit remains in progress.
+[Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): rows502/508/512 `bounded-coverage` under new capability `attack-power-spell-haste-restricted-outputs`; **89 capabilities/362 ordered IDs; 159 pending/185 bounded/11 partial/7 metadata**. Rows478/504 stay `audit-pending`. No native formula, selector, nonplayer, older-profile or full-suite credit; audit remains in progress.

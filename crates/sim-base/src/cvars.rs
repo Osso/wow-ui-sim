@@ -520,7 +520,7 @@ fn insert_spellings(
     defaults: &HashMap<String, String>,
     original_names: &mut HashMap<String, String>,
 ) {
-    let spellings = include_str!("../../../data/cvars-info/spellings.txt");
+    let spellings = include_str!("../../../data/third-party/wowless/cvars-info/spellings.txt");
     for name in spellings.lines() {
         let key = name.to_lowercase();
         if defaults.contains_key(&key) {
@@ -529,8 +529,8 @@ fn insert_spellings(
     }
 }
 
-/// The wowless captures leave this native CVar out by name (`data/cvars-info/provenance.json`).
-/// Default: `data/patch-api/sources/9.1.5-api-changes.wikitext:227` and `3.4.1-api-changes.wikitext:353`.
+/// The wowless captures leave this native CVar out by name (`data/third-party/wowless/cvars-info/provenance.json`).
+/// Default: `data/third-party/warcraft-wiki/patch-api/sources/9.1.5-api-changes.wikitext:227` and `3.4.1-api-changes.wikitext:353`.
 #[cfg(not(feature = "client-wrath"))]
 fn insert_capture_excluded_cvar(
     defaults: &mut HashMap<String, String>,
@@ -776,10 +776,10 @@ fn insert_script_bucket_cvars(
 /// Collections journal CVar shipped by the PTR and WowForever pins only.
 ///
 /// The pinned CVar dumps list it with `default=1` and `scope=Account`:
-/// `data/patch-api/source-cache/legacy-2026-10-09/1.60.1-wikitext.txt:2046`
-/// and `data/patch-api/sources/12.1.7-inherited-1.60.1.wikitext:1986`. The
+/// `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/1.60.1-wikitext.txt:2046`
+/// and `data/third-party/warcraft-wiki/patch-api/sources/12.1.7-inherited-1.60.1.wikitext:1986`. The
 /// Wowless catalogs carry the same account flag on PTR
-/// (`crates/sim-data-profile/data/cvar_info_ptr.rs:1153`) and WowForever
+/// (`crates/sim-data-profile/data/third-party/wowless/cvar_info_ptr.rs:1153`) and WowForever
 /// (`cvar_info_wowforever.rs:1161`). The Retail 12.1.5 catalog omits the name
 /// and no Retail pin consumes it, so it stays unregistered on the other
 /// profiles.
@@ -840,7 +840,7 @@ const FOREVER_PROFILE_CVARS: &[(&str, &str)] = &[
     ("GamepadPossessBarOverride", "1"),
     ("GamepadStanceBarOverride", "3"),
     // Clean-room 2026-12-20 item 11: Forever 70707 float registrations.
-    // Six-decimal text is INFERRED from data/patch-api/sources/
+    // Six-decimal text is INFERRED from data/third-party/warcraft-wiki/patch-api/sources/
     // 12.1.0-api-changes.wikitext:1322 and :1333.
     ("GamePadCameraPitchSpeed", "1.000000"),
     ("GamePadCameraYawSpeed", "1.300000"),

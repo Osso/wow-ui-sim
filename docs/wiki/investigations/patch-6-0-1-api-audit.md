@@ -14,7 +14,7 @@ Fresh MediaWiki pageid **3058** fetch on **2026-10-08** pins revision **31159**,
 
 ## Discovery and retirement decisions
 
-[Source provenance](../../../data/patch-api/sources/6.0.1-api-changes.provenance.json) and [complete fetch](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/6.0.1-session-2026-10-08/p601-fetch.json) preserve the literal redirect without following it. [Register](../../../data/patch-api/sources/6.0.1-wikitext-register.json), [extract](../../../data/patch-api/sources/6.0.1-api-changes.txt) and [ledger](../../../data/patch-api/sources/6.0.1-page-coverage.json) use existing defaults; no extractor/generator changes.
+[Source provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/6.0.1-api-changes.provenance.json) and [complete fetch](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/6.0.1-session-2026-10-08/p601-fetch.json) preserve the literal redirect without following it. [Register](../../../data/project/patch-api/sources/6.0.1-wikitext-register.json), [extract](../../../data/third-party/warcraft-wiki/patch-api/sources/6.0.1-api-changes.txt) and [ledger](../../../data/project/patch-api/sources/6.0.1-page-coverage.json) use existing defaults; no extractor/generator changes.
 
 The prefork sweep has the three required one-line placeholders first: 6.0.2, 6.1.0, 6.2.0. Merged 6.2.2, 6.2.4 and every newer register follow. An empty passing sweep proves harness execution, not target-page API parity.
 
@@ -33,7 +33,7 @@ Initial discovery/all-sweep failures (JSON map supplied instead of the required 
 ## Sources
 
 - [Publication spec](../../specs/patch-6-0-1-publication-sweep.md).
-- [Pinned wikitext](../../../data/patch-api/sources/6.0.1-api-changes.wikitext).
+- [Pinned wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/6.0.1-api-changes.wikitext).
 - [Binding handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 
 ## See Also

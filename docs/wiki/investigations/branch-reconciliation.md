@@ -36,7 +36,7 @@ Reconciled 36 non-patch-equivalent commits in seven branch groups. Initial maste
 | classic | `858939819` | present | `d8e8b1ad1`; `lua_errors.rs` exec-lua stdout routing |
 | classic | `56f064de7` | present | `156fadbd9`; bootstrap nil guard plus modeled `inventory_verbs.rs:drop_cursor_money` |
 | classic | `83949f0b9` | present | `f0949bc44`; formatting/module order preserved, subsequent cache-path rewrites supersede old formatting hunks |
-| classic | `a687ee7cd` | present | `69a2b41d8`; Gethe Wrath migration retained historically; current `data/blizzard-ui-files/wrath.txt` owns runtime source selection |
+| classic | `a687ee7cd` | present | `69a2b41d8`; Gethe Wrath migration retained historically; current `data/blizzard/blizzard-ui-files/wrath.txt` owns runtime source selection |
 | classic | `0ca60061b` | present | `acb7d9ca6`; `tests/pandaria_installed_addons.rs`, consolidated integration harness |
 | classic | `3a5b9c814` | present | `eca764ef7`; `toc/mod.rs:game_subdir`, Mists expansion helpers |
 | classic | `afe91a576` | present | `70f713a94`; Mists forbidden-frame forwarding, template texture aliases, relocated source patches |

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 family_source, specialization_source = (Path(arg) for arg in sys.argv[1:3])
-output = Path(__file__).resolve().parents[1] / "crates/sim-data/data/pet_talent_trees.rs"
+output = Path(__file__).resolve().parents[1] / "crates/sim-data/data/blizzard/pet_talent_trees.rs"
 
 
 def read_rows(path):

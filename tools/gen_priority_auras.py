@@ -1,4 +1,4 @@
-"""Generate data/priority_auras.tsv: the spells of C_Spell.IsPriorityAura for each client.
+"""Generate data/blizzard/priority_auras.tsv: the spells of C_Spell.IsPriorityAura for each client.
 
 A spell is in the list if SpellMisc.Attributes_14 has the mask 256 (clean room answer 496, Q1).
 The client reads the row of the current difficulty. No spell has rows that differ in this bit;
@@ -11,7 +11,7 @@ from pathlib import Path
 from classic_db2 import Tables, cache_argument
 from gen_item_use import effect_build
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/priority_auras.tsv"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/priority_auras.tsv"
 CLIENTS = ("retail", "ptr", "wowforever", "mists", "wrath", "era")
 PRIORITY_AURA = 0x100
 

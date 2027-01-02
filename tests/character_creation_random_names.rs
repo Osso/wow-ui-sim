@@ -11,9 +11,10 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 
 #[cfg(not(feature = "client-wowforever"))]
-const NAMES: &str = include_str!("../data/db2/retail-12.1.5.70961/character-names.json");
+const NAMES: &str = include_str!("../data/blizzard/db2/retail-12.1.5.70961/character-names.json");
 #[cfg(feature = "client-wowforever")]
-const NAMES: &str = include_str!("../data/db2/wowforever-1.60.1.71139/character-names.json");
+const NAMES: &str =
+    include_str!("../data/blizzard/db2/wowforever-1.60.1.71139/character-names.json");
 
 const HUMAN: i64 = 1;
 const GNOME: i64 = 7;

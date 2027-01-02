@@ -1,6 +1,6 @@
 # Housing catalog explicit aggregates
 
-Bounded 12.0.5 input/test contract for `HousingCatalogEntryInfo.totalNumStored` and `totalNumPlaced`, owned by `src/c_api/c_housing/catalog.rs`. Exact source rows: `structures-HousingCatalogEntryInfo-650` (`+ totalNumStored`) and `structures-HousingCatalogEntryInfo-651` (`+ totalNumPlaced`) in [the source register](../../data/patch-api/sources/12.0.5-register.json). No row-completion or native-parity claim. See [C API placement rules](../../AGENTS.md#c-api-boundary) for subsystem placement.
+Bounded 12.0.5 input/test contract for `HousingCatalogEntryInfo.totalNumStored` and `totalNumPlaced`, owned by `src/c_api/c_housing/catalog.rs`. Exact source rows: `structures-HousingCatalogEntryInfo-650` (`+ totalNumStored`) and `structures-HousingCatalogEntryInfo-651` (`+ totalNumPlaced`) in [the source register](../../data/project/patch-api/sources/12.0.5-register.json). No row-completion or native-parity claim. See [C API placement rules](../../AGENTS.md#c-api-boundary) for subsystem placement.
 
 ## What it must do
 
@@ -52,7 +52,7 @@ Fresh independent `cargo fmt --check` and `cargo check` each exit **0** at docs 
 
 ### Reconciled batch27 raw output proof — 2026-10-01
 
-Exact [source register](../../data/patch-api/sources/12.0.5-register.json) rows `structures-HousingCatalogEntryInfo-653` through `-657` remove, respectively, `showQuantity`, `quantity`, `numPlaced`, `customizations`, and `dyeIDs`. Already-bounded row `-652` removes `entryID`, retained here as a control.
+Exact [source register](../../data/project/patch-api/sources/12.0.5-register.json) rows `structures-HousingCatalogEntryInfo-653` through `-657` remove, respectively, `showQuantity`, `quantity`, `numPlaced`, `customizations`, and `dyeIDs`. Already-bounded row `-652` removes `entryID`, retained here as a control.
 
 - [x] `raw_entry_snapshots_omit_removed_fields_after_legacy_injection` exercises all three raw getters on the populated base fixture with `Some(37)` stored and `Some(11)` placed. It asserts concrete current identity, item, name, trophy flag and aggregate fields, plus `rawget == nil` for all five removed names and `entryID`; not absence on a missing record.
 - [x] Injecting legacy fields into each returned Lua snapshot leaves subsequent fresh results from all three getters populated and alias-free, while the injected snapshots retain their local fields.

@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const PIN: &str = include_str!("../../../../data/blizzard-ui-builds/wrath.json");
+const PIN: &str = include_str!("../../../../data/blizzard/blizzard-ui-builds/wrath.json");
 
 pub(super) fn sync_from_snapshot(
     snapshot: &Path,

@@ -1,6 +1,6 @@
 # Patch 7.1.0 publication sweep
 
-Audit the [pinned Warcraft Wiki page](../../data/patch-api/sources/7.1.0-api-changes.wikitext), revision 3742660. Current publication is not historical/native parity; see [audit](../wiki/investigations/patch-7-1-0-api-audit.md).
+Audit the [pinned Warcraft Wiki page](../../data/third-party/warcraft-wiki/patch-api/sources/7.1.0-api-changes.wikitext), revision 3742660. Current publication is not historical/native parity; see [audit](../wiki/investigations/patch-7-1-0-api-audit.md).
 
 ## What it must do
 
@@ -22,7 +22,7 @@ Audit the [pinned Warcraft Wiki page](../../data/patch-api/sources/7.1.0-api-cha
 - `tools/gen_patch_wikitext_register.py`: existing opt-in top-level API bullets plus additive `--legacy-widget-cvar-bullets` parser.
 - `tests/patch_7_1_0_publication_sweep.rs`: cached publication; 7.2.0 placeholder precedes 7.2.5 and all merged later registers.
 - `tests/patch_7_1_0_behavior.rs`: inherited clipping state and real catalog binding/expansion/base item level.
-- `data/patch-api/sources/7.1.0-page-coverage.json`: occurrence ledger, bounded credit and explicit pending contracts.
+- `data/project/patch-api/sources/7.1.0-page-coverage.json`: occurrence ledger, bounded credit and explicit pending contracts.
 - `data/patch-api/evidence/7.1.0-session-2026-10-08/validate.py`: read-only historical scope and hashed proof validation.
 
 ## Tests asserting this spec

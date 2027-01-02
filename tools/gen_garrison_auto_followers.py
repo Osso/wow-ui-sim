@@ -2,7 +2,7 @@
 """Generate the auto-combat spells of the garrison followers that have a combatant.
 
 Usage: tools/gen_garrison_auto_followers.py [--cache DIR]
-Writes crates/sim-data/data/garrison_auto_followers.rs. Retail and PTR have the same rows;
+Writes crates/sim-data/data/blizzard/garrison_auto_followers.rs. Retail and PTR have the same rows;
 Forever has neither table.
 """
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import Tables
 
-OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data/data/garrison_auto_followers.rs"
+OUTPUT = Path(__file__).resolve().parent.parent / "crates/sim-data/data/blizzard/garrison_auto_followers.rs"
 SPELL_COLUMNS = ("AttackSpellID", "AbilitySpellID", "AbilitySpellID2", "PassiveSpellID")
 
 

@@ -1,6 +1,6 @@
 # Faction paragon storage level
 
-`C_Reputation.GetFactionParagonInfo` exposes seeded per-faction state through `src/c_api/c_reputation.rs`. The pinned [12.0.0 contract](../../data/patch-api/sources/12.0.0-register.json) adds numeric `paragonStorageLevel` after the existing five returns.
+`C_Reputation.GetFactionParagonInfo` exposes seeded per-faction state through `src/c_api/c_reputation.rs`. The pinned [12.0.0 contract](../../data/project/patch-api/sources/12.0.0-register.json) adds numeric `paragonStorageLevel` after the existing five returns.
 
 ## What it must do
 

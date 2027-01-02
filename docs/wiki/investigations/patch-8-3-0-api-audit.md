@@ -4,7 +4,7 @@ Warcraft Wiki **Patch 8.3.0/API changes**, page **109654**, revision **6471393**
 
 ## Source and markup boundary
 
-[API response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.0-session-2026-10-08/p830-fetch.json) retains exact raw wikitext, fetched through browser navigation to the MediaWiki revisions API. [Provenance](../../../data/patch-api/sources/8.3.0-api-changes.provenance.json) records both generator and extractor flags.
+[API response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.0-session-2026-10-08/p830-fetch.json) retains exact raw wikitext, fetched through browser navigation to the MediaWiki revisions API. [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.3.0-api-changes.provenance.json) records both generator and extractor flags.
 
 **224 inventory occurrences** comprise 220 consolidated rows plus four explicit late-build additions. Consolidated columns: Global API 123 added / 42 removed; Widgets 2 / 2; Events 39 / 6; CVars 5 / 1. All eight numerical headers match parsed counts. The removed CVars-column item is expressly a command, `DumpSoundKits`, not a CVar. Four additional Diffs identities are C_AzeriteEssence.GetNumUsableEssences, C_Item.IsItemCorruptable, TargetSpellHasApplyCorruption and LFG_GROUP_DELISTED_LEADERSHIP_CHANGE. The two corruption helpers are absent under later removals; the event registers; the Azerite producer remains a gap.
 
@@ -20,7 +20,7 @@ New opt-in `--legacy-column-headers` retains prose numerical headers and command
 | Non-inventory summary | Every occurrence retained | One Auction House revamp statement pending | No inferred historical overhaul parity |
 | Source reproducibility | 36 registers byte-identical; own saved extract reproduces | Three inherited 12.x extract failures unchanged | Exact recorded flags where available; old inferred recipes labeled |
 
-[Occurrence ledger](../../../data/patch-api/sources/8.3.0-page-coverage.json) accounts for **244 unique IDs**: 224 inventory, sixteen extract, four build/comparison-caption contexts. Statuses: **58 bounded-coverage**, **125 partial-development-green**, **42 audit-pending**, **19 metadata-only**. Pending rows are 41 publication gaps plus the broad Auction House revamp statement. Duplicate extract bullets link all four late-build inventory IDs and carry no independent runtime credit. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.0-session-2026-10-08/p830-extract-scout.json) maps every literal to exact raw and extract lines. Numerical headers remain separate register metadata; no captions are omitted.
+[Occurrence ledger](../../../data/project/patch-api/sources/8.3.0-page-coverage.json) accounts for **244 unique IDs**: 224 inventory, sixteen extract, four build/comparison-caption contexts. Statuses: **58 bounded-coverage**, **125 partial-development-green**, **42 audit-pending**, **19 metadata-only**. Pending rows are 41 publication gaps plus the broad Auction House revamp statement. Duplicate extract bullets link all four late-build inventory IDs and carry no independent runtime credit. [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.0-session-2026-10-08/p830-extract-scout.json) maps every literal to exact raw and extract lines. Numerical headers remain separate register metadata; no captions are omitted.
 
 [Per-ID gap review](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.3.0-session-2026-10-08/p830-gap-review.json) retains every exact source line, expectation, observation and producer/lifecycle/migration boundary. Missing replication snapshots, calendar/editor state, GUID mappings, talent progression, corruption/GUID locks, item-interaction sessions, threat providers, token sale, power-bar metadata, timing-mode and pet stance producers are not replaced with constants/no-ops. Lazy namespace lookup fabrication receives no raw-publication credit.
 
@@ -95,7 +95,7 @@ Publication/absence only. Passing requires the exact reviewed gap identities, no
 
 ## Sources
 
-- [Pinned raw source](../../../data/patch-api/sources/8.3.0-api-changes.wikitext), [extract](../../../data/patch-api/sources/8.3.0-api-changes.txt), [register](../../../data/patch-api/sources/8.3.0-wikitext-register.json), [provenance](../../../data/patch-api/sources/8.3.0-api-changes.provenance.json).
+- [Pinned raw source](../../../data/third-party/warcraft-wiki/patch-api/sources/8.3.0-api-changes.wikitext), [extract](../../../data/third-party/warcraft-wiki/patch-api/sources/8.3.0-api-changes.txt), [register](../../../data/project/patch-api/sources/8.3.0-wikitext-register.json), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.3.0-api-changes.provenance.json).
 - [Specification](../../specs/patch-8-3-0-publication-sweep.md).
 - [Prior audit](patch-8-3-7-api-audit.md), [9.0.1 audit](patch-9-0-1-api-audit.md).
 

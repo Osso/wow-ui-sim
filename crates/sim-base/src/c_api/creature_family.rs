@@ -1,14 +1,18 @@
 use std::sync::LazyLock;
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-const ROWS: &str = include_str!("../../../../data/db2/retail-12.1.5.70688/CreatureFamily.tsv");
+const ROWS: &str =
+    include_str!("../../../../data/blizzard/db2/retail-12.1.5.70688/CreatureFamily.tsv");
 #[cfg(feature = "client-wowforever")]
-const ROWS: &str = include_str!("../../../../data/db2/wowforever-1.60.1.70707/CreatureFamily.tsv");
+const ROWS: &str =
+    include_str!("../../../../data/blizzard/db2/wowforever-1.60.1.70707/CreatureFamily.tsv");
 /// INFERRED: Wrath has the names of Mists; its own rows are not in the tables of this project.
 #[cfg(any(feature = "client-mists", feature = "client-wrath"))]
-const ROWS: &str = include_str!("../../../../data/db2/mists-5.5.4.70268/CreatureFamily.tsv");
+const ROWS: &str =
+    include_str!("../../../../data/blizzard/db2/mists-5.5.4.70268/CreatureFamily.tsv");
 #[cfg(vanilla_client_api)]
-const ROWS: &str = include_str!("../../../../data/db2/era-1.15.9.70003/CreatureFamily.tsv");
+const ROWS: &str =
+    include_str!("../../../../data/blizzard/db2/era-1.15.9.70003/CreatureFamily.tsv");
 
 pub struct CreatureFamily {
     pub id: u32,

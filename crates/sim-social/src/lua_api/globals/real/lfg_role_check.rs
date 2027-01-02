@@ -1,5 +1,5 @@
 //! LFG role check in progress (`GetLFGRoleUpdate`, Retail secure publication
-//! `data/secure-publication/retail-12-1-5-70688.csv`).
+//! `data/project/secure-publication/retail-12-1-5-70688.csv`).
 //!
 //! Returns `inProgress, slots, members, category, lfgID, isBattleground`, the
 //! order read by `LFGUtilShared.lua` `GetLFGMode` and `QueueStatusFrame.lua`.

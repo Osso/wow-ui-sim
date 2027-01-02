@@ -12,14 +12,14 @@ Selected target as of **2026-10-23**: product `wowt`, version **12.1.7.70493**, 
 
 - Exact public Gethe `ptr` revision whose `version.txt` is `12.1.7.70493`; revision `2cdbc7ff511ec6a8c2f4f8341accd1da44a3c9af`.
 - Hash-verified 70493 Blizzard build/CDN configs, root and neutral/enUS TVFS files, download manifest and archive indexes. The install content key must come from the authenticated build config, not the product-config hash above.
-- Refreshed community listfile and `data/wow-ui-sim-listfile.csv` for FileDataID-to-path mapping. Missing IDs may map only through a unique verified source content key.
+- Refreshed community listfile and `data/third-party/wow-listfile/wow-ui-sim-listfile.csv` for FileDataID-to-path mapping. Missing IDs may map only through a unique verified source content key.
 
 ## Regenerate
 
 After resume and advertised-host RED→GREEN and authenticated metadata acquisition, bind the exact 70493 Gethe revision in `PINNED_GETHE_REVISION` and runtime expectations, and the authenticated install key in runtime expectations. Then, from the lane checkout:
 
 ```text
-python3 tools/gen_blizzard_ui_content_index.py --metadata-prefix <verified-70493-prefix> --source-dir <exact-70493-checkout>/Interface/AddOns --output data/blizzard-ui-builds/ptr.json
+python3 tools/gen_blizzard_ui_content_index.py --metadata-prefix <verified-70493-prefix> --source-dir <exact-70493-checkout>/Interface/AddOns --output data/blizzard/blizzard-ui-builds/ptr.json
 python3 tools/gen_blizzard_ui_manifest.py ptr
 python3 tools/gen_limited_listfile.py
 ```
@@ -46,9 +46,9 @@ Core metadata used eight bounded GETs. All 1,422 selected archive footer identit
 
 | Generated file | SHA256 |
 |---|---|
-| `data/blizzard-ui-builds/ptr.json` | `e84a8de626166c53d7cccbe0cba65e141488f8cf315d4b03a36c4f181585da00` |
-| `data/blizzard-ui-files/ptr.txt` | `ba4414999237ad7b50de73a2a61d7dd18fee31b2f2c3b70d5a21ad3cdc34d328` |
-| `data/wow-ui-sim-listfile.csv` | `a86b1ee3173d04cb1e2d60128411d0d38a6bbcbc123af1f8c402be2fe9a9e36f` |
+| `data/blizzard/blizzard-ui-builds/ptr.json` | `e84a8de626166c53d7cccbe0cba65e141488f8cf315d4b03a36c4f181585da00` |
+| `data/blizzard/blizzard-ui-files/ptr.txt` | `ba4414999237ad7b50de73a2a61d7dd18fee31b2f2c3b70d5a21ad3cdc34d328` |
+| `data/third-party/wow-listfile/wow-ui-sim-listfile.csv` | `a86b1ee3173d04cb1e2d60128411d0d38a6bbcbc123af1f8c402be2fe9a9e36f` |
 
 ## 70493 source and interrupted-resume proof
 

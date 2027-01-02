@@ -323,7 +323,7 @@ class ExtractTests(unittest.TestCase):
                          ' AreaPOIInfo\n   + 13: addPaddingAboveWidgets\n')
 
     def test_12_0_0_plaintext_stays_identical(self):
-        sources = ROOT / 'data/patch-api/sources'
+        sources = ROOT / 'data/third-party/warcraft-wiki/patch-api/sources'
         self.assertEqual(
             extract_text((sources / '12.0.0-api-changes.wikitext').read_text()),
             (sources / '12.0.0-api-changes.txt').read_text())

@@ -11,7 +11,7 @@ C_Item queries share item identity conversion. Retail build 70688 evidence is re
 
 ## How it works
 
-- Generated catalog: `crates/sim-data/data/items.rs`.
+- Generated catalog: `crates/sim-data/data/blizzard/items.rs`.
 
 ## Implementation inventory
 

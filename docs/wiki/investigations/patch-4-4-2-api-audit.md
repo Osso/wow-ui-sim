@@ -4,7 +4,7 @@ Source accounting only, verified source identity 2026-10-08. Pinned Warcraft Wik
 
 ## Exact row/proof matrix
 
-The [ledger](../../../data/patch-api/sources/4.4.2-page-coverage.json) accounts for every nonblank source line; blank lines 2 and 5 are retained in source/plaintext but create no capability rows.
+The [ledger](../../../data/project/patch-api/sources/4.4.2-page-coverage.json) accounts for every nonblank source line; blank lines 2 and 5 are retained in source/plaintext but create no capability rows.
 
 | Source ID | Wikitext/text line | Content | Classification | Proof limit |
 |---|---:|---|---|---|
@@ -37,8 +37,8 @@ The [5.5.4 audit](patch-5-5-4-api-audit.md) separates Mists Classic 505xx from h
 
 ## Sources
 
-- [Pinned wikitext](../../../data/patch-api/sources/4.4.2-api-changes.wikitext), [returned response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.2-session-2026-10-08/source-response.json), [provenance](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.2-session-2026-10-08/source-pin.json).
-- [Source-only ledger](../../../data/patch-api/sources/4.4.2-page-coverage.json), [spec](../../specs/patch-4-4-2-source-accounting.md).
+- [Pinned wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/4.4.2-api-changes.wikitext), [returned response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.2-session-2026-10-08/source-response.json), [provenance](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/4.4.2-session-2026-10-08/source-pin.json).
+- [Source-only ledger](../../../data/project/patch-api/sources/4.4.2-page-coverage.json), [spec](../../specs/patch-4-4-2-source-accounting.md).
 - [Handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md): prior audit context; its runtime/delegation/merge workflow is excluded by this task's explicit source-only scope.
 
 ## See Also

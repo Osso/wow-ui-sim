@@ -66,14 +66,16 @@ struct RaceText {
 fn catalog() -> &'static RaceCatalog {
     static CATALOG: OnceLock<RaceCatalog> = OnceLock::new();
     #[cfg(feature = "client-retail")]
-    const DATA: &str =
-        include_str!("../../../../../data/character-creation/retail-12.1.5.70688-races.json");
+    const DATA: &str = include_str!(
+        "../../../../../data/blizzard/character-creation/retail-12.1.5.70688-races.json"
+    );
     #[cfg(feature = "client-ptr")]
     const DATA: &str =
-        include_str!("../../../../../data/character-creation/ptr-12.1.7.70493-races.json");
+        include_str!("../../../../../data/blizzard/character-creation/ptr-12.1.7.70493-races.json");
     #[cfg(feature = "client-wowforever")]
-    const DATA: &str =
-        include_str!("../../../../../data/character-creation/wowforever-1.60.1.71619-races.json");
+    const DATA: &str = include_str!(
+        "../../../../../data/blizzard/character-creation/wowforever-1.60.1.71619-races.json"
+    );
     CATALOG
         .get_or_init(|| serde_json::from_str(DATA).expect("valid character creation race catalog"))
 }
@@ -81,14 +83,16 @@ fn catalog() -> &'static RaceCatalog {
 fn race_inputs() -> &'static RaceInputs {
     static INPUTS: OnceLock<RaceInputs> = OnceLock::new();
     #[cfg(feature = "client-retail")]
-    const DATA: &str =
-        include_str!("../../../../../data/character-creation/retail-12.1.5.70688-race-inputs.json");
+    const DATA: &str = include_str!(
+        "../../../../../data/blizzard/character-creation/retail-12.1.5.70688-race-inputs.json"
+    );
     #[cfg(feature = "client-ptr")]
-    const DATA: &str =
-        include_str!("../../../../../data/character-creation/ptr-12.1.7.70493-race-inputs.json");
+    const DATA: &str = include_str!(
+        "../../../../../data/blizzard/character-creation/ptr-12.1.7.70493-race-inputs.json"
+    );
     #[cfg(feature = "client-wowforever")]
     const DATA: &str = include_str!(
-        "../../../../../data/character-creation/wowforever-1.60.1.71619-race-inputs.json"
+        "../../../../../data/blizzard/character-creation/wowforever-1.60.1.71619-race-inputs.json"
     );
     INPUTS.get_or_init(|| serde_json::from_str(DATA).expect("valid character creation race inputs"))
 }

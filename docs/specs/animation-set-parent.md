@@ -1,6 +1,6 @@
 # Animation SetParent
 
-`SimpleAnim:SetParent(parent, order?)` moves an existing animation to another animation group. The pinned [PTR register](../../data/patch-api/sources/12.1.5-register.json) preserves the base `SimpleAnimGroup` parent and optional numeric order arguments; PTR adds an `AddAnimations` forbidden-aspect check. This slice models ownership transfer, not that security check.
+`SimpleAnim:SetParent(parent, order?)` moves an existing animation to another animation group. The pinned [PTR register](../../data/project/patch-api/sources/12.1.5-register.json) preserves the base `SimpleAnimGroup` parent and optional numeric order arguments; PTR adds an `AddAnimations` forbidden-aspect check. This slice models ownership transfer, not that security check.
 
 ## What it must do
 

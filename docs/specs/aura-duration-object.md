@@ -1,6 +1,6 @@
 # Aura duration object query — B93
 
-`C_UnitAuras.GetAuraDuration(auraInstanceUnit, auraInstanceID)` returns a duration object for a stored aura. The 12.0.5 [GlobalAPI source](../../data/patch-api/sources/12.0.5-api-changes.txt) lines 379–380 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-GetAuraDuration-380`. Before this work the simulator did not register the function at all. Mists, Era and Anniversary publish it too: their `UnitAuraDocumentation.lua` declares the same arguments and returns, and the wowless lists have the name (VERIFIED). Wrath has none. Test on those clients: `classic_client_gaps::aura_duration_queries_read_the_stored_aura`.
+`C_UnitAuras.GetAuraDuration(auraInstanceUnit, auraInstanceID)` returns a duration object for a stored aura. The 12.0.5 [GlobalAPI source](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) lines 379–380 change its argument policy: `# SecretArguments AllowedWhenTainted -> AllowedWhenUntainted`. Source ID: `global api-C_UnitAuras-GetAuraDuration-380`. Before this work the simulator did not register the function at all. Mists, Era and Anniversary publish it too: their `UnitAuraDocumentation.lua` declares the same arguments and returns, and the wowless lists have the name (VERIFIED). Wrath has none. Test on those clients: `classic_client_gaps::aura_duration_queries_read_the_stored_aura`.
 
 Cached retail `UnitAuraDocumentation.lua` lines 265–282 declare nonnil `auraInstanceUnit: UnitToken`, nonnil `auraInstanceID: number`, one nonnil `duration: LuaDurationObject`, `SecretArguments = "AllowedWhenUntainted"`, `RequiresUnitAuraAccess` and `RequiresValidUnitAuraInstance`. No cached Blizzard UI file calls it. Contract context, not native execution evidence.
 
@@ -38,7 +38,7 @@ Inputs `b9b9eeec8` RED 0 PASS / 6 FAIL: the name resolved to a nil-returning pla
 
 Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (report SHA256 `ea0231986538c8cac01c3a77c2e486ede9bde3c5520b17d962757ea8bb4be963`, scratchpad-only). It reran all three filters itself, 33/33 exit0; confirmed both arguments are authenticated before validation or lookup, the nil-unit path errors, the other three aura queries are unchanged, no other `GetAuraDuration` definition exists in `src`, and the duration clock, `GetTime` and aura expiration share one time base. No cached Blizzard file or simulator test relied on the function being absent; the aura-button method of the same name is unrelated.
 
-Checked requirements are bounded simulator proof on coherent finite fixtures. [Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): row380 `bounded-coverage` under new capability `aura-duration-object`.
+Checked requirements are bounded simulator proof on coherent finite fixtures. [Page accounting](../../data/project/patch-api/sources/12.0.5-page-coverage.json): row380 `bounded-coverage` under new capability `aura-duration-object`.
 
 ## Known gaps (current cycle)
 

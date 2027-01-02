@@ -230,7 +230,7 @@ def generate(args):
 
     output_dir = args.output_dir or (
         Path(__file__).resolve().parents[1]
-        / "data/chr-select-screen"
+        / "data/blizzard/chr-select-screen"
         / f"{args.profile}-{args.build}"
     )
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -269,7 +269,7 @@ def main():
     parser.add_argument(
         "--definitions-dir",
         type=Path,
-        default=repository / "data/chr-select-screen/definitions",
+        default=repository / "data/third-party/WoWDBDefs/chr-select-screen/definitions",
     )
     parser.add_argument("--definitions-revision", required=True)
     parser.add_argument(

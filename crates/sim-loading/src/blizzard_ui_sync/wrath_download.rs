@@ -3,7 +3,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
 };
-const PIN: &str = include_str!("../../../../data/blizzard-ui-builds/wrath.json");
+const PIN: &str = include_str!("../../../../data/blizzard/blizzard-ui-builds/wrath.json");
 const PROVENANCE: &str = ".wow-ui-sim-wrath-source.json";
 
 pub(super) fn acquire_wrath_source() -> io::Result<PathBuf> {

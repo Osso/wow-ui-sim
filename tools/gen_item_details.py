@@ -45,7 +45,7 @@ LATER_FLAGS = (
 )
 # `Flags_0`: the item has loot, and a right click opens it.
 HAS_LOOT = 0x4
-DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def class_mask(row):

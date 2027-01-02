@@ -65,10 +65,10 @@ The table holds the size as a fraction and the member rectangle as `raw_size`. L
 
 ## Reproduction
 
-Source exports (with `UiCanvas.csv` and `UiTextureAtlasSet.csv`) and a relevant community-listfile subset live in `data/db2/wowforever-1.60.1.70707/`; `atlas-provenance.json` records hashes and unresolved IDs.
+Source exports (with `UiCanvas.csv` and `UiTextureAtlasSet.csv`) and a relevant community-listfile subset live in `data/blizzard/db2/wowforever-1.60.1.70707/`; `atlas-provenance.json` records hashes and unresolved IDs.
 
 ```text
-wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.70707 --listfile data/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
+wow-cli generate atlas --csv-dir data/blizzard/db2/wowforever-1.60.1.70707 --listfile data/third-party/wow-listfile/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/blizzard/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/blizzard/atlas_elements_wowforever.rs
 ```
 
 Two atlas FDIDs lack mappings; this is not complete asset coverage.

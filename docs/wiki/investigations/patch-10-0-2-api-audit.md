@@ -82,8 +82,8 @@ No full suite, agents/model CLIs, push, merge, sibling target reuse or canonical
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.0.2-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/10.0.2-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.0.2-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/10.0.2-page-coverage.json)
 - [Publication contract](../../specs/patch-10-0-2-publication-sweep.md)
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.0.2-session-2026-10-07/validate.py)
 

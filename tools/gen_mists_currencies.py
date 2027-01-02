@@ -3,7 +3,7 @@
 
 Usage: python3 tools/gen_mists_currencies.py
 
-Reads CurrencyTypes.csv and CurrencyCategory.csv of data/db2/mists-5.5.4.70268
+Reads CurrencyTypes.csv and CurrencyCategory.csv of data/blizzard/db2/mists-5.5.4.70268
 and writes src/lua_api/globals/currency_data/mists/types.rs.
 """
 
@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data/db2/mists-5.5.4.70268"
+SOURCE = ROOT / "data/blizzard/db2/mists-5.5.4.70268"
 OUTPUT = ROOT / "crates/sim-base/src/lua_api/globals/currency_data/mists/types.rs"
 
 HEADER = """\

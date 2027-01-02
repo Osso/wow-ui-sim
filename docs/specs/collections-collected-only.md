@@ -10,10 +10,10 @@ is tracked in the wiki.
 
 - [x] Register `onlyShowCollectedItemsInJournal` with the pinned dump default
       `1` and account scope on PTR and WowForever. Evidence:
-      `data/patch-api/source-cache/legacy-2026-10-09/1.60.1-wikitext.txt:2046`
-      and `data/patch-api/sources/12.1.7-inherited-1.60.1.wikitext:1986`
+      `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/1.60.1-wikitext.txt:2046`
+      and `data/third-party/warcraft-wiki/patch-api/sources/12.1.7-inherited-1.60.1.wikitext:1986`
       (`default=1`, `scope=Account`); the Wowless catalog carries the account
-      flag at `crates/sim-data-profile/data/cvar_info_ptr.rs:1153` and
+      flag at `crates/sim-data-profile/data/third-party/wowless/cvar_info_ptr.rs:1153` and
       `cvar_info_wowforever.rs:1161`. The Retail 12.1.5 catalog omits the name,
       so it stays unregistered on Retail, Wrath, Mists, Era and Anniversary.
 - [x] Publish `C_MountJournal.HasDisplayableMount`,
@@ -80,7 +80,7 @@ on and off and the same supplied collection-count fixtures.
 - [ ] Native semantics and session mutability of the three predicates; an
       aso/decomp answer is pending.
 - [ ] Retail 12.1.5 CVar absence rests on the pinned Wowless catalog
-      (`crates/sim-data-profile/data/cvar_info_retail.rs`) and the absence of
+      (`crates/sim-data-profile/data/third-party/wowless/cvar_info_retail.rs`) and the absence of
       any Retail consumer; no Retail CVar dump is pinned.
 
 ## Out of scope

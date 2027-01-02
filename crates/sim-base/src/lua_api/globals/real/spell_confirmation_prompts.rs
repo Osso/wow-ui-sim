@@ -109,7 +109,8 @@ fn read_text(state: &mut LuaState, record: Val) -> LuaResult<String> {
 
 /// The spells whose first prompt effect keeps the prompt on Escape: `tools/gen_prompts_kept_on_escape.py`.
 #[cfg(feature = "client-ptr")]
-const KEPT_ON_ESCAPE: &str = include_str!("../../../../../../data/prompts_kept_on_escape.txt");
+const KEPT_ON_ESCAPE: &str =
+    include_str!("../../../../../../data/blizzard/prompts_kept_on_escape.txt");
 
 /// `C_Spell.GetConfirmationPromptHideOnEscape(spellID)`, VERIFIED (answer 646): it reads the spell effects,
 /// not an open prompt, and a spell without a prompt effect gives true.

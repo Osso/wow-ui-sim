@@ -1,6 +1,6 @@
 # Patch 12.0.5 enum additions
 
-Publish 33 documented enum deltas across 20 subjects from [retained patch notes](../../data/patch-api/sources/12.0.5-api-changes.txt). This contract covers Lua-visible numbers and metadata, not currency rewards, transmog eligibility, or housing suggestion behavior.
+Publish 33 documented enum deltas across 20 subjects from [retained patch notes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt). This contract covers Lua-visible numbers and metadata, not currency rewards, transmog eligibility, or housing suggestion behavior.
 
 ## What it must do
 

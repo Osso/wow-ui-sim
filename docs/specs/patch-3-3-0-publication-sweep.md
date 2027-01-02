@@ -15,7 +15,7 @@ Audit frozen page 522376/revision 6055853, not Wrath Classic 3.4.x. [Audit](../w
 
 ## Implementation inventory
 - `tools/gen_patch_wikitext_register.py`, `tools/extract_patch_non_inventory.py`: opt-in 2009 summary inventory/markup.
-- `data/patch-api/sources/3.3.0-*`: frozen register, extract and current ledger; original evidence/closures separately sealed.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/3.3.0-*`: frozen register, extract and current ledger; original evidence/closures separately sealed.
 - `src/xml/types.rs`, `src/lua_api/globals/template/direct.rs`: deserialize/apply literal motion bool to existing state.
 - `src/loader/xml_frame/setup.rs`, `src/lua_api/globals/create_frame/template_chain/runtime.rs`: apply attribute before scripts in both creation paths.
 

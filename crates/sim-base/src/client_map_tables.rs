@@ -2,30 +2,42 @@
 //!
 //! PTR reads the Retail tables: its export gives the same rows (12.1.7.70493).
 //!
-//! Provenance: `data/db2/<build>/*provenance.json`.
+//! Provenance: `data/blizzard/db2/<build>/*provenance.json`.
 
 #[cfg(feature = "client-wowforever")]
 macro_rules! map_table {
     ($file:literal) => {
-        include_str!(concat!("../../../data/db2/wowforever-1.60.1.70707/", $file))
+        include_str!(concat!(
+            "../../../data/blizzard/db2/wowforever-1.60.1.70707/",
+            $file
+        ))
     };
 }
 #[cfg(feature = "client-mists")]
 macro_rules! map_table {
     ($file:literal) => {
-        include_str!(concat!("../../../data/db2/mists-5.5.4.70268/", $file))
+        include_str!(concat!(
+            "../../../data/blizzard/db2/mists-5.5.4.70268/",
+            $file
+        ))
     };
 }
 #[cfg(feature = "retail-12-1-5")]
 macro_rules! map_table {
     ($file:literal) => {
-        include_str!(concat!("../../../data/db2/retail-12.1.5.70783/", $file))
+        include_str!(concat!(
+            "../../../data/blizzard/db2/retail-12.1.5.70783/",
+            $file
+        ))
     };
 }
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 macro_rules! map_table {
     ($file:literal) => {
-        include_str!(concat!("../../../data/db2/era-1.15.9.70003/", $file))
+        include_str!(concat!(
+            "../../../data/blizzard/db2/era-1.15.9.70003/",
+            $file
+        ))
     };
 }
 

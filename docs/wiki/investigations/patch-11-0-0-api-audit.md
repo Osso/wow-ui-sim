@@ -28,8 +28,8 @@ Every command uses explicit cwd p1100-page and its own target. Worktree creation
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/11.0.0-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/11.0.0-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/11.0.0-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/11.0.0-page-coverage.json)
 - [Publication contract](../../specs/patch-11-0-0-publication-sweep.md)
 - [Retirement searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.0.0-session-2026-10-06/p1100-retirement-consumers.json)
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.0.0-session-2026-10-06/p1100-validate.py) — source hashes, chronological expectations, every source ID, exact gaps and proof scopes.

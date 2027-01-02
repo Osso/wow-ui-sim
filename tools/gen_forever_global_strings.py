@@ -8,16 +8,16 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "crates/sim-data-profile/data"
+DATA = ROOT / "crates/sim-data-profile/data/blizzard"
 # The source, the output and the name of each client.
 PROFILES = {
     "forever": (
-        ROOT / "data/db2/wowforever-1.60.1.70707/GlobalStrings.csv",
+        ROOT / "data/blizzard/db2/wowforever-1.60.1.70707/GlobalStrings.csv",
         DATA / "global_strings_wowforever.rs",
         "Forever 1.60.1.70707",
     ),
     "ptr": (
-        ROOT / "data/db2/ptr-12.1.7.70493/GlobalStrings.csv",
+        ROOT / "data/blizzard/db2/ptr-12.1.7.70493/GlobalStrings.csv",
         DATA / "global_strings_ptr.rs",
         "PTR 12.1.7.70493",
     ),

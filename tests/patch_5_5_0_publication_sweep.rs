@@ -48,7 +48,8 @@ fn patch_5_5_0_publication_sweep() {
             env.state().borrow().lua_errors.is_empty(),
             "Mists SharedXML emitted Lua errors"
         );
-        let register = include_str!("../data/patch-api/sources/5.5.0-wikitext-register.json");
+        let register =
+            include_str!("../data/project/patch-api/sources/5.5.0-wikitext-register.json");
         let rows: serde_json::Value = serde_json::from_str(register).expect("parse Mists register");
         sweep::run_publication_sweep(
             &env,
@@ -59,10 +60,10 @@ fn patch_5_5_0_publication_sweep() {
                 register_env: "P550_SWEEP_REGISTER",
                 out_env: "P550_SWEEP_OUT",
                 later_registers: &[
-                    include_str!("../data/patch-api/sources/5.5.1-wikitext-register.json"),
-                    include_str!("../data/patch-api/sources/5.5.2-wikitext-register.json"),
-                    include_str!("../data/patch-api/sources/5.5.3-wikitext-register.json"),
-                    include_str!("../data/patch-api/sources/5.5.4-wikitext-register.json"),
+                    include_str!("../data/project/patch-api/sources/5.5.1-wikitext-register.json"),
+                    include_str!("../data/project/patch-api/sources/5.5.2-wikitext-register.json"),
+                    include_str!("../data/project/patch-api/sources/5.5.3-wikitext-register.json"),
+                    include_str!("../data/project/patch-api/sources/5.5.4-wikitext-register.json"),
                 ],
             },
         );

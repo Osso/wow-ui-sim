@@ -1,4 +1,4 @@
-"""Tests of data/spell_ranges and its generator: python3 -m unittest tools/test_gen_spell_ranges.py"""
+"""Tests of data/blizzard/spell_ranges and its generator: python3 -m unittest tools/test_gen_spell_ranges.py"""
 
 import hashlib
 import json
@@ -69,7 +69,7 @@ class SpellRangesTest(unittest.TestCase):
             check_use_all_spells("mists", self.tables, {11: (4, 0, 0, 0, 0)})
 
     def test_the_committed_files_agree_with_their_provenance(self):
-        folder = ROOT / "data/spell_ranges"
+        folder = ROOT / "data/blizzard/spell_ranges"
         for client, expected in json.loads((folder / "provenance.json").read_text()).items():
             with self.subTest(client):
                 data = (folder / f"{client}.bin").read_bytes()

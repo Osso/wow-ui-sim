@@ -4,18 +4,18 @@
 use crate::sorted_entries::{Entries, f32_at, i16_at, i32_at, u16_at, u32_at};
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_values_retail.bin");
 #[cfg(feature = "client-ptr")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_ptr.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_values_ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_wowforever.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_values_wowforever.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_values_mists.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_values_wrath.bin");
 // The Anniversary client is the same 1.15.9 product and build as Era.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/item_values_era.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/item_values_era.bin");
 
 /// The sections before the tables by level, and the length of an entry.
 const WEAPONS: usize = 0;

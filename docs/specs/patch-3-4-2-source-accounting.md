@@ -1,6 +1,6 @@
 # Wrath Classic 3.4.2 source accounting
 
-Account for frozen Warcraft Wiki page `355030` / revision `3422177`, TOC `30402`, without treating retail changes as Wrath proof. [Literal ledger](../../data/patch-api/sources/3.4.2-page-coverage.json); [audit](../wiki/investigations/patch-3-4-2-api-audit.md).
+Account for frozen Warcraft Wiki page `355030` / revision `3422177`, TOC `30402`, without treating retail changes as Wrath proof. [Literal ledger](../../data/project/patch-api/sources/3.4.2-page-coverage.json); [audit](../wiki/investigations/patch-3-4-2-api-audit.md).
 
 ## What it must do
 
@@ -16,9 +16,9 @@ Account for frozen Warcraft Wiki page `355030` / revision `3422177`, TOC `30402`
 
 ## Implementation inventory
 
-- `data/patch-api/sources/3.4.2-api-changes.{wikitext,txt}` — literal source and non-inventory plaintext.
-- `data/patch-api/sources/3.4.2-source-inventory.json` — immutable separate Wrath source inventory, consumed directly by the current factory sweep without generator changes.
-- `data/patch-api/sources/3.4.2-page-coverage.json` — inventory/prose/context ledger and explicit limits.
+- `data/third-party/warcraft-wiki/patch-api/sources/3.4.2-api-changes.{wikitext,txt}` — literal source and non-inventory plaintext.
+- `data/project/patch-api/sources/3.4.2-source-inventory.json` — immutable separate Wrath source inventory, consumed directly by the current factory sweep without generator changes.
+- `data/project/patch-api/sources/3.4.2-page-coverage.json` — inventory/prose/context ledger and explicit limits.
 - `data/patch-api/evidence/3.4.2-session-2026-10-09/` — pinned responses, historical tools/profile/cache observation, validator, own fixtures and seals.
 
 ## Tests asserting this spec
@@ -33,7 +33,7 @@ Account for frozen Warcraft Wiki page `355030` / revision `3422177`, TOC `30402`
 - [x] Keep CVar value/default observations separate from publication: 14 added registrations absent; 11 published defaults match and `TargetAutoLock` observes `0` versus literal `1`.
 - [x] Keep same-client history only: foreign registers cannot supersede Wrath; actual 3.4.3 has zero explicit rows and supplies no supersession.
 
-`tests/patch_3_4_2_factory.rs` uses the inventory directly. Current observations, ledger, proof commands and logs live in `data/patch-api/evidence/3.4.2-factory-2026-10-09/`, separate from historical source proof. `data/patch-api/3.4.2-factory-known-gaps.json` pins only publication/absence mismatches, not native compatibility failures or CVar default equality.
+`tests/patch_3_4_2_factory.rs` uses the inventory directly. Current observations, ledger, proof commands and logs live in `data/patch-api/evidence/3.4.2-factory-2026-10-09/`, separate from historical source proof. `data/project/patch-api/3.4.2-factory-known-gaps.json` pins only publication/absence mismatches, not native compatibility failures or CVar default equality.
 
 ## Known gaps (current cycle)
 

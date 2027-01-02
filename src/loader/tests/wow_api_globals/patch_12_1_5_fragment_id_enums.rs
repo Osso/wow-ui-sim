@@ -39,7 +39,7 @@ fn assert_fragment_metadata(env: &WowLuaEnv, count: i32) {
 /// Frozen semantic fixture: Gethe a89e9d0c (`before`, current retail) -> 49b69918 (`after`).
 fn register_fields(side: &str) -> (String, usize) {
     let register: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../data/patch-api/sources/12.1.5-register.json"
+        "../../../../data/project/patch-api/sources/12.1.5-register.json"
     ))
     .unwrap();
     let fields = register["occurrences"]

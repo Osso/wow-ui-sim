@@ -13,7 +13,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEFAULT_MISTS_CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/wow-ui-sim/cargo-targets/mists-panel-parity"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${MISTS_CARGO_TARGET_DIR:-$DEFAULT_MISTS_CARGO_TARGET_DIR}}"
 BASELINE="$REPO_ROOT/docs/baselines/mists-panels.md"
-VISUAL_BASELINE="$REPO_ROOT/docs/baselines/mists-panel-visuals.tsv"
+VISUAL_BASELINE="$REPO_ROOT/data/project/baselines/mists-panel-visuals.tsv"
 OUT_DIR="$REPO_ROOT/target/mists-panel-parity"
 WOW_SIM_BIN="${WOW_SIM_BIN:-$CARGO_TARGET_DIR/debug/wow-sim}"
 DEFAULT_VISUAL_METRICS_BIN="$CARGO_TARGET_DIR/debug/panel-visual-metrics"
@@ -249,7 +249,7 @@ fail_if_runtime_log_error() {
     local label="$1" stderr_file="$2" stdout_file="$3"
     # The stock errors of the committed baseline are not errors of the panel.
     if cat "$stderr_file" "$stdout_file" \
-        | grep -vF -f <(jq -r '.[].message | split("\n")[0]' "$REPO_ROOT/docs/baselines/mists-lua-errors.json") \
+        | grep -vF -f <(jq -r '.[].message | split("\n")[0]' "$REPO_ROOT/data/project/baselines/mists-lua-errors.json") \
         | grep -E 'Lua error(:| suppressed)|\[exec-lua\] error|\[TexMgr\] Load error' >&2; then
         echo "ERROR: $label emitted runtime log errors" >&2
         return 1

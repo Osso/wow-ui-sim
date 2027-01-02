@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const PIN: &str = include_str!("../../../../data/blizzard-ui-builds/wrath.json");
+const PIN: &str = include_str!("../../../../data/blizzard/blizzard-ui-builds/wrath.json");
 const PROVENANCE: &str = ".wow-ui-sim-wrath-source.json";
 
 /// Writes a fresh `wrath` snapshot, never replaces one. Parent must already exist,

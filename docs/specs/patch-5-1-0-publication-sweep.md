@@ -1,6 +1,6 @@
 # Retail Patch 5.1.0 publication sweep
 
-Audit the pinned 2012 retail [source](../../data/patch-api/sources/5.1.0-api-changes.provenance.json), including its separately pinned diff. [Audit](../wiki/investigations/patch-5-1-0-api-audit.md) records implementation and proof boundaries.
+Audit the pinned 2012 retail [source](../../data/third-party/warcraft-wiki/patch-api/sources/5.1.0-api-changes.provenance.json), including its separately pinned diff. [Audit](../wiki/investigations/patch-5-1-0-api-audit.md) records implementation and proof boundaries.
 
 ## What it must do
 
@@ -25,7 +25,7 @@ The saved `983f02fbf` default prefork sweep failed only on resolved/stale entrie
 - `src/c_api/patch_retired_members.rs`: two retail-only ID spelling retirements.
 - `tests/patch_5_1_0_publication_sweep.rs`: current retail publication/absence.
 - `tests/patch_5_1_0_behavior.rs`: bare/full-LoD absence and existing interval backing.
-- `data/patch-api/sources/5.1.0-page-coverage.json`: exhaustive occurrence/prose ledger.
+- `data/project/patch-api/sources/5.1.0-page-coverage.json`: exhaustive occurrence/prose ledger.
 
 ## Tests asserting this spec
 

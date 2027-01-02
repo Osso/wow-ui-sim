@@ -1,6 +1,6 @@
 # PTR Training Grounds classification
 
-`C_PvP.IsTrainingGroundsArena` and `C_PvP.IsTrainingGroundsBG` classify LFG dungeon catalog entries. The pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json) adds both functions with a required numeric `lfgDungeonsID` and one non-nil boolean result. Catalog state is exposed through the [C API boundary](../lua-api.md).
+`C_PvP.IsTrainingGroundsArena` and `C_PvP.IsTrainingGroundsBG` classify LFG dungeon catalog entries. The pinned [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json) adds both functions with a required numeric `lfgDungeonsID` and one non-nil boolean result. Catalog state is exposed through the [C API boundary](../lua-api.md).
 
 ## What it must do
 

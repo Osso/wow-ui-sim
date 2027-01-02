@@ -9,7 +9,7 @@
 //!   - UiTextureAtlasSet.csv (not with `--no-atlas-sets`)
 //!   - listfile.csv
 //!
-//! Generates: crates/sim-data-profile/data/atlas.rs
+//! Generates: crates/sim-data-profile/data/blizzard/atlas.rs
 //!
 //! The table has one entry for each element name, with the member the client
 //! uses, and one `hires:` entry where it has other art for high resolution.
@@ -38,9 +38,12 @@ pub struct Options {
     no_atlas_sets: bool,
     #[arg(long)]
     listfile: Option<PathBuf>,
-    #[arg(long, default_value = "crates/sim-data-profile/data/atlas.rs")]
+    #[arg(long, default_value = "crates/sim-data-profile/data/blizzard/atlas.rs")]
     output: PathBuf,
-    #[arg(long, default_value = "crates/sim-data-profile/data/atlas_elements.rs")]
+    #[arg(
+        long,
+        default_value = "crates/sim-data-profile/data/blizzard/atlas_elements.rs"
+    )]
     elements_output: PathBuf,
 }
 
@@ -177,7 +180,7 @@ fn load_wanted_set(path: &Path) -> Result<u32, Box<dyn std::error::Error>> {
 }
 
 fn slice_data_path(wow_data: &Path) -> std::path::PathBuf {
-    let local = Path::new("data/db2/UiTextureAtlasElementSliceData.csv");
+    let local = Path::new("data/blizzard/db2/UiTextureAtlasElementSliceData.csv");
     if local.exists() {
         local.to_path_buf()
     } else {

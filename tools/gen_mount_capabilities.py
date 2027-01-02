@@ -1,4 +1,4 @@
-"""Generate data/mount_capabilities.tsv: the capabilities of the mount types and their speeds.
+"""Generate data/blizzard/mount_capabilities.tsv: the capabilities of the mount types and their speeds.
 
 Clean room answer 498: `$j1g`, `$j1f` and `$j1s` of an aura text read the first Apply Aura effect of type
 32, 207 or 58 of the capability's ModSpellAuraID spell. Wrath is left out: its behavior is unknown.
@@ -10,7 +10,7 @@ from pathlib import Path
 from classic_db2 import Tables, cache_argument
 from gen_item_use import effect_build
 
-OUTPUT = Path(__file__).resolve().parent.parent / "data/mount_capabilities.tsv"
+OUTPUT = Path(__file__).resolve().parent.parent / "data/blizzard/mount_capabilities.tsv"
 CLIENTS = ("retail", "ptr", "wowforever", "mists")
 APPLY_AURA = "6"
 SPEED_AURAS = ("32", "207", "58")

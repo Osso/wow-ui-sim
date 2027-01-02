@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "data/pvp-talents/retail-12.1.5.70783"
+DATA = ROOT / "data/blizzard/pvp-talents/retail-12.1.5.70783"
 OUTPUT = ROOT / "crates/sim-base/src/c_api/c_tooltip_info_pvp_talent_data.rs"
 TABLES = {
     "PvpTalent": {

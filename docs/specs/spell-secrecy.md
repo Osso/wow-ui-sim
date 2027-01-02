@@ -51,6 +51,6 @@ python3 tools/gen_spell_secrecy.py --input SpellMisc.csv --flags SpellAttributes
 ## Source and tests
 
 - `src/c_api/c_secrets.rs`, `crates/sim-combat/src/c_api/secrets_queries.rs`, `src/c_api/unit_aura_access.rs`
-- `crates/sim-data-profile/data/spell_secrecy_*.rs`, `data/spell_secrecy_*.provenance.json`
+- `crates/sim-data-profile/data/blizzard/spell_secrecy_*.rs`, `data/blizzard/spell_secrecy_*.provenance.json`
 - `tests/spell_aura_secrecy.rs`, `tests/forever_aura_secrecy_predicate.rs`,
   `tools/tests/test_gen_spell_secrecy.py`

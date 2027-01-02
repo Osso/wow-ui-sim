@@ -3,11 +3,11 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 
 mod retail {
-    include!("../../../../data/chr-select-screen/retail-12.1.5.70783/tables.rs");
+    include!("../../../../data/blizzard/chr-select-screen/retail-12.1.5.70783/tables.rs");
 }
 
 mod forever {
-    include!("../../../../data/chr-select-screen/forever-1.60.1.70888/tables.rs");
+    include!("../../../../data/blizzard/chr-select-screen/forever-1.60.1.70888/tables.rs");
 }
 
 pub fn class_select_screen_fdid(class_id: i32) -> Option<i64> {

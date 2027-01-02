@@ -6,7 +6,7 @@ use crate::lua_api::SimState;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-const TABLE: &str = include_str!("../../../data/friendships.tsv");
+const TABLE: &str = include_str!("../../../data/blizzard/friendships.tsv");
 static ROWS: LazyLock<Rows> = LazyLock::new(read_table);
 
 #[derive(Default)]

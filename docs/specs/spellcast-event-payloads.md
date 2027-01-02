@@ -1,6 +1,6 @@
 # Player cast lifecycle event payloads
 
-The existing action-spell, crafting, specialization-change, and timed-completion producers expose coherent cast identities through `UNIT_SPELLCAST_START`, `UNIT_SPELLCAST_STOP`, and `UNIT_SPELLCAST_SUCCEEDED`. Pinned contracts live in `data/patch-api/sources/12.1.5-register.json`; related query tuples are specified in [cast-bar ID returns](cast-bar-id-returns.md).
+The existing action-spell, crafting, specialization-change, and timed-completion producers expose coherent cast identities through `UNIT_SPELLCAST_START`, `UNIT_SPELLCAST_STOP`, and `UNIT_SPELLCAST_SUCCEEDED`. Pinned contracts live in `data/project/patch-api/sources/12.1.5-register.json`; related query tuples are specified in [cast-bar ID returns](cast-bar-id-returns.md).
 
 ## What it must do
 

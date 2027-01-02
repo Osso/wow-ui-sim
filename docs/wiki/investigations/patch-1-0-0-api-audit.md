@@ -18,7 +18,7 @@ FrameXML prose claims an archive dating to1.1.2.4115; does not provide inspected
 
 ## Frozen identity and default-tool distinction
 
-Page67688/revision5580410/timestamp2023-10-16T00:50:33Z, captured2026-10-09T08:51:36.403541+00:00. Timestamp belongs to revision, not release. Raw SHA256 `f87a35e3e2e6033ea2d0d3ed082787dac7b724d8f4dc209fd83e8bffa5f73280`; response `994ead4a255006669a0ffa18dc706e971a6c2b4be6222910b7aa606aedbb2af7`; manifest `b07fc204377842c8d5303f9cd4597acba02290bbe6874efe4ab160143c27d6ba`; manifest-linked registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`,101 pages ending1.0.0. Verified exact identities before derivation.
+Page67688/revision5580410/timestamp2023-10-16T00:50:33Z, captured2026-10-09T08:51:36.403541+00:00. Timestamp belongs to revision, not release. Raw SHA256 `f87a35e3e2e6033ea2d0d3ed082787dac7b724d8f4dc209fd83e8bffa5f73280`; response `994ead4a255006669a0ffa18dc706e971a6c2b4be6222910b7aa606aedbb2af7`; manifest `c915e18d8bcebf7c60486df3f7cae97cae295069cf79bfd38100d476b1c30682`; manifest-linked registry `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`,101 pages ending1.0.0. Verified exact identities before derivation.
 
 Own-base default generator produces zero entries and extractor104 bytes, omitting854 linked inventory names. Preserve these original outputs/errors byte-for-byte; isolated literal ledger supplies missing SOURCE accounting, not a shared-tool change or runtime publication proof.
 

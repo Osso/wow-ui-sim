@@ -5,7 +5,7 @@ use crate::lua_api::SimState;
 use crate::spell_description_resolver::resolve_spell_description;
 use std::collections::HashSet;
 
-const PROVENANCE: &str = include_str!("../../../../../../data/item_effect_texts/provenance.json");
+const PROVENANCE: &str = include_str!("../../../../../../data/blizzard/item_effect_texts/provenance.json");
 
 fn generator_client() -> &'static str {
     if cfg!(feature = "client-retail") {

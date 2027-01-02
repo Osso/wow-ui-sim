@@ -4,8 +4,8 @@ Clients: Era, Anniversary (vanilla content), Mists.
 
 ## Data
 
-- VERIFIED: `data/db2/<build>/ItemClass.csv` and `ItemSubClass.csv` are wago.tools exports; provenance is beside them.
-- `tools/gen_classic_item_catalog.py` writes `data/classic-item-catalog-{era,mists}.json`.
+- VERIFIED: `data/blizzard/db2/<build>/ItemClass.csv` and `ItemSubClass.csv` are wago.tools exports; provenance is beside them.
+- `tools/gen_classic_item_catalog.py` writes `data/blizzard/classic-item-catalog-{era,mists}.json`.
 - VERIFIED: Anniversary uses the Era rows because its client is the same 1.15.9 product and build.
 
 ## Behavior

@@ -1,6 +1,6 @@
 # Cooldown decimal threshold
 
-`Cooldown:SetCountdownMillisecondsThreshold(seconds)` controls the countdown text emitted by the simulator renderer. The [12.0.5 notes](../../data/patch-api/sources/12.0.5-api-changes.txt) specify one decimal place when remaining time is below the supplied seconds threshold.
+`Cooldown:SetCountdownMillisecondsThreshold(seconds)` controls the countdown text emitted by the simulator renderer. The [12.0.5 notes](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt) specify one decimal place when remaining time is below the supplied seconds threshold.
 
 ## Required behavior
 

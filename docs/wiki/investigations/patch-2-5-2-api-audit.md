@@ -4,7 +4,7 @@ Bounded SOURCE slice of the full frozen registry through 1.0.0; verified identit
 
 ## Provenance pinned before derivation
 
-Frozen page **69347**, revision **682905**, timestamp **2022-03-02T05:17:18Z**, response SHA-256 `c0494d340c89994169f373018ac202848a2caca6cbc49363c09ebdf3ceec9c04`; raw **8338 bytes**, SHA-256 `b18b862196308f547c02842d4d70e40464e84a92f329f2c92c58049d036bf5b8`. [Pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.5.2-session-2026-10-09/source-pin.json) retains exact frozen manifest row. Manifest SHA-256 `b07fc204377842c8d5303f9cd4597acba02290bbe6874efe4ab160143c27d6ba`; registry hash `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`. Copies include full manifest/registry, exact response, own raw/text/ledger, canonical tools/configuration and read-only 3.4.3/2.5.6/2.5.5 template inputs. No replay dependency on sibling templates, original cache, Git or current mutable tools. No network retrieval/linked expansion.
+Frozen page **69347**, revision **682905**, timestamp **2022-03-02T05:17:18Z**, response SHA-256 `c0494d340c89994169f373018ac202848a2caca6cbc49363c09ebdf3ceec9c04`; raw **8338 bytes**, SHA-256 `b18b862196308f547c02842d4d70e40464e84a92f329f2c92c58049d036bf5b8`. [Pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.5.2-session-2026-10-09/source-pin.json) retains exact frozen manifest row. Manifest SHA-256 `c915e18d8bcebf7c60486df3f7cae97cae295069cf79bfd38100d476b1c30682`; registry hash `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`. Copies include full manifest/registry, exact response, own raw/text/ledger, canonical tools/configuration and read-only 3.4.3/2.5.6/2.5.5 template inputs. No replay dependency on sibling templates, original cache, Git or current mutable tools. No network retrieval/linked expansion.
 
 Literal navigation `{{apichanges|2.5.2|prev=2.5.1|next=2.5.3}}` and `* TOC: <code>20502</code>` identify the **205xx Classic/TBC source-accounting line**. The raw page does not spell out TBC: `tbc-classic` is a TOC-derived boundary, not a version/name guess or native observation. The summary says the 1.14.0 client was synchronized to the same baseline. That is an unexpanded cross-client assertion, not an Era successor, complete member equivalence or native measurement.
 
@@ -12,7 +12,7 @@ Only frozen **2.5.3/2.5.4/2.5.5/2.5.6** same-line references are pending main in
 
 ## Exact SOURCE coverage matrix
 
-[Serialized ledger](../../../data/patch-api/sources/2.5.2-page-coverage.json) preserves **198 nonblank raw rows**, including all table markup, navigation, comment/resource links and eight count headers. Blank rows are not capabilities. All 145 inventory occurrences are independently derived using the copied section parser; raw API reference count and eight headers reconcile exactly.
+[Serialized ledger](../../../data/project/patch-api/sources/2.5.2-page-coverage.json) preserves **198 nonblank raw rows**, including all table markup, navigation, comment/resource links and eight count headers. Blank rows are not capabilities. All 145 inventory occurrences are independently derived using the copied section parser; raw API reference count and eight headers reconcile exactly.
 
 | Feature | Added / removed | SOURCE proof | Native/behavior proof |
 |---|---:|---|---|
@@ -48,7 +48,7 @@ Main owns integration, matching native measurement and final gates. This audit c
 
 ## Sources
 
-- [Raw](../../../data/patch-api/sources/2.5.2-api-changes.wikitext), [plaintext](../../../data/patch-api/sources/2.5.2-api-changes.txt), [ledger](../../../data/patch-api/sources/2.5.2-page-coverage.json).
+- [Raw](../../../data/third-party/warcraft-wiki/patch-api/sources/2.5.2-api-changes.wikitext), [plaintext](../../../data/third-party/warcraft-wiki/patch-api/sources/2.5.2-api-changes.txt), [ledger](../../../data/project/patch-api/sources/2.5.2-page-coverage.json).
 - [Evidence and sealed historical inputs](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/2.5.2-session-2026-10-09), [spec](../../specs/patch-2-5-2-source-accounting.md).
 
 ## See Also

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/adventure_journal.tsv and data/adventure_journal_items.tsv: the suggestions of the adventure journal of
+"""Generate data/blizzard/adventure_journal.tsv and data/blizzard/adventure_journal_items.tsv: the suggestions of the adventure journal of
 Retail 12.1.5 and their reward items. The suggestions of the PTR are equal, and WoW Forever has no such table.
 
 Usage: python3 tools/gen_adventure_journal.py CACHE_DIR
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-DATA = Path(__file__).resolve().parents[1] / "data"
+DATA = Path(__file__).resolve().parents[1] / "data/blizzard"
 COLUMNS = """ID Name_lang Description_lang ButtonText_lang RewardDescription_lang TextureFileDataID PriorityMax
 ButtonActionType LfgDungeonID QuestID UIMapID BattleMasterListID CurrencyType CurrencyQuantity
 Type Flags ContinueDescription_lang""".split()

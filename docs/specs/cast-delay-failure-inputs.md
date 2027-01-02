@@ -1,6 +1,6 @@
 # Timed-cast delay and failure inputs
 
-Simulator-owned `A_Admin.DelayCasting` and `A_Admin.FailCasting` drive the existing timed player cast. They are not WoW globals or native failure detection. Pinned event shapes live in the [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json); identity follows [spellcast payloads](spellcast-event-payloads.md).
+Simulator-owned `A_Admin.DelayCasting` and `A_Admin.FailCasting` drive the existing timed player cast. They are not WoW globals or native failure detection. Pinned event shapes live in the [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json); identity follows [spellcast payloads](spellcast-event-payloads.md).
 
 ## What it must do
 

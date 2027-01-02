@@ -1,6 +1,6 @@
 # Patch 7.0.1 publication sweep
 
-Audit [pinned source](../../data/patch-api/sources/7.0.1-api-changes.wikitext), pageid 336026 revision 3241525. This revision redirects to Patch 7.0.3/API changes; it contains no API inventory. [Audit mechanics and proof](../wiki/investigations/patch-7-0-1-api-audit.md).
+Audit [pinned source](../../data/third-party/warcraft-wiki/patch-api/sources/7.0.1-api-changes.wikitext), pageid 336026 revision 3241525. This revision redirects to Patch 7.0.3/API changes; it contains no API inventory. [Audit mechanics and proof](../wiki/investigations/patch-7-0-1-api-audit.md).
 
 ## What it must do
 
@@ -18,7 +18,7 @@ Audit [pinned source](../../data/patch-api/sources/7.0.1-api-changes.wikitext), 
 
 - `tests/patch_7_0_1_publication_sweep.rs`: cached full-UI publication sweep, with 7.0.3 integration placeholder first.
 - `tests/data/patch_7_0_1_sweep_known_gaps.json`: empty expected gap set.
-- `data/patch-api/sources/7.0.1-*`: pinned source, provenance, extract, empty register and context ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/7.0.1-*`: pinned source, provenance, extract, empty register and context ledger.
 - `data/patch-api/evidence/7.0.1-session-2026-10-08/validate.py`: portable evidence validator.
 
 ## Tests asserting this spec

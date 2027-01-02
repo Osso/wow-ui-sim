@@ -2,7 +2,7 @@
 Non-FrameXML behavioral fidelity register. Family names group rows; status and evidence requirements remain item-specific.
 
 ## Content
-- **Source:** `data/patch-api/sources/12.1-behaviors.json`
+- **Source:** `data/project/patch-api/sources/12.1-behaviors.json`
 - **Source SHA-256:** `9e3ad69306c0e3d377e3aba6f5b928a21cd868ff98e5e9e43763385cdcecc83f`
 - **Target:** PTR build `12.1.0`
 - **Rows (VERIFIED from manifest, November 9, 2026):** 54 changed behavioral boundaries — 0 implemented, 40 best-effort, 14 evidence-required, 0 exception-requested, 0 untriaged
@@ -90,7 +90,7 @@ Probe installation, execution, or manual observations are not evidence captures 
 
 ## Sources
 
-- `data/patch-api/sources/12.1-behaviors.json` — normalized broader behavior boundaries and candidate disposition.
+- `data/project/patch-api/sources/12.1-behaviors.json` — normalized broader behavior boundaries and candidate disposition.
 - [[patch-12-1-api-audit]] — broader audit context and family summaries.
 - [ForbiddenAspectsProbe](../../addons/ForbiddenAspectsProbe/README.md) — six forbidden-aspect restriction evidence capture and limitations.
 - [StrictRemovalTimingProbe](../../addons/StrictRemovalTimingProbe/README.md) — addon-visible strict-removal lifecycle timing capture and limitations.

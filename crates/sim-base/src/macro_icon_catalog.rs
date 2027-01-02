@@ -8,16 +8,16 @@ pub(crate) struct Catalog {
 }
 
 #[cfg(feature = "client-retail")]
-pub(crate) static ICONS: Catalog = include!("../../../data/macro_icons/retail.rs");
+pub(crate) static ICONS: Catalog = include!("../../../data/blizzard/macro_icons/retail.rs");
 #[cfg(feature = "client-ptr")]
-pub(crate) static ICONS: Catalog = include!("../../../data/macro_icons/ptr.rs");
+pub(crate) static ICONS: Catalog = include!("../../../data/blizzard/macro_icons/ptr.rs");
 #[cfg(feature = "client-wowforever")]
-pub(crate) static ICONS: Catalog = include!("../../../data/macro_icons/wowforever.rs");
+pub(crate) static ICONS: Catalog = include!("../../../data/blizzard/macro_icons/wowforever.rs");
 #[cfg(feature = "client-mists")]
-pub(crate) static ICONS: Catalog = include!("../../../data/macro_icons/mists.rs");
+pub(crate) static ICONS: Catalog = include!("../../../data/blizzard/macro_icons/mists.rs");
 /// Anniversary is the 1.15.9 client.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-pub(crate) static ICONS: Catalog = include!("../../../data/macro_icons/era.rs");
+pub(crate) static ICONS: Catalog = include!("../../../data/blizzard/macro_icons/era.rs");
 /// The source of the 3.3.5a list is UNKNOWN. [`item_icons`] gives the item icons.
 #[cfg(feature = "client-wrath")]
 pub(crate) static ICONS: Catalog = Catalog {

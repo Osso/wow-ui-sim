@@ -4,7 +4,7 @@ use crate::c_api::c_guild_info::GuildTabardMetadata;
 use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::character_world::GuildLogo;
 
-const TABLE: &str = include_str!("../../../../../../data/guild_tabard.tsv");
+const TABLE: &str = include_str!("../../../../../../data/blizzard/guild_tabard.tsv");
 
 /// The choices of the tabard vendor: indices of the client tables.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

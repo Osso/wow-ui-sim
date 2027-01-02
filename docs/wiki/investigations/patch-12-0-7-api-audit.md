@@ -2,7 +2,7 @@
 
 ### Page accounting — preparation checkpoint (2026-10-03)
 
-12.0.7 now has a tracked `patch-page-coverage/v1` ledger at `data/patch-api/sources/12.0.7-page-coverage.json`, modeled on [[patch-12-0-5-api-audit]]. It binds `data/patch-api/sources/12.0.7-register.json` by SHA-256 `389e3b19174bf77c3646028f764cf186ccfe1b7dddaca2a3b3fcba75e3bdec60` and accounts every nonblank line of the retained [source snapshot](../../../data/patch-api/sources/12.0.7-api-changes.txt).
+12.0.7 now has a tracked `patch-page-coverage/v1` ledger at `data/project/patch-api/sources/12.0.7-page-coverage.json`, modeled on [[patch-12-0-5-api-audit]]. It binds `data/project/patch-api/sources/12.0.7-register.json` by SHA-256 `8565a949a8c136613036ec9ed42412414b145aa10727d231e52fd01bb63551ad` and accounts every nonblank line of the retained [source snapshot](../../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt).
 
 **0 capabilities/166 source IDs; 153 pending /0 bounded /0 partial /13 metadata**: thirteen heading/context rows are metadata-only; triage separately proposes three rows for inherited 12.0.5 capabilities, not yet promoted. Triage and batch plan: [evidence](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.7-session-2026-10-03/README.md). 73 rows need proof against existing implementations, 59 are modelable bounded work, and 18 remain evidence-blocked. Audit **IN PROGRESS**, not finished.
 
@@ -12,7 +12,7 @@ The 131 named occurrences (79 added/29 changed/23 removed) are preserved with de
 
 The retained text covers the recorded 12.0.5 build 67602 -> 12.0.7 build 68182 delta, but it is a crawler excerpt, not authenticated full-page extraction; it explicitly omits 14 CVar addition names and five removal names. The aggregate omission claim stays blocked. No consolidated enum/structure section is present; EncounterUnitStatus and CalendarTime claims are retained as prose, not silently discarded. Full-page provenance/completeness still needs historical source capture and reconciliation before page completion.
 
-The occurrence manifest `data/patch-api/12.0.7.json` and [[patch-12-0-7-occurrence-inventory]] remain separate: 29 implemented/101 best-effort/1 exception-requested is not page-row conformance. Current cached generated declarations may postdate 12.0.7. `retail-12-0-7` includes `retail-12-0-5`, enabling bounded earlier capability reuse where policy is unchanged, but not changed vehicle-aura, font validation, marker-prefix or private-aura-M+ permission behavior. Default retail is newer than 12.0.7; strict epoch proof is separate.
+The occurrence manifest `data/project/patch-api/12.0.7.json` and [[patch-12-0-7-occurrence-inventory]] remain separate: 29 implemented/101 best-effort/1 exception-requested is not page-row conformance. Current cached generated declarations may postdate 12.0.7. `retail-12-0-7` includes `retail-12-0-5`, enabling bounded earlier capability reuse where policy is unchanged, but not changed vehicle-aura, font validation, marker-prefix or private-aura-M+ permission behavior. Default retail is newer than 12.0.7; strict epoch proof is separate.
 
 Read-only preparation executed no builds/tests or runtime gates. No repo files changed. See staged `triage.md`, `batches.md` and `source-row-map.json` for exact per-line decisions, current provider/declaration anchors, required proofs and missing evidence. Existing bridge work below remains historical and qualified; this checkpoint does not promote it automatically.
 
@@ -27,7 +27,7 @@ Patch 12.0.7 API work in wow-ui-sim separates safe additive compatibility bridge
 
 ## Wikitext completeness check and publication sweep — 2026-10-04
 
-The page's raw wikitext (revid 6794100, [retained](../../../data/patch-api/sources/12.0.7-api-changes.wikitext)) holds five collapsed consolidated tables (Global API, ScriptObjects, Widgets, Events, CVars) with **174** entries; header counts equal parsed counts in every section. **65** are missing from the crawler register: 10 added and 4 removed globals, all 20 changed globals (C_Club opaque member IDs, C_CombatText, C_DelvesUI, C_EncounterEvents trigger/alpha, C_EncounterWarnings, `GetInstanceInfo` ret11, `SimulateMouse*`), 8 added and 4 changed script-object methods, and 14 added / 5 removed CVars (2 are console commands). This resolves row 172's unnamed CVars.
+The page's raw wikitext (revid 6794100, [retained](../../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.wikitext)) holds five collapsed consolidated tables (Global API, ScriptObjects, Widgets, Events, CVars) with **174** entries; header counts equal parsed counts in every section. **65** are missing from the crawler register: 10 added and 4 removed globals, all 20 changed globals (C_Club opaque member IDs, C_CombatText, C_DelvesUI, C_EncounterEvents trigger/alpha, C_EncounterWarnings, `GetInstanceInfo` ret11, `SimulateMouse*`), 8 added and 4 changed script-object methods, and 14 added / 5 removed CVars (2 are console commands). This resolves row 172's unnamed CVars.
 
 Conversely, **22** crawler-register symbols appear in no consolidated table of the current revision, the 12.0.7 (68182) revision 6745177, or the PTR (67669) revision 6733756: the `Get/SetSecurePending*Callback` globals, `C_PingSecure.Clear/SetPendingPingOffScreenCallback`, `C_QuestHub.GetDragonridingRacesForAreaPOI`, eight `DurationTextFormattingOptions`/`DurationTextRawValue` methods, `GameTooltip_AddMoneyLine` (blue-post prose only) and the four `GetAutoComplete*`/`IsRecognizedName` removals (Deprecated API prose only). Their origin is unverified; only `C_PingSecure.SetPendingPingOffScreenCallback` is declared by the cached Retail docs.
 
@@ -41,7 +41,7 @@ The [publication sweep](../../specs/patch-12-0-7-publication-sweep.md) probes al
 
 ## Rounds 9–10 accounted; 12.0.7 first pass complete — 2026-10-04
 
-Nineteen capabilities; **37 pending / 46 bounded / 70 partial / 13 metadata** of 166 IDs. Every pending row carries a reason in the [ledger](../../../data/patch-api/sources/12.0.7-page-coverage.json).
+Nineteen capabilities; **37 pending / 46 bounded / 70 partial / 13 metadata** of 166 IDs. Every pending row carries a reason in the [ledger](../../../data/project/patch-api/sources/12.0.7-page-coverage.json).
 
 - Round 9 fixed the two round 8 review defects: the text binding computes its values in Rust from timing state (`c1ded7c63`), and `SetFontString` requires a genuine FontString handle (`cbe938d38`). Both have failing-first regression tests. The 21 rows stay partial until re-reviewed.
 - Round 10: `ModelSceneActorBase:GetModelUnitGUID` partial (no independent review). `ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED` stays pending: its producer is gated on 12.1.5 and the new tests are compiled out on the default build.
@@ -94,7 +94,7 @@ Behavior changes from round 5: individual demotion no longer disables everyone-i
 
 ## Rounds 1–3 accounted — 2026-10-04
 
-Ten capabilities; **100 pending / 46 bounded / 7 partial / 13 metadata** of 166 IDs ([ledger](../../../data/patch-api/sources/12.0.7-page-coverage.json)).
+Ten capabilities; **100 pending / 46 bounded / 7 partial / 13 metadata** of 166 IDs ([ledger](../../../data/project/patch-api/sources/12.0.7-page-coverage.json)).
 
 - Bounded: 27 removal and deprecation-forwarding rows, `GetFileID`, bag free total, delve entrance title, manual clocks and duration predicates (8 rows), `GameTooltip_AddMoneyLine`, `ENCOUNTER_END` payload, six CVars.
 - Partial: Battle.net invite (2), `GetClock`/`SetClock` (no clock type check), namespace ping setter, two prose rows.
@@ -108,9 +108,9 @@ Limits: default feature set only; strict 12.0.7 and older-epoch branches unexecu
 
 ### Source scope
 
-The audit source was the Warcraft Wiki Patch 12.0.7 API changes page, preserved as the checked-in [12.0.7 API-change source snapshot](../../../data/patch-api/sources/12.0.7-api-changes.txt). The page covers the 12.0.5 `(67602)` to 12.0.7 `(68182)` API diff and 12.0.7 blue-post notes.
+The audit source was the Warcraft Wiki Patch 12.0.7 API changes page, preserved as the checked-in [12.0.7 API-change source snapshot](../../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt). The page covers the 12.0.5 `(67602)` to 12.0.7 `(68182)` API diff and 12.0.7 blue-post notes.
 
-The machine register is `data/patch-api/12.0.7.json`, sourced from the categorized `data/patch-api/sources/12.0.7-register.json`; [[patch-12-0-7-occurrence-inventory]] is its human-readable inventory. It preserves 131 named occurrences—79 added, 29 changed, and 23 removed. Current occurrence-level classification is **29 implemented, 101 best-effort, 1 repository-scope-authorized impossible exception-requested, and 0 untriaged**. The crawler's unnamed CVar claims remain explicit source metadata rather than invented symbols.
+The machine register is `data/project/patch-api/12.0.7.json`, sourced from the categorized `data/project/patch-api/sources/12.0.7-register.json`; [[patch-12-0-7-occurrence-inventory]] is its human-readable inventory. It preserves 131 named occurrences—79 added, 29 changed, and 23 removed. Current occurrence-level classification is **29 implemented, 101 best-effort, 1 repository-scope-authorized impossible exception-requested, and 0 untriaged**. The crawler's unnamed CVar claims remain explicit source metadata rather than invented symbols.
 
 ### Completed compatible bridge work
 
@@ -232,7 +232,7 @@ The occurrence-level checklist has no untriaged rows. One impossible exception-r
 
 ### Best-effort modeled guesses needing later probes
 
-- **C_UIFileAsset path semantics** — `GetFileID` and `IsKnownFile` are backed by `data/wow-ui-sim-listfile.csv` through `limited_listfile`, with slash/case normalization and numeric IDs passed through. `IsLooseFile` currently returns false because loose-file install/source semantics are not modeled. Replace this with exact client behavior if PTR probes show different extension handling or loose-file rules.
+- **C_UIFileAsset path semantics** — `GetFileID` and `IsKnownFile` are backed by `data/third-party/wow-listfile/wow-ui-sim-listfile.csv` through `limited_listfile`, with slash/case normalization and numeric IDs passed through. `IsLooseFile` currently returns false because loose-file install/source semantics are not modeled. Replace this with exact client behavior if PTR probes show different extension handling or loose-file rules.
 - **Encounter timeline color state** — `C_EncounterTimeline.GetEventColor` is Rust-backed and mirrors the existing `C_EncounterEvents` color table, including alpha, then falls back to white when no event color is configured. Exact five-second-warning/custom-color behavior and event firing still need probes.
 - **DurationTextBinding formatting** — the 12.0.7 patch bootstrap supplies a documented best-effort binding object for non-secret state, duration-object storage, formatter/text-format storage, and font-string update hooks. Exact Blizzard formatting/component semantics and secret-value handling still need live probes.
 - **Tooltip money line formatting** — `GameTooltip_AddMoneyLine` uses the existing `GetMoneyString` fallback with thousands grouping and optional prefix text. Exact embedded-atlas/MoneyFormatter output remains a later fidelity improvement if addon screenshots require it.
@@ -288,7 +288,7 @@ If the exact-behavior work resumes, create live PTR probe addons for restricted-
 
 **43 pending / 95 bounded / 173 partial / 29 metadata** (340 rows, incl. 174 `wt-` rows).
 
-- The plaintext extract dropped five collapsed tables: the raw wikitext (revid 6794100, [register](../../../data/patch-api/sources/12.0.7-wikitext-register.json), generator `tools/gen_patch_wikitext_register.py`) lists 174 symbols, 65 of them absent from the crawler register (all 20 changed globals, 14 added/5 removed CVars, script-object methods).
+- The plaintext extract dropped five collapsed tables: the raw wikitext (revid 6794100, [register](../../../data/project/patch-api/sources/12.0.7-wikitext-register.json), generator `tools/gen_patch_wikitext_register.py`) lists 174 symbols, 65 of them absent from the crawler register (all 20 changed globals, 14 added/5 removed CVars, script-object methods).
 - [Sweep](../../specs/patch-12-0-7-publication-sweep.md) shares `tests/common/publication_sweep.rs` with 12.1.0: 147 OK, 27 baselined gaps ([result](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.7-session-2026-10-03/p1207-wikitext-sweep-result.json)). Four removed members were still fabricated by the namespace autostub and are now absent. Rows a later patch removes again are expected absent (`superseded_by`); none today.
 - 15 crawler-register rows (`SecurePending*` callbacks, `C_PingSecure.ClearPendingPingOffScreenCallback`, `DurationTextFormattingOptions`/`DurationTextRawValue` methods) appear in no table of the current, 12.0.7 or PTR revisions → metadata-only; origin unverified.
 - Credited (default Retail build, 12.1.0 surface): world tier state, `C_EncounterTimeline.GetEventColor` (timeline model promoted from `retail-12-1-5` to `retail-12-1-0`), `ENCOUNTER_TIMELINE_EVENT_COLOR_CHANGED`, `ConfirmReadyCheck` argument authentication.

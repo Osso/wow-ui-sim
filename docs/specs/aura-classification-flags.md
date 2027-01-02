@@ -12,7 +12,7 @@ Public aura tables expose five ordinary boolean classifications from the existin
 
 ### Evidence and inferred fixture values
 
-Retained row [`prose-2026-03-12-029`](../../data/patch-api/sources/12.0.5-register.json), source line **29**, says: “The isHelpful, isHarmful, isRaid, isNameplateOnly, and isFromPlayerOrPlayerPet booleans on aura data tables are no longer secret.” This supports public representation of these five fields only. It does not establish native aura classification rules or defaults.
+Retained row [`prose-2026-03-12-029`](../../data/project/patch-api/sources/12.0.5-register.json), source line **29**, says: “The isHelpful, isHarmful, isRaid, isNameplateOnly, and isFromPlayerOrPlayerPet booleans on aura data tables are no longer secret.” This supports public representation of these five fields only. It does not establish native aura classification rules or defaults.
 
 The new inputs are ordinary public host booleans, not secret-aware values. Existing constructor values deliberately preserve the simulator's prior outputs (`isRaid` previously followed helpfulness; nameplate-only was always false). Those legacy/seed values are inferred simulator fixture policy, **not native data**, and do not impose coupling on explicitly populated auras. Existing source-unit-derived seed values for from-player remain fixture policy; new tests intentionally supply explicit values that disagree with source-unit spelling.
 

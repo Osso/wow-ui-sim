@@ -1,6 +1,6 @@
 # Patch 2.5.5 SOURCE accounting
 
-Bounded frozen SOURCE/contract audit, separate Classic/TBC history within the full registry through 1.0.0. [Literal source](../../data/patch-api/sources/2.5.5-api-changes.wikitext); [audit](../wiki/investigations/patch-2-5-5-api-audit.md) documents interpretation and proof limits.
+Bounded frozen SOURCE/contract audit, separate Classic/TBC history within the full registry through 1.0.0. [Literal source](../../data/third-party/warcraft-wiki/patch-api/sources/2.5.5-api-changes.wikitext); [audit](../wiki/investigations/patch-2-5-5-api-audit.md) documents interpretation and proof limits.
 
 ## What it must do
 
@@ -17,8 +17,8 @@ Bounded frozen SOURCE/contract audit, separate Classic/TBC history within the fu
 
 ## Implementation inventory
 
-- `data/patch-api/sources/2.5.5-api-changes.{wikitext,txt}` — exact raw/plaintext source.
-- `data/patch-api/sources/2.5.5-page-coverage.json` — literal rows and explicit proof limits.
+- `data/third-party/warcraft-wiki/patch-api/sources/2.5.5-api-changes.{wikitext,txt}` — exact raw/plaintext source.
+- `data/project/patch-api/sources/2.5.5-page-coverage.json` — literal rows and explicit proof limits.
 - `data/patch-api/evidence/2.5.5-session-2026-10-09/validate.py` — bounded frozen-source/configuration replay.
 - Same evidence directory: historical tools, copied configured inputs, full frozen registry/manifest and successor pair, seals and proof receipts.
 - `replay_controls.py` — serialized tamper/restoration and fresh archive replay.

@@ -2,7 +2,7 @@
 
 Bounded Retail 12.0.5 ready-check restriction contract for the explicit input in [chat messaging lockdown](chat-messaging-lockdown.md). Existing public producers live in `src/c_api/c_party_info.rs` and `src/lua_api/globals/group_verbs.rs`; the shared producers now reject explicit lockdown before mutations or dispatch. See [event system](../event-system.md) for dispatch architecture.
 
-Retained source [`prose-2026-03-31-169`](../../data/patch-api/sources/12.0.5-register.json), source line 169, states: “The recent restrictions to countdown, ready check, ping and loot method APIs have been loosened to only apply when in chat messaging lockdown rather than in all combat.” This establishes the restriction axis; it does not establish native error behavior or exact ready-check event payloads.
+Retained source [`prose-2026-03-31-169`](../../data/project/patch-api/sources/12.0.5-register.json), source line 169, states: “The recent restrictions to countdown, ready check, ping and loot method APIs have been loosened to only apply when in chat messaging lockdown rather than in all combat.” This establishes the restriction axis; it does not establish native error behavior or exact ready-check event payloads.
 
 ## What it must do
 

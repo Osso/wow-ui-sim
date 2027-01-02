@@ -1,6 +1,6 @@
 # Retail 12.0.7 housing names, doors and floors — B18/B20/B21
 
-Source rows [034–036](../../data/patch-api/sources/12.0.7-api-changes.txt) add three queries. Cached retail HousingCatalogUI, HousingCustomizeModeUI and HousingLayoutUI documentation supplies signatures and `AllowedWhenUntainted`; cache may postdate 12.0.7 and is not native historical proof.
+Source rows [034–036](../../data/third-party/warcraft-wiki/patch-api/sources/12.0.7-api-changes.txt) add three queries. Cached retail HousingCatalogUI, HousingCustomizeModeUI and HousingLayoutUI documentation supplies signatures and `AllowedWhenUntainted`; cache may postdate 12.0.7 and is not native historical proof.
 
 ## What it must do
 

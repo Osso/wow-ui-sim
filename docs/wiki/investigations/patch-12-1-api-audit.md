@@ -4,11 +4,11 @@ Patch 12.1 API surface work in wow-ui-sim is split between compatible bridges th
 
 ## Historical source input
 
-Both 12.1 manifests reference `data/patch-api/sources/12.1.0-ptr-cache-manifest.txt`, copied byte-for-byte from `caf5223635d357b9f08e0e77a5cba6c7365bf807:data/blizzard-ui-files/ptr.txt`. Its original SHA-256 remains `fa104a0f58bb1f86949aeec78fd82388b8d1cb8da39a1f3b51b4e3bd89e4ac66`. The current runtime `ptr.txt` advances independently; this snapshot preserves audit provenance, not an installed historical runtime or native execution proof.
+Both 12.1 manifests reference `data/project/patch-api/sources/12.1.0-ptr-cache-manifest.txt`, copied byte-for-byte from `caf5223635d357b9f08e0e77a5cba6c7365bf807:data/blizzard-ui-files/ptr.txt`. Its original SHA-256 remains `fa104a0f58bb1f86949aeec78fd82388b8d1cb8da39a1f3b51b4e3bd89e4ac66`. The current runtime `ptr.txt` advances independently; this snapshot preserves audit provenance, not an installed historical runtime or native execution proof.
 
 ## Content
 
-The per-item machine SSOTs are `data/patch-api/12.1-framexml.json` for the 432 FrameXML symbol occurrences and `data/patch-api/12.1-behaviors.json` for 54 independently testable non-FrameXML behavior boundaries. [[patch-api-audit-manifest]] documents validation and checklist generation. Draft `untriaged` resolutions remain completion blockers and are not approved exceptions.
+The per-item machine SSOTs are `data/project/patch-api/12.1-framexml.json` for the 432 FrameXML symbol occurrences and `data/project/patch-api/12.1-behaviors.json` for 54 independently testable non-FrameXML behavior boundaries. [[patch-api-audit-manifest]] documents validation and checklist generation. Draft `untriaged` resolutions remain completion blockers and are not approved exceptions.
 
 As of September 12, 2026, the behavior register has 42 best-effort and 12 evidence-required rows. Commit `37c599ca6` credits three simulator policies: userdata DurationTextBinding representation/retention, one post-world-entry strict-removal boundary, and idempotent wrapper retirement. Commit `5125e2407` adds two non-secret policies: EventRegistrations atomically rejects seven Lua registration mutations, while AlwaysPropagateInput forces effective keyboard parent routing and rejects disabling. Commit `7d4ff6e8d` adds uniform ScriptedInput and QueryFocus gates only to six PTR-annotated methods; physical input and unannotated queries remain available. Commit `8787273ad` verifies bounded private projection identity and field isolation, including actual AuraContainer provider/initializer boundaries. These policies have no caller-taint exemption and do not establish native private-object identity or key-access enforcement. Native timing, finalization, ownership, routing, error wording, and security conformance remain unproven. See [DurationTextBinding](../../specs/duration-text-binding.md), [strict-removal timing](../../specs/strict-removal-timing.md), [forbidden event/input policies](../../specs/forbidden-aspect-event-input.md), [scripted-input/focus policies](../../specs/forbidden-aspect-scripted-input-query-focus.md), and [script-object environments](../../specs/script-object-environments.md).
 
@@ -145,7 +145,7 @@ The probes are evidence collectors only. They do not establish native conformanc
 ## Sources
 
 - `/tmp/warcraft_patch_12_1_api_changes.txt` — source patch-note/API-change list used for the audit.
-- `data/patch-api/sources/12.1-behaviors.json` — normalized broader behavior boundaries and candidate disposition.
+- `data/project/patch-api/sources/12.1-behaviors.json` — normalized broader behavior boundaries and candidate disposition.
 - [[patch-12-1-behavior-inventory]] — itemized broader behavior machine state and candidate classification.
 - `src/loader/tests/wow_api_globals/startup_globals.rs` — retained DurationTextBinding identity/lifetime and safe-bridge regressions.
 - `tests/duration_text_binding_copy.rs` — modeled userdata raw-access, copy, and collection-retention proof.

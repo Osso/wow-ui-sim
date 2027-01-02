@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the item table of one client: `crates/sim-data-profile/data/items_<client>.bin`.
+"""Write the item table of one client: `crates/sim-data-profile/data/blizzard/items_<client>.bin`.
 
 Usage: gen_item_catalog.py CLIENT --cache DIR [--out DIR]
 
@@ -26,7 +26,7 @@ from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 RECORD = struct.Struct("<5I3H7B")
 # ID, icon; inventory type, class, subclass.
 ITEM_ONLY = struct.Struct("<2I3B")
-DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def appearance_icons(tables):

@@ -6,7 +6,7 @@ Verified 2026-10-08. Warcraft Wiki page **394493**, current revision **3789732**
 
 ## Source and parsing
 
-[Source/provenance](../../../data/patch-api/sources/8.1.5-api-changes.provenance.json) pins raw SHA-256 `fc40dccee6ebfd304bce361e9251bcaab39e79e6fe2c6e3406c55fa4d6f5d8e4`; [fetch response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.1.5-session-2026-10-08/p815-fetch.json) and HTTP receipt retain the current revision, not the revision listed in the older page inventory.
+[Source/provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/8.1.5-api-changes.provenance.json) pins raw SHA-256 `fc40dccee6ebfd304bce361e9251bcaab39e79e6fe2c6e3406c55fa4d6f5d8e4`; [fetch response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/8.1.5-session-2026-10-08/p815-fetch.json) and HTTP receipt retain the current revision, not the revision listed in the older page inventory.
 
 This page uses level-four API/New and API/Removals bullets, plus two unqualified event additions. No caption tables or numerical headers. Independent opt-in **`--legacy-api-bullets`** in both tools preserves original occurrence line numbers and strips API/event inventory without swallowing namespace notes, source URLs or incomplete `?` markers. Generator/extractor fixtures reproduce the prior failure before the change. Defaults and prior recipes remain unchanged; merged 8.2.0 caption-table parsing remains independently opt-in via `--legacy-api-tables`.
 
@@ -70,7 +70,7 @@ The sweep now uses the real merged **8.2.0 register** (`ee2315426`), then 8.2.5 
 ## Sources
 
 - [Specification](../../specs/patch-8-1-5-publication-sweep.md).
-- [Pinned register](../../../data/patch-api/sources/8.1.5-wikitext-register.json) and [ledger](../../../data/patch-api/sources/8.1.5-page-coverage.json).
+- [Pinned register](../../../data/project/patch-api/sources/8.1.5-wikitext-register.json) and [ledger](../../../data/project/patch-api/sources/8.1.5-page-coverage.json).
 - [Evidence directory](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/8.1.5-session-2026-10-08).
 - [Binding handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 - [Collection producer documentation](../../admin-api/collections.md).

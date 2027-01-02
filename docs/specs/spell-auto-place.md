@@ -10,11 +10,11 @@ A newly learned spell goes to empty action slots by itself. Evidence: clean room
 - [ ] Nothing for a spell that is on a slot already, on any page. PTR and Forever look at slots 1-180, or at 181-360 with the gamepad interface.
 - [ ] A spell that replaces a known spell takes its slots and gets no other slot.
 - [ ] Retail and PTR: nothing for the spell of a talent that replaces another spell, while the other spell is on a slot (VERIFIED, clean room answers 276 and 710).
-- [ ] Nothing for a spell outside `data/auto_place/<client>.bin` (`tools/gen_auto_place.py`: passive spells, professions, mounts, companions, a rank above 1 and other spells that the client refuses).
+- [ ] Nothing for a spell outside `data/blizzard/auto_place/<client>.bin` (`tools/gen_auto_place.py`: passive spells, professions, mounts, companions, a rank above 1 and other spells that the client refuses).
 
 ## Which slots
 
-- [ ] The page mask of the spell (`data/auto_place/<client>.tsv`) selects pages; without a mask it is page 1. The Era client data has no masks. Each page of the mask gets the spell in its first empty slot.
+- [ ] The page mask of the spell (`data/blizzard/auto_place/<client>.tsv`) selects pages; without a mask it is page 1. The Era client data has no masks. Each page of the mask gets the spell in its first empty slot.
 - [ ] If no page took the spell, page 6 (slots 61-72, the bottom left bar) gets it.
 - [ ] Shown page: the bonus bar page if a bonus bar is active, else page 1. No page is the shown one while the player has turned the main bar to another page.
 - [ ] Shown page and page 6 as overflow: the slot stays empty and the spell waits in a queue of at most 24 entries. A queued slot is not free for the next queued spell. A full queue refuses the spell. Only Mists accepts a second entry of the same spell.

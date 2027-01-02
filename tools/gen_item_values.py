@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the item values of one client: `crates/sim-data-profile/data/item_values_<client>.bin`.
+"""Write the item values of one client: `crates/sim-data-profile/data/blizzard/item_values_<client>.bin`.
 
 Usage: gen_item_values.py CLIENT --cache DIR [--out DIR]
 
@@ -77,7 +77,7 @@ MISTS_ALLOCATION = "Field_1_15_3_55112_014"
 BUDGET_GROUPS = ("Epic", "Superior", "Good")
 SOCKET_COST = "ItemSocketCostPerLevel"
 MULTIPLIERS = ("CombatRatingsMultByILvl", "StaminaMultByILvl")
-DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data"
+DATA = Path(__file__).resolve().parent.parent / "crates/sim-data-profile/data/blizzard"
 
 
 def whole(text):
@@ -309,7 +309,7 @@ def provenance(tables, data, counts, game_tables):
     }
 
 
-# Wrath: the build of the cached rows, as in `data/item_effect_texts`. All values that this file reads are
+# Wrath: the build of the cached rows, as in `data/blizzard/item_effect_texts`. All values that this file reads are
 # the same in 3.4.3.53788, the build of `items_wrath.bin` (compared 2026-12-27).
 VALUE_BUILDS = BUILDS | MAINLINE_BUILDS | {"wrath": "3.4.3.54261"}
 

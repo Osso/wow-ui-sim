@@ -523,7 +523,7 @@ impl SimState {
 }
 
 // INFERRED scenario selection from actual 70688 DB2 threshold/tier records;
-// see data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json.
+// see data/blizzard/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json.
 // IDs, threshold type and threshold come from the export; progress is fixture state.
 // Non-dungeon tier identity is not supplied (0), not a claimed native tier.
 #[cfg(feature = "client-retail")]
@@ -722,16 +722,18 @@ fn scenario_journey(
 
 #[cfg(feature = "retail-12-1-5")]
 fn scenario_faction_description(id: i32) -> Option<String> {
-    include_str!("../../../../../data/db2/retail-12.1.5.70688/reputation-description-source.tsv")
-        .lines()
-        .skip(1)
-        .filter_map(|line| {
-            let mut fields = line.splitn(3, '\t');
-            let faction_id = fields.next()?.parse::<i32>().ok()?;
-            fields.next()?;
-            (faction_id == id).then(|| fields.next().unwrap_or_default().to_owned())
-        })
-        .next()
+    include_str!(
+        "../../../../../data/blizzard/db2/retail-12.1.5.70688/reputation-description-source.tsv"
+    )
+    .lines()
+    .skip(1)
+    .filter_map(|line| {
+        let mut fields = line.splitn(3, '\t');
+        let faction_id = fields.next()?.parse::<i32>().ok()?;
+        fields.next()?;
+        (faction_id == id).then(|| fields.next().unwrap_or_default().to_owned())
+    })
+    .next()
 }
 
 #[cfg(feature = "client-retail")]

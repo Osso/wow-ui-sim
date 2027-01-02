@@ -1,6 +1,6 @@
 # TBC Classic Patch 2.5.4 SOURCE accounting
 
-Account for frozen Warcraft Wiki page 515131/revision 4967736, timestamp 2023-06-20T22:06:32Z, in the separate TBC Classic 205xx history. Source lives in `data/patch-api/sources/2.5.4-api-changes.wikitext`. This is SOURCE/contract accounting, not API parity. [Audit](../wiki/investigations/patch-2-5-4-api-audit.md).
+Account for frozen Warcraft Wiki page 515131/revision 4967736, timestamp 2023-06-20T22:06:32Z, in the separate TBC Classic 205xx history. Source lives in `data/third-party/warcraft-wiki/patch-api/sources/2.5.4-api-changes.wikitext`. This is SOURCE/contract accounting, not API parity. [Audit](../wiki/investigations/patch-2-5-4-api-audit.md).
 
 ## What it must do
 - [x] Validate original response/content/manifest/registry hashes and identity; retain registry through 1.0.0. Identity and historical replay pass.
@@ -13,7 +13,7 @@ Account for frozen Warcraft Wiki page 515131/revision 4967736, timestamp 2023-06
 - [Coverage and proof matrix](../wiki/investigations/patch-2-5-4-api-audit.md).
 
 ## Implementation inventory
-- `data/patch-api/sources/2.5.4-*` — source and literal SOURCE ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/2.5.4-*` — source and literal SOURCE ledger.
 - `data/patch-api/evidence/2.5.4-session-2026-10-09/` — own frozen inputs, configured snapshots, historical tools, targeted tests and replay.
 
 ## Tests asserting this spec

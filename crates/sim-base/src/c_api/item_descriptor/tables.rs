@@ -6,21 +6,23 @@ use std::sync::OnceLock;
 /// Curves listed here are absent from the export; lookups must name the gap.
 const ABSENT_CURVES: [u32; 2] = [121405, 121406];
 
-const BONUS_ROWS: &str = include_str!("../../../../../data/item-descriptor/70391/bonus.tsv");
+const BONUS_ROWS: &str =
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/bonus.tsv");
 const SELECTORS: &str =
-    include_str!("../../../../../data/item-descriptor/70391/scaling-selectors.tsv");
-const CURVES: &str = include_str!("../../../../../data/item-descriptor/70391/curves.tsv");
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/scaling-selectors.tsv");
+const CURVES: &str = include_str!("../../../../../data/blizzard/item-descriptor/70391/curves.tsv");
 const CURVE_POINTS: &str =
-    include_str!("../../../../../data/item-descriptor/70391/curve-points.tsv");
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/curve-points.tsv");
 const OFFSET_CURVES: &str =
-    include_str!("../../../../../data/item-descriptor/70391/offset-curves.tsv");
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/offset-curves.tsv");
 const SCALING_CONFIGS: &str =
-    include_str!("../../../../../data/item-descriptor/70391/scaling-configs.tsv");
-const SQUISH_ERAS: &str = include_str!("../../../../../data/item-descriptor/70391/squish-eras.tsv");
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/scaling-configs.tsv");
+const SQUISH_ERAS: &str =
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/squish-eras.tsv");
 const CONTENT_TUNING: &str =
-    include_str!("../../../../../data/item-descriptor/70391/content-tuning.tsv");
+    include_str!("../../../../../data/blizzard/item-descriptor/70391/content-tuning.tsv");
 const LEVEL_DELTAS: &str =
-    include_str!("../../../../../data/db2/70391/ItemBonusListLevelDelta.csv");
+    include_str!("../../../../../data/blizzard/db2/70391/ItemBonusListLevelDelta.csv");
 
 pub fn columns(line: &str) -> impl Iterator<Item = &str> {
     line.split('\t')

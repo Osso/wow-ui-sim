@@ -14,7 +14,7 @@ Historical retail pageid **554410**, revision **5344081**, timestamp **2012-08-0
 
 ## Discovery boundary
 
-[Source receipt](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.1-session-2026-10-08/source-response.json), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.1-session-2026-10-08/source-pin.json), [provenance](../../../data/patch-api/sources/5.0.1-api-changes.provenance.json) preserve the literal redirect. [Register](../../../data/patch-api/sources/5.0.1-wikitext-register.json), [extract](../../../data/patch-api/sources/5.0.1-api-changes.txt) and [ledger](../../../data/patch-api/sources/5.0.1-page-coverage.json) use existing default flags. No parser changes.
+[Source receipt](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.1-session-2026-10-08/source-response.json), [pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.0.1-session-2026-10-08/source-pin.json), [provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.0.1-api-changes.provenance.json) preserve the literal redirect. [Register](../../../data/project/patch-api/sources/5.0.1-wikitext-register.json), [extract](../../../data/third-party/warcraft-wiki/patch-api/sources/5.0.1-api-changes.txt) and [ledger](../../../data/project/patch-api/sources/5.0.1-page-coverage.json) use existing default flags. No parser changes.
 
 The integrated retail sweep starts with the actual 5.0.4 register, followed by 5.1.0 and all later retail registers. Classic 5.5.x registers are not successors in this historical line. The literal redirect still contributes no destination API rows or behavior proof.
 
@@ -39,7 +39,7 @@ The [integrated validator log](https://github.com/Osso/wow-ui-sim/blob/183edc381
 ## Sources
 
 - [Publication spec](../../specs/patch-5-0-1-publication-sweep.md).
-- [Pinned wikitext](../../../data/patch-api/sources/5.0.1-api-changes.wikitext).
+- [Pinned wikitext](../../../data/third-party/warcraft-wiki/patch-api/sources/5.0.1-api-changes.wikitext).
 - [Binding handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md).
 
 ## See Also

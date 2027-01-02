@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/runeforge_powers.tsv: the runeforge powers of Retail 12.1.5. The rows of the PTR are equal, and
+"""Generate data/blizzard/runeforge_powers.tsv: the runeforge powers of Retail 12.1.5. The rows of the PTR are equal, and
 WoW Forever has no such table.
 
 Usage: python3 tools/gen_runeforge_powers.py CACHE_DIR
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/runeforge_powers.tsv"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/runeforge_powers.tsv"
 
 
 def specializations(tables):

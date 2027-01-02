@@ -4,7 +4,7 @@ Verified source on 2026-10-08: API pageid 282785 revision 2736212, transcluded d
 
 ## Source and accounting
 
-63 inventory occurrences include 12 explicit summary references and 51 diff members; 21 extract rows retain prose and the transclusion boundary. Every source ID is classified in the [ledger](../../../data/patch-api/sources/5.1.0-page-coverage.json). Summary `added` labels identify references in New features, not newly introduced native helpers: restricted-environment availability and cooldown visibility remain separate pending contracts.
+63 inventory occurrences include 12 explicit summary references and 51 diff members; 21 extract rows retain prose and the transclusion boundary. Every source ID is classified in the [ledger](../../../data/project/patch-api/sources/5.1.0-page-coverage.json). Summary `added` labels identify references in New features, not newly introduced native helpers: restricted-environment availability and cooldown visibility remain separate pending contracts.
 
 Historical parser provenance: the original audit copied the summary parser byte-identically from pinned p540-page and owner-specific Widget Handlers parser from pinned p520-page. Integration uses their merged master versions. [Provenance](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.1.0-session-2026-10-08/p510-parser-provenance.json) records commits. All new behavior is opt-in. The main extract deliberately does not inline the diff; the register does include its pinned inventory.
 
@@ -43,7 +43,7 @@ Known host limit remains: no WoW install; CASC texture tests were not added to t
 
 ## Sources
 
-- [Pinned provenance](../../../data/patch-api/sources/5.1.0-api-changes.provenance.json).
+- [Pinned provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.1.0-api-changes.provenance.json).
 - [Session evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/5.1.0-session-2026-10-08).
 - [Spec](../../specs/patch-5-1-0-publication-sweep.md).
 

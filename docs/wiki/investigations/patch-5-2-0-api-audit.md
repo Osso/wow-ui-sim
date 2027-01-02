@@ -46,7 +46,7 @@ All 66 registers and 63 main extracts reproduce with recorded flags, including `
 
 ## Sources
 
-- [Pinned source/provenance](../../../data/patch-api/sources/5.2.0-api-changes.provenance.json).
+- [Pinned source/provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/5.2.0-api-changes.provenance.json).
 - [Evidence](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/5.2.0-session-2026-10-08/context.json) — base and parser-origin revisions.
 - [Spec](../../specs/patch-5-2-0-publication-sweep.md).
 - [Sweep](../../../tests/patch_5_2_0_publication_sweep.rs).

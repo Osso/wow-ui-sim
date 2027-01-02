@@ -59,8 +59,8 @@ Six pre-existing `iced-wgpu-patched/Cargo.toml` deprecated manifest-key warnings
 
 ## Inputs and tests
 
-- `data/patch-api/sources/12.0.1-api-changes.wikitext` and provenance: source capture.
-- `data/patch-api/sources/12.0.1-wikitext-register.json`: inventory occurrences; all eight added/removed header counts match.
+- `data/third-party/warcraft-wiki/patch-api/sources/12.0.1-api-changes.wikitext` and provenance: source capture.
+- `data/project/patch-api/sources/12.0.1-wikitext-register.json`: inventory occurrences; all eight added/removed header counts match.
 - `tests/patch_12_0_1_publication_sweep.rs`: shared cached publication sweep.
 - [Shared sweep contract](patch-12-0-7-publication-sweep.md).
 

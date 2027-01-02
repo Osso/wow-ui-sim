@@ -429,10 +429,10 @@ def main():
         check_examples()
         print('PASS: extraction and row-ID behavioral fixtures')
         return
-    base = ROOT / 'data/patch-api/sources'
+    base = ROOT / 'data/third-party/warcraft-wiki/patch-api/sources'
     raw_path = base / f'{args.patch}-api-changes.wikitext'
     text_path = base / f'{args.patch}-api-changes.txt'
-    coverage_path = base / f'{args.patch}-page-coverage.json'
+    coverage_path = ROOT / 'data/project/patch-api/sources' / f'{args.patch}-page-coverage.json'
     text = extract_text(raw_path.read_text(), preserve_examples=args.preserve_examples,
                         normalize_inventory_headings=args.normalize_inventory_headings,
                         retain_reference_notes=args.retain_reference_notes,
@@ -486,7 +486,7 @@ def main():
             'Development tests are not independent final acceptance. Inventory rows retain '
             'their original scope; non-inventory statements are audit-pending except editorial '
             'context. Linked external pages are not expanded. The occurrence-level audit '
-            'in data/patch-api/12.0.0.json remains separate evidence.')
+            'in data/project/patch-api/12.0.0.json remains separate evidence.')
         coverage_path.write_text(json.dumps(coverage, indent=2, ensure_ascii=False) + '\n')
     ids = [row['source_id'] for row in coverage['source_rows']]
     assert len(ids) == len(set(ids)), 'duplicate source IDs'

@@ -24,9 +24,9 @@ At runtime/test revision 176f0f858: all nineteen isolated sweeps pass exact fixt
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.1.7-api-changes.provenance.json).
-- [Register](../../../data/patch-api/sources/10.1.7-wikitext-register.json).
-- [Coverage ledger](../../../data/patch-api/sources/10.1.7-page-coverage.json).
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.1.7-api-changes.provenance.json).
+- [Register](../../../data/project/patch-api/sources/10.1.7-wikitext-register.json).
+- [Coverage ledger](../../../data/project/patch-api/sources/10.1.7-page-coverage.json).
 - [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.1.7-session-2026-10-07/p1017-extract-scout.json).
 - [Contract](../../specs/patch-10-1-7-publication-sweep.md).
 - [Proof ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.1.7-session-2026-10-07/p1017-proof.json).

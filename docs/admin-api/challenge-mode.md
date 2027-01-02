@@ -6,11 +6,11 @@ These calls supply fixture state. They do not generate native dungeon catalogues
 
 ## Tiered entrance optional affix tree
 
-`A_Admin.SetTieredEntranceAffixTree(treeID)` supplies an optional tree for the entrance picker. Pass nil to remove it. The ID must have a nonzero system in the [70688 TraitTree export](../../data/db2/retail-12.1.5.70688/trait-tree-systems-provenance.json). INFERRED: an unsupplied tree is nil, and `C_Traits.GetSystemIDByTreeID` publishes the catalogue's system association or no values. The export does not establish which tree the native client selects for a given entrance.
+`A_Admin.SetTieredEntranceAffixTree(treeID)` supplies an optional tree for the entrance picker. Pass nil to remove it. The ID must have a nonzero system in the [70688 TraitTree export](../../data/blizzard/db2/retail-12.1.5.70688/trait-tree-systems-provenance.json). INFERRED: an unsupplied tree is nil, and `C_Traits.GetSystemIDByTreeID` publishes the catalogue's system association or no values. The export does not establish which tree the native client selects for a given entrance.
 
 ## Great Vault activity inputs
 
-`A_Admin.SetVaultActivity(type, index, threshold, progress, level[, activityTierID[, id[, raidString]]])` supplies one activity. It preserves supplied reward choices and existing IDs when an update omits those IDs. `activityTierID` joins the tier catalogue supplied by `A_Admin.SetVaultSeason` (see [tier contract](../specs/weekly-vault-season.md)). Unknown identities are zero in the simulator, not verified native defaults. Retail's shipped fixture selects threshold and dungeon-tier records from the [70688 DB2 export](../../data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json), with INFERRED selection and tier mapping (R88h79).
+`A_Admin.SetVaultActivity(type, index, threshold, progress, level[, activityTierID[, id[, raidString]]])` supplies one activity. It preserves supplied reward choices and existing IDs when an update omits those IDs. `activityTierID` joins the tier catalogue supplied by `A_Admin.SetVaultSeason` (see [tier contract](../specs/weekly-vault-season.md)). Unknown identities are zero in the simulator, not verified native defaults. Retail's shipped fixture selects threshold and dungeon-tier records from the [70688 DB2 export](../../data/blizzard/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json), with INFERRED selection and tier mapping (R88h79).
 
 ## Phase A: supplied state
 

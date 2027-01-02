@@ -3,9 +3,9 @@
 use crate::item_effect_texts::row;
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-const PRODUCTS: &str = include_str!("../../../data/recipe_products/retail.tsv");
+const PRODUCTS: &str = include_str!("../../../data/blizzard/recipe_products/retail.tsv");
 #[cfg(feature = "client-wowforever")]
-const PRODUCTS: &str = include_str!("../../../data/recipe_products/wowforever.tsv");
+const PRODUCTS: &str = include_str!("../../../data/blizzard/recipe_products/wowforever.tsv");
 #[cfg(not(any(
     feature = "client-retail",
     feature = "client-ptr",

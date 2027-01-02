@@ -17,7 +17,7 @@ Audit current retail publication against pinned Warcraft Wiki page 394493, revis
 - `src/c_api/patch_retired_members.rs`: separate retail-only 8.1.5 removals.
 - Existing collection producer and `C_ToyBox.GetToyInfo` read/write the same backing state.
 - `tools/gen_patch_wikitext_register.py`, `tools/extract_patch_non_inventory.py`: independent opt-in `--legacy-api-bullets`.
-- `data/patch-api/sources/8.1.5-*` and `data/patch-api/evidence/8.1.5-session-2026-10-08/`: source and proof.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/8.1.5-*` and `data/patch-api/evidence/8.1.5-session-2026-10-08/`: source and proof.
 
 ## Tests asserting this spec
 

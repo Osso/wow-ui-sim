@@ -19,7 +19,7 @@ The current difficulty is `GetInstanceInfo`'s difficultyID (`world.instance_diff
 
 ## Data
 
-`wow-cli generate items` writes `crates/sim-data/data/item_spell_ranges.rs` from the 70391 CSVs:
+`wow-cli generate items` writes `crates/sim-data/data/blizzard/item_spell_ranges.rs` from the 70391 CSVs:
 
 - SpellMisc and difficulty-0 SpellEffect rows for spells named by ItemEffect or type-7 enchantments
 - all SpellRange rows

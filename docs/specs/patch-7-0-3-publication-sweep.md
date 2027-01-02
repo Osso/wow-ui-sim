@@ -1,6 +1,6 @@
 # Patch 7.0.3 publication sweep
 
-Audit pinned [page 549091, revision 5295335](../../data/patch-api/sources/7.0.3-api-changes.provenance.json). [Wiki audit](../wiki/investigations/patch-7-0-3-api-audit.md) owns implementation and proof details.
+Audit pinned [page 549091, revision 5295335](../../data/third-party/warcraft-wiki/patch-api/sources/7.0.3-api-changes.provenance.json). [Wiki audit](../wiki/investigations/patch-7-0-3-api-audit.md) owns implementation and proof details.
 
 ## What it must do
 
@@ -28,7 +28,7 @@ Audit pinned [page 549091, revision 5295335](../../data/patch-api/sources/7.0.3-
 - `src/lua_api/globals/missing_surface/professions.rs`: profession registration delegates filter APIs to C API module.
 - `src/c_api/patch_retired_members.rs`: retail-only two-member absence boundary.
 - `tests/common/publication_sweep.rs`: shared publication probe.
-- `data/patch-api/sources/7.0.3-*`: pinned inputs and occurrence ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/7.0.3-*`: pinned inputs and occurrence ledger.
 - `data/patch-api/evidence/7.0.3-session-2026-10-08/validate.py`: historical read-only gate.
 
 ## Tests asserting this spec

@@ -8,18 +8,18 @@ const INDEX_BYTES: usize = 2;
 const DETAIL_BYTES: usize = 11;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/spells_retail.bin");
 #[cfg(feature = "client-ptr")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_ptr.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/spells_ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_wowforever.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/spells_wowforever.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/spells_mists.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/spells_wrath.bin");
 // The Anniversary client is the same 1.15.9 product and build as Era.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/spells_era.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/spells_era.bin");
 
 /// One attribute of a spell. The values are those of the generator.
 #[derive(Clone, Copy, Debug)]
@@ -257,17 +257,17 @@ mod tests {
         use super::*;
 
         const PROVENANCE: &str = if cfg!(feature = "client-ptr") {
-            include_str!("../data/spells_ptr.provenance.json")
+            include_str!("../data/blizzard/spells_ptr.provenance.json")
         } else if cfg!(feature = "client-wowforever") {
-            include_str!("../data/spells_wowforever.provenance.json")
+            include_str!("../data/blizzard/spells_wowforever.provenance.json")
         } else if cfg!(feature = "client-mists") {
-            include_str!("../data/spells_mists.provenance.json")
+            include_str!("../data/blizzard/spells_mists.provenance.json")
         } else if cfg!(feature = "client-wrath") {
-            include_str!("../data/spells_wrath.provenance.json")
+            include_str!("../data/blizzard/spells_wrath.provenance.json")
         } else if cfg!(any(feature = "client-era", feature = "client-anniversary")) {
-            include_str!("../data/spells_era.provenance.json")
+            include_str!("../data/blizzard/spells_era.provenance.json")
         } else {
-            include_str!("../data/spells_retail.provenance.json")
+            include_str!("../data/blizzard/spells_retail.provenance.json")
         };
 
         /// The number after `"key": ` in the provenance file.

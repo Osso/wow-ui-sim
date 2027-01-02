@@ -16,7 +16,7 @@ Bounded historical Classic/TBC source contracts from frozen page 69347/revision 
 
 ## Implementation inventory
 
-- `data/patch-api/sources/2.5.2-*` — literal raw source, extracted noninventory text, occurrence/row/contract ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/2.5.2-*` — literal raw source, extracted noninventory text, occurrence/row/contract ledger.
 - `data/patch-api/evidence/2.5.2-session-2026-10-09/validate.py` — historical SOURCE derivation/validation only.
 - Same evidence directory: frozen response/registry/manifest, copied tools/configuration/templates, seals, fixtures and replay controls — immutable historical inputs and proof.
 

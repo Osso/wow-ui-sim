@@ -1,6 +1,6 @@
 # Patch 8.2.5 publication sweep
 
-Audit pinned Warcraft Wiki page 83383, revision 6471405, against current retail—not historical reconstruction. Sources live under `data/patch-api/sources/8.2.5-*`; [audit](../wiki/investigations/patch-8-2-5-api-audit.md) describes implementation and proof boundaries.
+Audit pinned Warcraft Wiki page 83383, revision 6471405, against current retail—not historical reconstruction. Sources live under `data/{project,third-party/warcraft-wiki}/patch-api/sources/8.2.5-*`; [audit](../wiki/investigations/patch-8-2-5-api-audit.md) describes implementation and proof boundaries.
 
 ## What it must do
 
@@ -18,8 +18,8 @@ Audit pinned Warcraft Wiki page 83383, revision 6471405, against current retail�
 
 ## Implementation inventory
 
-- `data/patch-api/sources/8.2.5-*` — pinned raw/extract/provenance, register and occurrence ledger.
-- `data/patch-api/sources/api-change-pages-remaining.json` — enumerated older page series.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/8.2.5-*` — pinned raw/extract/provenance, register and occurrence ledger.
+- `data/project/patch-api/sources/api-change-pages-remaining.json` — enumerated older page series.
 - `src/c_api/patch_retired_members.rs` — separate retail-only 8.2.5 retirement list.
 - `tools/gen_patch_wikitext_register.py` — opt-in legacy mixed-header/category parsing; extractor CLI keeps a single reference-note option.
 - `tests/patch_8_2_5_*.rs` and `tests/data/patch_8_2_5_sweep_known_gaps.json` — publication, absence, cached and classic proof.

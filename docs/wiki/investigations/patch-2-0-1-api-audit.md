@@ -50,8 +50,8 @@ Copied fresh processes use isolated Python with unusable Git/tool PATH and empty
 ## Sources
 
 - [Spec](../../specs/patch-2-0-1-source-accounting.md).
-- [Literal source](../../../data/patch-api/sources/2.0.1-api-changes.wikitext).
-- [Current source ledger](../../../data/patch-api/sources/2.0.1-page-coverage.json).
+- [Literal source](../../../data/third-party/warcraft-wiki/patch-api/sources/2.0.1-api-changes.wikitext).
+- [Current source ledger](../../../data/project/patch-api/sources/2.0.1-page-coverage.json).
 - [Source pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.0.1-session-2026-10-09/source-pin.json).
 
 ## See Also

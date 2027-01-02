@@ -12,7 +12,7 @@ def main():
     parser.add_argument("--input", type=Path, required=True, help="GarrAutoSpell.csv")
     parser.add_argument(
         "--output", type=Path,
-        default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/garrison_auto_spell.rs",
+        default=Path(__file__).resolve().parents[1] / "crates/sim-data/data/blizzard/garrison_auto_spell.rs",
     )
     parser.add_argument("--effects", type=Path, required=True, help="GarrAutoSpellEffect.csv")
     args = parser.parse_args()

@@ -61,8 +61,8 @@ No native historical catalog, reload lifecycle or unspecified member/event recon
 
 ## Sources
 
-- [Pinned wikitext and provenance](../../../data/patch-api/sources/7.2.5-api-changes.provenance.json).
-- [Register](../../../data/patch-api/sources/7.2.5-wikitext-register.json).
+- [Pinned wikitext and provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/7.2.5-api-changes.provenance.json).
+- [Register](../../../data/project/patch-api/sources/7.2.5-wikitext-register.json).
 - [Complete evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/7.2.5-session-2026-10-08).
 - [Spec](../../specs/patch-7-2-5-publication-sweep.md).
 

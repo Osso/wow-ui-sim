@@ -1,6 +1,6 @@
 # Classic enums
 
-`Enum` of Mists, Era and Anniversary comes from generated data, not from the tables of the other clients. `tools/gen_classic_enums.py` writes `crates/sim-data-profile/data/client_enums_classic.rs`.
+`Enum` of Mists, Era and Anniversary comes from generated data, not from the tables of the other clients. `tools/gen_classic_enums.py` writes `crates/sim-data-profile/data/blizzard/client_enums_classic.rs`.
 
 ## What it must do
 

@@ -44,8 +44,8 @@ Portable artifact validator checks hashes, every source ID, all chronological ex
 
 ## Sources
 
-- [Provenance](../../../data/patch-api/sources/10.2.0-api-changes.provenance.json)
-- [Coverage ledger](../../../data/patch-api/sources/10.2.0-page-coverage.json)
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/10.2.0-api-changes.provenance.json)
+- [Coverage ledger](../../../data/project/patch-api/sources/10.2.0-page-coverage.json)
 - [Publication contract](../../specs/patch-10-2-0-publication-sweep.md)
 - [Qualified/bare retirement searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.0-session-2026-10-07/p1020-retirement-consumers.json)
 - [Disambiguated legacy global calls](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/10.2.0-session-2026-10-07/p1020-legacy-global-consumers.json)

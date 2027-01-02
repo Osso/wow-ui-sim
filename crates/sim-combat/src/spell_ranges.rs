@@ -13,17 +13,17 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 #[cfg(feature = "client-retail")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/spell_ranges/retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/blizzard/spell_ranges/retail.bin");
 #[cfg(feature = "client-ptr")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/spell_ranges/ptr.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/blizzard/spell_ranges/ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/spell_ranges/wowforever.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/blizzard/spell_ranges/wowforever.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/spell_ranges/wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/blizzard/spell_ranges/wrath.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/spell_ranges/mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/blizzard/spell_ranges/mists.bin");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/spell_ranges/era.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../../../data/blizzard/spell_ranges/era.bin");
 
 const HEADER_BYTES: usize = 8;
 const RECORD_BYTES: usize = 4;
@@ -80,7 +80,7 @@ static MODIFIERS: LazyLock<HashMap<u32, Vec<Modifier>>> = LazyLock::new(read_mod
 fn read_modifiers() -> HashMap<u32, Vec<Modifier>> {
     let number = |cell: &str| -> u32 { cell.parse().expect("number of range_modifiers.tsv") };
     let mut found: HashMap<u32, Vec<Modifier>> = HashMap::new();
-    for line in include_str!("../../../data/range_modifiers.tsv").lines() {
+    for line in include_str!("../../../data/blizzard/range_modifiers.tsv").lines() {
         let cells: Vec<&str> = line.split('\t').collect();
         let [client, spell, effect, kind, changed @ ..] = &cells[..] else {
             continue;

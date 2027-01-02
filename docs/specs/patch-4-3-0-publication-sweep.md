@@ -15,7 +15,7 @@ Audit the pinned historical retail pageid 167555, revision 1639407. [Audit](../w
 
 ## Implementation inventory
 
-- `data/patch-api/sources/4.3.0-*` — pinned source accounting.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/4.3.0-*` — pinned source accounting.
 - `tests/patch_4_3_0_publication_sweep.rs` — own retail prefork discovery.
 - `tests/data/patch_4_3_0_sweep_known_gaps.json` — reviewed mismatches.
 

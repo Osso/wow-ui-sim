@@ -12,7 +12,7 @@ The original `Mainline/TalentFrameBase.lua:63-122` queries and displays cells.
 
 ## Supplied character model
 
-Verified 2026-11-04: neither repository data nor `game-engine/data/db2/`
+Verified 2026-11-04: neither repository data nor `game-engine/data/blizzard/db2/`
 contains the required Forever 70707 table exports (older Forever directories
 and Retail 70391 exports are not substituted). `TalentState.forever` is therefore
 an **EMULATED supplied-state seam**, populated through `WowLuaEnv::state()`.

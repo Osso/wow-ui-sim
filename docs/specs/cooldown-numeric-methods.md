@@ -1,6 +1,6 @@
 # Cooldown numeric method coverage
 
-Ordinary simulator state behavior for cooldown methods in `src/lua_api/frame/methods/widgets/cooldown.rs`. The pinned [12.1.5 register](../../data/patch-api/sources/12.1.5-register.json) defines API declarations; these tests do not establish native timing or security semantics.
+Ordinary simulator state behavior for cooldown methods in `src/lua_api/frame/methods/widgets/cooldown.rs`. The pinned [12.1.5 register](../../data/project/patch-api/sources/12.1.5-register.json) defines API declarations; these tests do not establish native timing or security semantics.
 
 ## What it must do
 

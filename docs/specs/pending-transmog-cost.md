@@ -78,7 +78,7 @@ Only `global api-C_TransmogOutfitInfo-GetPendingTransmogCost-357` promotes: **20
 
 ### Version evidence and correction
 
-Retained `data/patch-api/sources/12.0.0-register.json` declares `cost:number` with `MayReturnNothing`; the exact 12.0.5 row357 delta adds **only** `ret2 = modifierFlags`, not a cost-type change.
+Retained `data/project/patch-api/sources/12.0.0-register.json` declares `cost:number` with `MayReturnNothing`; the exact 12.0.5 row357 delta adds **only** `ret2 = modifierFlags`, not a cost-type change.
 
 The original `/tmp/patch-12.0.5-pending-cost-modifier-boundary.md` identified an incorrect vendor/mists authority; the corrected historical note now names the current cached retail source. Current cached retail `~/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard_APIDocumentationGenerated/TransmogOutfitInfoDocumentation.lua:377–386` declares `MayReturnNothing`, `cost:BigUInteger`, and `modifierFlags:number`. This is current-cache evidence, not proof of 12.0.5 width or native enum chronology.
 

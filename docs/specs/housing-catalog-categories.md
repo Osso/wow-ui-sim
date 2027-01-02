@@ -13,7 +13,7 @@ Bounded category/subcategory DTO contract for the 12.0.5 rename, backed by expli
 
 ### Source and guard evidence
 
-The retained [12.0.5 source register](../../data/patch-api/sources/12.0.5-register.json) records exactly:
+The retained [12.0.5 source register](../../data/project/patch-api/sources/12.0.5-register.json) records exactly:
 
 | Source row | Delta |
 |---|---|

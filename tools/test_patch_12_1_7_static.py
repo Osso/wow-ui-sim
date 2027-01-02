@@ -353,12 +353,12 @@ class StaticSelectionTests(unittest.TestCase):
     def test_stale_pin_cannot_use_a_later_cache_or_promote_cells(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "data/blizzard-ui-builds").mkdir(parents=True)
-            (root / "data/blizzard-ui-files").mkdir()
-            (root / "data/blizzard-ui-builds/ptr.json").write_text(
+            (root / "data/blizzard/blizzard-ui-builds").mkdir(parents=True)
+            (root / "data/blizzard/blizzard-ui-files").mkdir()
+            (root / "data/blizzard/blizzard-ui-builds/ptr.json").write_text(
                 '{"version":"12.1.5.69594"}'
             )
-            (root / "data/blizzard-ui-files/ptr.txt").write_text("A.lua\n")
+            (root / "data/blizzard/blizzard-ui-files/ptr.txt").write_text("A.lua\n")
             with self.assertRaisesRegex(ValueError, "exact I3 70493 pin/manifest"):
                 load_pinned_files(root, root / "cache-not-read")
 

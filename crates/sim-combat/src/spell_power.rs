@@ -70,17 +70,17 @@ const fn cost(
 
 /// Sorted by spell ID, then by the order of the costs.
 #[cfg(feature = "client-retail")]
-static COSTS: &[SpellPowerCost] = include!("../../../data/spell_power/retail.rs");
+static COSTS: &[SpellPowerCost] = include!("../../../data/blizzard/spell_power/retail.rs");
 #[cfg(feature = "client-ptr")]
-static COSTS: &[SpellPowerCost] = include!("../../../data/spell_power/ptr.rs");
+static COSTS: &[SpellPowerCost] = include!("../../../data/blizzard/spell_power/ptr.rs");
 #[cfg(feature = "client-wowforever")]
-static COSTS: &[SpellPowerCost] = include!("../../../data/spell_power/wowforever.rs");
+static COSTS: &[SpellPowerCost] = include!("../../../data/blizzard/spell_power/wowforever.rs");
 #[cfg(feature = "client-wrath")]
-static COSTS: &[SpellPowerCost] = include!("../../../data/spell_power/wrath.rs");
+static COSTS: &[SpellPowerCost] = include!("../../../data/blizzard/spell_power/wrath.rs");
 #[cfg(feature = "client-mists")]
-static COSTS: &[SpellPowerCost] = include!("../../../data/spell_power/mists.rs");
+static COSTS: &[SpellPowerCost] = include!("../../../data/blizzard/spell_power/mists.rs");
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static COSTS: &[SpellPowerCost] = include!("../../../data/spell_power/era.rs");
+static COSTS: &[SpellPowerCost] = include!("../../../data/blizzard/spell_power/era.rs");
 
 pub fn get_spell_power(spell_id: u32) -> Option<&'static [SpellPowerCost]> {
     let start = COSTS.partition_point(|cost| cost.spell_id < spell_id);

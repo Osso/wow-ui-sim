@@ -2,7 +2,7 @@
 
 ## Scope
 
-Account only registry page 465540/revision 4475520/timestamp 2020-04-23T00:43:35Z, frozen in `data/patch-api/source-cache/legacy-2026-10-09/manifest.json`. Validate exact registry, response and body hashes before derivation. Revision timestamp is not release date.
+Account only registry page 465540/revision 4475520/timestamp 2020-04-23T00:43:35Z, frozen in `data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json`. Validate exact registry, response and body hashes before derivation. Revision timestamp is not release date.
 
 ## Requirements
 

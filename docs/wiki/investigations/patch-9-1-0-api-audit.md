@@ -6,7 +6,7 @@ Page 17181, revision 167980 (March 2, 2022, 05:11:06 UTC), retrieved October 7, 
 
 179 inventory occurrences: 77 added / 43 removed Global API, 14 added / two removed widgets, 18 added / one removed events, 19 added / five removed CVars including three Commands. All eight published header counts match. The plain widget `: Scripts` category label made the generator raise `ValueError`; master and read-only p915-page both lacked support for this label. New `--skip-plain-scripts-label` flag skips only that editorial label, retaining the `ModelScene OnDressModel` handler and source line. Default behavior is unchanged. Plain Commands and HTML CVar defaults already work by default; no redundant flag added for those behaviors. Provenance records `generator_flags`: `--expand-shared-changes --skip-plain-scripts-label`.
 
-[Ledger](../../../data/patch-api/sources/9.1.0-page-coverage.json) accounts for all **192 unique IDs**: 179 inventory, twelve nonblank extract occurrences and one historical build-caption context. Statuses: **61 bounded-coverage, 65 partial-development-green, 56 audit-pending, ten metadata-only**. Bounded rows prove current absence only. Partial rows prove publication/registration or retained cached deprecation publication, not signatures, populated outputs or native behavior parity. Pending rows comprise 53 exact publication gaps plus three summary contracts.
+[Ledger](../../../data/project/patch-api/sources/9.1.0-page-coverage.json) accounts for all **192 unique IDs**: 179 inventory, twelve nonblank extract occurrences and one historical build-caption context. Statuses: **61 bounded-coverage, 65 partial-development-green, 56 audit-pending, ten metadata-only**. Bounded rows prove current absence only. Partial rows prove publication/registration or retained cached deprecation publication, not signatures, populated outputs or native behavior parity. Pending rows comprise 53 exact publication gaps plus three summary contracts.
 
 [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.1.0-session-2026-10-07/p910-extract-scout.json) links every extract literal to raw source lines. Mainline TOC selection/fallback, rewritten event-trace behavior and transmogrification rework remain pending; no unrelated existing loader/model test receives source-statement credit. Resource links and source-generator HTML comment are metadata, not expanded contracts. Extractor unchanged; own extract reproduces in both modes.
 
@@ -89,8 +89,8 @@ All commands explicitly use `/home/osso/.worktrees/wow-ui-sim-p910-page` as cwd;
 ## Sources
 
 - [Pinned response](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.1.0-session-2026-10-07/p910-fetch.json) — page revision and original wikitext.
-- [Provenance](../../../data/patch-api/sources/9.1.0-api-changes.provenance.json) — generator flags and hash.
-- [Register](../../../data/patch-api/sources/9.1.0-wikitext-register.json) — all inventory occurrences.
+- [Provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/9.1.0-api-changes.provenance.json) — generator flags and hash.
+- [Register](../../../data/project/patch-api/sources/9.1.0-wikitext-register.json) — all inventory occurrences.
 - [Spec](../../specs/patch-9-1-0-publication-sweep.md) — proof requirements and exclusions.
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/9.1.0-session-2026-10-07/validate.py) — ID/hash/gap/proof-boundary validation without runtime reruns.
 

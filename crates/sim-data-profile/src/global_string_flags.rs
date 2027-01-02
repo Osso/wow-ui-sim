@@ -8,15 +8,25 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 #[cfg(all(feature = "retail-12-1-5", not(feature = "client-ptr")))]
-const DATA: Option<&str> = Some(include_str!("../data/global_strings_flags/retail.tsv"));
+const DATA: Option<&str> = Some(include_str!(
+    "../data/blizzard/global_strings_flags/retail.tsv"
+));
 #[cfg(feature = "client-ptr")]
-const DATA: Option<&str> = Some(include_str!("../data/global_strings_flags/ptr.tsv"));
+const DATA: Option<&str> = Some(include_str!(
+    "../data/blizzard/global_strings_flags/ptr.tsv"
+));
 #[cfg(feature = "client-wowforever")]
-const DATA: Option<&str> = Some(include_str!("../data/global_strings_flags/wowforever.tsv"));
+const DATA: Option<&str> = Some(include_str!(
+    "../data/blizzard/global_strings_flags/wowforever.tsv"
+));
 #[cfg(feature = "client-mists")]
-const DATA: Option<&str> = Some(include_str!("../data/global_strings_flags/mists.tsv"));
+const DATA: Option<&str> = Some(include_str!(
+    "../data/blizzard/global_strings_flags/mists.tsv"
+));
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-const DATA: Option<&str> = Some(include_str!("../data/global_strings_flags/era.tsv"));
+const DATA: Option<&str> = Some(include_str!(
+    "../data/blizzard/global_strings_flags/era.tsv"
+));
 #[cfg(not(any(
     feature = "retail-12-1-5",
     feature = "client-ptr",

@@ -21,10 +21,10 @@ pub struct SkillLineRow {
 pub static PROFESSION_ROWS: LazyLock<Vec<SkillLineRow>> = LazyLock::new(|| {
     let table = match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr => {
-            include_str!("../../../../../../data/skill_lines/retail.tsv")
+            include_str!("../../../../../../data/blizzard/skill_lines/retail.tsv")
         }
         ClientProfile::WowForever => {
-            include_str!("../../../../../../data/skill_lines/wowforever.tsv")
+            include_str!("../../../../../../data/blizzard/skill_lines/wowforever.tsv")
         }
         _ => "",
     };

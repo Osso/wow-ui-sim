@@ -23,7 +23,7 @@ Current accounting: 316 nonblank rows, 35 headers, 295 lexical occurrences, 206 
 ## Sources
 
 - [Audit](../wiki/investigations/patch-2-0-1-api-audit.md).
-- [Frozen source](../../data/patch-api/source-cache/legacy-2026-10-09/2.0.1-wikitext.txt).
+- [Frozen source](../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/2.0.1-wikitext.txt).
 
 ## Pending main-owned work
 

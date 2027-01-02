@@ -21,7 +21,7 @@ No native conformance claim covers weather selection, intensity defaults or rang
 ## Sources
 
 - [weather-state spec](../../specs/weather-state.md) — bounded simulator contract and assumptions.
-- [PTR occurrence register](../../../data/patch-api/sources/12.1.5-register.json) — declared PTR surface.
+- [PTR occurrence register](../../../data/project/patch-api/sources/12.1.5-register.json) — declared PTR surface.
 - [weather implementation](../../../src/c_api/c_weather.rs) — state, snapshot, registration, and admin mutation.
 - [focused weather tests](../../../src/loader/tests/wow_api_globals/patch_12_1_5_weather.rs) — observed simulator behavior.
 

@@ -25,7 +25,7 @@ The talent frame of Era, Anniversary and Wrath shows the talent trees of the pla
 
 ## Implementation inventory
 
-- `data/talents/<client>.tsv`, `tools/gen_classic_talents.py`, `tools/classic_db2.py`
+- `data/blizzard/talents/<client>.tsv`, `tools/gen_classic_talents.py`, `tools/classic_db2.py`
 - `src/c_api/classic_talents/`: catalog, learned and preview ranks, tooltip, `C_SpecializationInfo` view
 - `crates/sim-combat/src/lua_api/globals/real/legacy_talents.rs`, `legacy_talent_actions.rs`: legacy globals
 

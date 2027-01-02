@@ -18,7 +18,7 @@ DIVIDE_BY_100_FLAG = 8
 skill_source, tab_source, tree_currency_source, currency_source, types_source = (
     Path(arg) for arg in sys.argv[1:6]
 )
-output = Path(__file__).resolve().parents[1] / "crates/sim-data/data/profession_spec_reminders.rs"
+output = Path(__file__).resolve().parents[1] / "crates/sim-data/data/blizzard/profession_spec_reminders.rs"
 
 
 def read_rows(path):

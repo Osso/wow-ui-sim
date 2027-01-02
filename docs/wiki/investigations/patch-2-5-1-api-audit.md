@@ -1,10 +1,10 @@
 # TBC Classic Patch 2.5.1 SOURCE audit
 
-Frozen page 71215/revision 701879, timestamp `2022-02-06T21:22:09Z`, audited as separate TBC Classic history. SOURCE/configuration accounting only; no runtime/native proof or unsupported-API diagnosis. [Spec](../../specs/patch-2-5-1-source-accounting.md); [literal ledger](../../../data/patch-api/sources/2.5.1-page-coverage.json).
+Frozen page 71215/revision 701879, timestamp `2022-02-06T21:22:09Z`, audited as separate TBC Classic history. SOURCE/configuration accounting only; no runtime/native proof or unsupported-API diagnosis. [Spec](../../specs/patch-2-5-1-source-accounting.md); [literal ledger](../../../data/project/patch-api/sources/2.5.1-page-coverage.json).
 
 ## Provenance and boundaries
 
-Identity/hash checked before implementation against committed [manifest](../../../data/patch-api/source-cache/legacy-2026-10-09/manifest.json) and response. Wikitext: 24,490 bytes, SHA-256 `994581e0b655316f1038f136ee4a9dd49fa4eabffc3ddcbeb92b0b13e7939daf`; response `de095f3c391a05dbeef9d43d32e10bbda74fed3570d4c2c2817bc1c42b60a230`. Full frozen registry has 101 entries through 1.0.0; registry hash `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`.
+Identity/hash checked before implementation against committed [manifest](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json) and response. Wikitext: 24,490 bytes, SHA-256 `994581e0b655316f1038f136ee4a9dd49fa4eabffc3ddcbeb92b0b13e7939daf`; response `de095f3c391a05dbeef9d43d32e10bbda74fed3570d4c2c2817bc1c42b60a230`. Full frozen registry has 101 entries through 1.0.0; registry hash `e357f60af2c745b7797ab8f9e7ac151345cddb6bf43de7786ee25785ee92e91c`.
 
 Source literally says `* TOC: <code>20501</code>` and `{{apichanges|2.5.1|prev=1.13.7|next=2.5.2}}`. It does not spell out a client-line label. `tbc-classic` is the bounded audit label based on that context, not a new shared runtime classification. No configured profile selected. Navigation from 1.13.7 does not grant Era 1.x supersession.
 
@@ -72,7 +72,7 @@ Ledger tamper changes linked contract native equivalence; log tamper fabricates 
 
 ## Sources
 
-- [Frozen original wikitext](../../../data/patch-api/source-cache/legacy-2026-10-09/2.5.1-wikitext.txt).
+- [Frozen original wikitext](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/2.5.1-wikitext.txt).
 - [Owned source pin/response/config snapshots](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.5.1-session-2026-10-09/source-pin.json).
 - [Full historical registry](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.5.1-session-2026-10-09/frozen-registry.json).
 - [Configured profile observation](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/2.5.1-session-2026-10-09/profile-observation.json).

@@ -10,12 +10,12 @@
 
 ## Source and reproduction
 
-Snapshot: `data/db2/wowforever-1.60.1.70707/GlobalStrings.csv`.
+Snapshot: `data/blizzard/db2/wowforever-1.60.1.70707/GlobalStrings.csv`.
 Build-specific source URL and SHA-256: adjacent `global-strings-provenance.json`.
 
 ```text
 python3 tools/gen_forever_global_strings.py
-wow-cli generate direct-maps crates/sim-data-profile/data/global_strings_wowforever.rs
+wow-cli generate direct-maps crates/sim-data-profile/data/blizzard/global_strings_wowforever.rs
 ```
 
 The generator writes a `phf_map!` table. The second command replaces it with the same `phf::Map` as direct data, so that a build does not parse the rows and calculate the hash again. It uses Python's CSV reader because the legacy line-oriented generator cannot preserve the snapshot's 38 multiline records. It introduces no runtime dependency.

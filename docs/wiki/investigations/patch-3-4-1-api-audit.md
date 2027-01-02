@@ -4,7 +4,7 @@ Bounded frozen-source audit, verified 2026-10-09 on `p341-source`, base `e7eb38c
 
 ## Literal coverage matrix
 
-The [ledger](../../../data/patch-api/sources/3.4.1-page-coverage.json) retains **376 nonblank raw source rows**: 333 inventory occurrences, two substantive prose statements and 41 metadata/table/source-context rows. Six blank lines carry no capability. Source occurrence IDs include exact raw line numbers; no linked pages/diffs were expanded.
+The [ledger](../../../data/project/patch-api/sources/3.4.1-page-coverage.json) retains **376 nonblank raw source rows**: 333 inventory occurrences, two substantive prose statements and 41 metadata/table/source-context rows. Six blank lines carry no capability. Source occurrence IDs include exact raw line numbers; no linked pages/diffs were expanded.
 
 | Section/direction | Header | Parsed | Runtime/native proof |
 |---|---:|---:|---|
@@ -69,7 +69,7 @@ Development discovery RED at `467acfa6e` exits 101 solely at the empty known-gap
 
 ## Sources
 
-- [Raw source](../../../data/patch-api/sources/3.4.1-api-changes.wikitext), [reproducible limited extract](../../../data/patch-api/sources/3.4.1-api-changes.txt), [pin/response/evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/3.4.1-session-2026-10-09).
+- [Raw source](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.1-api-changes.wikitext), [reproducible limited extract](../../../data/third-party/warcraft-wiki/patch-api/sources/3.4.1-api-changes.txt), [pin/response/evidence](https://github.com/Osso/wow-ui-sim/tree/183edc381/data/patch-api/evidence/3.4.1-session-2026-10-09).
 - [Tracked accounting spec](../../specs/patch-3-4-1-source-accounting.md).
 
 ## See Also

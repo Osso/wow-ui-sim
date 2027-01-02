@@ -8,18 +8,18 @@ const RECORD_BYTES: usize = 33;
 const ITEM_ONLY_BYTES: usize = 11;
 
 #[cfg(all(feature = "profile-retail", not(feature = "client-ptr")))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/items_retail.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/items_retail.bin");
 #[cfg(feature = "client-ptr")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/items_ptr.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/items_ptr.bin");
 #[cfg(feature = "client-wowforever")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/items_wowforever.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/items_wowforever.bin");
 #[cfg(feature = "client-mists")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/items_mists.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/items_mists.bin");
 #[cfg(feature = "client-wrath")]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/items_wrath.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/items_wrath.bin");
 // The Anniversary client is the same 1.15.9 product and build as Era.
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
-static CLIENT_BYTES: &[u8] = include_bytes!("../data/items_era.bin");
+static CLIENT_BYTES: &[u8] = include_bytes!("../data/blizzard/items_era.bin");
 
 /// One `ItemSparse` row with the icon and the class of its `Item` row. Icon 0: the client has none.
 #[derive(Debug, PartialEq, Eq)]

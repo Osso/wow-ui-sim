@@ -31,7 +31,7 @@ class Mists520RegisterTest(unittest.TestCase):
         self.assertEqual([r['wikitext_line'] for r in rows], [6, 9])
 
     def test_pinned_transclusion_counts(self):
-        raw = (ROOT / 'data/patch-api/sources/5.2.0-api-changes-diff.wikitext').read_text()
+        raw = (ROOT / 'data/third-party/warcraft-wiki/patch-api/sources/5.2.0-api-changes-diff.wikitext').read_text()
         rows, counts = GEN.parse_mists_automated_diff(raw)
         handlers, handler_counts = GEN.parse_mists_bare_widget_handlers(raw)
         self.assertEqual(len(rows), 159)

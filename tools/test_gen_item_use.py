@@ -1,4 +1,4 @@
-"""Tests of data/item_use and its generator: python3 -m unittest tools/test_gen_item_use.py"""
+"""Tests of data/blizzard/item_use and its generator: python3 -m unittest tools/test_gen_item_use.py"""
 
 import hashlib
 import json

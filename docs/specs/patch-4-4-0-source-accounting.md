@@ -1,6 +1,6 @@
 # Cataclysm Classic 4.4.0 source accounting
 
-Account only for pinned CLASSIC4.4.0 page `580953`, revision `6163701`, literal TOC `40400`. The [source ledger](../../data/patch-api/sources/4.4.0-page-coverage.json) is not a publication register. [Audit](../wiki/investigations/patch-4-4-0-api-audit.md) separates source proof from native contracts.
+Account only for pinned CLASSIC4.4.0 page `580953`, revision `6163701`, literal TOC `40400`. The [source ledger](../../data/project/patch-api/sources/4.4.0-page-coverage.json) is not a publication register. [Audit](../wiki/investigations/patch-4-4-0-api-audit.md) separates source proof from native contracts.
 
 ## What it must do
 
@@ -17,9 +17,9 @@ Account only for pinned CLASSIC4.4.0 page `580953`, revision `6163701`, literal 
 
 ## Implementation inventory
 
-- `data/patch-api/sources/4.4.0-api-changes.wikitext`: committed returned source.
-- `data/patch-api/sources/4.4.0-api-changes.txt`: reproducible plaintext.
-- `data/patch-api/sources/4.4.0-page-coverage.json`: exact rows and individual unproven rationales.
+- `data/third-party/warcraft-wiki/patch-api/sources/4.4.0-api-changes.wikitext`: committed returned source.
+- `data/third-party/warcraft-wiki/patch-api/sources/4.4.0-api-changes.txt`: reproducible plaintext.
+- `data/project/patch-api/sources/4.4.0-page-coverage.json`: exact rows and individual unproven rationales.
 - `data/patch-api/evidence/4.4.0-session-2026-10-08/`: response, provenance, source receipt and portable source validator.
 
 ## Tests asserting this spec

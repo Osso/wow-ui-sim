@@ -20,7 +20,7 @@ Qualified and bare whole-word scans across all cached retail Lua find zero refer
 | Source removals | Three current absence observations | No retirement edit or native timing proof |
 | Existing pet scalar | Full cached-retail UI test reads scalar 137.25 then 58.5 from `pet.spell_bonus_damage` | Existing `globals/real/pet_stats.rs` model; zero new models; no native/event producer credit |
 
-[Ledger](../../../data/patch-api/sources/3.3.3-page-coverage.json): 113 IDs; 26 bounded (25 publication plus one existing scalar read), 49 pending, 38 metadata. Nine missing globals and two retained callable/no-op identities against later-removal expectations form the 11 publication gaps. `GetQuestWatchIndex` and `SortQuestWatches` are not source removals in 3.3.3, so no retirement is authorized. `UninviteUnit` is a cached Blizzard deprecation wrapper and preserved. All gaps name the missing contract/state/producer; no invented sorter, low-level-raid preference lifecycle or reward fixture.
+[Ledger](../../../data/project/patch-api/sources/3.3.3-page-coverage.json): 113 IDs; 26 bounded (25 publication plus one existing scalar read), 49 pending, 38 metadata. Nine missing globals and two retained callable/no-op identities against later-removal expectations form the 11 publication gaps. `GetQuestWatchIndex` and `SortQuestWatches` are not source removals in 3.3.3, so no retirement is authorized. `UninviteUnit` is a cached Blizzard deprecation wrapper and preserved. All gaps name the missing contract/state/producer; no invented sorter, low-level-raid preference lifecycle or reward fixture.
 
 Own runtime compiled pinned Git dependencies and executed successfully; absent reference clones are not a runtime blocker. Discovery assertion fails as expected; reviewed own publication and pet scalar tests pass 2/2. Negative control replaces one successful row with a fabricated global and fails exactly on that additional gap. Six inherited iced manifest warnings remain untouched. No broad gate or host configuration change.
 
@@ -32,7 +32,7 @@ Own portability fixture first fails because the validator is missing, then passe
 
 ## Sources
 
-- [Pinned source](../../../data/patch-api/sources/3.3.3-api-changes.wikitext).
+- [Pinned source](../../../data/third-party/warcraft-wiki/patch-api/sources/3.3.3-api-changes.wikitext).
 - [Source pin](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/3.3.3-session-2026-10-09/source-pin.json).
 - [Spec](../../specs/patch-3-3-3-publication-sweep.md).
 

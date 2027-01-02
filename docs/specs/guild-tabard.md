@@ -13,7 +13,7 @@ The emblem, the border and the background of the guild of the character.
 ## Implementation inventory
 
 - `src/lua_api/globals/real/guild_tabard.rs`, `crates/sim-social/src/lua_api/globals/real/guild_logo.rs`
-- `data/guild_tabard.tsv` from `tools/gen_guild_tabard.py`
+- `data/blizzard/guild_tabard.tsv` from `tools/gen_guild_tabard.py`
 
 ## Tests asserting this spec
 

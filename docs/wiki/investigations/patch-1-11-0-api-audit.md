@@ -34,8 +34,8 @@ Targeted Python GREEN logs contain no warnings; no compiler warnings measured (n
 
 ## Sources
 
-- [Frozen manifest](../../../data/patch-api/source-cache/legacy-2026-10-09/manifest.json)
-- [Frozen response](../../../data/patch-api/source-cache/legacy-2026-10-09/1.11.0-response.json)
+- [Frozen manifest](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/manifest.json)
+- [Frozen response](../../../data/third-party/warcraft-wiki/patch-api/source-cache/legacy-2026-10-09/1.11.0-response.json)
 - [Ledger](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/1.11.0-session-2026-10-09/ledger.json)
 - [Spec](../../specs/patch-1-11-0-source-accounting.md)
 - [Handoff](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/handoff-laptop-to-agent-server/HANDOFF.md) — explicit bounded task overrides generic integration/build authority.

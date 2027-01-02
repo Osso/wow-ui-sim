@@ -312,7 +312,7 @@ fn test_patch_12_1_cooldown_viewer_sound_enum() {
 #[test]
 fn test_patch_12_1_7_get_build_info_uses_pinned_ptr_identity() {
     // PTR source identity: src/blizzard_ui_sync/pinned.rs:44–46 and
-    // data/blizzard-ui-builds/ptr.json (12.1.7.70493), not the older 12.1.5 pin.
+    // data/blizzard/blizzard-ui-builds/ptr.json (12.1.7.70493), not the older 12.1.5 pin.
     let env = WowLuaEnv::new().unwrap();
     let result: String = env
         .eval(

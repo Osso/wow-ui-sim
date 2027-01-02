@@ -25,7 +25,7 @@ Local policy, not native evidence:
 
 - [ ] The value must be a finite number, and `natural` a boolean or nil. Other types give an error, without conversion.
 - [ ] A secret number gives a secret text, also to an add-on: `SecretArguments = "AllowedWhenTainted"` (`LocalizationDocumentation.lua`).
-- [ ] A secret `natural` gives an error, before its type or content is read, and its secrecy stays. The declaration of 12.0.5 marks it as `NeverSecret` (`data/patch-api/sources/12.0.5-api-changes.txt:411`).
+- [ ] A secret `natural` gives an error, before its type or content is read, and its secrecy stays. The declaration of 12.0.5 marks it as `NeverSecret` (`data/third-party/warcraft-wiki/patch-api/sources/12.0.5-api-changes.txt:411`).
 - [ ] The taint of the caller stays the same through results and errors.
 
 ## Implementation inventory

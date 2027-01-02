@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the model scenes of one client: `crates/sim-data-profile/data/model_scenes_<client>.rs`.
+"""Write the model scenes of one client: `crates/sim-data-profile/data/blizzard/model_scenes_<client>.rs`.
 
 Usage: gen_model_scenes.py CLIENT --cache DIR [--check]
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 
-DATA = Path(__file__).resolve().parents[1] / "crates/sim-data-profile/data"
+DATA = Path(__file__).resolve().parents[1] / "crates/sim-data-profile/data/blizzard"
 
 NOTES = {
     "era": "Anniversary reads this table too: its profile is the 1.15.9 client, not the 2.5.6 product of wow_anniversary.",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/heirloom_upgrades.tsv: the upgrades of the heirlooms of Retail. Those of PTR 12.1.7 are equal.
+"""Generate data/blizzard/heirloom_upgrades.tsv: the upgrades of the heirlooms of Retail. Those of PTR 12.1.7 are equal.
 The other clients have none.
 
 Usage: python3 tools/gen_heirloom_upgrades.py CACHE_DIR
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/heirloom_upgrades.tsv"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/heirloom_upgrades.tsv"
 
 
 def generate(cache):

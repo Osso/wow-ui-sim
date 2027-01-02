@@ -4,7 +4,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-const PRIORITY_AURAS: &str = include_str!("../../../data/priority_auras.tsv");
+const PRIORITY_AURAS: &str = include_str!("../../../data/blizzard/priority_auras.tsv");
 
 pub(crate) fn contains(spell_id: u32) -> bool {
     static SPELLS: LazyLock<HashSet<u32>> = LazyLock::new(read_spells);

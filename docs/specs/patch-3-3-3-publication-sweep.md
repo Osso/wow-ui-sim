@@ -1,6 +1,6 @@
 # Historical retail Patch 3.3.3 source accounting
 
-Account for the frozen 2010 retail [page](../../data/patch-api/sources/3.3.3-api-changes.wikitext), page 261776 / revision 2531935. Publication, signatures, modeled behavior and native parity are separate. [Audit](../wiki/investigations/patch-3-3-3-api-audit.md).
+Account for the frozen 2010 retail [page](../../data/third-party/warcraft-wiki/patch-api/sources/3.3.3-api-changes.wikitext), page 261776 / revision 2531935. Publication, signatures, modeled behavior and native parity are separate. [Audit](../wiki/investigations/patch-3-3-3-api-audit.md).
 
 ## What it must do
 
@@ -17,7 +17,7 @@ Account for the frozen 2010 retail [page](../../data/patch-api/sources/3.3.3-api
 ## Implementation inventory
 
 - `tools/gen_patch_wikitext_register.py`: opt-in `--historical-api-headings`.
-- `data/patch-api/sources/3.3.3-*`: frozen input, provenance, register, signatures and complete ledger.
+- `data/{project,third-party/warcraft-wiki}/patch-api/sources/3.3.3-*`: frozen input, provenance, register, signatures and complete ledger.
 - `data/patch-api/evidence/3.3.3-session-2026-10-09/validate.py`: self-contained frozen historical evidence validator; not a current-head/native gate.
 
 ## Tests asserting this spec

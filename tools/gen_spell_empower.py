@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate data/spell_empower.tsv: the spells of Retail 12.1.5 that the player holds to empower.
+"""Generate data/blizzard/spell_empower.tsv: the spells of Retail 12.1.5 that the player holds to empower.
 
 Usage: python3 tools/gen_spell_empower.py CACHE_DIR
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from classic_db2 import Tables, cache_argument
 
-OUTPUT = Path(__file__).resolve().parents[1] / "data/spell_empower.tsv"
+OUTPUT = Path(__file__).resolve().parents[1] / "data/blizzard/spell_empower.tsv"
 HASTE_CHANGES_DURATION = 0x20000  # Attributes_8, SpellMisc +0x20
 HASTE_IS_IGNORED = 0x2000  # Attributes_5, SpellMisc +0x14
 

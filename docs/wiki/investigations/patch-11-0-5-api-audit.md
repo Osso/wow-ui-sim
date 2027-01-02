@@ -45,8 +45,8 @@ Formatting passes. Mists test check has zero non-vendor warnings; six pre-existi
 ## Sources
 
 - [Publication contract and sweep table](../../specs/patch-11-0-5-publication-sweep.md)
-- [Source provenance](../../../data/patch-api/sources/11.0.5-api-changes.provenance.json)
-- [Page ledger](../../../data/patch-api/sources/11.0.5-page-coverage.json)
+- [Source provenance](../../../data/third-party/warcraft-wiki/patch-api/sources/11.0.5-api-changes.provenance.json)
+- [Page ledger](../../../data/project/patch-api/sources/11.0.5-page-coverage.json)
 - [Extract scout](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.0.5-session-2026-10-06/p1105-extract-scout.md)
 - [Retirement consumer searches](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.0.5-session-2026-10-06/p1105-retirement-consumers.json)
 - [Artifact validator](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/11.0.5-session-2026-10-06/p1105-validate.py)
