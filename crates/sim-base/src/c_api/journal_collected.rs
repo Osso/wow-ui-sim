@@ -18,8 +18,7 @@
 //!
 //! Clean-room answer 354: each getter needs the player's collection. `HasAnyToy` and
 //! `HasAnyAppearance` report at least one collected entry. `HasDisplayableMount` reports
-//! at least one collected mount; the native faction test and player condition are not
-//! modeled, because the mount rows do not have them.
+//! a collected mount of the player's faction whose player condition passes.
 
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::IntoStack;

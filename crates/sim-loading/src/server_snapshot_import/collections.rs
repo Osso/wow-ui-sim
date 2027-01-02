@@ -39,6 +39,8 @@ fn captured_mount(row: &Value) -> Option<MountData> {
         source_text: text(&row["source"]).unwrap_or_default(),
         lore_text: text(&row["description"]).unwrap_or_default(),
         link_selection: None,
+        faction: None,
+        player_condition: None,
     })
 }
 

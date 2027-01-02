@@ -77,6 +77,8 @@ fn mount(mount_id: u32) -> MountData {
         source_text: String::new(),
         lore_text: String::new(),
         link_selection: None,
+        faction: super::seed_mount_faction(mount_id),
+        player_condition: None,
     }
 }
 

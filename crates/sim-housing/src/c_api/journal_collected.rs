@@ -18,8 +18,7 @@
 //!
 //! Clean-room answer 354: each getter needs the player's collection. `HasAnyToy` and
 //! `HasAnyAppearance` report at least one collected entry. `HasDisplayableMount` reports
-//! at least one collected mount; the native faction test and player condition are not
-//! modeled, because the mount rows do not have them.
+//! a collected mount of the player's faction whose player condition passes.
 
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{IntoStack, TableBuilder};
@@ -93,12 +92,16 @@ fn collected_dragonriding_mounts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn has_displayable_mount(state: &mut LuaState) -> LuaResult<u32> {
-    let has_collected_mount = borrow_state(state)?
-        .world
-        .mounts
-        .iter()
-        .any(|mount| mount.is_collected);
-    has_collected_mount.into_stack(state)
+    let has_mount = {
+        let sim = borrow_state(state)?;
+        let faction = sim.player.faction();
+        sim.world.mounts.iter().any(|mount| {
+            mount.is_collected
+                && mount.faction.is_none_or(|only| only == faction)
+                && mount.player_condition.unwrap_or(true)
+        })
+    };
+    has_mount.into_stack(state)
 }
 
 pub fn register_has_any_toy(tb: TableBuilder) -> LuaResult<TableBuilder> {
