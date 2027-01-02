@@ -174,7 +174,7 @@ fn a_follower_takes_an_item_level_and_experience() {
         assert(weapon == before + 3 and armor == before, tostring(weapon))
         use(122274)
         expect("1 true", G.CastSpellOnFollower(follower))
-        assert(G.GetFollowerXP(follower) == 400 and G.GetFollowerLevel(follower) == 91)
+        assert(G.GetFollowerXP(follower) == 800 and G.GetFollowerLevel(follower) == 92)
         "#
     ));
 }

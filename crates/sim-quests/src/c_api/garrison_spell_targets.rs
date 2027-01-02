@@ -9,9 +9,7 @@ pub use crate::c_api::c_garrison_followers::spell_effects::FollowerTarget;
 use crate::c_api::c_garrison_followers::spell_effects::{
     ABILITY, DURABILITY, ITEM_LEVEL, REROLL, XP, XP_SHARE, apply,
 };
-use crate::c_api::garrison_catalogue::target_spell;
 use crate::c_api::helpers::register_methods;
-use crate::c_api::item_spell::item_effects::selected_use_spell;
 use crate::c_api::parse_numeric_string;
 use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, create_string};
@@ -19,6 +17,8 @@ use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use sim_base::c_api::garrison_catalogue::target_spell;
+use sim_base::c_api::item_spell::item_effects::selected_use_spell;
 use sim_data::garrison_followers::{Ability, TargetSpell};
 
 /// The codes of the follower query. The client has no names for them.
