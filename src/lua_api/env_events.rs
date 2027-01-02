@@ -309,11 +309,15 @@ impl WowLuaEnv {
 
     /// Run what a key or a mouse button of the host starts.
     pub(super) fn with_input_scope<T>(&self, run: impl FnOnce() -> T) -> T {
-        let scope = |value| {
+        let scope = |value: (bool, bool)| {
             let buttons = &mut self.state.borrow_mut().mouse_buttons;
-            std::mem::replace(&mut buttons.input_scope, value)
+            let scope = (&mut buttons.input_scope, &mut buttons.global_cooldown_used);
+            (
+                std::mem::replace(scope.0, value.0),
+                std::mem::replace(scope.1, value.1),
+            )
         };
-        let previous = scope(true);
+        let previous = scope((true, false));
         let result = run();
         scope(previous);
         result
