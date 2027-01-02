@@ -222,6 +222,12 @@ pub struct AddonInfo {
 }
 
 impl AddonInfo {
+    /// Installed by the user. Lua numbers only these; an add-on of Blizzard has a name only.
+    pub fn is_user_addon(&self) -> bool {
+        self.folder_name != "__BuiltIn"
+            && !crate::blizzard_ui_sync::is_builtin_addon_folder(&self.folder_name)
+    }
+
     pub fn is_loaded(&self) -> bool {
         self.loaded || self.secure_loaded
     }
@@ -233,6 +239,12 @@ impl AddonInfo {
             self.loaded
         }
     }
+}
+
+/// The places in `addons` that the add-on numbers 1, 2, ... of Lua stand for.
+pub fn user_addon_places(addons: &[AddonInfo]) -> impl Iterator<Item = usize> + '_ {
+    let places = addons.iter().enumerate();
+    places.filter_map(|(place, addon)| addon.is_user_addon().then_some(place))
 }
 
 impl Default for AddonInfo {

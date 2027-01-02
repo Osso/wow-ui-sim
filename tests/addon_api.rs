@@ -51,9 +51,25 @@ fn env_with_addons() -> WowLuaEnv {
 #[test]
 fn test_get_num_addons() {
     let env = env_with_addons();
-    // 2 test addons + 1 __BuiltIn pseudo-addon from init_builtin_frames
+    env.state().borrow_mut().addons.insert(
+        1,
+        AddonInfo {
+            folder_name: "Blizzard_MacroUI".into(),
+            enabled: true,
+            ..Default::default()
+        },
+    );
+    // The 2 test addons; an add-on of Blizzard has a name only.
     let count: i32 = env.eval("return C_AddOns.GetNumAddOns()").unwrap();
-    assert_eq!(count, 3);
+    assert_eq!(count, 2);
+    env.exec("C_AddOns.DisableAllAddOns()").unwrap();
+    let states: (i32, i32) = env
+        .eval(
+            "return C_AddOns.GetAddOnEnableState('Blizzard_MacroUI'), \
+             C_AddOns.GetAddOnEnableState(1)",
+        )
+        .unwrap();
+    assert_eq!(states, (2, 0));
 }
 
 // ============================================================================
@@ -63,9 +79,9 @@ fn test_get_num_addons() {
 #[test]
 fn test_get_addon_info_by_index() {
     let env = env_with_addons();
-    // Index 1 is __BuiltIn, test addons start at index 2
+    // The simulator's own pseudo add-on has no number
     let (name, title, notes, loadable): (String, String, String, bool) =
-        env.eval("return C_AddOns.GetAddOnInfo(2)").unwrap();
+        env.eval("return C_AddOns.GetAddOnInfo(1)").unwrap();
     assert_eq!(name, "MyAddon");
     assert_eq!(title, "My Addon Title");
     assert_eq!(notes, "A test addon");
@@ -137,10 +153,10 @@ fn test_is_addon_loaded_by_name() {
 #[test]
 fn test_is_addon_loaded_by_index() {
     let env = env_with_addons();
-    // Index 2 = MyAddon (loaded), Index 3 = LODAddon (not loaded)
-    let loaded: bool = env.eval("return C_AddOns.IsAddOnLoaded(2)").unwrap();
+    // Index 1 = MyAddon (loaded), Index 2 = LODAddon (not loaded)
+    let loaded: bool = env.eval("return C_AddOns.IsAddOnLoaded(1)").unwrap();
     assert!(loaded);
-    let not_loaded: bool = env.eval("return C_AddOns.IsAddOnLoaded(3)").unwrap();
+    let not_loaded: bool = env.eval("return C_AddOns.IsAddOnLoaded(2)").unwrap();
     assert!(!not_loaded);
 }
 
@@ -207,13 +223,13 @@ fn test_enable_disable_addon_by_name() {
 #[test]
 fn test_enable_disable_addon_by_index() {
     let env = env_with_addons();
-    // Index 2 = MyAddon
-    env.eval::<()>("C_AddOns.DisableAddOn(2)").unwrap();
-    let state: i32 = env.eval("return C_AddOns.GetAddOnEnableState(2)").unwrap();
+    // Index 1 = MyAddon
+    env.eval::<()>("C_AddOns.DisableAddOn(1)").unwrap();
+    let state: i32 = env.eval("return C_AddOns.GetAddOnEnableState(1)").unwrap();
     assert_eq!(state, 0);
 
-    env.eval::<()>("C_AddOns.EnableAddOn(2)").unwrap();
-    let state: i32 = env.eval("return C_AddOns.GetAddOnEnableState(2)").unwrap();
+    env.eval::<()>("C_AddOns.EnableAddOn(1)").unwrap();
+    let state: i32 = env.eval("return C_AddOns.GetAddOnEnableState(1)").unwrap();
     assert_eq!(state, 2);
 }
 
@@ -225,15 +241,15 @@ fn test_enable_disable_addon_by_index() {
 fn test_enable_all_disable_all() {
     let env = env_with_addons();
     env.eval::<()>("C_AddOns.DisableAllAddOns()").unwrap();
-    // Index 2 = MyAddon, Index 3 = LODAddon
-    let s1: i32 = env.eval("return C_AddOns.GetAddOnEnableState(2)").unwrap();
-    let s2: i32 = env.eval("return C_AddOns.GetAddOnEnableState(3)").unwrap();
+    // Index 1 = MyAddon, Index 2 = LODAddon
+    let s1: i32 = env.eval("return C_AddOns.GetAddOnEnableState(1)").unwrap();
+    let s2: i32 = env.eval("return C_AddOns.GetAddOnEnableState(2)").unwrap();
     assert_eq!(s1, 0);
     assert_eq!(s2, 0);
 
     env.eval::<()>("C_AddOns.EnableAllAddOns()").unwrap();
-    let s1: i32 = env.eval("return C_AddOns.GetAddOnEnableState(2)").unwrap();
-    let s2: i32 = env.eval("return C_AddOns.GetAddOnEnableState(3)").unwrap();
+    let s1: i32 = env.eval("return C_AddOns.GetAddOnEnableState(1)").unwrap();
+    let s2: i32 = env.eval("return C_AddOns.GetAddOnEnableState(2)").unwrap();
     assert_eq!(s1, 2);
     assert_eq!(s2, 2);
 }
@@ -314,20 +330,20 @@ fn test_does_addon_exist() {
 #[test]
 fn test_get_addon_name_title_notes() {
     let env = env_with_addons();
-    // Index 2 = MyAddon
-    let name: String = env.eval("return C_AddOns.GetAddOnName(2)").unwrap();
+    // Index 1 = MyAddon
+    let name: String = env.eval("return C_AddOns.GetAddOnName(1)").unwrap();
     assert_eq!(name, "MyAddon");
-    let title: String = env.eval("return C_AddOns.GetAddOnTitle(2)").unwrap();
+    let title: String = env.eval("return C_AddOns.GetAddOnTitle(1)").unwrap();
     assert_eq!(title, "My Addon Title");
-    let notes: String = env.eval("return C_AddOns.GetAddOnNotes(2)").unwrap();
+    let notes: String = env.eval("return C_AddOns.GetAddOnNotes(1)").unwrap();
     assert_eq!(notes, "A test addon");
 }
 
 #[test]
 fn test_get_addon_notes_empty() {
     let env = env_with_addons();
-    // Index 3 = LODAddon (empty notes)
-    let is_nil: bool = env.eval("return C_AddOns.GetAddOnNotes(3) == nil").unwrap();
+    // Index 2 = LODAddon (empty notes)
+    let is_nil: bool = env.eval("return C_AddOns.GetAddOnNotes(2) == nil").unwrap();
     assert!(is_nil, "Empty notes should return nil");
 }
 
@@ -338,8 +354,8 @@ fn test_get_addon_notes_empty() {
 #[test]
 fn test_get_addon_security() {
     let env = env_with_addons();
-    // Index 2 = MyAddon
-    let sec: String = env.eval("return C_AddOns.GetAddOnSecurity(2)").unwrap();
+    // Index 1 = MyAddon
+    let sec: String = env.eval("return C_AddOns.GetAddOnSecurity(1)").unwrap();
     assert_eq!(sec, "INSECURE");
 }
 

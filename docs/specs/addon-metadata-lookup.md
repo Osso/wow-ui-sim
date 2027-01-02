@@ -5,6 +5,7 @@
 ## What it must do
 
 - [x] Match `field` against TOC keys ignoring ASCII case, for an addon given by folder name or by 1-based index. Both forms return the same value.
+- [ ] The add-on numbers of `C_AddOns`, `GetAddOnMemoryUsage` and `GetAddOnCPUUsage` count only the add-ons that the user installed; an add-on of Blizzard has a name only (wiki, `C_AddOns.GetNumAddOns` and `GetAddOnInfo`). `EnableAllAddOns` and `DisableAllAddOns` change only these (INFERRED). The add-on list of a client without add-ons is empty, and the game menu then has no AddOns button (`GameRulesUtil.lua:59`).
 - [x] An exact repeated key keeps the last TOC line; repeated dependency headers (`Dependencies`, `RequiredDeps`, `OptionalDeps` and aliases) keep every line, joined with commas.
 - [x] Keys that differ only in case (`X-Case`, `x-case`) resolve to the last such TOC line. Before the index, the result depended on random `HashMap` iteration order per parsed TOC (VERIFIED in the lt-45c1 overlay run of the unchanged parser: 16 parses of one TOC returned all four spelling combinations).
 - [ ] Only `Title`, `Notes`, `Author`, `Version`, `IconTexture`, `IconAtlas`, the three `AddonCompartmentFunc*` keys, `Category`, `Group` and all `X-` keys have a value. Another field (`Interface`, `Dependencies`, `SavedVariables`, `Title-deDE`) gives nil (clean-room answer 413: VERIFIED for Retail, INFERRED for the others).
