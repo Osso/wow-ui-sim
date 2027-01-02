@@ -35,7 +35,7 @@ def tree(row, kits):
                 isClassAgnostic=int(row['ClassID']) == 0, isThemed=bool(int(row['Flags']) & 4),
                 featureType=int(row['FeatureTypeIndex']), featureSubtype=int(row['FeatureSubtypeIndex']),
                 currencyID=int(row['CurrencyID']) or None, treeType=int(row['GarrTalentTreeType']),
-                garrisonType=int(row['GarrTypeID']))
+                garrisonType=int(row['GarrTypeID']), classID=int(row['ClassID']), uiOrder=int(row['UiOrder']))
 
 
 def counters(effects, mechanics):

@@ -27,7 +27,7 @@ Audit [pinned Warcraft Wiki source](../../data/patch-api/sources/7.2.5-api-chang
 
 - `tools/test_gen_patch_wikitext_register.py`: canonical names, multi-reference rows, rename directions and boundaries.
 - `tests/patch_7_2_5_publication_sweep.rs`: full cached publication.
-- `tests/patch_7_2_5_garrison_trees.rs`: empty, populated, replacement, class/type filtering and output isolation.
+- `tests/patch_7_2_5_garrison_trees.rs`: selected tree, class and type filter, UI order, and the order hall window.
 
 ## Known gaps (current cycle)
 

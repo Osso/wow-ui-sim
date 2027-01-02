@@ -1,113 +1,100 @@
-//! Bounded Retail/Forever tree context; no reconstructed Legion catalog claim.
+//! Garrison talent trees of a class and the selected tree
+//! (docs/specs/garrison-talent-reads.md).
 #![cfg(feature = "garrison-host-inputs")]
 
-use wow_ui_sim::c_api::c_garrison_trees::GarrisonTalentTree;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-prefork_full_ui_case! {
-fn patch_7_2_5_garrison_empty_context(env: &WowLuaEnv) {
-    let (tree, faction, lists): (bool, bool, i32) = env.eval(r#"
-        return C_Garrison.GetCurrentGarrTalentTreeID() == nil,
-               C_Garrison.GetCurrentGarrTalentTreeFriendshipFactionID() == nil,
-               select('#', C_Garrison.GetTalentTreeIDsByClassID(3, 2))
-    "#).expect("empty tree context queries");
-    assert!(tree);
-    assert!(faction);
-    assert_eq!(lists, 0);
-}
-}
-
-fn seed_trees(env: &WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    let trees = &mut state.garrison_trees;
-    trees.catalog.insert(461, GarrisonTalentTree {
-        garrison_type: 3, class_id: 2, friendship_faction_id: Some(2164),
-    });
-    trees.catalog.insert(281, GarrisonTalentTree {
-        garrison_type: 3, class_id: 2, friendship_faction_id: None,
-    });
-    trees.catalog.insert(900, GarrisonTalentTree {
-        garrison_type: 9, class_id: 2, friendship_faction_id: Some(2507),
-    });
-    trees.catalog.insert(283, GarrisonTalentTree {
-        garrison_type: 3, class_id: 1, friendship_faction_id: None,
-    });
-    trees.current_tree_id = Some(461);
+#[test]
+fn the_selected_tree_gives_its_supplied_friendship_faction() {
+    let env = WowLuaEnv::new().unwrap();
+    let selected = |id: Option<i64>| -> (Option<i64>, Option<i64>) {
+        env.state().borrow_mut().garrison_trees.current_tree_id = id;
+        env.eval("return C_Garrison.GetCurrentGarrTalentTreeID(), C_Garrison.GetCurrentGarrTalentTreeFriendshipFactionID()")
+            .unwrap()
+    };
+    assert_eq!(selected(None), (None, None));
+    env.state()
+        .borrow_mut()
+        .garrison_trees
+        .friendship_factions
+        .insert(461, 2164);
+    assert_eq!(selected(Some(461)), (Some(461), Some(2164)));
+    assert_eq!(selected(Some(281)), (Some(281), None));
 }
 
-fn assert_context_transitions(env: &WowLuaEnv) {
-    seed_trees(env);
-    let selected: (i64, i64) = env.eval(r#"
-        return C_Garrison.GetCurrentGarrTalentTreeID(),
-               C_Garrison.GetCurrentGarrTalentTreeFriendshipFactionID()
-    "#).unwrap();
-    assert_eq!(selected, (461, 2164));
-    env.state().borrow_mut().garrison_trees.current_tree_id = Some(281);
-    let (selected, no_faction): (i64, bool) = env.eval(r#"
-        return C_Garrison.GetCurrentGarrTalentTreeID(),
-               C_Garrison.GetCurrentGarrTalentTreeFriendshipFactionID() == nil
-    "#).unwrap();
-    assert_eq!(selected, 281);
-    assert!(no_faction);
-    env.state().borrow_mut().garrison_trees.current_tree_id = None;
-    let cleared: bool = env.eval(r#"
-        return C_Garrison.GetCurrentGarrTalentTreeID() == nil and
-               C_Garrison.GetCurrentGarrTalentTreeFriendshipFactionID() == nil
-    "#).unwrap();
-    assert!(cleared);
+/// The client table of Retail and PTR has one order hall tree for each class.
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn each_class_has_its_order_hall_tree_from_the_client_table() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local trees = {122, 119, 113, 131, 110, 134, 31, 116, 4, 128, 107, 125}
+        for class, tree in ipairs(trees) do
+            local ids = C_Garrison.GetTalentTreeIDsByClassID(3, class)
+            assert(#ids == 1 and ids[1] == tree, class)
+            ids[1] = 0
+            assert(C_Garrison.GetTalentTreeIDsByClassID(3, class)[1] == tree, 'a new table')
+        end
+        assert(select('#', C_Garrison.GetTalentTreeIDsByClassID(3, 13)) == 0, 'no tree, no value')
+        assert(#C_Garrison.GetTalentTreeIDsByClassID(9, 2) == 11, 'type 9 looks for class 0')
+    "#,
+    )
+    .unwrap();
 }
 
-fn assert_filtered_catalog(env: &WowLuaEnv) {
-    seed_trees(env);
-    let result: String = env.eval(r#"
-        local first = C_Garrison.GetTalentTreeIDsByClassID(3, 2)
-        assert(#first == 2 and first[1] == 281 and first[2] == 461)
-        first[1] = 999
-        local second = C_Garrison.GetTalentTreeIDsByClassID(3, 2)
-        assert(second[1] == 281 and second[2] == 461)
-        assert(C_Garrison.GetTalentTreeIDsByClassID(9, 2)[1] == 900)
-        assert(C_Garrison.GetTalentTreeIDsByClassID(3, 1)[1] == 283)
-        assert(select('#', C_Garrison.GetTalentTreeIDsByClassID(3, 13)) == 0)
-        return table.concat(second, ',')
-    "#).unwrap();
-    assert_eq!(result, "281,461");
-    env.state().borrow_mut().garrison_trees.catalog.remove(&281);
-    let remaining: String = env.eval("return table.concat(C_Garrison.GetTalentTreeIDsByClassID(3, 2), ',')").unwrap();
-    assert_eq!(remaining, "461");
-}
-
-prefork_full_ui_case! {
-fn patch_7_2_5_garrison_selected_context(env: &WowLuaEnv) {
-    assert_context_transitions(env);
-}
-}
-
-prefork_full_ui_case! {
-fn patch_7_2_5_garrison_catalog_filters_and_isolation(env: &WowLuaEnv) {
-    assert_filtered_catalog(env);
-}
-}
-
-prefork_full_ui_case! {
-fn patch_7_2_5_garrison_required_arguments(env: &WowLuaEnv) {
-    let valid: bool = env.eval(r#"
-        local missing = pcall(C_Garrison.GetTalentTreeIDsByClassID)
-        local badClass = pcall(C_Garrison.GetTalentTreeIDsByClassID, 3, {})
-        local badType = pcall(C_Garrison.GetTalentTreeIDsByClassID, {}, 2)
-        return not missing and not badClass and not badType
-    "#).unwrap();
-    assert!(valid);
-}
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_trees_follow_the_class_and_the_ui_order() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(select('#', C_Garrison.GetTalentTreeIDsByClassID(3, 2)) == 0)
+        local function tree(garrisonType, class, order)
+            return ('{"title":"","textureKit":"","isClassAgnostic":false,"isThemed":false,"featureType":0,"featureSubtype":0,"currencyID":null,"garrisonType":%d,"classID":%d,"uiOrder":%d}'):format(garrisonType, class, order)
+        end
+        A_Admin.SetGarrisonTalentCatalog(('{"trees":{"7":%s,"8":%s,"9":%s,"10":%s},"talents":{}}'):format(
+            tree(3, 2, 2), tree(3, 2, 1), tree(3, 0, 0), tree(9, 0, 0)))
+        assert(table.concat(C_Garrison.GetTalentTreeIDsByClassID(3, 2), ',') == '8,7')
+        assert(table.concat(C_Garrison.GetTalentTreeIDsByClassID(9, 2), ',') == '10')
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
-fn patch_7_2_5_garrison_bare_context_transitions() {
+fn the_class_query_needs_two_numbers() {
     let env = WowLuaEnv::new().unwrap();
-    assert_context_transitions(&env);
+    env.exec(
+        r#"
+        local query = C_Garrison.GetTalentTreeIDsByClassID
+        assert(not pcall(query) and not pcall(query, 3, {}) and not pcall(query, {}, 2))
+    "#,
+    )
+    .unwrap();
 }
 
-#[test]
-fn patch_7_2_5_garrison_bare_catalog_isolation() {
-    let env = WowLuaEnv::new().unwrap();
-    assert_filtered_catalog(&env);
+#[cfg(feature = "retail-12-1-5")]
+prefork_full_ui_case! {
+fn the_order_hall_window_shows_the_talents_of_the_class(env: &WowLuaEnv) {
+    env.state().borrow_mut().populate_shipped_scenario();
+    let errors = env.state().borrow().lua_errors.len();
+    env.exec(
+        r#"
+        A_Admin.FireEvent('GARRISON_TALENT_NPC_OPENED', Enum.GarrisonType.Type_7_0_Garrison, 0)
+        assert(OrderHallTalentFrame:IsVisible(), 'window')
+        local class = select(3, UnitClass('player'))
+        local tree = C_Garrison.GetTalentTreeIDsByClassID(3, class)[1]
+        local wanted, shown = #C_Garrison.GetTalentTreeInfo(tree).talents, 0
+        for button in OrderHallTalentFrame.buttonPool:EnumerateActive() do
+            assert(button.talent.name ~= '')
+            shown = shown + 1
+        end
+        assert(wanted > 0 and shown == wanted, shown .. ' of ' .. wanted)
+    "#,
+    )
+    .unwrap();
+    let state = env.state().borrow();
+    assert!(state.lua_errors[errors..].is_empty(), "{:?}", &state.lua_errors[errors..]);
+}
 }

@@ -10,6 +10,11 @@
 - [x] INFERRED: active research reports the supplied start and duration and uses elapsed simulator time since the observation to reduce time remaining. Expiry clears `isBeingResearched`, `startTime`, and `timeRemaining` without awarding a rank.
 - [x] VERIFIED (original UI): the Sanctum reads the same data for the travel tile, list and intro. The unactivated tree shows its first row; an activated tree shows all rows in tier order and identifies the researching row and cooldown.
 
+- [x] `GetTalentTreeIDsByClassID(garrisonType, classID)` reads the catalog. VERIFIED (Retail 70688, answer 688): the class has to be equal, class 0 is no wildcard, garrison type 9 always looks for class 0, and the order is the UI order. INFERRED: PTR and Forever, no value without a match, and the ID as the order of equal rows. Forever has no client table, so its trees are supplied.
+- [x] The friendship faction of a tree is supplied: `GarrTalentTree` has no such column.
+
+Test: `tests/patch_7_2_5_garrison_trees.rs`.
+
 ### Research
 
 Code: `crates/sim-quests/src/c_api/c_garrison_talents/research.rs`.

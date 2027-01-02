@@ -25,6 +25,26 @@ impl Catalog {
         Some((tree, ids))
     }
 
+    /// VERIFIED (clean-room answer 688, Retail 70688): the class has to be equal, and
+    /// garrison type 9 always looks for class 0. The order is the UI order.
+    /// INFERRED: trees with an equal UI order follow their ID.
+    pub fn tree_ids_by_class(&self, garrison_type: i64, class_id: i64) -> Vec<i64> {
+        const COVENANT_GARRISON: i64 = 9;
+        let class_id = if garrison_type == COVENANT_GARRISON {
+            0
+        } else {
+            class_id
+        };
+        let mut rows: Vec<_> = self
+            .trees
+            .iter()
+            .filter(|(_, tree)| tree.garrison_type == garrison_type && tree.class_id == class_id)
+            .map(|(&id, tree)| (tree.ui_order, id))
+            .collect();
+        rows.sort_unstable();
+        rows.into_iter().map(|(_, id)| id).collect()
+    }
+
     pub fn talent(&self, id: i64) -> Option<&Talent> {
         self.talents.get(&id)
     }
@@ -45,6 +65,10 @@ pub struct Tree {
     pub tree_type: i64,
     #[serde(default)]
     pub garrison_type: i64,
+    #[serde(default, rename = "classID")]
+    pub class_id: i64,
+    #[serde(default)]
+    pub ui_order: i64,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]

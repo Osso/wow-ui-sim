@@ -39,8 +39,7 @@ fn current_friendship_faction_id(state: &mut LuaState) -> LuaResult<u32> {
         let trees = &sim.garrison_trees;
         trees
             .current_tree_id
-            .and_then(|id| trees.catalog.get(&id))
-            .and_then(|tree| tree.friendship_faction_id)
+            .and_then(|id| trees.friendship_factions.get(&id).copied())
     };
     state.push(id.map_or(Val::Nil, |id| Val::Num(id as f64)));
     Ok(1)
@@ -49,13 +48,10 @@ fn current_friendship_faction_id(state: &mut LuaState) -> LuaResult<u32> {
 fn tree_ids_by_class(state: &mut LuaState) -> LuaResult<u32> {
     let garrison_type = i64::from_stack(state, 1)?;
     let class_id = i64::from_stack(state, 2)?;
-    let ids: Vec<i64> = borrow_state(state)?
-        .garrison_trees
-        .catalog
-        .iter()
-        .filter(|(_, tree)| tree.garrison_type == garrison_type && tree.class_id == class_id)
-        .map(|(&id, _)| id)
-        .collect();
+    let ids = {
+        let sim = borrow_state(state)?;
+        super::c_garrison_talents::catalog(&sim).tree_ids_by_class(garrison_type, class_id)
+    };
     if ids.is_empty() {
         return Ok(0);
     }

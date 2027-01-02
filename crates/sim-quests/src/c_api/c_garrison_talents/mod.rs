@@ -95,7 +95,7 @@ const TALENT_JSON: &str =
     include_str!("../../../../../data/db2/ptr-12.1.7.70493/garrison-talent-catalog.json");
 
 #[cfg(feature = "retail-12-1-5")]
-fn catalog(_: &SimState) -> &model::Catalog {
+pub(super) fn catalog(_: &SimState) -> &model::Catalog {
     static CATALOG: std::sync::LazyLock<model::Catalog> = std::sync::LazyLock::new(|| {
         let json = TALENT_JSON;
         serde_json::from_str::<model::Catalog>(json)
@@ -106,7 +106,7 @@ fn catalog(_: &SimState) -> &model::Catalog {
 }
 
 #[cfg(feature = "client-wowforever")]
-fn catalog(sim: &SimState) -> &Catalog {
+pub(super) fn catalog(sim: &SimState) -> &Catalog {
     &sim.garrison_talents.catalog
 }
 
