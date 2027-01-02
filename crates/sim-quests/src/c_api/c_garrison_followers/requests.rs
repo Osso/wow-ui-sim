@@ -60,6 +60,40 @@ pub(in crate::c_api) fn change(
     Ok(())
 }
 
+pub(in crate::c_api) fn give_xp(
+    state: &mut LuaState,
+    of: FollowerRow,
+    follower: &OwnedFollower,
+    xp: u32,
+) -> LuaResult<()> {
+    change(state, follower.db_id, |own| own.gain_xp(of, xp))?;
+    let number = |value: u32| Val::Num(f64::from(value));
+    let args = [
+        number(of.row.follower_type),
+        create_string(state, &id_text(follower.db_id)),
+        number(xp),
+        number(follower.xp),
+        number(follower.level),
+        number(follower.quality),
+    ];
+    dispatch_event_now(state, "GARRISON_FOLLOWER_XP_CHANGED", &args)
+}
+
+pub(in crate::c_api) fn set_durability(
+    state: &mut LuaState,
+    of: FollowerRow,
+    follower: &OwnedFollower,
+    durability: u32,
+) -> LuaResult<()> {
+    change(state, follower.db_id, |own| own.durability = durability)?;
+    let args = [
+        Val::Num(f64::from(of.row.follower_type)),
+        create_string(state, &id_text(follower.db_id)),
+        Val::Num(f64::from(durability)),
+    ];
+    dispatch_event_now(state, "GARRISON_FOLLOWER_DURABILITY_CHANGED", &args)
+}
+
 /// INFERRED: the follower must have the ability of the building and nothing else to do; it takes
 /// the place of the one that works there.
 fn assign_to_building(state: &mut LuaState) -> LuaResult<u32> {

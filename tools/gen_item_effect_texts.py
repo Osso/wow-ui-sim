@@ -28,7 +28,7 @@ import re
 from pathlib import Path
 
 from classic_db2 import FUNCTIONS, SpellText, Tables, arithmetic, number, own_rows, without_extra_bracket
-from duration_changes import DurationChanges
+from duration_changes import DURATION, PERIOD, DurationChanges
 from gen_item_use import CLIENTS, effect_build
 from raw_spell_texts import (
     OTHER_TEXT, aura_texts, book_spells, client_names, glyph_spells, linked_trainer_spells, pet_spells, raw_texts,
@@ -211,8 +211,8 @@ class EffectText(SpellText):
         return tuple(single(ticks * single(limit)) for limit in points)
 
     def ticks(self, spell, index):
-        """The duration is the one of `$d` (VERIFIED, answer 397). VERIFIED on Forever, INFERRED on Retail, PTR and
-        Mists (answer 355, 3a): an attribute adds one."""
+        """The duration is the one of `$d` (VERIFIED, answer 397). VERIFIED on Retail and Forever (answers 355, 3a
+        and 718, C), INFERRED on PTR and Mists: an attribute adds one."""
         duration, period = self.durations.milliseconds(spell), self.period(spell, index)
         # VERIFIED (answer 371, b): no duration, a passive spell or a negative period have no tick.
         if min(duration, period) <= 0:
@@ -285,6 +285,8 @@ class EffectText(SpellText):
             return match[0] if value is None else str(value if numeric else int(value))
         if code in "oO" and self.has_no_end(int(other or spell)):
             return "0"
+        if code in "oO" and self.has_changing_total(int(other or spell), self.amount_place(int(other or spell), index)):
+            return self.talent_amount(int(other or spell), code, self.amount_place(int(other or spell), index), factor)
         if code in "dD" and self.changes_of_duration(int(other or spell)):
             if factor:
                 self.doubts.add("factor of a duration that the player changes")
@@ -317,6 +319,21 @@ class EffectText(SpellText):
         if self.duration_changes is None or self.has_no_end(spell):
             return {}
         return self.duration_changes.fields(spell)
+
+    def changes_of(self, spell, value):
+        return self.changes_of_duration(spell) if value == DURATION else self.duration_changes.period_fields(spell)
+
+    def has_changing_total(self, spell, index):
+        """The player changes the number of ticks."""
+        if self.duration_changes is None or self.points(spell, index) is None or not self.ticks(spell, index):
+            return False
+        return bool(self.changes_of_duration(spell) or self.duration_changes.period_fields(spell))
+
+    def tick_fields(self, spell, index):
+        if not self.has_changing_total(spell, index):
+            return {"ticks": self.ticks_text(spell, index)}
+        longer = {"longer": "1"} if has(self.misc.get(spell), EXTRA_TICK) else {}
+        return {"every": f"{self.period(spell, index):g}"} | longer | self.duration_changes.period_fields(spell)
 
     def has_no_end(self, spell):
         """A duration of -1, of 0 or none."""
@@ -384,6 +401,10 @@ class EffectText(SpellText):
                 source = int(other or spell)
                 if source in self.spells:
                     rows[(source, 0)] = self.duration_row(source)
+            for other, code, index in RAW_AMOUNT.findall(text):
+                source = int(other or spell)
+                if code in "oO" and self.has_changing_total(source, self.amount_place(source, index)):
+                    rows[(source, 0)] = self.duration_row(source)
             for other, code in RAW_COUNT.findall(text):
                 source = int(other or spell)
                 if source in self.spells:
@@ -402,10 +423,12 @@ class EffectText(SpellText):
         return f"{'lasts' if milliseconds > 0 else 'endless'}\td={milliseconds / 1000:.9g}{changes}"
 
     def keep_changes_of_durations(self):
-        """The rows for the effects that change a duration of another row."""
+        """The rows for the effects that change the duration or the period of another row."""
         rows = self.level_amounts.effect_rows
-        for spell in [spell for (spell, index), row in rows.items() if index == 0 and row.startswith("lasts")]:
-            changes = self.duration_changes.effects(spell) if self.changes_of_duration(spell) else ()
+        changing = [(spell, DURATION) for (spell, _), row in rows.items() if row.startswith("lasts")]
+        changing += [(spell, PERIOD) for (spell, _), row in rows.items() if " every=" in row]
+        for spell, value in changing:
+            changes = self.duration_changes.effects(spell, value) if self.changes_of(spell, value) else ()
             for _, other, index in changes:
                 if (other, index + 1) not in rows:
                     self.keep_raw_amount(other, index, {"s"})
@@ -485,7 +508,7 @@ class EffectText(SpellText):
             self.level_amounts.keep_effect(spell, index, None, added | {"ticks": 1 if codes & {"o", "O"} else None})
         elif (points := self.points(spell, index)) is not None:
             if codes & {"o", "O"}:
-                added["ticks"] = self.ticks_text(spell, index)
+                added |= self.tick_fields(spell, index)
             self.level_amounts.keep_effect(spell, index, points, added)
 
     def amount_text(self, code, low, high):

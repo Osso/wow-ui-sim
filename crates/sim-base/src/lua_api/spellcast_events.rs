@@ -58,8 +58,13 @@ pub fn build_player_cast_event_args(
             args[1] = Val::Nil;
         }
         // VERIFIED on Mists and Retail (clean room answer 333, B6), INFERRED on the other clients.
-        if event == "UNIT_SPELLCAST_RETICLE_CLEAR" {
+        // The payload of `UnitDocumentation.lua` has no cast bar ID.
+        if matches!(
+            event,
+            "UNIT_SPELLCAST_RETICLE_CLEAR" | "UNIT_SPELLCAST_RETICLE_TARGET"
+        ) {
             args[1] = Val::Nil;
+            return args[..3].to_vec();
         }
         return args.to_vec();
     }

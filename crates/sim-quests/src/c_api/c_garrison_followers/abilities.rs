@@ -73,6 +73,10 @@ pub(in crate::c_api) fn is_specialization(ability: &Ability) -> bool {
     ability.flags & SPECIALIZATION != 0
 }
 
+pub(in crate::c_api) fn is_temporary(ability: &Ability) -> bool {
+    ability.flags & TEMPORARY != 0
+}
+
 fn is_plain(ability: &Ability) -> bool {
     ability.flags & (TRAIT | SPECIALIZATION) == 0
 }

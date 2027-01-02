@@ -6,7 +6,7 @@ Usage: gen_spell_table.py --cache DIR [--out DIR] [CLIENT ...]
 Without CLIENT all tables are written. The build of each client is in `classic_db2.py`.
 A table has each spell of `SpellName` with its name, its subtext (`Spell`), the icon, the school
 mask and five attributes of its `SpellMisc` row, the first target of its `SpellEffect` row 0, the
-size of its effect list, the units and items of its target mask (`unit_flags`) and its class: harmful, helpful
+size of its effect list, the units, items and places of its target mask (`unit_flags`) and its class: harmful, helpful
 or neither, for a query of the spell and for `IsHarmfulAction` (`classify`, `classify_action`).
 The rows are those of difficulty 0. A value is 0 or empty without its row. Layout, little endian,
 no compression:
@@ -51,7 +51,7 @@ FLAGS = (
     ("Attributes_7", 0x10000, NO_BOOK_ROW),
 )
 CORPSE_ALLY, CORPSE_ENEMY, DEAD_UNIT, FRIENDLY_UNIT, ENEMY_UNIT, ANY_UNIT = 8, 16, 32, 128, 256, 512
-ITEM, ITEM_ID = 65536, 131072
+ITEM, ITEM_ID, PLACE = 65536, 131072, 1048576
 # (mask of `SpellTargetRestrictions.Targets`, the flag). A friendly unit: raid, party or ally. INFERRED
 # from the spells that have them: 0x10 an item (enchant, prospect), 0x4000 an item or an object (open a
 # lock), 0x200000 the ID of an item (heirloom upgrade).
@@ -64,6 +64,8 @@ TARGET_BITS = (
     (0x2, ANY_UNIT),
     (0x4010, ITEM),
     (0x200000, ITEM_ID),
+    # A place on the ground: VERIFIED, clean room answer 718, A.
+    (0x40, PLACE),
 )
 # The class of a spell: harmful, helpful or no flag. Two flags for a query of the spell, two for
 # `IsHarmfulAction`.

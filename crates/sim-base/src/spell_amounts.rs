@@ -294,11 +294,32 @@ pub(crate) struct DurationChanges {
     pub has_haste: bool,
     /// Also in the text of an aura of another unit.
     pub is_foreign: bool,
+    pub modifiers: TimeModifiers,
+}
+
+/// The milliseconds between two ticks of an effect, and what changes them: see `tools/duration_changes.py`.
+pub(crate) struct Period {
+    pub milliseconds: f32,
+    /// The spell has one tick more than its duration gives.
+    pub is_longer: bool,
+    pub has_haste: bool,
+    pub modifiers: TimeModifiers,
+}
+
+/// The effects that change a duration or a period.
+pub(crate) struct TimeModifiers {
     flat: &'static str,
     percent: &'static str,
 }
 
-impl DurationChanges {
+impl TimeModifiers {
+    fn of(fields: Fields) -> Self {
+        Self {
+            flat: fields.text("flat").unwrap_or_default(),
+            percent: fields.text("percent").unwrap_or_default(),
+        }
+    }
+
     /// The effects whose amounts are milliseconds.
     pub fn flat(&self) -> impl Iterator<Item = AmountKey> {
         effect_keys(self.flat)
@@ -321,8 +342,19 @@ pub(crate) fn duration_changes(spell_id: u32) -> Option<DurationChanges> {
     Some(DurationChanges {
         has_haste: fields.text("haste").is_some(),
         is_foreign: fields.text("foreign").is_some(),
-        flat: fields.text("flat").unwrap_or_default(),
-        percent: fields.text("percent").unwrap_or_default(),
+        modifiers: TimeModifiers::of(fields),
+    })
+}
+
+/// None for an effect whose number of ticks the player does not change.
+pub(crate) fn changing_period(key: AmountKey) -> Option<Period> {
+    let (_, fields) = key.row()?;
+    fields.text("every")?;
+    Some(Period {
+        milliseconds: fields.number("every"),
+        is_longer: fields.text("longer").is_some(),
+        has_haste: fields.text("haste").is_some(),
+        modifiers: TimeModifiers::of(fields),
     })
 }
 

@@ -1054,3 +1054,82 @@ fn the_stock_item_action_gives_the_item_to_the_waiting_stone() {
         ),
     );
 }
+
+/// Blizzard of the client: 10 is the one of Forever. A place on the ground is its only target.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const GROUND: &str = if cfg!(feature = "client-wowforever") {
+    "GROUND = 10"
+} else {
+    "GROUND = 190356"
+};
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn run_ground(script: &str) {
+    let env = WowLuaEnv::new().expect("create env");
+    env.exec("A_Admin.SetPlayerClass(8)")
+        .expect("make the player a mage");
+    env.exec(GROUND).expect("name the spell");
+    run_in(&env, &format!("A_Admin.LearnSpell(GROUND) {script}"));
+}
+
+/// Clean room answers 333, B7, and 718, A.
+#[test]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn a_ground_spell_waits_for_a_click_on_the_world() {
+    run_ground(
+        r#"
+        A_Admin.SetTarget("Enemy", 60, 1, true)
+        take()
+        local reticle
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("UNIT_SPELLCAST_RETICLE_TARGET")
+        watcher:SetScript("OnEvent", function(_, _, ...) reticle = {n = select('#', ...), ...} end)
+        CastSpellByID(GROUND)
+        expect("CHANGED false", "RETICLE_TARGET")
+        assert(reticle.n == 3 and reticle[1] == "player" and reticle[2] == nil and reticle[3] == GROUND)
+        assert(SpellIsTargeting() and UnitChannelInfo("player") == nil)
+        CameraOrSelectOrMoveStart()
+        assert(SpellIsTargeting())
+        CameraOrSelectOrMoveStop()
+        assert(not SpellIsTargeting())
+        assert(take():find("^SENT .*,CHANGED false"))
+        "#,
+    );
+}
+
+#[test]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn a_ground_spell_is_cancelled_and_its_cursor_unit_casts_at_once() {
+    run_ground(
+        r#"
+        CastSpellByID(GROUND)
+        take()
+        assert(SpellStopTargeting())
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+        for _, unit in ipairs({"cursor", "player"}) do
+            CastSpellByID(GROUND, unit)
+            assert(not SpellIsTargeting(), unit)
+            assert(take():find("^SENT "), unit)
+            SpellStopCasting()
+            A_Admin.SetGCD(0)
+            take()
+        end
+        "#,
+    );
+}

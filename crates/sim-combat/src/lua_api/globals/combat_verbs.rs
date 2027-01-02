@@ -296,10 +296,15 @@ pub fn execute_spell_on_unit(state: &mut LuaState, spell_id: u32, token: &str) -
 /// Retail, PTR, Forever and Mists, answer 331, A3; INFERRED on the other clients).
 fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) -> LuaResult<()> {
     let spell_id = request.spell_id;
+    let token = super::unit_misc::normalize_unit_token(token);
+    // VERIFIED on Mists for `cursor` (clean room answer 333, B4); INFERRED: the player is a place too, and each
+    // other token keeps the cursor.
+    if game_data::spell_takes_place(spell_id) && matches!(&*token, "cursor" | "player") {
+        request.without_recipient = WithoutRecipient::HasPlace;
+    }
     if !game_data::spell_names_unit(spell_id) {
         return execute_spell(state, &request);
     }
-    let token = super::unit_misc::normalize_unit_token(token);
     request.recipient = named_recipient(state, spell_id, &token)?;
     if request.recipient.is_none() {
         if !targeting_cursor::HAS_CURSOR {
@@ -318,7 +323,12 @@ fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) 
 /// targeting cursor.
 fn execute_on_selected_unit(state: &mut LuaState, mut request: CastRequest) -> LuaResult<()> {
     let spell_id = request.spell_id;
-    if let Some(unit) = selected_unit(state, spell_id)?
+    let unit = selected_unit(state, spell_id)?;
+    // INFERRED: the self-cast key gives the place of the player.
+    if unit == Some("player") && game_data::spell_takes_place(spell_id) {
+        request.without_recipient = WithoutRecipient::HasPlace;
+    }
+    if let Some(unit) = unit
         && game_data::spell_names_unit(spell_id)
     {
         request.recipient = named_recipient(state, spell_id, unit)?;

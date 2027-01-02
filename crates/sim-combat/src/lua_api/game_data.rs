@@ -30,6 +30,7 @@ pub(crate) use sim_base::lua_api::game_data::spell_accepts;
 pub(crate) use sim_base::lua_api::game_data::spell_can_have;
 pub(crate) use sim_base::lua_api::game_data::spell_names_unit;
 pub(crate) use sim_base::lua_api::game_data::spell_needs_friend;
+pub(crate) use sim_base::lua_api::game_data::spell_takes_place;
 pub use sim_base::lua_api::game_data::spell_target_type;
 pub mod empower;
 #[cfg(feature = "player-cast-durations")]

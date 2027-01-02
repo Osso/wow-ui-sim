@@ -60,6 +60,8 @@ pub enum SpellFlag {
     NotFoundByName = 262144,
     /// `Attributes_7` value 0x10000: the spell has no row in the book.
     NoBookRow = 524288,
+    /// The target mask has a place on the ground.
+    Place = 1048576,
 }
 
 /// Icon 0: the client has none for the spell. The name can be empty. The other values are 0 or

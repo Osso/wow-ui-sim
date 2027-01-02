@@ -99,3 +99,82 @@ fn the_item_query_is_about_the_item_on_the_cursor() {
         expect("0", ItemCanTargetGarrisonFollowerAbility(0, 0))
         "#);
 }
+
+const HELD: &str = r##"
+    G = C_Garrison
+    function use(item)
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, item, 1)
+        C_Container.UseContainerItem(0, 1)
+        assert(SpellIsTargeting(), item)
+    end
+    function count(item) return C_Item.GetItemCount(item) end
+"##;
+
+/// Golden Bananas gives the champions of an order hall the temporary ability 662. Follower 34 is of Draenor.
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn a_champion_takes_the_temporary_ability_of_an_item() {
+    run(&format!(
+        r#"{HELD}
+        local champion = A_Admin.AddGarrisonFollower(478)
+        use(139419)
+        assert(count(139419) == 1 and GetFollowerTypeIDFromSpell() == 4)
+        expect("2 true 0", SpellCanTargetGarrisonFollower(champion))
+        expect("2 true 0", SpellCanTargetGarrisonFollower(0))
+        expect("2 false 8", SpellCanTargetGarrisonFollowerAbility(champion, 0))
+        expect("1 false", SpellCanTargetGarrisonMission())
+        assert(G.TargetSpellHasFollowerTemporaryAbility() and not G.TargetSpellHasFollowerItemLevelUpgrade())
+        assert(G.CanSpellTargetFollowerIDWithAddAbility(champion))
+        expect("1 true", G.CastSpellOnFollower(champion))
+        assert(not SpellIsTargeting() and count(139419) == 0)
+        use(139419)
+        expect("2 false 10", SpellCanTargetGarrisonFollower(champion))
+        assert(not G.CanSpellTargetFollowerIDWithAddAbility(champion))
+        "#
+    ));
+}
+
+/// Fruitful Bauble is equipment: it takes the place of another ability.
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn equipment_takes_the_place_of_an_ability() {
+    run(&format!(
+        r#"{HELD}
+        local champion = A_Admin.AddGarrisonFollower(478, [[{{"abilityIDs":[414]}}]])
+        use(139792)
+        assert(GetEquipmentNameFromSpell() == "Fruitful Bauble")
+        expect("2 false 8", SpellCanTargetGarrisonFollower(champion))
+        expect("2 true 1", SpellCanTargetGarrisonFollowerAbility(champion, 414))
+        SpellStopTargeting()
+        C_Container.PickupContainerItem(0, 1)
+        expect("2 true 1", ItemCanTargetGarrisonFollowerAbility(champion, 414))
+        expect("1 true", G.CastItemSpellOnFollowerAbility(champion, 414))
+        assert(not CursorHasItem() and count(139792) == 0)
+        local abilities = G.GetFollowerAbilities(champion)
+        assert(#abilities == 1 and abilities[1].id == 674)
+        "#
+    ));
+}
+
+/// Balanced Weapon Enhancement adds 3 to the weapon, and the other item gives 2000 experience.
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn a_follower_takes_an_item_level_and_experience() {
+    run(&format!(
+        r#"{HELD}
+        local follower = A_Admin.AddGarrisonFollower(34)
+        local _, _, _, before = G.GetFollowerItems(follower)
+        use(114128)
+        assert(G.TargetSpellHasFollowerItemLevelUpgrade() and GetFollowerTypeIDFromSpell() == 1)
+        expect("2 false 2", SpellCanTargetGarrisonFollowerAbility(follower, 0))
+        expect("2 true 0", SpellCanTargetGarrisonFollower(follower))
+        expect("1 true", G.CastSpellOnFollower(follower))
+        local _, weapon, _, armor = G.GetFollowerItems(follower)
+        assert(weapon == before + 3 and armor == before, tostring(weapon))
+        use(122274)
+        expect("1 true", G.CastSpellOnFollower(follower))
+        assert(G.GetFollowerXP(follower) == 800 and G.GetFollowerLevel(follower) == 92)
+        "#
+    ));
+}

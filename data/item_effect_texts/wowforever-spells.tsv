@@ -25,7 +25,7 @@
 132		Allows the friendly target to detect lesser invisibility for 10 min.
 133		Hurls a fiery ball that causes $#10s Fire damage and an additional 2 Fire damage over 4 sec.
 136		Heals your pet $#11s health every second while you focus.  Lasts 5 sec.
-139		Heals the target of $#12o damage over $139d.
+139		Heals the target of $139o1 damage over $139d.
 143		Hurls a fiery ball that causes $#13s Fire damage and an additional 3 Fire damage over 6 sec.
 145		Hurls a fiery ball that causes $#14s Fire damage and an additional 6 Fire damage over 6 sec.
 168		Increases Armor by 30.  If an enemy strikes the caster, they may have their movement slowed by 30% and the time between their attacks increased by 25% for $6136d.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
@@ -103,10 +103,10 @@
 
 Conjured items disappear if logged out for more than 15 minutes.
 588		A burst of Holy energy fills the caster, increasing armor by 315.  Each melee or ranged damage hit against the priest will remove one charge.  Lasts 10 min or until 20 charges are used.
-589		A word of darkness that causes $#33o Shadow damage over $589d.
+589		A word of darkness that causes $589o1 Shadow damage over $589d.
 591		Smite an enemy for $#34s Holy damage.
 592		Draws on the soul of the party member to shield them, absorbing $#35s damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for $6788d.
-594		A word of darkness that causes $#36o Shadow damage over $594d.
+594		A word of darkness that causes $594o1 Shadow damage over $594d.
 596		A powerful prayer that heals the target and their party for $#37s. Party members must be within 40 yards of target.
 597		Conjures $#38s $lloaf:loaves; of bread, providing the mage and $ghis:her; allies with something to eat.
 
@@ -153,7 +153,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 699		Transfers $#53s health every 1 second from the target to the caster. Lasts 5 sec.
 700		Puts the enemy target to sleep for up to 20 sec.  Any damage caused will awaken the target.  Only one target can be asleep at a time.
 702		Physical damage caused by the target is reduced by 4 for 2 min. Only one Curse per Warlock can be active on any one target.
-703		Garrote the enemy, causing 168 damage over $703d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
+703		Garrote the enemy, causing $703o1 damage over $703d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
 704		Curses the target with recklessness, reducing the target's armor by 175 for 2 min. Cursed enemies will not flee and will ignore Fear and Horror effects. Only one Curse per Warlock can be active on any one target.
 705		Sends a shadowy bolt at the enemy, causing $#54s Shadow damage.
 706		Protects the caster, increasing armor by 210, Shadow resistance by 3 and increases health regeneration by 7 health per 5 sec. for 30 min.
@@ -177,7 +177,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 769		Swipe 3 nearby enemies, inflicting $#60s damage.
 770		Decrease the armor of the target by 175 for $770d.  While affected, the target cannot stealth or turn invisible.
 772		Wounds the target causing them to bleed for 15 damage over 9 sec.
-774		Heals the target for $#61o over $774d.
+774		Heals the target for $774o1 over $774d.
 778		Decrease the armor of the target by 285 for $778d.  While affected, the target cannot stealth or turn invisible.
 779		Swipe 3 nearby enemies, inflicting $#62s damage.
 780		Swipe 3 nearby enemies, inflicting $#63s damage.
@@ -218,7 +218,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 952		Teaches Molten Blast (Rank 5).
 959		Heals a friendly target for $#75s.
 967		Teaches Group Astral Recall.
-970		A word of darkness that causes $#76o Shadow damage over $970d.
+970		A word of darkness that causes $970o1 Shadow damage over $970d.
 973		Teaches Holy Protection.
 974		Protects the target with an earthen shield, reducing casting or channeling time lost when damaged by 30%  and causing attacks to heal the shielded target for $#<heal>.  This effect can only occur once every few seconds.  6 charges.  Lasts 10 min.  Earth Shield can only be placed on one target at a time and only one Elemental Shield can be active on a target at a time.
 976		Increases the target's resistance to Shadow spells by 30 for 10 min.
@@ -229,7 +229,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 990		Conjures $#79s $lloaf:loaves; of rye, providing the mage and $ghis:her; allies with something to eat.
 
 Conjured items disappear if logged out for more than 15 minutes.
-992		A word of darkness that causes $#80o Shadow damage over $992d.
+992		A word of darkness that causes $992o1 Shadow damage over $992d.
 996		A powerful prayer that heals the target and their party for $#81s. Party members must be within 40 yards of target.
 999		Teaches Shadow Word: Fumble (Rank 2).
 1002		Take direct control of your pet and see through its eyes for $1002d.
@@ -244,7 +244,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 1032		Gives 505 additional armor to party members within 30 yards.  Players may only have one Aura on them per Paladin at any one time.
 1037		Teaches Seal of Fury (Rank 1).
 1044		Places a Blessing on the friendly target, granting immunity to movement impairing effects for $1044d.  Players may only have one Blessing on them per Paladin at any one time.
-1058		Heals the target for $#84o over $1058d.
+1058		Heals the target for $1058o1 over $1058d.
 1062		Roots the target in place and causes $#85o Nature damage over 15 sec.  Damage caused may interrupt the effect.  You may $#?s17245[have up to ${$17245m1+1} $ltarget:targets;][only have 1 target] Rooted at a time.
 1064		Heals the friendly target for $#86s, then jumps to heal additional nearby targets.  If cast on a party member, the heal will only jump to other party members.  Each jump is $#?a415096[65%][50%] as effective as the previous target.  Heals 3 total targets.
 1066		Shapeshift into Aquatic Form, increasing swim speed by 50% and allowing the druid to breathe underwater.  Also protects the caster from Polymorph effects.
@@ -291,7 +291,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 1366		Learn Summon Imp.
 1385		Learn Summon Voidwalker.
 1403		Learn Summon Succubus.
-1430		Heals the target for $#96o over $1430d.
+1430		Heals the target for $1430o1 over $1430d.
 1449		Causes an explosion of arcane magic around the caster, causing $#97s Arcane damage to all targets within 10 yards.
 1454		Converts ${$#98m+$SPI*1} Health into ${($#98m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
 1455		Converts ${$#99m+$SPI*1} Health into ${($#99m+$SPI*1)*(1+$18182m1/100)} Mana for you. Spirit increases the amount converted.
@@ -339,9 +339,9 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 1785		Allows the rogue to sneak around, but reduces your speed by 40%.  Lasts until cancelled.
 1786		Allows the rogue to sneak around, but reduces your speed by 35%.  Lasts until cancelled.
 1787		Allows the rogue to sneak around, but reduces your speed by 30%.  Lasts until cancelled.
-1822		Rake the target for 27 damage and an additional 60 damage over $1822d.  Awards 1 combo point.
-1823		Rake the target for 39 damage and an additional 78 damage over $1823d.  Awards 1 combo point.
-1824		Rake the target for 56 damage and an additional 96 damage over $1824d.  Awards 1 combo point.
+1822		Rake the target for 27 damage and an additional $1822o2 damage over $1822d.  Awards 1 combo point.
+1823		Rake the target for 39 damage and an additional $1823o2 damage over $1823d.  Awards 1 combo point.
+1824		Rake the target for 56 damage and an additional $1824o2 damage over $1824d.  Awards 1 combo point.
 1833		Stuns the target for 4 sec.  Must be stealthed.  Awards 2 combo points.
 1842		Sneak up on the trap in order to disarm it.  Don't get too close or the trap will go off.
 1850		Increases movement speed by 50% for 15 sec.  Does not break prowling.
@@ -359,7 +359,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 1949		Ignites the area surrounding the caster, causing $#110s Fire damage to $ghimself:herself; and $#110s Fire damage to all nearby enemies every 1 sec.  Lasts 15 sec.
 1953		Teleports the caster 20 yards forward, unless something is in the way. Also frees the caster from Stuns and Immobilizes.
 1966		Performs a feint, causing no damage but lowering your threat by a small amount, making the enemy less likely to attack you.
-1978		Stings the target, causing 15 Nature damage over $1978d.  Only one Sting per Hunter can be active on any one target.
+1978		Stings the target, causing $1978o1 Nature damage over $1978d.  Only one Sting per Hunter can be active on any one target.
 2006		Brings a dead player back to life with 70 health and 135 mana.  Cannot be cast when in combat.
 2008		Returns the spirit to the body, restoring a dead target to life with 65 health and 120 mana.  Cannot be cast when in combat.
 2010		Brings a dead player back to life with 160 health and 300 mana.  Cannot be cast when in combat.
@@ -374,8 +374,8 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 2060		A slow casting spell that heals a single target for $#116s.
 2061		Heals a friendly target for $#117s.
 2070		Incapacitates the target for up to 35 sec. Only works on Humanoids that are not in combat.  Any damage taken will break the effect. Only $#?s1310728[2][1] $#?s1310728[targets][target] may be sapped at a time. Does not break Stealth.
-2090		Heals the target for $#118o over $2090d.
-2091		Heals the target for $#119o over $2091d.
+2090		Heals the target for $2090o1 over $2090d.
+2091		Heals the target for $2091o1 over $2091d.
 2094		Blinds the target, causing it to wander disoriented for up to 10 sec.  Any damage caused will remove the effect.
 2096		Allows the caster to see through the target's eyes for 1 min.
 2098		Finishing move that causes damage per combo point, increased by Attack Power:
@@ -422,7 +422,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 2652		The next melee attack against the caster will cause $#131s Shadow damage and reduce the attacker's melee attack power by 43 for 2 min.
 2656		Allows the miner to turn ore into metal bars.  This skill requires a forge.
 2687		Generates 10 rage at the cost of health, and then generates an additional 10 rage over 10 sec.
-2767		A word of darkness that causes $#132o Shadow damage over $2767d.
+2767		A word of darkness that causes $2767o1 Shadow damage over $2767d.
 2782		Dispels 1 Curse or Bane from a friendly target.
 2791		Power infuses the target, increasing their Stamina by 42 for $2791d.
 2800		Heals a friendly target for an amount equal to the Paladin's maximum health and restores 250 of their mana.  Drains all of the Paladin's remaining Mana when used, but does not interrupt Mana regeneration.
@@ -508,7 +508,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 3595		When applied to a melee weapon it gives a 10% chance of casting Frostbolt at the opponent when it hits.  Lasts 30 minutes.
 3599		Summons a Searing Totem with 5 health at your feet for 30 sec that repeatedly attacks an enemy within 20 yards for $#147s Fire damage.
 3607		Will release Yenniku from his imprisonment
-3627		Heals the target for $#148o over $3627d.
+3627		Heals the target for $3627o1 over $3627d.
 3661		Heals your pet $#149s health every second while you focus.  Lasts 5 sec.
 3662		Heals your pet $#150s health every second while you focus.  Lasts 5 sec.
 3674		Fires a Black Arrow into the target, slowing the target's movement speed by 70%, causing $#151o Shadow damage and draining 150 mana over 30 sec.
@@ -687,11 +687,11 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 6064		Heal your target for $#186s.
 6065		Draws on the soul of the party member to shield them, absorbing $#187s damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for $6788d.
 6066		Draws on the soul of the party member to shield them, absorbing $#188s damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for $6788d.
-6074		Heals the target of $#189o damage over $6074d.
-6075		Heals the target of $#190o damage over $6075d.
-6076		Heals the target of $#191o damage over $6076d.
-6077		Heals the target of $#192o damage over $6077d.
-6078		Heals the target of $#193o damage over $6078d.
+6074		Heals the target of $6074o1 damage over $6074d.
+6075		Heals the target of $6075o1 damage over $6075d.
+6076		Heals the target of $6076o1 damage over $6076d.
+6077		Heals the target of $6077o1 damage over $6077d.
+6078		Heals the target of $6078o1 damage over $6078d.
 6084		Summons a Ghost Saber to fight for you for 10 min.
 6114		Increases your Intellect by 4 and decreases your Stamina by 5 for 5 min.
 6117		Increases your resistance to all magic by 5 and allows 50% of your mana regeneration to continue while casting.  Only one type of Armor spell can be active on the Mage at any time.  Lasts 30 min.
@@ -970,9 +970,9 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
 8044		Instantly shocks the target with concussive force, causing $#259s Nature damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 2 sec.  Causes a high amount of threat.
 8045		Instantly shocks the target with concussive force, causing $#260s Nature damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 2 sec.  Causes a high amount of threat.
 8046		Instantly shocks the target with concussive force, causing $#261s Nature damage.  It also interrupts spellcasting and prevents any spell in that school from being cast for 2 sec.  Causes a high amount of threat.
-8050		Instantly sears the target with fire, causing $#262s Fire damage immediately and $#263o Fire damage over $8050d.
-8052		Instantly sears the target with fire, causing $#264s Fire damage immediately and $#265o Fire damage over $8052d.
-8053		Instantly sears the target with fire, causing $#266s Fire damage immediately and $#267o Fire damage over $8053d.
+8050		Instantly sears the target with fire, causing $#262s Fire damage immediately and $8050o2 Fire damage over $8050d.
+8052		Instantly sears the target with fire, causing $#264s Fire damage immediately and $8052o2 Fire damage over $8052d.
+8053		Instantly sears the target with fire, causing $#266s Fire damage immediately and $8053o2 Fire damage over $8053d.
 8056		Instantly shocks the target with frost, causing $#268s Frost damage and slowing movement speed by 50%.  Lasts $8056d.
 8058		Instantly shocks the target with frost, causing $#269s Frost damage and slowing movement speed by 50%.  Lasts $8058d.
 8063		Eat me.
@@ -1105,9 +1105,9 @@ Each strike has a chance of poisoning the enemy which instantly inflicts 10-30 d
    4 points: ${$#308m+(4*79.0*($#?s14162[($14162m1/100+1)][(1)]*$#?s18427[($18427m1/100+1)][(1)]))}-${$#308M+(4*79.0*($#?s14162[($14162m1/100+1)][(1)]*$#?s18427[($18427m1/100+1)][(1)]))} damage
    5 points: ${$#308m+(5*79.0*($#?s14162[($14162m1/100+1)][(1)]*$#?s18427[($18427m1/100+1)][(1)]))}-${$#308M+(5*79.0*($#?s14162[($14162m1/100+1)][(1)]*$#?s18427[($18427m1/100+1)][(1)]))} damage
 8629		Causes $#18s damage, stops your attack, and incapacitates the target for $8629d.  The target must be facing you.  Any damage taken will break the effect.  Awards 1 combo point.
-8631		Garrote the enemy, causing 240 damage over $8631d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
-8632		Garrote the enemy, causing 330 damage over $8632d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
-8633		Garrote the enemy, causing 420 damage over $8633d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
+8631		Garrote the enemy, causing $8631o1 damage over $8631d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
+8632		Garrote the enemy, causing $8632o1 damage over $8632d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
+8633		Garrote the enemy, causing $8633o1 damage over $8633d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
 8637		Performs a feint, causing no damage but lowering your threat by a large amount, making the enemy less likely to attack you.
 8639		Finishing move that causes damage over time, increased by your Attack Power.  Lasts longer per combo point:
    1 point  : ${(8.0+2.09999990463)*(4+$#?s1329256[($1329256m1/1000)][(0)]/2)} damage over ${(8+$#?s1329256[($1329256m1/1000)][(0)])} secs
@@ -1174,24 +1174,24 @@ Each strike has a 20% chance of poisoning the enemy, increasing their casting ti
 8903		Heals a friendly target for $#311s.
 8905		Causes $#312s Nature damage to the target.
 8907		Increases the friendly target's armor by 263, all attributes by 11 and all resistances by 14 for $8907d.
-8910		Heals the target for $#313o over $8910d.
+8910		Heals the target for $8910o1 over $8910d.
 8913		Removes the protective enchantments around Morbent Fel.
 8914		Thorns sprout from the friendly target causing 12 Nature damage to attackers when hit.  Lasts $8914d.
 8917		Used to open Tazan's satchel.
 8918		Regenerates all nearby party members within 20 yards for $#?p456322[${$#314m*2}][$#314s] every 2 sec for 10 sec.  Druid must channel to maintain the spell.
 8919		Use at the base of the Mirror Lake waterfall.
-8921		Burns the enemy for $#315s Arcane damage and then an additional $#316o Arcane damage over $8921d.
-8924		Burns the enemy for $#317s Arcane damage and then an additional $#318o Arcane damage over $8924d.
-8925		Burns the enemy for $#319s Arcane damage and then an additional $#320o Arcane damage over $8925d.
-8926		Burns the enemy for $#321s Arcane damage and then an additional $#322o Arcane damage over $8926d.
-8927		Burns the enemy for $#323s Arcane damage and then an additional $#324o Arcane damage over $8927d.
-8928		Burns the enemy for $#325s Arcane damage and then an additional $#326o Arcane damage over $8928d.
-8929		Burns the enemy for $#327s Arcane damage and then an additional $#328o Arcane damage over $8929d.
-8936		Heals a friendly target for $#329s and another $#330o over $8936d.
-8938		Heals a friendly target for $#331s and another $#332o over $8938d.
-8939		Heals a friendly target for $#333s and another $#334o over $8939d.
-8940		Heals a friendly target for $#335s and another $#336o over $8940d.
-8941		Heals a friendly target for $#337s and another $#338o over $8941d.
+8921		Burns the enemy for $#315s Arcane damage and then an additional $8921o1 Arcane damage over $8921d.
+8924		Burns the enemy for $#317s Arcane damage and then an additional $8924o1 Arcane damage over $8924d.
+8925		Burns the enemy for $#319s Arcane damage and then an additional $8925o1 Arcane damage over $8925d.
+8926		Burns the enemy for $#321s Arcane damage and then an additional $8926o1 Arcane damage over $8926d.
+8927		Burns the enemy for $#323s Arcane damage and then an additional $8927o1 Arcane damage over $8927d.
+8928		Burns the enemy for $#325s Arcane damage and then an additional $8928o1 Arcane damage over $8928d.
+8929		Burns the enemy for $#327s Arcane damage and then an additional $8929o1 Arcane damage over $8929d.
+8936		Heals a friendly target for $#329s and another $8936o2 over $8936d.
+8938		Heals a friendly target for $#331s and another $8938o2 over $8938d.
+8939		Heals a friendly target for $#333s and another $8939o2 over $8939d.
+8940		Heals a friendly target for $#335s and another $8940o2 over $8940d.
+8941		Heals a friendly target for $#337s and another $8941o2 over $8941d.
 8946		Cures 1 poison effect on the target.
 8949		Causes $#339s Arcane damage to the target.
 8950		Causes $#340s Arcane damage to the target.
@@ -1280,7 +1280,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 9745		Increases the druid's next attack by $#349s damage.
 9747		The druid roars, decreasing nearby enemies' melee attack power by $#350s.  Lasts 30 sec.
 9749		Decrease the armor of the target by 395 for $9749d.  While affected, the target cannot stealth or turn invisible.
-9750		Heals a friendly target for $#351s and another $#352o over $9750d.
+9750		Heals a friendly target for $#351s and another $9750o2 over $9750d.
 9752		Finishing move that causes damage over time.  Damage increases per combo point and by your Attack Power:
    1 point  : 155 damage over $9752d.
    2 points: 250 damage over $9752d.
@@ -1303,19 +1303,19 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 9827		Pounce, stunning the target for $9827d and causing 186 damage over 18 sec.  Must be prowling and behind the target.  Awards 1 combo point.
 9829		Shred the target, causing 200% damage plus $#354s to the target.  Must be behind the target.  Awards 1 combo point.
 9830		Shred the target, causing 200% damage plus $#107s to the target.  Must be behind the target.  Awards 1 combo point.
-9833		Burns the enemy for $#355s Arcane damage and then an additional $#356o Arcane damage over $9833d.
-9834		Burns the enemy for $#357s Arcane damage and then an additional $#358o Arcane damage over $9834d.
-9835		Burns the enemy for $#359s Arcane damage and then an additional $#360o Arcane damage over $9835d.
-9839		Heals the target for $#361o over $9839d.
-9840		Heals the target for $#362o over $9840d.
-9841		Heals the target for $#363o over $9841d.
+9833		Burns the enemy for $#355s Arcane damage and then an additional $9833o1 Arcane damage over $9833d.
+9834		Burns the enemy for $#357s Arcane damage and then an additional $9834o1 Arcane damage over $9834d.
+9835		Burns the enemy for $#359s Arcane damage and then an additional $9835o1 Arcane damage over $9835d.
+9839		Heals the target for $9839o1 over $9839d.
+9840		Heals the target for $9840o1 over $9840d.
+9841		Heals the target for $9841o1 over $9841d.
 9849		Claw the enemy for 140% normal damage plus $#364s. Awards 1 combo point.
 9850		Claw the enemy for 140% normal damage plus $#365s. Awards 1 combo point.
 9852		Roots the target in place and causes $#366o Nature damage over 24 sec.  Damage caused may interrupt the effect.  You may $#?s17245[have up to ${$17245m1+1} $ltarget:targets;][only have 1 target] Rooted at a time.
 9853		Roots the target in place and causes $#367o Nature damage over 27 sec.  Damage caused may interrupt the effect.  You may $#?s17245[have up to ${$17245m1+1} $ltarget:targets;][only have 1 target] Rooted at a time.
-9856		Heals a friendly target for $#368s and another $#369o over $9856d.
-9857		Heals a friendly target for $#370s and another $#371o over $9857d.
-9858		Heals a friendly target for $#372s and another $#373o over $9858d.
+9856		Heals a friendly target for $#368s and another $9856o2 over $9856d.
+9857		Heals a friendly target for $#370s and another $9857o2 over $9857d.
+9858		Heals a friendly target for $#372s and another $9858o2 over $9858d.
 9862		Regenerates all nearby party members within 20 yards for $#?p456322[${$#374m*2}][$#374s] every 2 sec for 10 sec.  Druid must channel to maintain the spell.
 9863		Regenerates all nearby party members within 20 yards for $#?p456322[${$#375m*2}][$#375s] every 2 sec for 10 sec.  Druid must channel to maintain the spell.
 9866		Ravage the target, causing 435% damage plus ${$#376m} to the target.  Must be prowling and behind the target.  Awards 1 combo point.
@@ -1346,7 +1346,7 @@ The act of shapeshifting frees the caster of Polymorph and Movement Impairing ef
 9900		Increase sharp weapon damage by 6 for 30 minutes.
 9901		Soothes the target beast, reducing the range at which it will attack you by 10 yards.  Only affects Beast targets level 70 or lower.  Lasts 15 sec.
 9903		Increase the damage of a blunt weapon by 6 for 30 minutes.
-9904		Rake the target for 76 damage and an additional 126 damage over $9904d.  Awards 1 combo point.
+9904		Rake the target for 76 damage and an additional $9904o2 damage over $9904d.  Awards 1 combo point.
 9907		Decrease the armor of the target by 505 for $9907d.  While affected, the target cannot stealth or turn invisible.
 9908		Swipe 3 nearby enemies, inflicting $#385s damage.
 9910		Thorns sprout from the friendly target causing 18 Nature damage to attackers when hit.  Lasts $9910d.
@@ -1467,8 +1467,8 @@ Conjured items disappear if logged out for more than 15 minutes.
 10437		Summons a Searing Totem with 5 health at your feet for 50 sec that repeatedly attacks an enemy within 20 yards for $#439s Fire damage.
 10438		Summons a Searing Totem with 5 health at your feet for 55 sec that repeatedly attacks an enemy within 20 yards for $#440s Fire damage.
 10442		Summons a Strength of Earth Totem with 5 health at the feet of the caster.  The totem increases the strength of party or raid members within 30 yards by 42.  Lasts 5 min.
-10447		Instantly sears the target with fire, causing $#441s Fire damage immediately and $#442o Fire damage over $10447d.
-10448		Instantly sears the target with fire, causing $#443s Fire damage immediately and $#444o Fire damage over $10448d.
+10447		Instantly sears the target with fire, causing $#441s Fire damage immediately and $10447o2 Fire damage over $10447d.
+10448		Instantly sears the target with fire, causing $#443s Fire damage immediately and $10448o2 Fire damage over $10448d.
 10456		Imbue the Shaman's weapon with frost.  Each hit has a chance of causing $#445s additional Frost damage and slowing the target's movement speed by 25% for $10458d.  Lasts for 60 minutes.
 10459		Offer at the Temple of the Moon fountain.
 10462		Summons a Healing Stream Totem with 5 health at the feet of the caster for 5 min that heals group members within 30 yards for $#446s every 2 seconds.
@@ -1524,9 +1524,9 @@ Conjured items disappear if logged out for more than 15 minutes.
 10881		Brings a dead player back to life with 500 health and 750 mana.  Cannot be cast when in combat.
 10888		The caster lets out a psychic scream, causing 4 enemies within 8 yards to flee for $10888d.  Damage caused may interrupt the effect.
 10890		The caster lets out a psychic scream, causing 5 enemies within 8 yards to flee for $10890d.  Damage caused may interrupt the effect.
-10892		A word of darkness that causes $#464o Shadow damage over $10892d.
-10893		A word of darkness that causes $#465o Shadow damage over $10893d.
-10894		A word of darkness that causes $#466o Shadow damage over $10894d.
+10892		A word of darkness that causes $10892o1 Shadow damage over $10892d.
+10893		A word of darkness that causes $10893o1 Shadow damage over $10893d.
+10894		A word of darkness that causes $10894o1 Shadow damage over $10894d.
 10898		Draws on the soul of the party member to shield them, absorbing $#467s damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for $6788d.
 10899		Draws on the soul of the party member to shield them, absorbing $#468s damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for $6788d.
 10900		Draws on the soul of the party member to shield them, absorbing $#469s damage.  Lasts 30 sec.  While the shield holds, spellcasting will not be interrupted by damage.  Once shielded, the target cannot be shielded again for $6788d.
@@ -1537,9 +1537,9 @@ Conjured items disappear if logged out for more than 15 minutes.
 10915		Heals a friendly target for $#473s.
 10916		Heals a friendly target for $#474s.
 10917		Heals a friendly target for $#475s.
-10927		Heals the target of $#476o damage over $10927d.
-10928		Heals the target of $#477o damage over $10928d.
-10929		Heals the target of $#478o damage over $10929d.
+10927		Heals the target of $10927o1 damage over $10927d.
+10928		Heals the target of $10928o1 damage over $10928d.
+10929		Heals the target of $10929o1 damage over $10929d.
 10933		Smite an enemy for $#479s Holy damage.
 10934		Smite an enemy for $#480s Holy damage.
 10937		Power infuses the target, increasing their Stamina by 56 for $10937d.
@@ -1604,8 +1604,8 @@ Each strike has a 30% chance of poisoning the enemy, slowing their movement spee
 11281		Backstab the target, causing 150% weapon damage plus $#491s to the target.  Must be behind the target.  Requires a dagger in the main hand.  Awards 1 combo point.
 11285		Causes $#492s damage, stops your attack, and incapacitates the target for $11285d.  The target must be facing you.  Any damage taken will break the effect.  Awards 1 combo point.
 11286		Causes $#493s damage, stops your attack, and incapacitates the target for $11286d.  The target must be facing you.  Any damage taken will break the effect.  Awards 1 combo point.
-11289		Garrote the enemy, causing 522 damage over $11289d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
-11290		Garrote the enemy, causing 654 damage over $11290d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
+11289		Garrote the enemy, causing $11289o1 damage over $11289d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
+11290		Garrote the enemy, causing $11290o1 damage over $11290d, increased by your Attack Power.  Must be stealthed and behind the target.  Awards 1 combo point.
 11293		An instant strike that causes $#494s damage in addition to your normal weapon damage.  Awards 1 combo point.
 11294		An instant strike that causes $#495s damage in addition to your normal weapon damage.  Awards 1 combo point.
 11297		Incapacitates the target for up to 45 sec. Only works on Humanoids that are not in combat.  Any damage taken will break the effect. Only $#?s1310728[2][1] $#?s1310728[targets][target] may be sapped at a time. Does not break Stealth.
@@ -1903,13 +1903,13 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13542		Heals your pet $#550s health every second while you focus.  Lasts 5 sec.
 13543		Heals your pet $#551s health every second while you focus.  Lasts 5 sec.
 13544		Heals your pet $#552s health every second while you focus.  Lasts 5 sec.
-13549		Stings the target, causing 35 Nature damage over $13549d.  Only one Sting per Hunter can be active on any one target.
-13550		Stings the target, causing 70 Nature damage over $13550d.  Only one Sting per Hunter can be active on any one target.
-13551		Stings the target, causing 130 Nature damage over $13551d.  Only one Sting per Hunter can be active on any one target.
-13552		Stings the target, causing 200 Nature damage over $13552d.  Only one Sting per Hunter can be active on any one target.
-13553		Stings the target, causing 290 Nature damage over $13553d.  Only one Sting per Hunter can be active on any one target.
-13554		Stings the target, causing 375 Nature damage over $13554d.  Only one Sting per Hunter can be active on any one target.
-13555		Stings the target, causing 500 Nature damage over $13555d.  Only one Sting per Hunter can be active on any one target.
+13549		Stings the target, causing $13549o1 Nature damage over $13549d.  Only one Sting per Hunter can be active on any one target.
+13550		Stings the target, causing $13550o1 Nature damage over $13550d.  Only one Sting per Hunter can be active on any one target.
+13551		Stings the target, causing $13551o1 Nature damage over $13551d.  Only one Sting per Hunter can be active on any one target.
+13552		Stings the target, causing $13552o1 Nature damage over $13552d.  Only one Sting per Hunter can be active on any one target.
+13553		Stings the target, causing $13553o1 Nature damage over $13553d.  Only one Sting per Hunter can be active on any one target.
+13554		Stings the target, causing $13554o1 Nature damage over $13554d.  Only one Sting per Hunter can be active on any one target.
+13555		Stings the target, causing $13555o1 Nature damage over $13555d.  Only one Sting per Hunter can be active on any one target.
 13564		Use on the Dark Coffer in the Black Vault.
 13565		Use on the Secure Safe in the Lower Vault
 13587		Increases mount speed by 3%.
@@ -1953,7 +1953,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 13750		Increases your Energy regeneration rate by 100% for 15 sec.
 13752		Decrease the armor of the target by 100 for 30 sec.  While affected, the target cannot stealth or turn invisible.
 13794		Permanently enchant a cloak to give 3 to all resistances.
-13795		Place a Fire trap that will burn the first enemy to approach for 105 Fire damage over $13797d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
+13795		Place a Fire trap that will burn the first enemy to approach for $13797o1 Fire damage over $13797d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
 13808		Inflicts ${149:201} Fire damage and stuns targets in a 10 yard radius for 3 sec.  Any damage will break the effect.
 13809		Place a Frost trap that creates an ice slick around itself for $13810d when the first enemy approaches it. All enemies within 10 yards will be slowed by 60% while in the area of effect. Trap will exist for 1 min. Only one Frost trap can be active at a time.
 13813		Place a Fire trap that explodes when an enemy approaches, causing $#553s Fire damage and 150 additional Fire damage over 20 sec to all within 10 yards. Trap will exist for 1 min. Only one Fire trap can be active at a time.
@@ -2035,10 +2035,10 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 14294		Continuously fires a volley of ammo at the target area, causing 91 Arcane damage to enemy targets within 8 yards every 1 sec for 6 sec.
 14295		Continuously fires a volley of ammo at the target area, causing 112 Arcane damage to enemy targets within 8 yards every 1 sec for 6 sec.
 14296		Fires a Black Arrow into the target, slowing the target's movement speed by 70%, causing $#151o Shadow damage and draining 150 mana over 30 sec.
-14302		Place a Fire trap that will burn the first enemy to approach for 215 Fire damage over $14298d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
-14303		Place a Fire trap that will burn the first enemy to approach for 340 Fire damage over $14299d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
-14304		Place a Fire trap that will burn the first enemy to approach for 510 Fire damage over $14300d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
-14305		Place a Fire trap that will burn the first enemy to approach for 690 Fire damage over $14301d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
+14302		Place a Fire trap that will burn the first enemy to approach for $14298o1 Fire damage over $14298d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
+14303		Place a Fire trap that will burn the first enemy to approach for $14299o1 Fire damage over $14299d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
+14304		Place a Fire trap that will burn the first enemy to approach for $14300o1 Fire damage over $14300d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
+14305		Place a Fire trap that will burn the first enemy to approach for $14301o1 Fire damage over $14301d. Trap will exist for 1 min. Only one Fire trap can be active at a time.
 14310		Place a Frost trap that freezes the first enemy that approaches, preventing all action for up to $14308d. Any damage caused will break the ice. Trap will exist for 1 min. Only one Frost trap can be active at a time.
 14311		Place a Frost trap that freezes the first enemy that approaches, preventing all action for up to $14309d. Any damage caused will break the ice. Trap will exist for 1 min. Only one Frost trap can be active at a time.
 14316		Place a Fire trap that explodes when an enemy approaches, causing $#557s Fire damage and 240 additional Fire damage over 20 sec to all within 10 yards. Trap will exist for 1 min. Only one Fire trap can be active at a time.
@@ -2096,7 +2096,7 @@ Each strike has a 30% chance of poisoning the enemy, reducing all healing effect
 15119		Apply to the Preserved Threshadon Carcass.
 15207		Casts a bolt of lightning at the target for $#561s Nature damage.
 15208		Casts a bolt of lightning at the target for $#562s Nature damage.
-15229		Heals the target of 840 damage over $15229d.
+15229		Heals the target of $15229o1 damage over $15229d.
 15231		Increases the target's Spirit by 30 for 30 min.
 15233		Increases the target's Armor by 200 for 30 min.
 15235		Decreases an enemy target's Armor by 200 for 2 min.
@@ -3476,11 +3476,11 @@ Deals ${18:22} damage every 1 sec to all tonks in front of you within 5 yards. A
 25290		Places a Blessing on the friendly target, restoring 40 mana every 5 seconds for $25290d.  Players may only have one Blessing on them per Paladin at any one time.
 25291		Places a Blessing on the friendly target, increasing melee attack power by 133 for $25291d.  Players may only have one Blessing on them per Paladin at any one time.
 25292		Heals a friendly target for $#718s.
-25295		Stings the target, causing 675 Nature damage over $25295d.  Only one Sting per Hunter can be active on any one target.
+25295		Stings the target, causing $25295o1 Nature damage over $25295d.  Only one Sting per Hunter can be active on any one target.
 25296		The hunter takes on the aspects of a hawk, increasing Ranged Attack Power by 120.  Only one Aspect can be active at a time.
 25297		Heals a friendly target for $#719s.
 25298		Causes $#720s Arcane damage to the target.
-25299		Heals the target for $#721o over $25299d.
+25299		Heals the target for $25299o1 over $25299d.
 25300		Backstab the target, causing 150% weapon damage plus $#722s to the target.  Must be behind the target.  Requires a dagger in the main hand.  Awards 1 combo point.
 25302		Performs a feint, causing no damage but lowering your threat by a large amount, making the enemy less likely to attack you.
 25304		Launches a bolt of frost at the enemy, causing ${$#723m*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]} to ${$#723M*$#?s12953[(1.06)][($#?s12952[(1.04)][($#?s11151[(1.02)][(1.0)])])]}  Frost damage and slowing movement speed by 40% for $25304d.
@@ -3489,7 +3489,7 @@ Deals ${18:22} damage every 1 sec to all tonks in front of you within 5 yards. A
 25309		Burns the enemy for ${$#726m*$#?s17836[(1.25)][($#?s17835[(1.20)][($#?s17834[(1.15)][($#?s17833[(1.10)][($#?s17815[(1.05)][(1.0)])])])])]} Fire damage and then an additional $#727o Fire damage over 15 sec.
 25311		Corrupts the target, causing $#728o Shadow damage over 18 sec.
 25314		A slow casting spell that heals a single target for $#729s.
-25315		Heals the target of $#730o damage over $25315d.
+25315		Heals the target of $25315o1 damage over $25315d.
 25316		A powerful prayer that heals the target and their party for $#731s. Party members must be within 40 yards of target.
 25345		Launches Arcane Missiles at the enemy, causing $#732s Arcane damage each second for $25345d.
 25351		Coats a weapon with poison that lasts for 30 minutes.
@@ -3840,7 +3840,7 @@ Conjured items disappear if logged out for more than 15 minutes.
 29162		When struck has a 15% chance of reducing the attacker's movement speed by 50% for 5 secs.
 29166		Increases the target's Mana regeneration by 400% and allows 100% of the target's Mana regeneration to continue while casting.  Lasts 20 sec.
 29171		Increases the mana gained from your Mana Spring totems by 25%.
-29228		Instantly sears the target with fire, causing $#740s Fire damage immediately and $#741o Fire damage over $29228d.
+29228		Instantly sears the target with fire, causing $#740s Fire damage immediately and $29228o2 Fire damage over $29228d.
 29236		Restores ${140:180} mana.
 29305		Summons a Cinder Elemental that will protect you for 10 min.
 29324		Explodes when triggered dealing ${450:750} Fire damage to all enemies nearby and ${375:625} damage to you.
@@ -6148,8 +6148,8 @@ The symptoms of this effect can manifest as either a 6 sec poison or a 12 sec di
 1237152		Imbues your weapon with Shadow, increasing your spell haste by 1% and the damage done by your Shadow spells by up to 14.
 1237156		Imbues your weapon with Shadow, increasing your spell haste by 2% and the damage done by your Shadow spells by up to 17.
 1237159		Imbues your weapon with Shadow, increasing your spell haste by 2% and the damage done by your Shadow spells by up to 21.
-1237312		Launches a bolt of frostfire at the enemy, causing $#756s Frostfire damage, slowing movement speed by 40% and causing an additional 39 Frostfire damage over $1237312d. This spell will be checked against the lower of the target's Frost and Fire resists and counts as both Frost and Fire damage.
-1237313		Launches a bolt of frostfire at the enemy, causing $#757s Frostfire damage, slowing movement speed by 40% and causing an additional 57 Frostfire damage over $1237313d. This spell will be checked against the lower of the target's Frost and Fire resists and counts as both Frost and Fire damage.
+1237312		Launches a bolt of frostfire at the enemy, causing $#756s Frostfire damage, slowing movement speed by 40% and causing an additional $1237312o3 Frostfire damage over $1237312d. This spell will be checked against the lower of the target's Frost and Fire resists and counts as both Frost and Fire damage.
+1237313		Launches a bolt of frostfire at the enemy, causing $#757s Frostfire damage, slowing movement speed by 40% and causing an additional $1237313o3 Frostfire damage over $1237313d. This spell will be checked against the lower of the target's Frost and Fire resists and counts as both Frost and Fire damage.
 1237948		Brings a dead player back to life with 160 health and 300 mana. Cannot be cast when in combat.
 1237949		Brings a dead player back to life with 300 health and 520 mana. Cannot be cast when in combat.
 1237950		Brings a dead player back to life with 500 health and 750 mana. Cannot be cast when in combat.

@@ -182,6 +182,8 @@ pub enum WithoutRecipient {
     Fails,
     /// The caller gave the item that the spell needs: the cast does not wait for a click on one.
     HasItem,
+    /// The caller gave the place that the spell needs: the cast does not wait for a click on the ground.
+    HasPlace,
 }
 
 impl CastRequest {
@@ -245,6 +247,11 @@ pub fn spell_names_unit(spell_id: u32) -> bool {
 /// Whether the target mask has an item of the player.
 pub fn spell_takes_item(spell_id: u32) -> bool {
     spell_has_any(spell_id, &[SpellFlag::Item])
+}
+
+/// Whether the target mask has a place on the ground.
+pub fn spell_takes_place(spell_id: u32) -> bool {
+    spell_has_any(spell_id, &[SpellFlag::Place])
 }
 
 /// Whether the target mask has the ID of an item: the upgrade of an heirloom.

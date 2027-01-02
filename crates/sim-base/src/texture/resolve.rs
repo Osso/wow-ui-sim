@@ -143,7 +143,7 @@ fn extract_casc_asset(
     relative_path: &str,
 ) -> Option<PathBuf> {
     let extract_dir = casc_extract_root()?;
-    let safe_relative = relative_path.replace('\\', "/");
+    let safe_relative = crate::limited_listfile::normalize_path(relative_path);
     let known = casc_asset_key(file_data_id);
     let entry =
         super::extract_cache::AssetCacheEntry::new(&extract_dir, &safe_relative, known).ok()?;

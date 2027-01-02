@@ -11,6 +11,7 @@ pub mod model;
 pub(in crate::c_api) mod reads;
 pub mod recruiter;
 pub(in crate::c_api) mod requests;
+pub(in crate::c_api) mod spell_effects;
 
 use super::helpers::register_methods;
 use rilua::vm::state::LuaState;

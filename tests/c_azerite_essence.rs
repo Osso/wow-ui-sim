@@ -271,6 +271,28 @@ fn get_milestone_essence_reflects_active_slot() {
 }
 
 #[test]
+fn a_bad_id_gives_the_range_and_the_usage() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        local range = "outside of expected range -2147483648 to 2147483647 - "
+        local function rejects(text, method, ...)
+            local ok, message = pcall(C_AzeriteEssence[method], ...)
+            assert(not ok and message:find(text, 1, true), tostring(message))
+        end
+        local usage = "Usage: local essenceID = C_AzeriteEssence.GetMilestoneEssence(milestoneID)"
+        local start = "bad argument #1 to 'GetMilestoneEssence' ("
+        rejects(start .. range .. usage .. ")", "GetMilestoneEssence", 2^31)
+        rejects(start .. range .. usage .. ")", "GetMilestoneEssence", {})
+        rejects(start .. usage .. ")", "GetMilestoneEssence")
+        usage = "Usage: C_AzeriteEssence.ActivateEssence(essenceID, milestoneID)"
+        rejects("bad argument #2 to 'ActivateEssence' (" .. range .. usage .. ")", "ActivateEssence", 1, "x")
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn get_num_unlocked_essences_returns_state_value() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().azerite_essence = seeded_state();

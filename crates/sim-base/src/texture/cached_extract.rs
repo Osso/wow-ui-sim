@@ -4,11 +4,14 @@
 //! 1. the content key of the active product's newest resolution cache;
 //! 2. the unkeyed copy, which holds the first bytes that any build extracted.
 //!
+//! Each name in the cache is in lower case, as `extract_casc_asset` writes it.
+//!
 //! This lookup does not create, promote or replace files. It uses the bundled
 //! listfile only, because the external catalog writes its own index.
 
 use super::TextureManager;
 use super::resolve::{file_data_id_from_path, listfile_candidates};
+use crate::limited_listfile::normalize_path;
 use cascette_crypto::ContentKey;
 use std::path::{Path, PathBuf};
 use std::sync::Once;
@@ -53,8 +56,9 @@ pub(super) fn candidates(
 
 fn listfile_paths(normalized_path: &str) -> Vec<(Option<u32>, String)> {
     if let Some(fdid) = file_data_id_from_path(normalized_path) {
-        let bundled = crate::limited_listfile::lookup_filename(fdid).map(str::to_string);
+        let bundled = crate::limited_listfile::lookup_filename(fdid);
         return bundled
+            .map(normalize_path)
             .into_iter()
             .chain([format!("filedataid/{fdid}.blp")])
             .map(|path| (Some(fdid), path))
@@ -62,11 +66,9 @@ fn listfile_paths(normalized_path: &str) -> Vec<(Option<u32>, String)> {
     }
     listfile_candidates(normalized_path)
         .into_iter()
-        .flat_map(|path| {
-            let bundled = crate::limited_listfile::lookup_entry(&path)
-                .map(|entry| (Some(entry.fdid), entry.path.to_string()));
-            let lower = path.to_ascii_lowercase();
-            bundled.into_iter().chain([(None, path), (None, lower)])
+        .map(|path| {
+            let path = normalize_path(&path);
+            (crate::limited_listfile::lookup_path(&path), path)
         })
         .collect()
 }
@@ -122,6 +124,24 @@ mod tests {
         ] {
             let found = resolve_without_key(root.path(), request);
             assert_eq!(found.as_ref(), Some(expected), "{request}");
+        }
+    }
+
+    /// The listfile has this path with capitals, and the files of two builds differ.
+    #[test]
+    fn a_listfile_path_with_capitals_finds_the_file_of_the_active_build() {
+        const CAPITALS: &str = "Interface/Buttons/UI-Panel-Button-Up.blp";
+        let entry = crate::limited_listfile::lookup_entry(CAPITALS).unwrap();
+        assert_eq!(entry.path, CAPITALS);
+        let root = tempfile::tempdir().unwrap();
+        let name = CAPITALS.to_ascii_lowercase();
+        let key = ContentKey::from_data(b"active build");
+        write(root.path(), &name);
+        let keyed = write(root.path(), &format!("by-content/{key}/{name}"));
+        let active_key = |fdid| (fdid == entry.fdid).then_some(key);
+        for request in [CAPITALS.to_string(), entry.fdid.to_string()] {
+            let found = resolve(&TextureManager::new(), root.path(), &request, active_key);
+            assert_eq!(found.as_ref(), Some(&keyed), "{request}");
         }
     }
 

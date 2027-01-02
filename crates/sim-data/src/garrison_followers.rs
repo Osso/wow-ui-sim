@@ -24,6 +24,8 @@ pub struct Catalogue {
     pub mechanics: BTreeMap<u32, Mechanic>,
     pub effects: Vec<AbilityEffect>,
     pub set_items: Vec<SetItem>,
+    /// The spells that wait for a follower or a mission.
+    pub target_spells: BTreeMap<u32, TargetSpell>,
 }
 
 garrison_rows! {
@@ -126,6 +128,16 @@ garrison_rows! {
         pub min_item_level: u32,
         pub item_id: u32,
     }
+
+    /// Each list has one value for each effect.
+    pub struct TargetSpell {
+        /// 1 for a spell that waits for a mission.
+        pub on_mission: u32,
+        pub effects: Vec<u32>,
+        pub values: Vec<u32>,
+        pub follower_types: Vec<u32>,
+        pub amounts: Vec<u32>,
+    }
 }
 
 impl Catalogue {
@@ -147,6 +159,7 @@ impl Catalogue {
             "M" => insert_row(&mut self.mechanics, row),
             "E" => self.effects.push(AbilityEffect::read(row)),
             "I" => self.set_items.push(SetItem::read(row)),
+            "P" => insert_row(&mut self.target_spells, row),
             _ => panic!("unknown garrison row {tag:?}"),
         }
     }

@@ -117,7 +117,14 @@ impl<'a> Reader<'a> {
             has_modifiers: self.has_modifiers,
             pet: self.pet_power,
         };
-        amount(key, letter, levels, power, self.talent_change(key))
+        let change = self.talent_change(key);
+        if matches!(letter, 'o' | 'O')
+            && let Some(ticks) = self.changed_ticks(key)
+        {
+            let (low, high) = amount(key, 's', levels, power, change)?;
+            return Some((low * ticks, high * ticks));
+        }
+        amount(key, letter, levels, power, change)
     }
 
     /// The amount of an aura that the server of the simulator sends: the calculated one, not cut (a decision of this

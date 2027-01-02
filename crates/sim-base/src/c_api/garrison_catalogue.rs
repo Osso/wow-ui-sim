@@ -16,6 +16,11 @@ pub fn followers() -> Option<&'static garrison_followers::Catalogue> {
         .then(|| &*garrison_followers::CATALOGUE)
 }
 
+/// What the spell does to the follower or the mission that it waits for.
+pub fn target_spell(id: u32) -> Option<&'static garrison_followers::TargetSpell> {
+    followers()?.target_spells.get(&id)
+}
+
 pub fn building(id: u32) -> Option<&'static garrison_buildings::Building> {
     buildings()?.buildings.get(&id)
 }
