@@ -1,7 +1,7 @@
 //! Explicit empty-backed catalog entries, variants and filter-free search snapshots.
 //! Entry metadata and variant stacks have distinct identifiers and records.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod limits;
 #[cfg(modern_retail_api)]
@@ -42,14 +42,22 @@ pub struct HousingCatalogEntryRecord {
     pub total_num_placed: Option<u32>,
 }
 
-/// HousingCatalogUIDocumentation.lua:537–566 declares these presentation fields.
-#[derive(Clone, Debug)]
+/// HousingCatalogUIDocumentation.lua:537–566 declares these fields. Default holds the
+/// documented empty values: false, 0 (`HousingCatalogEntrySize.None`), empty tables, nil quality.
+#[derive(Clone, Debug, Default)]
 pub struct HousingCatalogEntryPresentation {
     pub icon_texture: i32,
     pub placement_cost: u32,
     pub first_acquisition_bonus: u32,
     pub source_text: String,
     pub can_customize: bool,
+    pub is_allowed_indoors: bool,
+    pub is_allowed_outdoors: bool,
+    pub category_ids: Vec<i32>,
+    pub subcategory_ids: Vec<i32>,
+    pub data_tags: BTreeMap<i32, String>,
+    pub size: i32,
+    pub quality: Option<i32>,
 }
 
 /// Stored instances are not a destroyability decision.

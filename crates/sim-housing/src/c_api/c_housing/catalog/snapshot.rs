@@ -64,15 +64,7 @@ pub(super) fn push_category(
         "anyStoredEntries",
         Val::Bool(record.any_stored_entries),
     );
-    let children = push_table(state);
-    for (index, id) in record.subcategory_ids.iter().enumerate() {
-        set_table_array(
-            state,
-            children,
-            (index + 1) as i64,
-            Val::Num(f64::from(*id)),
-        );
-    }
+    let children = push_integers(state, &record.subcategory_ids);
     attach_child(state, row, "subcategoryIDs", children);
     row
 }
@@ -147,12 +139,39 @@ pub(super) fn add_entry_presentation(
         table_set_static(state, row, field, Val::Num(f64::from(count)));
     }
     set_text(state, row, "sourceText", &presentation.source_text);
-    table_set_static(
-        state,
-        row,
-        "canCustomize",
-        Val::Bool(presentation.can_customize),
-    );
+    for (field, flag) in [
+        ("canCustomize", presentation.can_customize),
+        ("isAllowedIndoors", presentation.is_allowed_indoors),
+        ("isAllowedOutdoors", presentation.is_allowed_outdoors),
+    ] {
+        table_set_static(state, row, field, Val::Bool(flag));
+    }
+    set_number(state, row, "size", presentation.size);
+    if let Some(quality) = presentation.quality {
+        set_number(state, row, "quality", quality);
+    }
+    for (field, ids) in [
+        ("categoryIDs", &presentation.category_ids),
+        ("subcategoryIDs", &presentation.subcategory_ids),
+    ] {
+        let sequence = push_integers(state, ids);
+        attach_child(state, row, field, sequence);
+    }
+    let tags = push_table(state);
+    for (id, tag) in &presentation.data_tags {
+        let tag = create_string(state, tag);
+        set_table_array(state, tags, i64::from(*id), tag);
+    }
+    attach_child(state, row, "dataTagsByID", tags);
+}
+
+fn push_integers(state: &mut LuaState, integers: &[i32]) -> Val {
+    let sequence = push_table(state);
+    for (index, integer) in integers.iter().enumerate() {
+        let value = Val::Num(f64::from(*integer));
+        set_table_array(state, sequence, (index + 1) as i64, value);
+    }
+    sequence
 }
 
 pub(super) fn push_id(state: &mut LuaState, id: &HousingCatalogEntryVariantID) -> Val {

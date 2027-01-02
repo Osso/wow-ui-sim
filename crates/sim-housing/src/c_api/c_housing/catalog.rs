@@ -19,6 +19,7 @@ mod preview_cart;
 #[cfg(modern_retail_api)]
 pub mod products;
 pub mod queries;
+mod search;
 mod snapshot;
 pub mod storage;
 
@@ -83,6 +84,19 @@ struct BaseEntryInput {
     first_acquisition_bonus: u32,
     source_text: String,
     can_customize: bool,
+    #[serde(default)]
+    is_allowed_indoors: bool,
+    #[serde(default)]
+    is_allowed_outdoors: bool,
+    #[serde(default, rename = "categoryIDs")]
+    category_ids: Vec<i32>,
+    #[serde(default, rename = "subcategoryIDs")]
+    subcategory_ids: Vec<i32>,
+    #[serde(default, rename = "dataTagsByID")]
+    data_tags: std::collections::BTreeMap<i32, String>,
+    #[serde(default)]
+    size: i32,
+    quality: Option<i32>,
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -127,6 +141,13 @@ fn store_base_entry(catalog: &mut HousingCatalogState, input: BaseEntryInput) {
             first_acquisition_bonus: input.first_acquisition_bonus,
             source_text: input.source_text,
             can_customize: input.can_customize,
+            is_allowed_indoors: input.is_allowed_indoors,
+            is_allowed_outdoors: input.is_allowed_outdoors,
+            category_ids: input.category_ids,
+            subcategory_ids: input.subcategory_ids,
+            data_tags: input.data_tags,
+            size: input.size,
+            quality: input.quality,
         },
     );
 }

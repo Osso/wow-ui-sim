@@ -1,10 +1,11 @@
 //! Plain public selectors preserve caller taint; secret fields are not unwrapped.
 
+use super::HousingCatalogEntryID;
 use super::input::{
     read_entry_id, read_integer_field, read_public_integer, read_selector, read_variant_id,
 };
+use super::search::{SearchParameters, find_entries};
 use super::snapshot;
-use super::{HousingCatalogEntryID, HousingCatalogEntryVariantID};
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::item_spell::parse_item_id_key;
 use crate::lua_api::methods::{borrow_state, table_set_static};
@@ -214,31 +215,19 @@ fn defer_update(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Arguments: customizable only, first acquisition bonus only. Both exclude an entry as
-/// `HousingCatalogSearcherAPIDocumentation.lua` says. INFERRED: an entry without these
-/// data is excluded too.
+/// Without an argument the source of a search, else what its parameters select.
 fn search_items(state: &mut LuaState) -> LuaResult<u32> {
-    let customizable_only = stack_val(state, 1) == Val::Bool(true);
-    let bonus_only = stack_val(state, 2) == Val::Bool(true);
+    let parameters = match stack_val(state, 1) {
+        Val::Nil => None,
+        table => Some(SearchParameters::read(state, table)),
+    };
     let ids: Vec<_> = {
         let sim = borrow_state(state)?;
         let catalog = &sim.housing.catalog;
-        let is_included = |id: &HousingCatalogEntryVariantID| {
-            let entry = HousingCatalogEntryID {
-                record_id: id.record_id,
-                entry_type: id.entry_type,
-            };
-            let presentation = catalog.presentations.get(&entry);
-            (!customizable_only || presentation.is_some_and(|entry| entry.can_customize))
-                && (!bonus_only
-                    || presentation.is_some_and(|entry| entry.first_acquisition_bonus > 0))
-        };
-        catalog
-            .variants
-            .keys()
-            .copied()
-            .filter(is_included)
-            .collect()
+        match &parameters {
+            Some(parameters) => find_entries(catalog, parameters),
+            None => catalog.variants.keys().copied().collect(),
+        }
     };
     snapshot::push_ids(state, &ids);
     Ok(1)

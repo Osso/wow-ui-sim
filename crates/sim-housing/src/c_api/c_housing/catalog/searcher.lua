@@ -47,10 +47,9 @@ return function()
     state[name] = default
   end
 
-  -- The other parameters select nothing: the records have no data for them.
   local function refresh()
     state.searchItems = publish_items()
-    state.searchResults = publish_items(state.CustomizableOnly, state.FirstAcquisitionBonusOnly)
+    state.searchResults = publish_items(state)
     state.inProgress = false
     if state.callback then
       state.callback()
