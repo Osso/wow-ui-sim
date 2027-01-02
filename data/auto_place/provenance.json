@@ -28,7 +28,7 @@
   },
   "ptr": {
     "build": "12.1.7.70493",
-    "spells": 210710,
+    "spells": 210712,
     "masks": 154,
     "BattlePetSpecies sha256": "ae8aea6d94ec128e526c20df1a9f78ffec2e99c6e37469076e484cd1c202a1f7",
     "GuildPerkSpells sha256": "8df44da148176199199429264d0e3db88323cfbca042fa9850d4d039367d11e1",
@@ -44,7 +44,7 @@
   },
   "retail": {
     "build": "12.1.5.70783",
-    "spells": 209466,
+    "spells": 209468,
     "masks": 146,
     "BattlePetSpecies sha256": "c38ac4b6b85d31bbcb7ae56b696907a4d0ec807f1409b4d2cb0a5dc29b88a450",
     "GuildPerkSpells sha256": "8df44da148176199199429264d0e3db88323cfbca042fa9850d4d039367d11e1",

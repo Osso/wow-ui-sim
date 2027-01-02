@@ -13,6 +13,7 @@ use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::globals::spellbook_data::{known_player_spells, player_knows_spell};
 use crate::lua_api::state_defaults::class_outfits::{HAND_SLOTS, outfit};
 use crate::lua_api::state_types::EquippedItem;
+use crate::spell_auto_place::Placement;
 use std::collections::HashMap;
 
 impl SimState {
@@ -56,7 +57,7 @@ impl SimState {
 
     /// A trainer and `A_Admin.LearnSpell` add one spell here. It takes the slots of the spells
     /// that it replaces. Another new spell goes to empty slots; the result has these slots. Returns `None` for a spell that was added before.
-    pub fn learn_spell(&mut self, spell_id: u32) -> Option<Vec<u32>> {
+    pub fn learn_spell(&mut self, spell_id: u32) -> Option<Placement> {
         // Retail also knows the spells of its class catalogue.
         let was_known = player_knows_spell(self, spell_id);
         record_ranged_auto_attack_spell(self, spell_id);
@@ -71,7 +72,7 @@ impl SimState {
         replace_on_bar(&mut self.player.seeded_action_bars, &replaced, spell_id);
         self.usability_watch.mark_dirty();
         if was_known || !replaced.is_empty() {
-            return Some(Vec::new());
+            return Some(Placement::default());
         }
         Some(crate::spell_auto_place::place(self, spell_id))
     }
@@ -98,14 +99,14 @@ impl SimState {
     }
 
     /// The spell of a learned talent takes the place and the slots of the spell that it replaces.
-    /// Returns the slots where the client puts another new spell.
+    /// Returns where the client puts another new spell.
     #[cfg(feature = "client-mists")]
-    pub fn learn_talent_spell(&mut self, talent: &MistsTalentInfo) -> Vec<u32> {
+    pub fn learn_talent_spell(&mut self, talent: &MistsTalentInfo) -> Placement {
         let replaced = talent.replaced_spell;
         match replaced.filter(|old| self.known_spells.contains(old)) {
             Some(old) => {
                 self.swap_spell(old, talent.spell_id);
-                Vec::new()
+                Placement::default()
             }
             None => self.learn_spell(talent.spell_id).unwrap_or_default(),
         }

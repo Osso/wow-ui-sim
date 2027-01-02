@@ -8,6 +8,7 @@ A newly learned spell goes to empty action slots by itself. Evidence: clean room
 - [ ] Nothing if the CVar `AutoPushSpellToActionBar` is `0`.
 - [ ] Nothing for a spell that is on a slot already, on any page. PTR and Forever look at slots 1-180, or at 181-360 with the gamepad interface.
 - [ ] A spell that replaces a known spell takes its slots and gets no other slot.
+- [ ] Retail and PTR: nothing for the spell of a talent that replaces another spell, while the other spell is on a slot (VERIFIED, clean room answers 276 and 710).
 - [ ] Nothing for a spell outside `data/auto_place/<client>.bin` (`tools/gen_auto_place.py`: passive spells, professions, mounts, companions, a rank above 1 and other spells that the client refuses).
 
 ## Which slots
@@ -21,7 +22,11 @@ A newly learned spell goes to empty action slots by itself. Evidence: clean room
 - [ ] The seeded bar uses the same masks for the pages of the forms. On Wrath, Era and Anniversary these pages are a copy of page 1.
 - [ ] A slot of a deleted macro is empty (INFERRED).
 
+- [ ] Retail and PTR: a spell with the third column `flyout` (431280 and 460905, flyout 235) is placed as its flyout. INFERRED: the flyout must be in the catalog of `A_Admin.SetSpellFlyouts` and known; else the spell itself is placed.
+
 ## Events and `SetBarSlotFromIntro`
+
+- [ ] If the flyout of such a spell is on a slot already, no slot is written. The event is `SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR(spellID, slot, position)` for the first slot of the flyout; the position is 1-12 (VERIFIED, clean room answer 710).
 
 - [ ] Each selected slot sends `SPELL_PUSHED_TO_ACTIONBAR(spellID, slot, position)`; the position is 1-12. Without a slot the event has slot 0 and position 4 (INFERRED). INFERRED order: the learned event, `ACTIONBAR_SLOT_CHANGED` of the written slots, `SPELL_PUSHED_TO_ACTIONBAR`, `SPELLS_CHANGED`.
 - [ ] Era, Anniversary, Mists and Retail: `SetBarSlotFromIntro(slot)` writes the queued spell of the slot, removes the entry and sends `ACTIONBAR_SLOT_CHANGED`. It does nothing for a slot that is not queued. The stock `IconIntroAnimation.lua` calls it at the end of its animation.
@@ -32,7 +37,7 @@ A newly learned spell goes to empty action slots by itself. Evidence: clean room
 
 - A change of class or level fills the bar from the class data and does not use this rule.
 - The Era tables have no list of mounts and flyout spells; the generator leaves these checks out there.
-- Flyout spells with their own attribute are left out by the generator; `SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR` is not sent.
-- The checks of talent definitions and the restore case of an attribute are not modeled.
+- The restore case of an attribute is not modeled: there is no stored server bar.
+- The second check of talent definitions (another entry of the same choice node) has no effect of its own here: it ends the placement only for a spell that is on a slot.
 - The server can name the slot; the simulator always searches.
 - UNKNOWN: whether the queue survives a UI reload.

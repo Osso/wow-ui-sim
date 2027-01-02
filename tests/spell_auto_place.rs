@@ -161,6 +161,62 @@ fn some_spells_stay_off_the_bars() {
     .replace("MOUNT", mount));
 }
 
+/// Warband Map to Everywhere All At Once (431280) and Warband Bank Distance Inhibitor (460905)
+/// belong to the flyout 235.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_warband_spell_is_placed_as_its_flyout_only_once() {
+    run(r#"
+        A_Admin.SetSpellFlyouts({ {
+            flyoutID = 235, name = "Warbands", description = "", isKnown = true,
+            slots = {
+                { spellID = 460905, overrideSpellID = 460905, isKnown = true },
+                { spellID = 431280, overrideSpellID = 431280, isKnown = true },
+            },
+        } })
+        clearPageOne()
+        A_Admin.SetActionSlot(1, 853)
+        record()
+        local onFlyout = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR")
+        frame:SetScript("OnEvent", function(_, _, ...)
+            table.insert(onFlyout, table.concat({...}, ","))
+        end)
+
+        A_Admin.LearnSpell(431280)
+        expect(pushed, "431280,2,2")
+        finishIntro(431280, 2)
+        expect(changed, "2")
+        local kind, id = GetActionInfo(2)
+        assert(kind == "flyout" and id == 235, tostring(kind) .. " " .. tostring(id))
+        expect(onFlyout, "")
+
+        A_Admin.LearnSpell(460905)
+        expect(pushed, "431280,2,2")
+        expect(onFlyout, "460905,2,2")
+    "#);
+}
+
+/// The talent Frostfire Bolt (431044) replaces Frostbolt (116).
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_talent_spell_is_not_placed_beside_the_spell_that_it_replaces() {
+    run(r#"
+        clearPageOne()
+        A_Admin.SetActionSlot(40, 116)
+        record()
+        A_Admin.LearnSpell(431044)
+        expect(pushed, "")
+    "#);
+    run(r#"
+        clearPageOne()
+        record()
+        A_Admin.LearnSpell(431044)
+        expect(pushed, "431044,1,1")
+    "#);
+}
+
 /// The Retail paladin knows Hammer of Justice from the class catalogue.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]

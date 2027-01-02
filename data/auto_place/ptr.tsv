@@ -1,4 +1,4 @@
-# Preferred action bar pages of the ptr client: spell ID, page mask
+# Preferred action bar pages of the ptr client: spell ID, page mask, flyout
 # Client build 12.1.7.70493, https://wago.tools/db2
 # BattlePetSpecies sha256 ae8aea6d94ec128e526c20df1a9f78ffec2e99c6e37469076e484cd1c202a1f7
 # GuildPerkSpells sha256 8df44da148176199199429264d0e3db88323cfbca042fa9850d4d039367d11e1
@@ -133,6 +133,8 @@
 403216	64
 415667	65
 425782	1024
+431280	0	flyout
+460905	0	flyout
 463549	512
 463707	512
 463708	512

@@ -3,6 +3,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
 use crate::lua_api::state::FormChange;
 use crate::lua_api::state::SimState;
+use crate::spell_auto_place::Placement;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
@@ -26,13 +27,18 @@ pub fn change_and_compare_bars<T>(
     change: impl FnOnce(&mut SimState) -> T,
 ) -> LuaResult<(T, BarChanges)> {
     let mut sim = borrow_state_mut(state)?;
-    let before = sim.action_bars.clone();
+    let spells_before = sim.action_bars.clone();
+    let others_before = sim.action_collections.clone();
     let forms_before: Vec<u32> = sim.form_spells().collect();
     let form_before = sim.form_state();
     let worn_before = sim.player.seeded_outfit.clone();
     let result = change(&mut sim);
-    let worn = changed_keys(&worn_before, &sim.player.seeded_outfit);
-    let slots = changed_keys(&before, &sim.action_bars);
+    let worn = changed_keys(&worn_before, &sim.player.seeded_outfit)
+        .into_iter()
+        .collect();
+    let mut slots = changed_keys(&spells_before, &sim.action_bars);
+    slots.extend(changed_keys(&others_before, &sim.action_collections));
+    let slots = slots.into_iter().collect();
     let forms = !sim.form_spells().eq(forms_before);
     let form = sim.form_change_since(form_before);
     #[cfg(not(modern_retail_api))]
@@ -52,14 +58,13 @@ pub fn change_and_compare_bars<T>(
 }
 
 /// The slots with another content, in order.
-fn changed_keys<K: Copy + Ord + std::hash::Hash>(
-    before: &HashMap<K, u32>,
-    after: &HashMap<K, u32>,
-) -> Vec<K> {
+fn changed_keys<K: Copy + Ord + std::hash::Hash, V: PartialEq>(
+    before: &HashMap<K, V>,
+    after: &HashMap<K, V>,
+) -> BTreeSet<K> {
     let keys = before.keys().chain(after.keys());
     let changed = keys.filter(|&key| before.get(key) != after.get(key));
-    let changed: BTreeSet<K> = changed.copied().collect();
-    changed.into_iter().collect()
+    changed.copied().collect()
 }
 
 /// INFERRED: the events of a change of worn items, one for each slot.
@@ -139,15 +144,21 @@ pub fn publish_learned_spell(
     state: &mut LuaState,
     id: u32,
     bars: &BarChanges,
-    placed: &[u32],
+    placed: &Placement,
 ) -> LuaResult<()> {
     announce_learned_spell(state, id)?;
     publish_slot_changes(state, &bars.slots)?;
-    for &slot in placed {
+    let on_bar = placed
+        .slots
+        .iter()
+        .map(|&slot| ("SPELL_PUSHED_TO_ACTIONBAR", slot));
+    let on_flyout = placed.flyout_slot.into_iter();
+    let on_flyout = on_flyout.map(|slot| ("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR", slot));
+    for (event, slot) in on_bar.chain(on_flyout) {
         let position = crate::spell_auto_place::position_on_page(slot);
         super::state_backed_queries::dispatch_event_now(
             state,
-            "SPELL_PUSHED_TO_ACTIONBAR",
+            event,
             &[id, slot, position].map(|number| Val::Num(f64::from(number))),
         )?;
     }

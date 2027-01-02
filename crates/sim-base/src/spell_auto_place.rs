@@ -4,6 +4,7 @@
 use crate::c_api::action_macros::{clear_slot, macro_at_action_slot};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::SimState;
+use crate::lua_api::state_types::CollectionAction;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -16,7 +17,8 @@ const QUEUE_LENGTH: usize = 24;
 const NO_SLOT: u32 = 0;
 
 /// `PLACEABLE`: one bit for each spell ID, set for a spell that the client may place.
-/// `PAGE_MASKS`: spell ID and page mask; bit 0 is page 1.
+/// `PAGE_MASKS`: spell ID and page mask, bit 0 is page 1; a third column marks a spell that is
+/// placed as its flyout.
 macro_rules! client_data {
     ($client:literal) => {
         static PLACEABLE: &[u8] =
@@ -50,12 +52,30 @@ pub struct QueuedSpell {
     pub slot: u32,
 }
 
-/// Put a new spell on each page of its mask, or else on the overflow page. Returns the slots,
-/// each for one `SPELL_PUSHED_TO_ACTIONBAR`.
-pub(crate) fn place(sim: &mut SimState, spell: u32) -> Vec<u32> {
+/// What the client did with a new spell.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Placement {
+    /// The slots that got the spell, each for one `SPELL_PUSHED_TO_ACTIONBAR`.
+    pub slots: Vec<u32>,
+    /// The slot that has the flyout of the spell already, for
+    /// `SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR`.
+    pub flyout_slot: Option<u32>,
+}
+
+pub(crate) fn place(sim: &mut SimState, spell: u32) -> Placement {
     if !may_place(sim, spell) {
-        return Vec::new();
+        return Placement::default();
     }
+    let flyout_slot = slot_of_its_flyout(sim, spell);
+    let slots = match flyout_slot {
+        Some(_) => Vec::new(),
+        None => select_slots(sim, spell),
+    };
+    Placement { slots, flyout_slot }
+}
+
+/// Put the spell on each page of its mask, or else on the overflow page.
+fn select_slots(sim: &mut SimState, spell: u32) -> Vec<u32> {
     if has_gamepad_bars(sim) {
         return enqueue(sim, spell, NO_SLOT).into_iter().collect();
     }
@@ -81,31 +101,84 @@ fn has_gamepad_bars(sim: &SimState) -> bool {
 }
 
 /// PTR and Forever look at the slots of the active interface only.
-fn is_on_the_bars(sim: &SimState, spell: u32) -> bool {
+fn is_searched(sim: &SimState, slot: u32) -> bool {
     const LAST_NORMAL_SLOT: u32 = 180;
-    let gamepad = has_gamepad_bars(sim);
-    let is_searched = |slot| !cfg!(ptr_forever_api) || (slot > LAST_NORMAL_SLOT) == gamepad;
+    !cfg!(ptr_forever_api) || (slot > LAST_NORMAL_SLOT) == has_gamepad_bars(sim)
+}
+
+fn is_on_the_bars(sim: &SimState, spell: u32) -> bool {
     let mut slots = sim.action_bars.iter();
-    slots.any(|(&slot, &placed)| placed == spell && is_searched(slot))
+    slots.any(|(&slot, &placed)| placed == spell && is_searched(sim, slot))
+}
+
+/// The flyout that stands on a bar for this spell. INFERRED: the known flyout of the catalog.
+fn flyout_of(sim: &SimState, spell: u32) -> Option<u32> {
+    if !placement_rows().get(&spell)?.as_flyout {
+        return None;
+    }
+    let mut flyouts = sim.spell_flyout_order.iter().copied();
+    flyouts.find(|id| {
+        sim.spell_flyouts.get(id).is_some_and(|flyout| {
+            flyout.is_known && flyout.slots.iter().any(|slot| slot.spell_id == spell)
+        })
+    })
+}
+
+/// VERIFIED (clean-room 710): the first slot of the scan.
+fn slot_of_its_flyout(sim: &SimState, spell: u32) -> Option<u32> {
+    let flyout = CollectionAction::Flyout(flyout_of(sim, spell)?);
+    let slots = sim.action_collections.iter();
+    slots
+        .filter(|&(&slot, action)| *action == flyout && is_searched(sim, slot))
+        .map(|(&slot, _)| slot)
+        .min()
+}
+
+/// VERIFIED (clean-room 276 and 710): a talent that replaces a spell of the bars is not placed.
+#[cfg(modern_retail_api)]
+fn replaced_spell_is_on_the_bars(sim: &SimState, spell: u32) -> bool {
+    let mut definitions = crate::traits::TRAIT_DEFINITION_DB.values();
+    definitions.any(|definition| {
+        definition.spell_id == spell
+            && definition.overrides_spell_id != 0
+            && is_on_the_bars(sim, definition.overrides_spell_id)
+    })
+}
+
+#[cfg(not(modern_retail_api))]
+fn replaced_spell_is_on_the_bars(_sim: &SimState, _spell: u32) -> bool {
+    false
 }
 
 fn may_place(sim: &SimState, spell: u32) -> bool {
     crate::spell_lookup::has_bit(PLACEABLE, spell)
         && sim.cvars.get("AutoPushSpellToActionBar").as_deref() != Some("0")
         && !is_on_the_bars(sim, spell)
+        && !replaced_spell_is_on_the_bars(sim, spell)
+}
+
+struct PlacementRow {
+    mask: u32,
+    as_flyout: bool,
+}
+
+fn placement_rows() -> &'static HashMap<u32, PlacementRow> {
+    static ROWS: OnceLock<HashMap<u32, PlacementRow>> = OnceLock::new();
+    ROWS.get_or_init(|| PAGE_MASKS.lines().filter_map(read_row).collect())
+}
+
+fn read_row(line: &str) -> Option<(u32, PlacementRow)> {
+    let mut fields = line.split('\t');
+    let spell = fields.next()?.parse().ok()?;
+    let mask = fields.next()?.parse().ok()?;
+    let as_flyout = fields.next().is_some();
+    Some((spell, PlacementRow { mask, as_flyout }))
 }
 
 /// No row and an empty mask are page 1.
 fn page_mask(spell: u32) -> u32 {
-    static MASKS: OnceLock<HashMap<u32, u32>> = OnceLock::new();
-    let masks = MASKS.get_or_init(|| {
-        let rows = PAGE_MASKS.lines().filter_map(|line| line.split_once('\t'));
-        rows.filter_map(|(id, mask)| Some((id.parse().ok()?, mask.parse().ok()?)))
-            .collect()
-    });
-    masks
-        .get(&spell)
-        .copied()
+    let row = placement_rows().get(&spell);
+    row.map(|row| row.mask)
         .filter(|&mask| mask != 0)
         .unwrap_or(1)
 }
@@ -174,6 +247,11 @@ fn is_empty(sim: &SimState, slot: u32) -> bool {
 /// The seeded copy too, so that a seeded bar stays one.
 pub fn write_slot(sim: &mut SimState, slot: u32, spell: u32) {
     clear_slot(sim, slot);
+    if let Some(flyout) = flyout_of(sim, spell) {
+        let action = CollectionAction::Flyout(flyout);
+        sim.action_collections.insert(slot, action);
+        return;
+    }
     sim.action_bars.insert(slot, spell);
     sim.player.seeded_action_bars.insert(slot, spell);
 }
