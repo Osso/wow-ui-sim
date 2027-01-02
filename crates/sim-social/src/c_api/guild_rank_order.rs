@@ -1,5 +1,6 @@
 //! INFERRED local guild-member rank mutation, not a remote guild request.
 use crate::lua_api::SimState;
+use crate::lua_api::globals::guild_info::queue_guild_change;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state_types::{GuildMember, WorldState};
 use crate::lua_bridge::FromStack;
@@ -9,8 +10,9 @@ pub(crate) fn set_guild_rank_order(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     let rank = i32::from_stack(state, 2)?;
     super::club_members::sync_guild(state)?;
-    if assign_rank(&mut *borrow_state_mut(state)?, &guid, rank) {
-        crate::lua_api::script_helpers::fire_named_event_state(state, "GUILD_ROSTER_UPDATE", &[]);
+    let sim = &mut *borrow_state_mut(state)?;
+    if assign_rank(sim, &guid, rank) {
+        queue_guild_change(sim);
     }
     Ok(0)
 }

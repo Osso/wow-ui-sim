@@ -103,12 +103,30 @@ pub fn guild_roster(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// Queue the roster reply. `canRequestRosterUpdate` is false because the model's
-/// roster is current: vendor handlers request the roster again when it is true.
+/// The roster reply is processed, or the client itself changed the list (VERIFIED, clean room).
 pub(crate) fn queue_roster_update(sim: &mut SimState) {
+    queue_roster_event(sim, false);
+}
+
+/// The server announces a change of the guild: a member, a rank, the leader or the message of the
+/// day. The stock handlers then request the roster, so the limit starts again (VERIFIED, clean room).
+pub(crate) fn queue_guild_change(sim: &mut SimState) {
+    queue_roster_event(sim, true);
+    sim.guild_roster_last_request = None;
+}
+
+/// A member joins or leaves. INFERRED: the client requests the roster itself, so its reply follows,
+/// and the limit holds for the request of a stock handler.
+pub(crate) fn queue_member_change(sim: &mut SimState) {
+    queue_guild_change(sim);
+    sim.guild_roster_last_request = Some(sim.clock_elapsed().as_secs_f64());
+    queue_roster_update(sim);
+}
+
+fn queue_roster_event(sim: &mut SimState, can_request_roster: bool) {
     sim.events.push(Event {
         name: "GUILD_ROSTER_UPDATE".to_string(),
-        args: vec![EventArg::Boolean(false)],
+        args: vec![EventArg::Boolean(can_request_roster)],
     });
 }
 
@@ -237,6 +255,7 @@ pub fn set_motd(state: &mut LuaState) -> LuaResult<u32> {
             name: "GUILD_MOTD".to_string(),
             args: vec![EventArg::String(text)],
         });
+        queue_guild_change(&mut st);
     }
     Ok(0)
 }
@@ -456,6 +475,7 @@ pub fn admin_set_guild_motd(state: &mut LuaState) -> LuaResult<u32> {
     if cfg!(feature = "client-wowforever") {
         let payload = create_string(state, &text);
         dispatch_event_now(state, "GUILD_MOTD", &[payload])?;
+        queue_guild_change(&mut *borrow_state_mut(state)?);
     }
     Ok(0)
 }

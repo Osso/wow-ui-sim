@@ -43,7 +43,10 @@ fn guild_invite_appends_member_at_lowest_rank_and_fires_roster() {
     );
     drop(st);
     env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["GUILD_ROSTER_UPDATE|false"]);
+    assert_eq!(
+        event_log::take(&env),
+        ["GUILD_ROSTER_UPDATE|true", "GUILD_ROSTER_UPDATE|false"]
+    );
 }
 
 #[test]
@@ -162,7 +165,13 @@ fn guild_set_motd_writes_world_field_and_fires_motd() {
     assert_eq!(st.world.guild_motd, "Weekly raid Tuesday!");
     drop(st);
     env.process_timers().unwrap();
-    assert_eq!(event_log::take(&env), ["GUILD_MOTD|Weekly raid Tuesday!"]);
+    assert_eq!(
+        event_log::take(&env),
+        [
+            "GUILD_MOTD|Weekly raid Tuesday!",
+            "GUILD_ROSTER_UPDATE|true"
+        ]
+    );
 }
 
 #[test]
@@ -181,8 +190,9 @@ fn guild_set_motd_empty_clears_motd() {
 #[test]
 #[cfg(not(modern_retail_api))]
 fn request_guild_roster_fires_event() {
-    let env = env();
-    env.exec("RequestGuildRoster()").unwrap();
+    let env = env_with_guild();
+    env.exec("A_Admin.SetManualClock(1); RequestGuildRoster()")
+        .unwrap();
     assert!(fired(&env, "GUILD_ROSTER_UPDATE"));
 }
 
@@ -238,4 +248,30 @@ fn request_guild_challenge_info_dispatches_challenge_updated() {
         )
         .unwrap();
     assert!(received);
+}
+
+/// VERIFIED (clean room): the boolean is true for a change that the server announces, and false for
+/// a processed reply and a local change. INFERRED: the request of the client after a join or a leave.
+#[test]
+fn the_roster_event_tells_a_guild_change_from_a_reply() {
+    let env = env_with_guild();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    let rows = |code: &str| -> Vec<String> {
+        env.exec(code).unwrap();
+        env.process_timers().unwrap();
+        let rows = event_log::take(&env);
+        rows.into_iter()
+            .filter_map(|row| Some(row.strip_prefix("GUILD_ROSTER_UPDATE|")?.to_owned()))
+            .collect()
+    };
+    assert_eq!(rows("C_GuildInfo.Invite('Newcomer')"), ["true", "false"]);
+    // The request of the client counts for the limit.
+    assert!(rows("C_GuildInfo.GuildRoster()").is_empty());
+    assert_eq!(rows("C_GuildInfo.Promote('Newcomer')"), ["true"]);
+    // A true event starts the limit again.
+    assert_eq!(rows("C_GuildInfo.GuildRoster()"), ["false"]);
+    assert!(rows("C_GuildInfo.GuildRoster()").is_empty());
+    assert_eq!(rows("C_GuildInfo.Uninvite('Newcomer')"), ["true"]);
+    assert_eq!(rows("C_GuildInfo.SetMOTD('Raid at 8')"), ["true"]);
+    assert_eq!(rows("C_GuildInfo.Leave()"), ["true", "false"]);
 }
