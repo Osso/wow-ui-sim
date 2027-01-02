@@ -194,6 +194,19 @@ fn the_caret_stands_after_a_step_or_an_end_width() {
     assert_near(caret("AV ", 2, TextJustify::Center), 57.0, "center");
 }
 
+/// A step is a whole number of screen pixels, so at this UI scale the caret stands on a part of
+/// a unit: at the end of the selected text before it.
+#[test]
+fn the_caret_keeps_a_part_of_a_unit() {
+    let face = plain(10.0, LineRule::Pixel { px_per_unit: 1.7 });
+    for letters in 1..=3 {
+        let x = caret_x(face, ("AVA", letters), TextJustify::Left);
+        let selected = selection_spans(face, "AVA", 0..letters, TextJustify::Left);
+        assert_near(x, selected[0].0 + selected[0].1, "end of the selection");
+        assert!(x.fract() > 0.01, "{letters} letters: {x}");
+    }
+}
+
 /// The outline and the shadow move the caret by their room, but not at the start of
 /// a line (answer 444).
 #[test]

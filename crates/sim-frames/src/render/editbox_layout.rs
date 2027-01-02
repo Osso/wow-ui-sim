@@ -12,7 +12,7 @@ pub(crate) mod letters;
 
 use std::ops::Range;
 
-use cosmic_text::{Buffer, Cursor, Edit, Editor, LayoutRun};
+use cosmic_text::{Buffer, Cursor, LayoutGlyph, LayoutRun};
 
 use super::font::{TextFace, WowFontSystem, line_height, spaced_text_height};
 use super::indented_wrap::wrap_limit;
@@ -158,7 +158,7 @@ pub(crate) fn prepare_editbox_layout(
 ) -> Option<PreparedEditBoxLayout> {
     let line_height = valid_line_height(fonts, &request)?;
     let visible = super::strip_wow_markup(request.text);
-    let mut buffer = shape_content(fonts, &request, &visible)?;
+    let buffer = shape_content(fonts, &request, &visible)?;
     let scroll_text_height = if grow_scroll_content {
         let runs: Vec<_> = buffer.layout_runs().collect();
         glyph_total_height(&runs, line_height, request.line_spacing)
@@ -168,7 +168,7 @@ pub(crate) fn prepare_editbox_layout(
     if let Some(height) = scroll_text_height {
         request.content_height = request.content_height.max(height);
     }
-    let cursor = read_cursor_geometry(&mut buffer, &request, &visible, line_height);
+    let cursor = read_cursor_geometry(&buffer, &request, &visible, line_height);
     Some(PreparedEditBoxLayout {
         buffer,
         cursor,
@@ -177,17 +177,14 @@ pub(crate) fn prepare_editbox_layout(
 }
 
 fn read_cursor_geometry(
-    buffer: &mut Buffer,
+    buffer: &Buffer,
     request: &EditBoxLayoutRequest<'_>,
     visible: &str,
     line_height: f32,
 ) -> Option<(f32, f32, f32)> {
     let prefix_bytes = visible_prefix_bytes(request, visible, request.cursor_scalar)?;
     let cursor = cursor_at_visible_byte(buffer, prefix_bytes)?;
-    let mut editor = Editor::new(buffer);
-    editor.set_cursor(cursor);
-    let position = editor.cursor_position()?;
-    editor.with_buffer(|buffer| positioned_caret(buffer, request, cursor, position, line_height))
+    positioned_caret(buffer, request, cursor, line_height)
 }
 
 fn valid_line_height(fonts: &WowFontSystem, request: &EditBoxLayoutRequest<'_>) -> Option<f32> {
@@ -250,7 +247,6 @@ fn positioned_caret(
     buffer: &Buffer,
     request: &EditBoxLayoutRequest<'_>,
     cursor: Cursor,
-    position: (i32, i32),
     line_height: f32,
 ) -> Option<(f32, f32, f32)> {
     let runs: Vec<_> = buffer.layout_runs().collect();
@@ -258,23 +254,18 @@ fn positioned_caret(
         .iter()
         .enumerate()
         .rfind(|(_, run)| run.line_i == cursor.line && row_start(run) <= cursor.index)?;
-    // At a soft wrap the editor gives the end of the row before; the caret stands on the next.
-    let caret_x = if run.line_top as i32 == position.1 {
-        position.0
-    } else {
-        0
-    };
+    let caret_x = x_before(run, cursor.index);
     let total_height = glyph_total_height(&runs, line_height, request.line_spacing)?;
     let horizontal = horizontal_offset(request, line_width(run, buffer));
     let vertical = justify_offset(request.justify_v, request.content_height - total_height);
     // The caret stands after the measured text before it, with the room of the
     // outline and the shadow; at the start of a line there is none (answer 444).
-    let shift = if caret_x > 0 {
+    let shift = if caret_x > 0.0 {
         request.face.line_start()
     } else {
         0.0
     };
-    let x = caret_x as f32 + shift + horizontal;
+    let x = caret_x + shift + horizontal;
     let top = run.line_top.trunc() + run_index as f32 * request.line_spacing + vertical;
     let height = run.line_height;
     let geometry = [x, top, height];
@@ -282,6 +273,26 @@ fn positioned_caret(
         return None;
     }
     Some((x, top, height))
+}
+
+/// The x in front of the letter at byte `index` of the line, or after the last letter. It can be
+/// a part of a unit, because a letter step is a whole number of screen pixels.
+fn x_before(run: &LayoutRun<'_>, index: usize) -> f32 {
+    let x_at = |glyph: &LayoutGlyph, part: f32| {
+        let part = if glyph.level.is_rtl() {
+            1.0 - part
+        } else {
+            part
+        };
+        glyph.x + glyph.w * part
+    };
+    let mut glyphs = run.glyphs.iter();
+    if let Some(glyph) = glyphs.find(|glyph| (glyph.start..glyph.end).contains(&index)) {
+        let letters = |end: usize| run.text[glyph.start..end].chars().count() as f32;
+        return x_at(glyph, letters(index) / letters(glyph.end));
+    }
+    let last = run.glyphs.iter().max_by_key(|glyph| glyph.end);
+    last.map_or(0.0, |glyph| x_at(glyph, 1.0))
 }
 
 fn glyph_total_height(runs: &[LayoutRun<'_>], line_height: f32, spacing: f32) -> Option<f32> {

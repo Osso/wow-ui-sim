@@ -23,7 +23,7 @@ Rules are **VERIFIED** for Mists and Retail (clean-room answers 214, 288, 289, 2
 - [ ] A letter before an inline icon has the width of a last letter, and no pair crosses the icon. Drawing starts the text after an icon on a whole pixel; measuring and wrapping do not round it. A color code changes nothing.
 - [ ] A change of the effective scale or of the screen size measures the text again, because the steps are whole screen pixels. In a fixed width the number of lines can change, so an automatic height follows, and the anchors on it.
 - [ ] A white space without a picture ends a line with `floor((P + 3) / 4)` as its bitmap width. It is not trimmed: `n` spaces are `n - 1` steps and one end width, and an empty text is 0. Its advance comes from the font.
-- [ ] The letter before the caret has its step if a letter follows, else its end width. The outline room and the shadow room move the caret after one or more letters, not at the start of a line (answer 444).
+- [ ] The letter before the caret has its step if a letter follows, else its end width. The outline room and the shadow room move the caret after one or more letters, not at the start of a line (answer 444). The x of the caret keeps its part of a unit, as the selection does.
 - [ ] A font that an addon brings after texts were measured is used by the next measurement.
 - [ ] Each CR LF, CR and `|n` is one line break, so a CR has no glyph and no width (VERIFIED, answer 378, c). `crates/sim-render/src/wow_markup.rs` makes the breaks when it removes the escapes.
 - [ ] INFERRED: a wrapped line that is not the last one is as wide as the sum of its steps.
