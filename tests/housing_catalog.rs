@@ -260,20 +260,22 @@ fn a_tainted_caller_cannot_report_a_market_action() {
         .unwrap();
 }
 
-/// Entry 1 can be dyed, entry 2 gives house experience, entry 3 neither.
+/// Entry 1 can be dyed, entry 2 gives house experience, entry 3 neither. Entries 1 and 3 have
+/// tag 8, entries 2 and 3 have tag 9.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 const SUPPLY_FILTER_FIXTURE: &str = r##"
     A_Admin.SetHousingCatalogFilterGroups([=[[{"groupID":31,"groupName":"Group 31","tags":[
         {"tagID":8,"tagName":"Fixture tag","orderIndex":1,"anyAssociatedEntries":true},
         {"tagID":9,"tagName":"Other tag","orderIndex":2,"anyAssociatedEntries":true}]}]]=])
+    local tags = {'"8":"Fixture tag"', '"9":"Other tag"', '"8":"Fixture tag","9":"Other tag"'}
     for id, values in ipairs({{true, 0}, {false, 10}, {false, 0}}) do
         A_Admin.SetHousingCatalogBaseEntry(string.format([=[{
             "recordID":%d,"entryType":%d,"name":"Entry %d","isUniqueTrophy":false,
             "totalNumStored":1,"totalNumPlaced":0,"remainingRedeemable":0,
             "numStored":1,"destroyableInstanceCount":1,
             "iconTexture":134414,"placementCost":1,"firstAcquisitionBonus":%d,
-            "sourceText":"Fixture","canCustomize":%s
-        }]=], id, Enum.HousingCatalogEntryType.Decor, id, values[2], tostring(values[1])))
+            "sourceText":"Fixture","canCustomize":%s,"dataTagsByID":{%s}
+        }]=], id, Enum.HousingCatalogEntryType.Decor, id, values[2], tostring(values[1]), tags[id]))
     end
     searcher = C_HousingCatalog.CreateCatalogSearcher()
     searches = 0
@@ -369,7 +371,7 @@ fn a_searcher_change_searches_in_the_update_loop() {
     );
     // With auto-update several changes give one search.
     assert_eq!(
-        run("searcher:ToggleFirstAcquisitionBonusOnly() searcher:SetSearchText('a')"),
+        run("searcher:ToggleFirstAcquisitionBonusOnly() searcher:SetSearchText('entry')"),
         pair("1,2,3|0", "2|1")
     );
     assert_eq!(
@@ -412,8 +414,7 @@ fn original_filter_menu_toggles_the_searcher() {
             "IsFirstAcquisitionBonusOnlyActive()",
             "2|1",
         ),
-        // The entries have no tag data, so a tag changes its state only.
-        ("'Fixture tag'", "GetFilterTagStatus(31, 8)", "1,2,3|1"),
+        ("'Fixture tag'", "GetFilterTagStatus(31, 8)", "2,3|1"),
     ] {
         let press = format!("press({entry})");
         let state = format!("return searcher:{getter}");

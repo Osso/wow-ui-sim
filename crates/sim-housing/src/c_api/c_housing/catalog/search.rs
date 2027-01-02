@@ -9,9 +9,12 @@ use super::{
 use crate::lua_api::methods::{table_get_num, table_get_static, val_to_string};
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use std::cmp::Reverse;
 
 /// INFERRED: `SetHousingCatalogBaseEntry` supplies the base variant with this identifier.
 const BASE_VARIANT: i32 = 0;
+/// `Enum.HousingCatalogSortType`; the other member is `DateAdded`.
+const SORT_ALPHABETICAL: i32 = 1;
 
 /// The parameters of a searcher, with the field names of `searcher.lua`.
 pub(super) struct SearchParameters {
@@ -28,6 +31,7 @@ pub(super) struct SearchParameters {
     text: SearchText,
     /// For each tag group with an inactive tag, the tags that are active.
     tag_groups: Vec<Vec<i32>>,
+    sort_type: i32,
 }
 
 /// An entry with its display data; an entry without them has the documented defaults.
@@ -47,6 +51,7 @@ impl SearchParameters {
         };
         let category_id = number(table_get_static(state, table, "filteredCategoryID"));
         let subcategory_id = number(table_get_static(state, table, "filteredSubcategoryID"));
+        let sort_type = number(table_get_static(state, table, "sortType"));
         let text = table_get_static(state, table, "searchText");
         let text = val_to_string(state, text).unwrap_or_default();
         let tag_groups = table_get_static(state, table, "tagGroups");
@@ -73,6 +78,7 @@ impl SearchParameters {
             subcategory_id,
             text: SearchText::parse(&text),
             tag_groups,
+            sort_type: sort_type.unwrap_or(SORT_ALPHABETICAL),
         }
     }
 
@@ -84,6 +90,17 @@ impl SearchParameters {
             && self.select_category(entry.presentation)
             && self.select_tags(entry.presentation)
             && self.text.matches(&text_fields(catalog, entry))
+    }
+
+    /// The newest date first, entries without a date last; then the name and the ID.
+    fn sort_key(&self, entry: &Candidate) -> (Reverse<Option<i64>>, String, [i32; 3]) {
+        let date = match self.sort_type {
+            SORT_ALPHABETICAL => None,
+            _ => entry.presentation.date_added,
+        };
+        let id = entry.id;
+        let id = [id.entry_type, id.record_id, id.variant_identifier];
+        (Reverse(date), fold(entry.name), id)
     }
 
     fn select_category(&self, entry: &HousingCatalogEntryPresentation) -> bool {
@@ -126,13 +143,14 @@ pub(super) fn find_entries(
     parameters: &SearchParameters,
 ) -> Vec<HousingCatalogEntryVariantID> {
     let no_data = HousingCatalogEntryPresentation::default();
-    catalog
+    let mut entries: Vec<_> = catalog
         .variants
         .keys()
         .map(|id| candidate(catalog, *id, &no_data))
         .filter(|entry| parameters.select(catalog, entry))
-        .map(|entry| entry.id)
-        .collect()
+        .collect();
+    entries.sort_by_cached_key(|entry| parameters.sort_key(entry));
+    entries.into_iter().map(|entry| entry.id).collect()
 }
 
 /// The names that the documentation of `SetSearchText` lists.

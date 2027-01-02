@@ -335,3 +335,24 @@ fn stock_catalog_lists_only_the_base_variant() {
     let variants = listed_after(&env, "catalog.catalogSearcher:SetBaseVariantOnly(false)");
     assert_eq!(variants, "Chair,Chair");
 }
+
+#[test]
+fn stock_sort_menu_orders_the_entries() {
+    let env = open_catalog(
+        "supply(1, 'Zither', { dateAdded = 300 })
+         supply(2, 'élan statue', { dateAdded = 100 })
+         supply(3, 'Anvil', { dateAdded = 200 })
+         supply(4, 'Forge', {})",
+    );
+    let order_after = |code: &str| {
+        listed_after(&env, code);
+        env.eval::<String>("return table.concat(listed(), ',')")
+            .unwrap()
+    };
+    let alphabetical = "Anvil,élan statue,Forge,Zither";
+    assert_eq!(order_after(""), alphabetical);
+    let by_date = order_after("press(HOUSING_CHEST_SORT_TYPE_DATE_ADDED)");
+    assert_eq!(by_date, "Zither,Anvil,élan statue,Forge");
+    let again = order_after("press(HOUSING_CHEST_SORT_TYPE_ALPHABETICAL)");
+    assert_eq!(again, alphabetical);
+}
