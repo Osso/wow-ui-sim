@@ -70,8 +70,45 @@ impl Rating {
     }
 }
 
+/// INFERRED: every character has 5 % crit without rating and attributes.
+const BASE_CRIT_PERCENT: f64 = 5.0;
+
+/// The crit percentage of agility (melee and ranged) or intellect (spells). GUESS for Forever: 100
+/// points for 1 %; its game tables have no such value. The attributes of Retail give no crit.
+pub fn attribute_crit_percent(points: f64) -> f64 {
+    if ACTIVE == ClientProfile::WowForever {
+        points.max(0.0) / 100.0
+    } else {
+        0.0
+    }
+}
+
 impl PlayerState {
     pub fn rating_percent(&self, rating: Rating) -> f64 {
         rating.percent(f64::from(rating.amount(&self.stats)), self.level)
+    }
+
+    /// The crit chance with the attribute that helps this kind of attack.
+    pub fn crit_percent(&self, attribute: f64) -> f64 {
+        BASE_CRIT_PERCENT + self.rating_percent(Rating::Crit) + attribute_crit_percent(attribute)
+    }
+
+    /// The versatility that does not come from rating. INFERRED: the share for damage taken is the
+    /// same as for the rating.
+    pub fn versatility_bonus(&self, rating: Rating) -> f64 {
+        let done = self.stats.versatility_bonus_pct;
+        match rating {
+            Rating::Versatility => done,
+            Rating::VersatilityReduction => {
+                done * rating.percent(1.0, self.level)
+                    / Rating::Versatility.percent(1.0, self.level)
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// The versatility of the character window: rating and bonus.
+    pub fn versatility_percent(&self, rating: Rating) -> f64 {
+        self.rating_percent(rating) + self.versatility_bonus(rating)
     }
 }

@@ -859,7 +859,7 @@ fn test_set_spell_by_id_replaces_shield_placeholders_from_player_health() {
     env.state().borrow_mut().player.health_max = 120_000;
     env.exec("GameTooltip:SetSpellByID(184662)").unwrap();
     let shield_amount: f64 = env
-        .eval("return 120000 * 0.30 * (1 + GetVersatilityBonus() / 100)")
+        .eval("return 120000 * 0.30 * (1 + GetCombatRatingBonus(29) / 100)")
         .unwrap();
     let shield_amount = shown_number(shield_amount);
 

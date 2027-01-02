@@ -223,11 +223,43 @@ fn test_get_mastery_effect_two_values() {
     assert_eq!(total, 8.0 + rating_bonus * coefficient);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
-fn test_get_versatility_bonus_positive() {
+fn the_versatility_bonus_has_no_rating_part() {
     let env = env();
-    let vers: f64 = env.eval("return GetVersatilityBonus(1)").unwrap();
-    assert!(vers > 0.0, "vers bonus={vers}");
+    let bonus = |index: i32| -> f64 {
+        env.eval(&format!("return GetVersatilityBonus({index})"))
+            .unwrap()
+    };
+    assert_eq!((bonus(29), bonus(31)), (0.0, 0.0));
+    env.state().borrow_mut().player.stats.versatility_bonus_pct = 3.0;
+    let taken = if cfg!(feature = "client-wowforever") {
+        3.0
+    } else {
+        1.5
+    };
+    assert_eq!((bonus(29), bonus(31), bonus(9)), (3.0, taken, 0.0));
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn the_attributes_give_crit_only_on_forever() {
+    let env = env();
+    {
+        let stats = &mut env.state().borrow_mut().player.stats;
+        stats.crit_rating = 0;
+        stats.agility = 200.0;
+        stats.intellect = 300.0;
+    }
+    let crit: (f64, f64, f64) = env
+        .eval("return GetCritChance(), GetRangedCritChance(), GetSpellCritChance(2)")
+        .unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        (7.0, 7.0, 8.0)
+    } else {
+        (5.0, 5.0, 5.0)
+    };
+    assert_eq!(crit, expected);
 }
 
 #[test]
