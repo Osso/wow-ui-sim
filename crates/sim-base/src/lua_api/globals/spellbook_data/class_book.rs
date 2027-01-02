@@ -23,7 +23,7 @@ type Item = (u32, i32);
 
 /// The book of the last query and what it was built from.
 struct LastBook {
-    player: (i32, i32, usize, i32),
+    player: BookPlayer,
     known_spells: HashSet<u32>,
     book: &'static [SkillLineData],
 }
@@ -32,14 +32,21 @@ thread_local! {
     static LAST_BOOK: RefCell<Option<LastBook>> = const { RefCell::new(None) };
 }
 
+/// Class, specialization, race, level, and whether the book has future spells of the skill lines.
+type BookPlayer = (i32, i32, usize, i32, bool);
+
 /// What a book reads besides the known spells.
-fn book_player(sim: &SimState) -> (i32, i32, usize, i32) {
+fn book_player(sim: &SimState) -> BookPlayer {
     let player = &sim.player;
     (
         player.class_index,
         player.active_spec_index,
         player.race_index,
         player.level,
+        #[cfg(feature = "client-wowforever")]
+        shows_future_spells(sim),
+        #[cfg(not(feature = "client-wowforever"))]
+        false,
     )
 }
 
@@ -87,11 +94,16 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     add_unlisted_spells(sim, &mut lines);
     lines.append(&mut off_spec_lines);
     #[cfg(feature = "client-wowforever")]
-    for line in &mut lines {
-        line.spells.retain(|&(id, _)| !super::has_no_book_row(id));
+    {
+        drop_hidden_spells(&mut lines);
+        put_in_forever_order(&mut lines, sim.player.level);
     }
     #[cfg(feature = "client-mists")]
     {
+        for line in &mut lines {
+            line.spells
+                .retain(|&(id, _)| !class_spellbook::is_hidden(id));
+        }
         put_in_mists_order(&mut lines, sim.player.level);
         // VERIFIED (answer 640): a specialization without spells has no tab.
         lines.retain(|line| line.spec_id.is_none() || !line.spells.is_empty());
@@ -128,15 +140,38 @@ fn is_passive(id: u32) -> bool {
     class_spellbook::spell(id).is_some_and(|known| known.passive)
 }
 
-/// Drops the hidden spells of each tab and moves, in the name order that the tab has,
-/// future spells last, then spells above the player level by level, then passive spells.
-/// VERIFIED (answer 274); INFERRED for a spell of an off specialization. Not modeled: the
-/// player flag that turns the level key off.
+/// A future spell has a row also with the attribute 7:0x10000 (VERIFIED, answer 701).
+#[cfg(feature = "client-wowforever")]
+fn drop_hidden_spells(lines: &mut [Line]) {
+    for line in lines {
+        line.spells
+            .retain(|&(id, future_level)| !super::is_hidden_in_book(id, future_level != 0));
+    }
+}
+
+/// The CVar stops the future spells of the skill lines, which are all that Forever has here. It is
+/// on by default (VERIFIED, clean room answer 705).
+#[cfg(feature = "client-wowforever")]
+fn shows_future_spells(sim: &SimState) -> bool {
+    !sim.cvars.get_bool("spellBookHideFutureSpells")
+}
+
+#[cfg(feature = "client-wowforever")]
+fn put_in_forever_order(lines: &mut [Line], player_level: i32) {
+    for line in lines {
+        line.spells.sort_by_key(|item| {
+            let level = class_spellbook::spell(item.0).map_or(0, |spell| spell.level);
+            super::book_order(&entry(item), level, player_level)
+        });
+    }
+}
+
+/// Moves, in the name order that the tab has, future spells last, then spells above the player
+/// level by level, then passive spells. VERIFIED (answer 274); INFERRED for a spell of an off
+/// specialization. Not modeled: the player flag that turns the level key off.
 #[cfg(feature = "client-mists")]
 fn put_in_mists_order(lines: &mut [Line], player_level: i32) {
     for line in lines {
-        line.spells
-            .retain(|&(id, _)| !class_spellbook::is_hidden(id));
         line.spells.sort_by_key(|&(id, future_level)| {
             let level = class_spellbook::spell(id).map_or(0, |spell| spell.level);
             let later_level = if level > player_level { level } else { 0 };
@@ -168,14 +203,20 @@ fn known_line(
 }
 
 /// A known spell is `SPELL`. On Mists, a spell above the player level that is not
-/// known is `FUTURESPELL`. Era and Anniversary: UNKNOWN, so they have none.
+/// known is `FUTURESPELL`, and on Forever each one that is not known. Era and Anniversary: UNKNOWN,
+/// so they have none.
 fn held_item(sim: &SimState, player: &PlayerFilter, spell: &CatalogSpell) -> Option<Item> {
     if sim.known_spells.contains(&spell.id) {
         return Some((spell.id, 0));
     }
     #[cfg(feature = "client-mists")]
     return spell.later_level(player).map(|level| (spell.id, level));
-    #[cfg(not(feature = "client-mists"))]
+    #[cfg(feature = "client-wowforever")]
+    return spell
+        .future_level(player)
+        .filter(|_| shows_future_spells(sim) && !class_spellbook::knows_later_rank(sim, spell.id))
+        .map(|level| (spell.id, level));
+    #[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
     {
         let _ = player;
         None

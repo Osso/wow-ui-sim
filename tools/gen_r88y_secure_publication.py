@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Generate Retail 12.1.5.70688 secure-publication data from the R88y CSV."""
+"""Generate the secure-publication data: Retail 12.1.5.70688, and the difference of Forever.
+
+The Forever file holds only the members that differ from Retail (clean room answer 706): flag 0
+is a member that Forever does not have (INFERRED).
+
+unit-globals.csv holds the native unit functions that are in an unreadable part of both registration
+lists (clean room answer 709). Each readable one has flag 3 in the game, so these do too (INFERRED).
+"""
 
 import argparse
 import csv
@@ -11,6 +18,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
+FOREVER_SOURCE = ROOT / "data/secure-publication/forever-1-60-1-70707-difference.csv"
+UNIT_SOURCE = ROOT / "data/secure-publication/unit-globals.csv"
 OUTPUT = ROOT / "crates/sim-loading/src/c_api/secure_publication_data.rs"
 PROVENANCE = ROOT / "data/secure-publication/provenance.json"
 SOURCE_SHA256 = "3a8922d84756171f666fe79b61068d3344ce2db866250dede1de384fa9878f82"
@@ -72,6 +81,32 @@ def read_rows(source):
     return rows
 
 
+def read_forever_difference(retail_rows):
+    """An absent member must be one of Retail, and another row must change something."""
+    with FOREVER_SOURCE.open(encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
+    retail = {(row["namespace"], row["member"]): row for row in retail_rows}
+    for row in rows:
+        known = retail.get((row["namespace"], row["member"]))
+        if (row["flag"] == "0") != (row["context"] == "none") or row["flag"] not in ("0", "3"):
+            raise ValueError(f"{FOREVER_SOURCE}: bad row {row}")
+        if row["flag"] == "0" and not known:
+            raise ValueError(f"{FOREVER_SOURCE}: Retail does not have {row}")
+        if known and (known["flag"], known["context"]) == (row["flag"], row["context"]):
+            raise ValueError(f"{FOREVER_SOURCE}: same as Retail: {row}")
+    return rows
+
+
+def read_unit_globals(retail_rows):
+    with UNIT_SOURCE.open(encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
+    known = {(row["namespace"], row["member"]) for row in retail_rows}
+    for row in rows:
+        if (row["namespace"], row["member"]) in known or row["evidence"] != "INFERRED":
+            raise ValueError(f"{UNIT_SOURCE}: bad row {row}")
+    return rows
+
+
 def rust_string(value):
     return json.dumps(value, ensure_ascii=False)
 
@@ -108,8 +143,35 @@ def render_rust(rows):
         "",
         "pub const VERIFIED_MEMBERS: &[(&str, &str, u8, u8)] = &[",
     ]
-    context_codes = {"Game": "0", "Glue": "1", "both": "2"}
-    for row in verified:
+    lines += member_lines(verified)
+    lines += [
+        "];",
+        "",
+        f"/// Generated from {UNIT_SOURCE.relative_to(ROOT)}: INFERRED on Retail and Forever.",
+        "pub(crate) const UNIT_MEMBERS: &[(&str, &str, u8, u8)] = &[",
+        *member_lines(read_unit_globals(rows)),
+        "];",
+        "",
+        "/// The INFERRED rows of Retail. Forever has them with the same flag (answer 706).",
+        '#[cfg(feature = "client-wowforever")]',
+        "pub(crate) const RETAIL_INFERRED_MEMBERS: &[(&str, &str, u8, u8)] = &[",
+        *member_lines(inferred),
+        "];",
+        "",
+        f"/// Generated from {FOREVER_SOURCE.relative_to(ROOT)}. Flag 0: Forever does not have it.",
+        '#[cfg(feature = "client-wowforever")]',
+        "pub(crate) const FOREVER_DIFFERENCE: &[(&str, &str, u8, u8)] = &[",
+        *member_lines(read_forever_difference(rows)),
+        "];",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def member_lines(rows):
+    context_codes = {"Game": "0", "Glue": "1", "both": "2", "none": "0"}
+    lines = []
+    for row in rows:
         fields = (
             rust_string(row["namespace"]),
             rust_string(row["member"]),
@@ -130,8 +192,7 @@ def render_rust(rows):
                     "    ),",
                 ]
             )
-    lines.extend(["];", ""])
-    return "\n".join(lines)
+    return lines
 
 
 def build_provenance(rows, rust_output):

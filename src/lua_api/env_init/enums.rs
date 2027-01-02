@@ -7,6 +7,7 @@ use sim_system::lua_api::env_init::enums::RETAIL_12_0_0_POST_COMPAT_ENUM_OVERRID
 use sim_system::lua_api::env_init::enums::ensure_global_table;
 use sim_system::lua_api::env_init::enums::exec_source_in_both_environments;
 pub(super) use sim_system::lua_api::env_init::enums::publish_documented_enums;
+pub(super) use sim_system::lua_api::env_init::enums::publish_legacy_numbers;
 use sim_system::lua_api::env_init::enums::register_base_constants;
 use sim_system::lua_api::env_init::enums::register_classic_constant_overrides;
 use sim_system::lua_api::env_init::enums::register_client_enums;

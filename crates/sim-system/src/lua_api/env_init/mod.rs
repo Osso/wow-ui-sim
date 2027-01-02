@@ -118,7 +118,7 @@ pub fn enable_taint_and_wrap_loadstring(lua: &mut rilua::Lua) -> crate::Result<(
 }
 
 pub fn publish_retail_secure_template_method_binder(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Ok(());
     }
 

@@ -25,7 +25,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         return Ok(());
     }
 
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         return crate::c_api::register_namespace_function_from_r88y(
             lua.state_mut(),
             "C_UIColor",

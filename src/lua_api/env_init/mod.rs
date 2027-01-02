@@ -29,8 +29,7 @@ use std::rc::Rc;
 
 use super::state::SimState;
 use crate::lua_api::workarounds::{
-    copy_globals_into_secureenv_without_publication_evidence,
-    copy_legacy_unit_globals_to_secureenv, publish_forever_verified_unit_globals,
+    copy_globals_into_secureenv_without_publication_evidence, copy_legacy_unit_globals_to_secureenv,
 };
 use crate::screen::ScreenKind;
 use rilua::LuaApiMut;
@@ -98,7 +97,7 @@ fn initialize_bootstrap_registry_and_secure_base(
     super::globals::security::register_environment_helpers(lua)?;
     super::globals::missing_surface::register_secure_environment_base_globals(lua)?;
     LuaApiMut::register_function(lua, "forceinsecure", forceinsecure)?;
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         super::globals::utility_system_spell::register_secure_environment_base_globals(lua)?;
         // The secure environment snapshots `_G`, so install the native table first.
         super::globals::real::bit_library::register_all(lua)?;
@@ -259,13 +258,11 @@ fn install_secure_runtime_surface(
     crate::c_api::c_color_overrides::register(lua)?;
     // temporary: `_G` snapshot where native publication is UNKNOWN, after protected-global wrapping.
     copy_globals_into_secureenv_without_publication_evidence(lua)?;
+    enums::publish_legacy_numbers(lua)?;
     super::globals::security::log_secure_nil_reads(lua)?;
     if crate::lua_api::addon_modules::enabled() {
         crate::lua_api::addon_modules::install_secure_import(lua.state_mut())?;
     }
-    // retire-workarounds-96: Forever flag-3 counterparts for the six retired
-    // Unit globals; must run after the snapshot above. Other profiles no-op.
-    publish_forever_verified_unit_globals(lua)?;
     #[cfg(feature = "forbidden-aspects")]
     super::script_object_transfer::install(lua)?;
     enable_taint_and_wrap_loadstring(lua)?;

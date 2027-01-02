@@ -65,6 +65,16 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Mists, off specialization tabs: every spell of the specialization, also above the player level, is `SPELL` and `GetSpellAvailableLevel` gives 0 (VERIFIED).
 - [ ] Mists: a spell at or below the player level is known in this model, so no item gives the vendor text "See Trainer". An active specialization spell at or below the level that is not known has no item (INFERRED).
 - [ ] Mists: `GetSpellLevelLearned(spellID)` looks up the spell only, without a book, known spell or level check; without a record it gives 0 (VERIFIED). A supplied learn level is the record when the host gives one.
+- [ ] Retail, PTR, Forever: a spell of the class that the player does not know yet is a `FutureSpell` row with its learn level (`tests/future_spells.rs`):
+  - Each spell of the class with a level that the player does not know, also at or below his level (on Retail and PTR the player of this model knows all of these), and several ranks together; Retail and PTR also a spell of the active specialization above his level (**VERIFIED**, answer 705). The stock book writes "Level N" above the player level, and else "See your trainer".
+  - A spell has no future row when the player knows a later rank of it, over any number of ranks (**VERIFIED**, answer 705). No pair of Retail spells in this book is a case. The links are `SupercedesSpell` of the client table; many ranks of Forever have none.
+  - Forever: the CVar `spellBookHideFutureSpells`, "1" by default, hides all these rows; Retail has no such CVar (**VERIFIED**, answer 705). Its change sends `SPELLS_CHANGED` (**INFERRED**).
+  - The row exists also with `Attributes_7` value 0x10000; only `Attributes_4` value 0x8000 hides it (**VERIFIED**, answer 701).
+  - It is not known, no name finds it, `IsSpellInSpellBook` is false (**VERIFIED**, answers 275, 279, 285), and a cast from the book does nothing.
+  - `FindSpellBookSlotForSpell` finds it only with `includeFutureSpells` (`SpellBookDocumentation.lua`).
+  - Order in each tab, known rows too (**VERIFIED**, answer 705; `the_book_has_the_order_of_the_client`): known before future; a spell above the player level after the other ones, by level; active before passive; name; on Forever the number of the rank; subtext. A profession tab keeps the order of its table, with the opener first. The starting action bar keeps the order of the class table.
+  - A spell of another specialization is a normal row at each level (**VERIFIED** on Mists, answer 193; **INFERRED** here).
+- [ ] `GetSpellBookItemLevelLearned` and `GetSpellLevelLearned` on Forever read the class table, whether the spell is known or not.
 - [ ] Mists: a `FUTURESPELL` is not known, not on the seeded bar, not found by name (VERIFIED code, answer 275), and a cast by ID or slot is refused with `UNIT_SPELLCAST_FAILED` (INFERRED event).
 - [ ] Mists: `C_SpellBook.GetSpellBookItemInfo` and `GetSpellBookItemType` agree with the legacy function. Natively Mists does not register `GetSpellBookItemInfo` (VERIFIED); the simulator still does.
 - [ ] Wrath, Era, Anniversary, Retail, PTR, Forever: every spell book item is `SPELL` or `Spell`. UNKNOWN for Era and Anniversary.
@@ -81,7 +91,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 ## Known gaps
 
-- Retail, PTR and Forever have no `FutureSpell` rows here. Natively a spell that is not learned yet has a row also with `Attributes_7` value 0x10000, and only `Attributes_4` value 0x8000 hides it (VERIFIED, answer 701).
+- Retail, PTR, Forever: the book order does not model the spell attribute that turns the passive key off, nor the player flag that turns the level key off (answer 705).
 - A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). The mount data has no flags, so the simulator leaves out every mount.
 - The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
 - Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.

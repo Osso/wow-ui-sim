@@ -55,7 +55,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 fn register_secure_callmethod(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         crate::c_api::register_global_function_from_r88y(
             lua,
             "securecallmethod",
@@ -95,7 +95,7 @@ fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 /// Register a fallback when nil; Retail uses the verified R88y destination flag. Evidence: pr46-49-decomp-answers.md, sections R88y.y1.
 fn register_if_missing(lua: &mut rilua::Lua, name: &str, func: rilua::RustFn) -> LuaResult<()> {
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         return crate::c_api::register_global_function_if_missing_from_r88y(lua, name, func);
     }
 

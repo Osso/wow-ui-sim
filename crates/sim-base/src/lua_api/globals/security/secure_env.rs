@@ -4,8 +4,8 @@
 //! 39-name native base, then `mark_secure` retargets secure addon chunks to it.
 //! Table-valued base entries are shallow-copied. This is not a full `_G` copy
 //! or a live overlay; later globals need secure registration or secure file
-//! execution to appear in the table. Only Retail 12.1.5 keeps this strict
-//! base; other profiles then receive master's temporary `_G` snapshot
+//! execution to appear in the table. Retail 12.1.5 and Forever keep this
+//! strict base; other profiles then receive master's temporary `_G` snapshot
 //! (`workarounds::temporary::secure_env_global_snapshot`).
 
 use rilua::vm::state::LuaState;

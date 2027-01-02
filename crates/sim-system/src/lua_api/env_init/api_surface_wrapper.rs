@@ -43,11 +43,11 @@ pub fn wrap_undeclared_c_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-/// The secure `C_TooltipInfo` of PTR and Forever
+/// The secure `C_TooltipInfo` of PTR
 /// (`c_tooltip_info_aura_instance::link_secure_table`):
 /// a name that leaves the public table must leave it too.
 fn secure_tooltip_info_copy(state: &mut LuaState) -> LuaResult<Val> {
-    if !cfg!(ptr_forever_api) {
+    if !cfg!(feature = "client-ptr") {
         return Ok(Val::Nil);
     }
     crate::c_api::ensure_secure_namespace(state, "C_TooltipInfo").map(Val::Table)

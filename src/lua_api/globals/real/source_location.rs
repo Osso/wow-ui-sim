@@ -19,7 +19,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
             3,
         );
     }
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         return register_retail(lua);
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {

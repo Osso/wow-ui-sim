@@ -24,4 +24,3 @@ pub(crate) use helpers::register_namespace_values_with_flags;
 pub(crate) use helpers::set_global_val;
 #[cfg(feature = "retail-12-0-0")]
 pub(crate) use patch_retired_members::RETIRED_4_0_1_GLOBALS;
-pub(crate) use secure_publication::separate_flag3_destination_function_object;

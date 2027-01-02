@@ -475,7 +475,7 @@ pub fn register_global_frames(lua: &mut rilua::Lua) -> LuaResult<()> {
     };
     for (id, name) in named_frames {
         let frame_val = frame_ref(state, id)?;
-        if name == "UIParent" && crate::client_profile::is_active_retail_12_1_5() {
+        if name == "UIParent" && crate::client_profile::has_secure_publication_table() {
             publish_retail_ui_parent_name(state, frame_val)?;
         } else {
             set_global_raw(state, &name, frame_val);
