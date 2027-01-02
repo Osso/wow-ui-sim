@@ -149,7 +149,9 @@ fn build_item_tooltip(
 ) -> Val {
     // The new link that the client builds.
     let link = match source {
-        ItemSource::Link(link) => Some(item_link_for_parsed(item, link)),
+        ItemSource::Link(link) => borrow_state(state)
+            .ok()
+            .map(|sim| item_link_for_parsed(&sim, item, link)),
         ItemSource::Catalog | ItemSource::Owned(_) => None,
     };
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);

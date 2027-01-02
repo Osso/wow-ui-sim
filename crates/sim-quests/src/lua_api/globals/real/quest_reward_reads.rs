@@ -151,26 +151,11 @@ fn reward_item_link(state: &mut LuaState, quest: Option<i32>, selector: &str) ->
     push_item_link(state, item_id)
 }
 
-// Retail keeps the shared formatter (including its fixed 80:70 payload).
-// Forever newly exposes this link here, so take link_level from player
-// state instead of inventing values; request_context stays the shared
-// payload's fixed 70.
 fn quest_item_link(state: &LuaState, item_id: u32) -> LuaResult<Option<String>> {
-    let sim = borrow_state(state)?;
-    if cfg!(feature = "client-wowforever") {
-        let fields = forever_link_fields(sim.player.level);
-        return Ok(crate::c_api::item_spell::item_link_with_fields(
-            &sim, item_id, &fields,
-        ));
-    }
-    Ok(crate::c_api::item_spell::item_link_for_id(&sim, item_id))
-}
-
-fn forever_link_fields(level: i32) -> [i64; 18] {
-    let mut fields = [0; 18];
-    fields[7] = i64::from(level);
-    fields[8] = 70;
-    fields
+    Ok(crate::c_api::item_spell::item_link_for_id(
+        &*borrow_state(state)?,
+        item_id,
+    ))
 }
 
 fn get_quest_item_link(state: &mut LuaState) -> LuaResult<u32> {

@@ -48,18 +48,19 @@ fn merchant_buyback_populated_metadata_and_slot_order() {
     let env = WowLuaEnv::new().unwrap();
     populate(&env);
     let reads = r#"
+        local own = UnitLevel('player') .. ':' .. C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
         assert(GetNumBuybackItems() == 2)
         local name, icon, price, quantity, available, usable, bound = GetBuybackItemInfo(1)
         assert(select('#', GetBuybackItemInfo(1)) == 7)
         assert(name == 'Copper Bar' and icon == 133216)
         assert(price == 30 and quantity == 3 and available == -1)
         assert(usable == true and bound == false)
-        assert(GetBuybackItemLink(1) == '|cnIQ1:|Hitem:2840::::::::80:70:::::::::|h[Copper Bar]|h|r')
+        assert(GetBuybackItemLink(1) == '|cnIQ1:|Hitem:2840::::::::' .. own .. ':::::::::|h[Copper Bar]|h|r')
         name, icon, price, quantity, available, usable, bound = GetBuybackItemInfo(2)
         assert(name == 'Copper Chain Pants' and icon == 134583)
         assert(price == 79 and quantity == 1 and available == 1)
         assert(usable == false and bound == true)
-        assert(GetBuybackItemLink(2) == '|cnIQ2:|Hitem:2852::::::::80:70:::::::::|h[Copper Chain Pants]|h|r')
+        assert(GetBuybackItemLink(2) == '|cnIQ2:|Hitem:2852::::::::' .. own .. ':::::::::|h[Copper Chain Pants]|h|r')
         assert(select('#', GetBuybackItemLink(2)) == 1)
         assert(GetBuybackItemInfo(0) == nil and GetBuybackItemInfo(3) == nil)
         assert(GetBuybackItemLink(0) == nil and GetBuybackItemLink(3) == nil)

@@ -5,6 +5,7 @@
 ## What it must do
 
 - [x] Resolve an occupied `{ equipmentSlotIndex }` to its modeled item ID and presence, and an empty equipment location to nil ID and false presence.
+- [x] A new link has the level and the active specialization of the player (INFERRED). A link that names a level and a specialization keeps them. Test: `a_new_item_link_has_the_level_and_the_specialization_of_the_player`.
 - [x] Return the canonical catalog link for occupied equipment when metadata exists, or a captured bag-equipment hyperlink from modeled `bag_info`; return nil for empty equipment.
 - [x] Resolve equipped bag IDs/presence from modeled `bag_info` inventory slots even without an `EquippedItem`, retaining their captured links.
 - [x] Preserve a captured `BagItem.hyperlink` byte-for-byte, matching `C_Container.GetContainerItemLink` for that bag slot.

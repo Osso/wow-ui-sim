@@ -826,3 +826,30 @@ fn item_use_spell_installed_trinket_consumer_records_real_use_and_passive_result
         "Neltharion's Tear has no activated use"
     );
 }
+
+/// INFERRED: a new link has the level and the specialization of the player.
+#[cfg(modern_retail_api)]
+#[test]
+fn a_new_item_link_has_the_level_and_the_specialization_of_the_player() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.class_index = 2;
+        sim.player.active_spec_index = 1;
+        sim.player.level = 42;
+    }
+    let link = |expression: &str| -> String { env.eval(&format!("return {expression}")).unwrap() };
+    let specialization: i32 = env
+        .eval("return (C_SpecializationInfo.GetSpecializationInfo(1))")
+        .unwrap();
+    let own = &format!("|Hitem:6948::::::::42:{specialization}:");
+    let first = link("select(2, C_Item.GetItemInfo(6948))");
+    assert!(first.contains(own), "{first}");
+    assert!(link("C_TooltipInfo.GetHyperlink('item:6948').hyperlink").contains(own));
+    // A link that names a character keeps it.
+    let other = link("C_TooltipInfo.GetHyperlink('item:6948::::::::80:70').hyperlink");
+    assert!(other.contains("|Hitem:6948::::::::80:70:"), "{other}");
+
+    env.state().borrow_mut().player.level = 43;
+    assert!(link("select(2, C_Item.GetItemInfo(6948))").contains("|Hitem:6948::::::::43:"));
+}
