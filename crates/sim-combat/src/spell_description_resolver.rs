@@ -610,6 +610,9 @@ fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
         "PL" | "pl" => player.level as f64,
         // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.
         "pctH" => 1.0,
+        // INFERRED from `$mcrit/100` in the texts: the melee critical strike chance in percent.
+        #[cfg(feature = "client-wowforever")]
+        "mcrit" => player.crit_percent(player.stats.agility),
         name => named_attack_power(player, name)?,
     };
     Some((value, length))
