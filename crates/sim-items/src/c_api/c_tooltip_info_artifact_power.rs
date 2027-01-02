@@ -1,7 +1,9 @@
+use crate::artifacts::FIRST_TIER;
 use crate::lua_api::globals::missing_surface::tooltip_info::named_color;
 use crate::lua_api::methods::borrow_state;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use sim_base::c_api::tooltip_power_catalog_data::{ARTIFACT_POWER_RANKS, ARTIFACT_POWERS};
 
 /// EMULATED: WM94/WM108 leave the published data type UNKNOWN.
 pub const TOOLTIP_TYPE_ARTIFACT_POWER: f64 = 1.0;
@@ -49,22 +51,28 @@ pub fn selected_rank(flags: u32, stored_rank: i32) -> i32 {
     }
 }
 
-/// `MaxPurchasableRank` plus the tier adjustment and the 255 rank limit.
+/// The maximum for the tier of the viewed artifact; without a view it is the first tier.
 pub fn displayed_maximum(state: &LuaState, power: &PowerRecord) -> LuaResult<i64> {
     let sim = borrow_state(state)?;
-    let artifact_tier = sim
+    let tier = sim
         .viewed_artifact
         .info
         .as_ref()
-        .map_or(0, |info| i64::from(info.tier));
+        .map_or(FIRST_TIER, |info| info.tier);
+    Ok(maximum_rank(power, tier))
+}
+
+/// `MaxPurchasableRank` plus the tier adjustment and the 255 rank limit. Lua counts the tiers of
+/// an artifact from 1, the table of the powers from 0.
+pub fn maximum_rank(power: &PowerRecord, artifact_tier: i32) -> i64 {
+    if power.flags & FLAG_RANK_LIMIT_UNCAPPED != 0 {
+        return RANK_LIMIT_UNCAPPED;
+    }
     let mut maximum = i64::from(power.max_purchasable_rank);
     if power.flags & FLAG_TIER_SCALED_MAX != 0 {
-        maximum += artifact_tier - i64::from(power.tier);
+        maximum += (i64::from(artifact_tier - FIRST_TIER) - i64::from(power.tier)).max(0);
     }
-    if power.flags & FLAG_RANK_LIMIT_UNCAPPED != 0 {
-        maximum = RANK_LIMIT_UNCAPPED;
-    }
-    Ok(maximum.clamp(0, RANK_LIMIT_UNCAPPED))
+    maximum.clamp(0, RANK_LIMIT_UNCAPPED)
 }
 
 /// `INCREASE_STAT_COLOR` for a nonzero displayed bonus, else `HIGHLIGHT_FONT_COLOR`.
@@ -83,4 +91,27 @@ pub fn rank_row_color(
     } else {
         named_color(state, "HIGHLIGHT_FONT_COLOR")
     }
+}
+
+pub fn power_record(power_id: i32) -> Option<PowerRecord> {
+    let power_id = u32::try_from(power_id).ok()?;
+    let index = ARTIFACT_POWERS
+        .binary_search_by_key(&power_id, |&(id, _, _, _, _)| id)
+        .ok()?;
+    let (_, _artifact_id, max_purchasable_rank, flags, tier) = ARTIFACT_POWERS[index];
+    Some(PowerRecord {
+        max_purchasable_rank,
+        flags,
+        tier,
+    })
+}
+
+pub fn rank_spell(power_id: i32, rank: i32) -> Option<u32> {
+    let power_id = u32::try_from(power_id).ok()?;
+    let rank_index = u8::try_from(rank.checked_sub(1)?).ok()?;
+    let key = (power_id, rank_index);
+    ARTIFACT_POWER_RANKS
+        .binary_search_by_key(&key, |&(id, index, _)| (id, index))
+        .ok()
+        .map(|index| ARTIFACT_POWER_RANKS[index].2)
 }

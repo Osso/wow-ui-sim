@@ -5,6 +5,7 @@
 
 #[cfg(test)]
 include!("../../../tests/common/profile_fixtures.rs");
+pub mod artifacts;
 pub mod c_api;
 pub mod client_profile;
 pub use sim_data::encounter_journal_data;

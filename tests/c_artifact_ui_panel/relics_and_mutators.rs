@@ -270,7 +270,7 @@ fn clear_resets_state_and_fires_artifact_close_when_present() {
 
 #[cfg(modern_retail_api)]
 #[test]
-fn clear_is_silent_when_no_artifact_present() {
+fn clear_fires_artifact_close_without_an_artifact() {
     let env = WowLuaEnv::new().expect("env");
     env.exec(
         r#"
@@ -285,7 +285,7 @@ fn clear_is_silent_when_no_artifact_present() {
     )
     .unwrap();
     let count: f64 = env.eval("return #EVENTS_SEEN").unwrap();
-    assert!(count.abs() < 1e-6);
+    assert_eq!(count, 1.0);
 }
 
 #[test]

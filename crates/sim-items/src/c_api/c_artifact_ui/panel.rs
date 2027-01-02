@@ -499,19 +499,11 @@ pub(super) fn add_power(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `Clear()` resets the viewed-artifact slot to `None` and fires
-/// `ARTIFACT_CLOSE` — the addon's `OnHide` calls this and uses the
-/// event to drop any cached panel state.
+/// VERIFIED (answer 688, Retail): `Clear()` empties the view and the forge state and always fires
+/// `ARTIFACT_CLOSE`, also without a view. The item keeps its data.
 pub(super) fn clear_artifact(state: &mut LuaState) -> LuaResult<u32> {
-    let was_present = {
-        let mut sim = borrow_state_mut(state)?;
-        let had_info = sim.viewed_artifact.info.is_some();
-        sim.viewed_artifact = Default::default();
-        had_info
-    };
-    if was_present {
-        dispatch_event_now(state, "ARTIFACT_CLOSE", &[])?;
-    }
+    borrow_state_mut(state)?.viewed_artifact = Default::default();
+    dispatch_event_now(state, "ARTIFACT_CLOSE", &[])?;
     Ok(0)
 }
 

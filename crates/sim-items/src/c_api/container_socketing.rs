@@ -4,7 +4,10 @@ use super::socket_types::socket_rows;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items::ItemInfo;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set,
+};
 #[cfg(modern_retail_api)]
 use crate::lua_api::methods::{call_function_state, table_get};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -55,6 +58,14 @@ pub(crate) fn selected_item(
 pub(crate) fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let bag = i32::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
+    let item = borrow_state(state)?
+        .bag_items
+        .get(&(bag, slot))
+        .map(|item| item.item_id);
+    if open_artifact(state, item, false)? {
+        state.push(Val::Bool(true));
+        return Ok(1);
+    }
     let Some((id, rows)) = selected_item(state, bag, slot)? else {
         state.push(Val::Bool(false));
         return Ok(1);
@@ -67,10 +78,32 @@ pub(crate) fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn socket_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
+    let item = borrow_state(state)?
+        .player
+        .equipped_items
+        .get(&slot)
+        .map(|item| item.item_id);
+    if open_artifact(state, item, true)? {
+        return Ok(0);
+    }
     if let Some((id, rows)) = selected_equipped_item(state, slot)? {
         open_socket_panel(state, ItemSlot::Equipment(slot), id, &rows)?;
     }
     Ok(0)
+}
+
+/// VERIFIED (answer 688, Retail): the client opens the view of an artifact at once, with this event.
+fn open_artifact(state: &mut LuaState, item: Option<u32>, equipped: bool) -> LuaResult<bool> {
+    let view = {
+        let sim = borrow_state(state)?;
+        item.and_then(|id| crate::artifacts::view(id, sim.item_info(id)?, equipped))
+    };
+    let Some(view) = view else {
+        return Ok(false);
+    };
+    borrow_state_mut(state)?.viewed_artifact = view;
+    dispatch_event_now(state, "ARTIFACT_UPDATE", &[Val::Bool(true)])?;
+    Ok(true)
 }
 
 pub(crate) fn selected_equipped_item(
@@ -141,11 +174,7 @@ fn show_socket_panel(state: &mut LuaState) -> LuaResult<()> {
 /// the panel on this event.
 #[cfg(not(modern_retail_api))]
 fn show_socket_panel(state: &mut LuaState) -> LuaResult<()> {
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "SOCKET_INFO_UPDATE",
-        &[],
-    )
+    dispatch_event_now(state, "SOCKET_INFO_UPDATE", &[])
 }
 
 // INFERRED (R88h247): snapshot the selected copy's level with the dialog.

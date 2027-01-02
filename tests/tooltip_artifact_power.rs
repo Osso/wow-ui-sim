@@ -24,7 +24,7 @@ tooltip_selection_getters_fixture! {
             item_appearance_id: 0,
             alt_item_appearance_id: 0,
             alt_on_top: false,
-            tier: 1,
+            tier: 2,
             maxed: false,
             disabled: false,
             category: 0,

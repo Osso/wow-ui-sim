@@ -35,7 +35,6 @@
 //!   plain, then the shared builder applies its modeled named-color remap.
 
 use crate::c_api::tooltip_getter_args::signed;
-use crate::c_api::tooltip_power_catalog_data::{ARTIFACT_POWER_RANKS, ARTIFACT_POWERS};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_line, compose_tooltip, format_global_pair, named_color,
 };
@@ -50,13 +49,14 @@ use sim_items::c_api::c_tooltip_info_artifact_power::LINE_TYPE_BLANK;
 use sim_items::c_api::c_tooltip_info_artifact_power::LINE_TYPE_PLAIN;
 use sim_items::c_api::c_tooltip_info_artifact_power::LINE_TYPE_SPELL_DESCRIPTION;
 use sim_items::c_api::c_tooltip_info_artifact_power::LINE_TYPE_SPELL_NAME;
-use sim_items::c_api::c_tooltip_info_artifact_power::PowerRecord;
 use sim_items::c_api::c_tooltip_info_artifact_power::TOOLTIP_TYPE_ARTIFACT_POWER;
 use sim_items::c_api::c_tooltip_info_artifact_power::USAGE;
-use sim_items::c_api::c_tooltip_info_artifact_power::displayed_maximum;
 use sim_items::c_api::c_tooltip_info_artifact_power::rank_row_color;
 use sim_items::c_api::c_tooltip_info_artifact_power::selected_rank;
 use sim_items::c_api::c_tooltip_info_artifact_power::stored_power;
+use sim_items::c_api::c_tooltip_info_artifact_power::{
+    displayed_maximum, power_record, rank_spell,
+};
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
@@ -123,27 +123,4 @@ fn append_rank_description(
         );
     }
     Ok(())
-}
-
-fn power_record(power_id: i32) -> Option<PowerRecord> {
-    let power_id = u32::try_from(power_id).ok()?;
-    let index = ARTIFACT_POWERS
-        .binary_search_by_key(&power_id, |&(id, _, _, _, _)| id)
-        .ok()?;
-    let (_, _artifact_id, max_purchasable_rank, flags, tier) = ARTIFACT_POWERS[index];
-    Some(PowerRecord {
-        max_purchasable_rank,
-        flags,
-        tier,
-    })
-}
-
-fn rank_spell(power_id: i32, rank: i32) -> Option<u32> {
-    let power_id = u32::try_from(power_id).ok()?;
-    let rank_index = u8::try_from(rank.checked_sub(1)?).ok()?;
-    let key = (power_id, rank_index);
-    ARTIFACT_POWER_RANKS
-        .binary_search_by_key(&key, |&(id, index, _)| (id, index))
-        .ok()
-        .map(|index| ARTIFACT_POWER_RANKS[index].2)
 }

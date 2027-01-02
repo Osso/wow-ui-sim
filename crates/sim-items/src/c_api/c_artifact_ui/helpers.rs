@@ -20,7 +20,11 @@ pub(super) fn push_artifact_info_tuple(
     info: &crate::lua_api::state::ArtifactInfo,
 ) {
     let name_val = create_string(state, &info.name);
-    let icon_val = create_string(state, &info.icon);
+    // A client icon is a file number.
+    let icon_val = match info.icon.parse() {
+        Ok(file) => Val::Num(file),
+        Err(_) => create_string(state, &info.icon),
+    };
     state.push(Val::Num(info.item_id as f64));
     state.push(Val::Num(info.alt_item_id as f64));
     state.push(name_val);

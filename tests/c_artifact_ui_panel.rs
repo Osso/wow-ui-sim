@@ -14,6 +14,10 @@ use wow_ui_sim::lua_api::state::{
 #[path = "c_artifact_ui_panel/relics_and_mutators.rs"]
 mod relics_and_mutators;
 
+#[cfg(feature = "retail-12-1-5")]
+#[path = "c_artifact_ui_panel/window.rs"]
+pub mod window;
+
 const SAMPLE_ITEM_ID: i32 = 128_910;
 const SAMPLE_TIER: i32 = 2;
 
