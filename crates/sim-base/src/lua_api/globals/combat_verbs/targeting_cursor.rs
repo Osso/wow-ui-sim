@@ -38,7 +38,11 @@ pub enum TargetCheck {
 pub fn check_target(sim: &SimState, request: &CastRequest) -> TargetCheck {
     let spell_id = request.spell_id;
     let has_item = request.without_recipient == WithoutRecipient::HasItem;
-    if HAS_CURSOR && waits_for_item(spell_id) && !has_item || waits_for_garrison(spell_id) {
+    let has_place = request.without_recipient == WithoutRecipient::HasPlace;
+    if HAS_CURSOR && waits_for_item(spell_id) && !has_item
+        || HAS_CURSOR && game_data::spell_takes_place(spell_id) && !has_place
+        || waits_for_garrison(spell_id)
+    {
         return TargetCheck::NeedsCursor;
     }
     let reads_target = request.without_recipient == WithoutRecipient::UsesTarget;
@@ -139,6 +143,15 @@ fn wait_for_target(state: &mut LuaState, request: &CastRequest, on_quest: bool) 
         PendingTargetSpell::of_cast(cast_id, waiting, on_quest);
     cursor_presentation::show_targeting(state)?;
     fire_current_cast_changed(state, false)?;
+    // VERIFIED on Mists (answer 333, B7), INFERRED on the other clients.
+    if game_data::spell_takes_place(request.spell_id) {
+        fire_player_cast_event(
+            state,
+            "UNIT_SPELLCAST_RETICLE_TARGET",
+            cast_id,
+            request.spell_id,
+        );
+    }
     announce_heirloom_upgrade(state, request.spell_id, true);
     Ok(())
 }
@@ -178,6 +191,13 @@ pub fn cancel(state: &mut LuaState) -> LuaResult<bool> {
 pub fn take_waiting(state: &LuaState) -> LuaResult<Option<(u32, CastRequest)>> {
     let mut sim = borrow_state_mut(state)?;
     Ok(std::mem::take(&mut sim.pending_target_spell).into_cast())
+}
+
+/// While a spell waits for a place on the ground, frames get no press, no release, no click and no `OnEnter`.
+/// VERIFIED on Retail and Forever (clean room answer 718, A), INFERRED on the other clients.
+pub fn blocks_frame_mouse(sim: &SimState) -> bool {
+    let waiting = sim.pending_target_spell.request();
+    waiting.is_some_and(|waiting| game_data::spell_takes_place(waiting.spell_id))
 }
 
 pub fn waiting_spell(state: &LuaState) -> LuaResult<Option<u32>> {

@@ -136,6 +136,8 @@ pub struct App {
     pub(crate) mouse_down_frame: Option<u64>,
     /// The frame and the place each secondary button went down on.
     pub(crate) secondary_presses: [Option<(u64, Point)>; SecondaryButton::COUNT],
+    /// The left button went down on no frame and on no link, and is still down.
+    pub(crate) left_press_on_world: bool,
     pub(super) last_button_click: Option<(u64, iced::advanced::mouse::Click)>,
     /// Position where mouse button was pressed (for drag threshold detection).
     pub(crate) mouse_down_pos: Option<Point>,
@@ -322,6 +324,7 @@ macro_rules! app_from_initial_state {
             pressed_frame: None,
             mouse_down_frame: None,
             secondary_presses: [None; SecondaryButton::COUNT],
+            left_press_on_world: false,
             last_button_click: None,
             mouse_down_pos: None,
             slider_thumb_grab_offset: None,
@@ -525,6 +528,7 @@ impl App {
         self.pressed_frame = None;
         self.mouse_down_frame = None;
         self.secondary_presses = [None; SecondaryButton::COUNT];
+        self.left_press_on_world = false;
         self.last_button_click = None;
         self.mouse_down_pos = None;
         self.slider_thumb_grab_offset = None;

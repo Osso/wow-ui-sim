@@ -10,7 +10,7 @@ use super::refusal;
 use super::send_cast;
 use crate::c_api::item_spell::spell_target_item_id;
 use crate::lua_api::env::WowLuaEnv;
-use crate::lua_api::game_data;
+use crate::lua_api::game_data::{self, WithoutRecipient};
 use crate::lua_api::globals::real::cursor_presentation;
 use crate::lua_api::globals::state_backed_queries::dispatch_named_game_error;
 use crate::lua_api::methods::borrow_state;
@@ -21,6 +21,7 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::HAS_CURSOR;
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::TargetCheck;
 use sim_base::lua_api::globals::combat_verbs::targeting_cursor::announce_heirloom_upgrade;
+use sim_base::lua_api::globals::combat_verbs::targeting_cursor::blocks_frame_mouse;
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::cancel;
 pub(super) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::fire_current_cast_changed;
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::report_target_error;
@@ -34,15 +35,28 @@ pub(super) use sim_frames::lua_api::globals::combat_verbs::targeting_cursor::spe
 pub(super) use sim_frames::lua_api::globals::combat_verbs::targeting_cursor::spell_stop_targeting;
 use sim_input::TargetInfo;
 
-/// The player clicks in the world. Without a unit under the pointer the cast waits on.
+/// The player clicks in the world, which gives a place. A spell for a unit waits on without a unit under the
+/// pointer.
 pub(crate) fn click_world(state: &mut LuaState) -> LuaResult<()> {
     let Some(spell_id) = waiting_spell(state)? else {
         return Ok(());
     };
+    if game_data::spell_takes_place(spell_id) {
+        return cast_waiting(state, None);
+    }
     match named_recipient(state, spell_id, "mouseover")? {
         Some(unit) => give_unit(state, spell_id, unit),
         None => Ok(()),
     }
+}
+
+pub(crate) fn press_world(state: &mut LuaState) -> LuaResult<()> {
+    crate::c_api::pet_orders::begin_screen_click(state)
+}
+
+pub(crate) fn release_world(state: &mut LuaState) -> LuaResult<()> {
+    crate::c_api::pet_orders::confirm_screen_click(state)?;
+    click_world(state)
 }
 
 /// Give the unit to the waiting cast. A unit of the wrong kind changes nothing, and one that is out of
@@ -64,12 +78,15 @@ fn give_unit(state: &mut LuaState, spell_id: u32, unit: TargetInfo) -> LuaResult
     cast_waiting(state, Some(unit))
 }
 
-/// The waiting cast has its target now. A quest is no unit, so its cast has no recipient.
+/// The waiting cast has its target now. A quest and a place are no unit, so their cast has no recipient.
 pub(crate) fn cast_waiting(state: &mut LuaState, recipient: Option<TargetInfo>) -> LuaResult<()> {
     let Some((cast_id, mut request)) = take_waiting(state)? else {
         return Ok(());
     };
     request.recipient = recipient;
+    if game_data::spell_takes_place(request.spell_id) {
+        request.without_recipient = WithoutRecipient::HasPlace;
+    }
     cursor_presentation::hide_targeting(state)?;
     // VERIFIED on Mists (B7): the cursor, the send, then the change. INFERRED: the start of the cast is the answer
     // of the server, so it comes after both.
@@ -163,5 +180,21 @@ impl WowLuaEnv {
     pub fn press_right_on_world(&self) -> crate::Result<()> {
         cancel(self.rilua_mut().state_mut())?;
         Ok(())
+    }
+
+    /// The left button goes down or up on the world, as in the stock action `CAMERAORSELECTORMOVE`.
+    pub fn click_left_on_world(&self, down: bool) -> crate::Result<()> {
+        let mut lua = self.rilua_mut();
+        if down {
+            press_world(lua.state_mut())?;
+        } else {
+            release_world(lua.state_mut())?;
+        }
+        Ok(())
+    }
+
+    /// Whether the frames under the pointer get no mouse scripts, because a spell waits for a place.
+    pub fn frames_ignore_mouse(&self) -> bool {
+        blocks_frame_mouse(&self.state().borrow())
     }
 }
