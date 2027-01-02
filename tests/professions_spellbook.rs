@@ -256,35 +256,38 @@ fn test_spellbook_item_info_blacksmithing_slot() {
     assert_eq!(spell_id, 2018);
 }
 
+/// The attribute 4:0x8000 of Mining (2576) hides its row on Retail and PTR; Forever does not have it.
 #[test]
-fn test_spellbook_item_info_mining_passive() {
-    let env = env();
-    let (name, is_passive): (String, bool) = env
-        .eval(
+fn the_mining_line_shows_the_passive_rank_only_on_forever() {
+    env()
+        .exec(&format!(
             r#"
-            local n = C_SpellBook.GetNumSpellBookSkillLines()
-            for i = 1, n do
+            local rows = {{}}
+            for i = 1, C_SpellBook.GetNumSpellBookSkillLines() do
                 local line = C_SpellBook.GetSpellBookSkillLineInfo(i)
                 if line.name == "Mining" then
                     for j = 1, line.numSpellBookItems do
                         local info = C_SpellBook.GetSpellBookItemInfo(line.itemIndexOffset + j)
-                        if info.spellID == 2576 then return info.name, info.isPassive end
+                        rows[info.spellID] = info
                     end
                 end
             end
-            return "", false
+            assert(rows[2656] and C_SpellBook.IsSpellKnown(2576))
+            local passive = rows[2576]
+            assert((passive ~= nil) == {})
+            assert(not passive or (passive.name == "Mining" and passive.isPassive))
             "#,
-        )
-        .unwrap();
-    assert_eq!(name, "Mining");
-    assert!(is_passive);
+            cfg!(feature = "client-wowforever")
+        ))
+        .expect("the rows of the Mining line");
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn profession_book_displays_owned_action_spells() {
     with_blizzard_addon_startup_shape(&["Blizzard_ProfessionsBook"], &[], |env, _| {
-        env.exec(r#"
+        env.exec(
+            r#"
             ProfessionsBookFrame:Show()
             local first, second = GetProfessions()
             FormatProfession(PrimaryProfession1, first)
@@ -296,6 +299,8 @@ fn profession_book_displays_owned_action_spells() {
             assert(mine.SpellButton1:IsVisible() and mine.SpellButton2:IsVisible())
             assert(mine.SpellButton1.spellString:GetText() == 'Mining')
             assert(mine.SpellButton2.spellString:GetText() == 'Mining Journal')
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     });
 }

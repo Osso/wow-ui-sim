@@ -65,6 +65,8 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2656), spell(2575), passive(25
 #[cfg(feature = "retail-12-1-5")]
 mod race_book;
 #[cfg(feature = "retail-12-1-5")]
+use race_book::BookRows;
+#[cfg(feature = "retail-12-1-5")]
 pub mod retail;
 
 #[cfg(any(
@@ -106,19 +108,20 @@ pub type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "retail-12-1-5")]
-    let book = retail_book(sim);
+    let book = race_book::of_player(sim, retail_catalogue(sim), BookRows::Shown);
     #[cfg(not(feature = "retail-12-1-5"))]
     let book = class_book::player_book(sim);
     book
 }
 
 #[cfg(feature = "retail-12-1-5")]
-fn retail_book(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
+fn retail_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     let player = &sim.player;
-    match retail::class_catalogue(player.class_index, player.active_spec_index) {
-        Some(catalogue) => race_book::of_player(sim, catalogue),
-        None => &[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE],
-    }
+    retail::class_catalogue(player.class_index, player.active_spec_index).unwrap_or(&[
+        NEUTRAL_GENERAL_LINE,
+        BLACKSMITHING_LINE,
+        MINING_LINE,
+    ])
 }
 
 /// Active spells of the class tab that the player knows.
@@ -127,7 +130,7 @@ pub(crate) fn starter_class_actions(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> + '_ {
     let is_class_line = |line: &&SkillLineData| line.spec_id.is_none();
-    let class_line = retail_book(sim).get(1).filter(is_class_line);
+    let class_line = player_catalogue(sim).get(1).filter(is_class_line);
     class_line
         .into_iter()
         .flat_map(|line| line.spells)
@@ -212,18 +215,26 @@ fn is_found_by_name(spell_id: u32) -> bool {
     !crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
 }
 
-/// A recipe or a mount is known and has no item in the book. Known gap: the `Mount` record flag
+/// The client knows the spell and gives it no row. VERIFIED for the pet lists of Retail and
+/// Forever (clean room answer 279), INFERRED for the book of the player. Mists has the list of
+/// `class_spellbook`; the tables of Era and Wrath do not have the attributes.
+fn has_no_book_row(spell_id: u32) -> bool {
+    crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
+        || crate::spell_lookup::has_flag(spell_id, SpellFlag::NoBookRow)
+}
+
+/// A recipe, a mount or a hidden spell is known and has no item in the book. Known gap: the `Mount` record flag
 /// 0x100, which gives an item, is not in the mount data.
 pub fn has_no_book_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     ACTIVE.separates_known_and_book_spells()
-        && (is_recipe(spell_id) || is_mount_spell(sim, spell_id))
+        && (is_recipe(spell_id) || is_mount_spell(sim, spell_id) || has_no_book_row(spell_id))
 }
 
 /// The known spells of the book lines that `known_spells` does not hold: the catalogue of Retail
 /// and PTR, and the professions of the other clients.
 fn known_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item = u32> {
     #[cfg(feature = "retail-12-1-5")]
-    let lines = player_catalogue(sim);
+    let lines = race_book::of_player(sim, retail_catalogue(sim), BookRows::All);
     #[cfg(not(feature = "retail-12-1-5"))]
     let lines: &'static [SkillLineData] = &class_book::PROFESSION_LINES;
     let own_lines = lines.iter().filter(|line| line.off_spec_id.is_none());

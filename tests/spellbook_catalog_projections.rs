@@ -20,7 +20,7 @@ const BOOK_FACTS: &str = if cfg!(feature = "client-wowforever") {
     "local function find(id)
         return assert(C_SpellBook.FindSpellBookSlotForSpell(id, true, true, true, true), id)
     end
-    local ACTIVE, PASSIVE, OTHER_LINE, OTHER_LINE_OFF_SPEC = find(642), find(82242), find(53563), true
+    local ACTIVE, PASSIVE, OTHER_LINE, OTHER_LINE_OFF_SPEC = find(642), find(183997), find(53563), true
     local HELPFUL, HELPFUL_ID, HARMFUL, SMITH = 2, 8690, find(853), find(2018)
     local SPELL, JUDGE = 35395, 275779
     local SPELL_SLOT, STUN_SLOT, JUDGE_SLOT, PLAIN = find(SPELL), find(853), find(JUDGE), find(642)
