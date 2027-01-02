@@ -2162,6 +2162,8 @@ impl SimState {
     /// The stats follow the equipped items. Forever keeps supplied dodge, parry and defense
     /// inputs (ui63).
     pub fn recompute_player_stats(&mut self) {
+        // A change of the worn items can change the usability of a spell.
+        self.usability_watch.mark_dirty();
         let character = self.player.character();
         let player = &mut self.player;
         #[cfg(feature = "client-wowforever")]

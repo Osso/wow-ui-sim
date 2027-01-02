@@ -161,6 +161,47 @@ fn a_missing_reagent_makes_a_spell_unusable() {
     );
 }
 
+/// Backstab (53) needs a dagger. A Worn Dagger (2092) makes it usable, and a sword does not.
+#[test]
+fn a_spell_needs_a_worn_item_of_its_types() {
+    run(
+        &env(),
+        r#"
+        A_Admin.SetPlayerClass(4)
+        -- On Retail only Subtlety has the spell in its book.
+        if C_SpecializationInfo and GetNumSpecializations and GetNumSpecializations() == 3 then
+            A_Admin.SetSpec(3)
+        end
+        A_Admin.LearnSpell(53)
+        A_Admin.SetActionSlot(1, 53)
+        A_Admin.SetPlayerPower(100000, 100000, 3)
+        A_Admin.SetTarget("Practice target", 20, 1, true)
+        local events = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:RegisterEvent("UNIT_SPELLCAST_FAILED")
+        frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+        frame:SetScript("OnEvent", function(_, event, _, message)
+            events[#events + 1] = event == "UI_ERROR_MESSAGE" and message or event
+        end)
+        local function cast()
+            events = {}
+            CastSpellByID(53)
+            return table.concat(events, ",")
+        end
+        A_Admin.EquipItem(16, 25) -- Worn Shortsword
+        expectSpell(53, 1, false, false)
+        local refused = SPELL_FAILED_EQUIPPED_ITEM_CLASS:format("Daggers") .. ",UNIT_SPELLCAST_FAILED"
+        local result = cast()
+        assert(result == refused, result)
+        A_Admin.EquipItem(16, 2092)
+        expectSpell(53, 1, true, false)
+        result = cast()
+        assert(result == "UNIT_SPELLCAST_SUCCEEDED", result)
+    "#,
+    );
+}
+
 /// Each spell of the seeded main bar must read usable with full power, now or in a form of the class.
 const SEEDED_BAR: &str = r#"
     local function usableInAForm(slot, powerType)

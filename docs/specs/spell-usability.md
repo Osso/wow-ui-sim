@@ -11,6 +11,8 @@ The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookIt
 - [ ] Power: a current pool holds less than the lowest price of an applicable cost. A power type without a pool (Holy Power) is never short.
 - [ ] Form: a spell that needs a [form](shapeshift-forms.md) is `(false,false)` while the player is in none of its forms (INFERRED). A change of the active form marks usability.
 - [ ] Combo points: with game rule 112 a finisher needs [the unit that holds the points](forever-combo-points.md) as the target.
+- [ ] Worn item: a spell that needs an item type (`SpellEquippedItems`, [`data/spell_requirements/`](tooltip-spell-requirements.md)) is `(false,false)` while the player wears none of the types, for example Backstab without a dagger. The cast ends with the error `SPELL_FAILED_EQUIPPED_ITEM_CLASS` and `UNIT_SPELLCAST_FAILED` (INFERRED). A change of the worn items marks usability. Test: `a_spell_needs_a_worn_item_of_its_types`.
+- [ ] The default Protection Paladin of Retail and Mists wears a shield, so his seeded bar is usable. A change of the class keeps the worn items: a hunter without a bow cannot use his shots.
 - [ ] A running spell, category or global cooldown does not change the result. INFERRED on Retail and Mists; PTR and Forever follow Retail.
 - [ ] Era, Anniversary and Wrath use the same rule. Native behaviour is UNKNOWN; INFERRED from vendor code: `ActionButton.lua` draws the result as icon color and the cooldown as a separate sweep, and the Wrath spell book grays an icon only for a disabled cooldown record.
 - [ ] A [supplied classification](action-usability-supplied.md) replaces the rule.

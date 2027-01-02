@@ -13,7 +13,7 @@ mod forever_seeds;
 pub(super) use forever_seeds::titles as forever_titles;
 
 pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
-    let worn = CLIENT_ITEMS.worn.iter();
+    let worn = CLIENT_ITEMS.armor.iter().chain(CLIENT_ITEMS.hands);
     worn.map(|&(slot, id)| (slot, EquippedItem::new(id)))
         .collect()
 }

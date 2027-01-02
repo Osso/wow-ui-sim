@@ -71,9 +71,9 @@ Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRe
 - [ ] INFERRED: the global cooldown of the spell starts after `START_AUTOREPEAT_SPELL`.
 - [ ] A cast of the active auto repeat during a cooldown that is longer than the queue window: on Mists it ends without an event and the repeat goes on (VERIFIED; INFERRED on Era and Anniversary). On Retail, PTR and Forever it is an ordinary failure, which stops the repeat (INFERRED).
 - [ ] `IsAutoRepeatAction` is true for a slot whose spell, item or macro result is the active auto repeat ([contract](action-repeat-active.md)). The stock button then shows its check mark and flashes.
-- [ ] It needs its weapon: a wand for Shoot, a bow, gun or crossbow for Auto Shot (`SpellEquippedItems`, `data/spell_requirements/`). Without it the cast ends with the error `SPELL_FAILED_EQUIPPED_ITEM_CLASS` and `UNIT_SPELLCAST_FAILED` (INFERRED).
+- [ ] It needs its weapon, [as each other spell](spell-usability.md): a wand for Shoot, a bow, gun or crossbow for Auto Shot (`SpellEquippedItems`, `data/spell_requirements/`). Without it the cast ends with the error `SPELL_FAILED_EQUIPPED_ITEM_CLASS` and `UNIT_SPELLCAST_FAILED` (INFERRED).
 - [ ] Another spell of the player stops Shoot with `STOP_AUTOREPEAT_SPELL` after its send. Auto Shot goes on, and an item stops neither (INFERRED).
-- Not modelled: the shots, and the weapon that another spell needs, for example a dagger for Backstab.
+- Not modelled: the shots.
 
 ## Click
 
