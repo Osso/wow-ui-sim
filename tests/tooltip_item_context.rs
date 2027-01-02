@@ -537,14 +537,15 @@ fn missing_variant_keys_preserve_base_without_cross_context_or_nearest_scale() {
     );
 }
 
-/// Without a host level, the bonus trees of the item decide: a Normal raid drop has the level 597
-/// (Wowhead, 2027-01-01).
+/// Without a host level, the bonus trees of the item decide. The drop of a Normal raid had the level
+/// 597 before the levels of patch 12.0, which is 86 now: Wowhead (2027-01-01) has 86 for the bonus
+/// lists 1498 and 10255, which also give 597. With the list 10273 it shows 597 without the conversion.
 #[cfg(feature = "retail-12-1-5")]
 #[test]
 fn a_context_without_a_host_level_gives_the_level_of_the_source() {
     probe(
         &seeded_env(),
-        "local data=C_TooltipInfo.GetItemByID(211995,nil,3); local level; for _,line in ipairs(data.lines) do if line.type == 31 then level = line.itemLevel end end; assert(level == 597, tostring(level))",
+        "local data=C_TooltipInfo.GetItemByID(211995,nil,3); local level; for _,line in ipairs(data.lines) do if line.type == 31 then level = line.itemLevel end end; assert(level == 86, tostring(level))",
     );
 }
 
