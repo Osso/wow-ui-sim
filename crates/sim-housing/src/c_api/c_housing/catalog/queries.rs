@@ -4,6 +4,8 @@ use super::HousingCatalogEntryID;
 use super::input::{
     read_entry_id, read_integer_field, read_public_integer, read_selector, read_variant_id,
 };
+#[cfg(modern_retail_api)]
+use super::market_inputs::query_filter_groups;
 use super::search::{SearchParameters, count_stored, find_entries};
 use super::snapshot;
 use crate::c_api::helpers::ensure_namespace;
@@ -49,16 +51,21 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
     install_searcher_factory(state, Val::Table(namespace))
 }
 
+/// The Classic clients have no catalog tags.
+#[cfg(not(modern_retail_api))]
+fn query_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
+    let groups = crate::lua_api::methods::create_table(state);
+    state.push(groups);
+    Ok(1)
+}
+
 fn install_searcher_factory(state: &mut LuaState, namespace: Val) -> LuaResult<()> {
     let factory = state.load(include_str!("searcher.lua"))?;
     let call_base = state.top;
     state.push(Val::Function(factory.gc_ref()));
     let natives: [(&'static str, rilua::RustFn); 3] = [
         ("HousingCatalogSearchItems", search_items),
-        (
-            "HousingCatalogFilterGroups",
-            super::market_inputs::query_filter_groups,
-        ),
+        ("HousingCatalogFilterGroups", query_filter_groups),
         ("HousingCatalogDeferUpdate", defer_update),
     ];
     for (name, native) in natives {

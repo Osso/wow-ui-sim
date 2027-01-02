@@ -2,6 +2,7 @@
 //! `tools/gen_friendships.py` writes the table from the client tables. The other clients have neither here.
 
 use crate::client_profile::ACTIVE;
+use crate::lua_api::SimState;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -68,6 +69,20 @@ pub fn companion(id: u32) -> Option<&'static Companion> {
 
 pub fn companions() -> impl Iterator<Item = (u32, &'static Companion)> {
     ROWS.companions.iter().map(|(&id, row)| (id, row))
+}
+
+/// The companion that the host supplied as the present one.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+pub fn current_companion_id(sim: &SimState) -> Option<u32> {
+    sim.scenario_observations
+        .interaction_catalog
+        .current_companion_id
+}
+
+/// The Classic clients have no Delves.
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
+pub fn current_companion_id(_: &SimState) -> Option<u32> {
+    None
 }
 
 /// The companion of the newest season.

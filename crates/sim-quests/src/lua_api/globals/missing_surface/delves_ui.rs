@@ -5,7 +5,7 @@ use crate::lua_api::methods::{create_string, create_table, registry_get, registr
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use sim_base::friendships::{Companion, companion};
+use sim_base::friendships::{Companion, companion, current_companion_id};
 
 const ACTIVE_TIER_REGISTRY_KEY: &str = "__wow_C_DelvesUI_active_tier";
 const DEFAULT_ACTIVE_TIER: i32 = 4;
@@ -139,8 +139,9 @@ fn get_companion_info_for_active_player(state: &mut LuaState) -> LuaResult<u32> 
 fn companion_argument(state: &LuaState, index: i32) -> LuaResult<Option<&'static Companion>> {
     let id = Option::<u32>::from_stack(state, index)?;
     let sim = crate::lua_api::methods::borrow_state(state)?;
-    let catalog = &sim.scenario_observations.interaction_catalog;
-    Ok(id.or(catalog.current_companion_id).and_then(companion))
+    Ok(id
+        .or_else(|| current_companion_id(&sim))
+        .and_then(companion))
 }
 
 /// The only node of a companion tree that selects a subtree.

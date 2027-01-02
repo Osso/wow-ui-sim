@@ -16,6 +16,7 @@ use crate::traits::{
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::friendships::{companion, current_companion_id};
 use sim_base::lua_api::globals::missing_surface::traits::MUTUALLY_EXCLUSIVE;
 use sim_base::lua_api::globals::missing_surface::traits::REQUIRED_FOR_AVAILABILITY;
 use sim_base::lua_api::globals::missing_surface::traits::SUFFICIENT_FOR_AVAILABILITY;
@@ -576,10 +577,7 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
     }
     if config_id == DELVES_COMPANION_CONFIG_ID {
         let sim = borrow_state(state).ok()?;
-        let catalog = &sim.scenario_observations.interaction_catalog;
-        let row = catalog
-            .current_companion_id
-            .and_then(sim_base::friendships::companion);
+        let row = current_companion_id(&sim).and_then(companion);
         return row.map(|row| row.trait_tree);
     }
 

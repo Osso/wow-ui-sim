@@ -29,7 +29,6 @@ pub mod spell_lookup;
 #[cfg(feature = "client-wowforever")]
 pub use c_api::forever_talents::catalog as traits;
 #[cfg(not(feature = "client-wowforever"))]
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use sim_data::traits;
 pub use sim_data::ui_maps;
 pub mod widget;
