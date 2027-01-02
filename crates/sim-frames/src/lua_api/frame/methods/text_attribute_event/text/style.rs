@@ -552,21 +552,22 @@ pub(crate) fn get_scale_animation_mode(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// `SetSmoothScaling`; XML `smoothScaling` calls it in every profile.
+/// Only the drawn text changes: the stored height and the rectangle stay (answer 288).
 pub fn set_smooth_scaling(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     let Val::Bool(enabled) = value else {
         return Err(rilua::runtime_error("SetSmoothScaling requires a boolean"));
     };
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let frame = sim
-            .widgets
-            .get_mut_visual(id)
-            .ok_or_else(|| rilua::runtime_error("FontString frame no longer exists"))?;
-        frame.set_smooth_scaling(enabled);
+    let mut sim = borrow_state_mut(state)?;
+    let current = sim.widgets.get(id);
+    if current.is_some_and(|frame| frame.font_string_smooth_scaling == enabled) {
+        return Ok(0);
     }
-    refresh_after_measurement_input_change(state, id, MeasurementInputChange::SmoothScaling);
+    sim.widgets
+        .get_mut_visual(id)
+        .ok_or_else(|| rilua::runtime_error("FontString frame no longer exists"))?
+        .set_smooth_scaling(enabled);
     Ok(0)
 }
 

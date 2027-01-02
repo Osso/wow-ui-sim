@@ -237,8 +237,6 @@ pub enum MeasurementInputChange {
     /// The effective scale or the screen: a string height measured at the same
     /// face size and window stays (answer 288).
     Scale,
-    /// `SetSmoothScaling`: a stored string height stays (answer 288).
-    SmoothScaling,
 }
 
 impl MeasurementInputChange {
@@ -275,9 +273,7 @@ pub fn refresh_after_measurement_input_change(
     }
     let mark_rect_dirty = !matches!(change, MeasurementInputChange::HeightPreservingRect);
     let string_height = match change {
-        MeasurementInputChange::TextScale | MeasurementInputChange::SmoothScaling => {
-            stored_or_measured_height
-        }
+        MeasurementInputChange::TextScale => stored_or_measured_height,
         _ => measure_text_height,
     };
     update_auto_text_height(state, id, mark_rect_dirty, string_height);
