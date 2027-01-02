@@ -418,12 +418,23 @@ fn trusted_onload_creates_clean_callbacks_from_an_addon_constructor() {
         r#"
         local function addon()
             local frame = CreateFrame('Frame', nil, UIParent, 'TrustedOnLoadOrigin')
+            frame:SetID(4711)
             assert(not issecure(), 'OnLoad changed constructor taint')
-            return frame.readTrust
         end
         debug.setobjecttaint(addon, 'OnLoadConstructorAddon')
-        local readTrust = addon()
-        assert(securecallfunction(readTrust), 'trusted OnLoad tainted its deferred callback')
+        addon()
+    "#,
+    )
+    .unwrap();
+    // A new chunk: the one that called the add-on function keeps its source (answer 625).
+    env.exec(
+        r#"
+        local frame
+        for _, child in ipairs({UIParent:GetChildren()}) do
+            if child:GetID() == 4711 then frame = child end
+        end
+        assert(issecurevariable(frame, 'readTrust'), 'trusted OnLoad tainted its field')
+        assert(frame.readTrust(), 'trusted OnLoad tainted its deferred callback')
     "#,
     )
     .unwrap();
