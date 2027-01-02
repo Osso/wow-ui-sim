@@ -10,7 +10,7 @@ use super::attachments::{
     AttachmentSource, anchor_texture, attachment_row, set_attachment_texture_source,
     store_attachment, texture_argument,
 };
-use super::line_frames::{record_next_left_row, tooltip_line_frame};
+use super::line_frames::{ensure_row_pair, tooltip_line_frame};
 use super::sizing::anchor_row_after_image;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::tooltip::TooltipAttachment;
@@ -52,7 +52,7 @@ pub(super) fn attach_to_row(
     let rows = RowsAtImage {
         previous: tooltip_line_frame(state, tooltip_id, false, row)?,
         left: tooltip_line_frame(state, tooltip_id, false, row + 1)?,
-        next: record_next_left_row(state, tooltip_id, row + 2)?,
+        next: Some(ensure_row_pair(state, tooltip_id, row + 2)?.0),
     };
     let mut sim = borrow_state_mut(state)?;
     let width = show_image(&mut sim, texture_id, source, coords);
