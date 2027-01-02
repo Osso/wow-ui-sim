@@ -269,7 +269,7 @@ fn item_link(
     difficulty: u32,
 ) -> LuaResult<String> {
     use sim_base::c_api::item_descriptor::{ItemDescriptor, ItemModifier, ParsedItemLink, tables};
-    use sim_base::c_api::item_spell::c_item::{LINK_CHARACTER, item_link};
+    use sim_base::c_api::item_spell::c_item::{item_link, link_character};
     use sim_base::c_api::map_difficulty::{content_tuning_at, selected_item_context};
 
     let Some(item) = item else {
@@ -291,7 +291,8 @@ fn item_link(
         descriptor,
         ..ParsedItemLink::default()
     };
-    Ok(item_link(item, &link.payload(LINK_CHARACTER)))
+    let sim = borrow_state(state)?;
+    Ok(item_link(item, &link.payload(link_character(&sim))))
 }
 
 /// UNKNOWN for these clients: the fields after the item ID.

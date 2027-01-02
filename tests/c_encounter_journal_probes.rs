@@ -669,7 +669,10 @@ fn the_loot_link_has_the_level_of_the_difficulty() {
             assert(levelLine(C_TooltipInfo.GetItemByID(249343, nil, context)) == level, context)
         end
         local plain = C_EncounterJournal.GetLootInfo(249343).link
-        assert(plain:find(':70:::1:3524:', 1, true) and not plain:find(':28:', 1, true), plain)
+        local specialization = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
+        local character = '::::::::' .. UnitLevel('player') .. ':' .. specialization
+        assert(plain:find(character .. ':::1:3524:', 1, true), plain)
+        assert(not plain:find(':28:', 1, true), plain)
         "#,
     )
     .expect("the levels of the difficulties");
