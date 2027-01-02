@@ -1,11 +1,13 @@
 # Cooldown viewer availability
 
-`C_CooldownViewer.IsCooldownViewerAvailable()` exposes explicit environment-local availability and reason. Cached API metadata and 11.1.7 notes specify the bool/string returns, not a native eligibility algorithm. [C API architecture](../lua-api.md) describes the runtime boundary.
+`C_CooldownViewer.IsCooldownViewerAvailable()` gives the availability and its reason. [C API architecture](../lua-api.md) describes the runtime boundary.
 
 ## What it must do
 
 - [ ] Return exactly two non-nil values: boolean `isAvailable`, string `failureReason`.
-- [ ] Model unsupplied state as `(false, "Availability not supplied")`; this default is simulator policy, not a native failure string.
+- [x] Retail and PTR: player condition set 34 ([key of a set](encounter-journal-availability.md)) decides. VERIFIED rows: level 10, else false and "Requires level 10". Without a player: false and "".
+- [ ] Forever has no set 34, and its native answer is not known. Until then it gives `(false, "Availability not supplied")`; this is simulator policy.
+- [x] A supplied answer replaces the condition.
 - [ ] Preserve supplied boolean and exact reason, including empty strings, Unicode and whitespace; infer nothing from class/spec, cooldown catalog, settings or UI presence.
 - [ ] Read live environment state on every query, including retained function references; isolate environments.
 - [ ] Allow ordinary tainted zero-argument queries; native secret-return classification remains unknown.

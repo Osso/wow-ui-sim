@@ -93,14 +93,12 @@ fn cfactory_m2_forever_cooldown_viewer_reports_supplied_availability() {
     "#,
     )
     .unwrap();
-    env.state()
-        .borrow_mut()
-        .cooldown_viewer_availability
-        .is_available = true;
-    env.state()
-        .borrow_mut()
-        .cooldown_viewer_availability
-        .failure_reason = "Host supplied".into();
+    env.state().borrow_mut().cooldown_viewer_availability = Some(
+        wow_ui_sim::c_api::c_cooldown_viewer::CooldownViewerAvailability {
+            is_available: true,
+            failure_reason: "Host supplied".into(),
+        },
+    );
     env.exec(
         r#"
         local available, reason = C_CooldownViewer.IsCooldownViewerAvailable()

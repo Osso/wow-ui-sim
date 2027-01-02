@@ -59,7 +59,7 @@ fn spell_fixture() -> DamageMeterCombatSpell {
 
 fn install_fixture(env: &WowLuaEnv) {
     let input = DamageMeterInput {
-        available: true,
+        available: Some(true),
         failure_reason: String::new(),
         available_sessions: vec![DamageMeterAvailableCombatSession {
             session_id: SESSION_ID,
@@ -133,8 +133,6 @@ fn damage_meter_empty_input_has_no_fabricated_records() {
     assert_query(
         &env,
         r#"
-        local available, reason = C_DamageMeter.IsDamageMeterAvailable()
-        assert(available == false and type(reason) == "string")
         assert(#C_DamageMeter.GetAvailableCombatSessions() == 0)
         assert(C_DamageMeter.GetSessionDurationSeconds(Enum.DamageMeterSessionType.Current) == nil)
         assertEmptySession(C_DamageMeter.GetCombatSessionFromID(0, Enum.DamageMeterType.DamageDone))
@@ -143,6 +141,23 @@ fn damage_meter_empty_input_has_no_fabricated_records() {
         assertEmptyDetails(C_DamageMeter.GetCombatSessionSourceFromType(Enum.DamageMeterSessionType.Current, Enum.DamageMeterType.DamageDone, nil, nil))
     "#,
     );
+}
+
+#[test]
+fn damage_meter_without_supplied_answer_follows_the_player_condition() {
+    let env = WowLuaEnv::new().expect("DamageMeter environment");
+    let read = |level| -> (bool, String) {
+        env.state().borrow_mut().player.level = level;
+        env.eval("return C_DamageMeter.IsDamageMeterAvailable()")
+            .unwrap()
+    };
+    let answer = |available, reason: &str| (available, reason.to_owned());
+    let expected = if cfg!(feature = "client-wowforever") {
+        (answer(false, ""), answer(false, ""))
+    } else {
+        (answer(false, "Requires level 10"), answer(true, ""))
+    };
+    assert_eq!((read(9), read(10)), expected);
 }
 
 #[test]

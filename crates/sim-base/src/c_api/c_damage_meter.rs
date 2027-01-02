@@ -9,7 +9,8 @@ use std::collections::HashMap;
 /// Empty/disabled default and explicit type bindings are simulator inferences.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DamageMeterInput {
-    pub available: bool,
+    /// A supplied answer. Without it the player condition of the client decides.
+    pub available: Option<bool>,
     pub failure_reason: String,
     pub available_sessions: Vec<DamageMeterAvailableCombatSession>,
     /// DamageMeterSessionType numeric value -> explicitly supplied session ID.

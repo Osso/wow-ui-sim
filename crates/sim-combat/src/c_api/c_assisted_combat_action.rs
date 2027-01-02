@@ -12,6 +12,7 @@ use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::c_api::player_conditions::requires_level_10;
 use std::collections::BTreeSet;
 
 const TABLE: &str = include_str!("../../../../data/assisted_combat.tsv");
@@ -89,15 +90,13 @@ fn rotation_spells(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// The player condition 35 of the client and the text of its failure. Retail and PTR: level 10, no test of a
-/// rotation. Forever: an expression that is always false. INFERRED: the identifier of a failure without a text.
+/// The player condition set 35 of the client. Retail and PTR: level 10, no test of a rotation. Forever: an expression
+/// that is always false. INFERRED: the identifier of a failure without a text.
 fn availability(sim: &SimState) -> (bool, &'static str) {
-    let level = sim.player.level;
     match ACTIVE {
-        _ if !sim.player.present => (false, ""),
-        ClientProfile::Retail | ClientProfile::Ptr if level < 10 => (false, "Requires level 10"),
-        ClientProfile::WowForever => (false, "INVALID_PLAYER_CONDITION"),
-        _ => (true, ""),
+        ClientProfile::Retail | ClientProfile::Ptr => requires_level_10(sim),
+        ClientProfile::WowForever if sim.player.present => (false, "INVALID_PLAYER_CONDITION"),
+        _ => (sim.player.present, ""),
     }
 }
 

@@ -537,7 +537,7 @@ fn build_panel_damage_meter_input() -> DamageMeterInput {
         source_creature_id: source.source_creature_id,
     };
     DamageMeterInput {
-        available: true,
+        available: Some(true),
         failure_reason: String::new(),
         available_sessions: vec![DamageMeterAvailableCombatSession {
             session_id: SESSION_ID,

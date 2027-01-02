@@ -35,18 +35,9 @@ pub struct GroupBuffItem {
     pub is_known: bool,
 }
 
-/// Explicit host availability, not a class/spec eligibility inference.
+/// A supplied answer that replaces the player condition of the client.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CooldownViewerAvailability {
     pub is_available: bool,
     pub failure_reason: String,
-}
-
-impl Default for CooldownViewerAvailability {
-    fn default() -> Self {
-        Self {
-            is_available: false,
-            failure_reason: "Availability not supplied".to_owned(),
-        }
-    }
 }

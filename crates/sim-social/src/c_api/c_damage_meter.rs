@@ -1,4 +1,6 @@
 use super::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::SimState;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -10,6 +12,7 @@ pub use sim_base::c_api::c_damage_meter::DamageMeterCombatSource;
 pub use sim_base::c_api::c_damage_meter::DamageMeterCombatSpell;
 pub use sim_base::c_api::c_damage_meter::DamageMeterCombatSpellUnitDetails;
 pub use sim_base::c_api::c_damage_meter::DamageMeterSourceKey;
+use sim_base::c_api::player_conditions::requires_level_10;
 
 mod snapshot;
 
@@ -34,14 +37,21 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn is_available(state: &mut LuaState) -> LuaResult<u32> {
-    let (available, reason) = {
-        let sim = borrow_state(state)?;
-        (
-            sim.damage_meter.available,
-            sim.damage_meter.failure_reason.clone(),
-        )
+/// The supplied answer, else the player condition set 36 of Retail and PTR. Forever has no such set, and its native
+/// answer is not known.
+fn availability(sim: &SimState) -> (bool, String) {
+    if let Some(available) = sim.damage_meter.available {
+        return (available, sim.damage_meter.failure_reason.clone());
+    }
+    let (available, reason) = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => requires_level_10(sim),
+        _ => (false, ""),
     };
+    (available, reason.to_owned())
+}
+
+fn is_available(state: &mut LuaState) -> LuaResult<u32> {
+    let (available, reason) = availability(&*borrow_state(state)?);
     state.push(Val::Bool(available));
     let reason = create_string(state, &reason);
     state.push(reason);

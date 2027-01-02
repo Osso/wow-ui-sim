@@ -483,6 +483,7 @@ pub mod numeric_formatter;
 pub mod numeric_rule_formatter;
 pub mod on_update_modes;
 pub mod permanent_shims;
+pub mod player_conditions;
 pub mod private_aura_anchors;
 pub mod private_aura_data;
 #[cfg(not(feature = "client-wrath"))]

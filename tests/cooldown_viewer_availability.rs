@@ -6,17 +6,17 @@ use wow_ui_sim::c_api::c_cooldown_viewer::CooldownViewerAvailability;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::paths::default_blizzard_ui_addons_path;
 
-const UNSUPPLIED_REASON: &str = "Availability not supplied";
+const HOST_REASON: &str = "Host closed";
 
 fn new_env() -> WowLuaEnv {
     WowLuaEnv::new().expect("initialize independent availability environment")
 }
 
 fn supply_availability(env: &WowLuaEnv, is_available: bool, failure_reason: &str) {
-    env.state().borrow_mut().cooldown_viewer_availability = CooldownViewerAvailability {
+    env.state().borrow_mut().cooldown_viewer_availability = Some(CooldownViewerAvailability {
         is_available,
         failure_reason: failure_reason.to_owned(),
-    };
+    });
 }
 
 fn query_availability(env: &WowLuaEnv) -> (bool, String) {
@@ -112,11 +112,20 @@ fn availability_zero_argument_query_returns_exactly_bool_and_string() {
 }
 
 #[test]
-fn availability_unsupplied_state_is_explicitly_unavailable() {
-    assert_eq!(
-        query_availability(&new_env()),
-        (false, UNSUPPLIED_REASON.to_owned())
-    );
+fn availability_without_supplied_answer_follows_the_player_condition() {
+    let env = new_env();
+    let read = |level| {
+        env.state().borrow_mut().player.level = level;
+        query_availability(&env)
+    };
+    let answer = |available, reason: &str| (available, reason.to_owned());
+    let expected = if cfg!(feature = "client-wowforever") {
+        let unknown = answer(false, "Availability not supplied");
+        (unknown.clone(), unknown)
+    } else {
+        (answer(false, "Requires level 10"), answer(true, ""))
+    };
+    assert_eq!((read(9), read(10)), expected);
 }
 
 #[test]
@@ -140,7 +149,7 @@ fn availability_existing_function_reads_live_host_state_on_fresh_queries() {
     env.exec("savedAvailabilityQuery = C_CooldownViewer.IsCooldownViewerAvailable")
         .expect("retain real query without replacing it");
     for (available, reason) in [
-        (false, UNSUPPLIED_REASON),
+        (false, HOST_REASON),
         (true, ""),
         (false, "Host state changed"),
     ] {
@@ -166,9 +175,12 @@ fn availability_state_is_isolated_between_live_and_new_environments() {
         query_availability(&second),
         (false, "Second environment only".to_owned())
     );
-    assert_eq!(
-        query_availability(&new_env()),
-        (false, UNSUPPLIED_REASON.to_owned())
+    assert!(
+        new_env()
+            .state()
+            .borrow()
+            .cooldown_viewer_availability
+            .is_none()
     );
 }
 
@@ -201,7 +213,7 @@ fn availability_actual_settings_and_bounded_visibility_consume_live_state() {
     load_settings_predicate(&env);
     load_bounded_visibility_consumer(&env);
     for (available, reason) in [
-        (false, UNSUPPLIED_REASON),
+        (false, HOST_REASON),
         (true, ""),
         (false, "Host gate closed: exact reason |n Δ"),
     ] {

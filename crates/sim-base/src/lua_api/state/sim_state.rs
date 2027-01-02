@@ -1117,7 +1117,8 @@ pub struct SimState {
     pub cooldown_viewer_group_buffs: Vec<crate::c_api::c_cooldown_viewer::GroupBuffItem>,
     pub cooldown_viewer_layout_data: String,
     /// Explicit supplied availability; independent of cooldown catalog and UI settings.
-    pub cooldown_viewer_availability: crate::c_api::c_cooldown_viewer::CooldownViewerAvailability,
+    pub cooldown_viewer_availability:
+        Option<crate::c_api::c_cooldown_viewer::CooldownViewerAvailability>,
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub last_sound_request: Option<crate::c_api::c_sound::PlaySoundRequest>,
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
