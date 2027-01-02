@@ -14,7 +14,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 - [ ] An admitted connected LFD lock request produces the original lock-info-received event on a later timer tick. Player and party requests before the same tick coalesce; later requests can produce a new reply. No lock data is fabricated (INFERRED). The reply sends `LFG_LOCK_INFO_RECEIVED`, then `LFG_UPDATE_RANDOM_INFO`.
 - [ ] Each world entry requests the player locks before PLAYER_ENTERING_WORLD, without the throttle and without the party request (VERIFIED on Mists and Retail, clean room answer 645). Its reply comes after PLAYER_ENTERING_WORLD (INFERRED). Without a connection there is no reply.
 - [ ] `RequestLFDPlayerLockInfo` and `RequestLFDPartyLockInfo` return true if the throttle admits the call, else false: one call in 1 s and two in 10 s, in fixed windows, separate for the player and the party. The 1 s window is used up also when the 10 s window refuses (VERIFIED on Mists and Retail; seconds INFERRED)
-- [ ] WoW Forever uses the shared social and mailbox scenario only; expansion-specific Retail data is not introduced there.
+- [ ] WoW Forever has the shared social and mailbox scenario, a level 20 character in Westfall, the reputation list of an Alliance character (names, headers and texts of `Faction.csv` 1.60.1.70707; standings are a scenario choice) and two bank tabs with items. Expansion-specific Retail data is not introduced there.
 
 ## How it works
 
