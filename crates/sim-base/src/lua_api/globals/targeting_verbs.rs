@@ -103,7 +103,8 @@ fn resolve_enemy_token<'a>(
     st: &'a crate::lua_api::state::SimState,
     token: &str,
 ) -> Option<Cow<'a, TargetInfo>> {
-    let idx = token
+    let listed = st.soft_targets.unit(token).unwrap_or(token);
+    let idx = listed
         .strip_prefix("enemy")
         .and_then(|rest| rest.parse::<usize>().ok())
         .and_then(|n| n.checked_sub(1))?;
@@ -113,7 +114,7 @@ fn resolve_enemy_token<'a>(
     (idx == 0).then(|| Cow::Owned(default_enemy_target_info()))
 }
 
-/// The GUID of `enemyN`.
+/// The GUID of `enemyN`, or of a soft unit that is only in the list of enemies.
 pub fn listed_enemy_guid(st: &crate::lua_api::state::SimState, token: &str) -> Option<String> {
     resolve_enemy_token(st, token).map(|enemy| enemy.guid.clone())
 }

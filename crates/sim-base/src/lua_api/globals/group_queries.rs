@@ -69,8 +69,8 @@ fn listed_enemy<'a>(
     st: &'a crate::lua_api::state::SimState,
     unit: &str,
 ) -> Option<std::borrow::Cow<'a, sim_input::TargetInfo>> {
-    let listed = st.soft_targets.unit(unit)?;
-    super::targeting_verbs::unit_record(st, listed).filter(|found| found.is_enemy)
+    st.soft_targets.unit(unit)?;
+    super::targeting_verbs::unit_record(st, unit).filter(|found| found.is_enemy)
 }
 
 /// The name of a unit, or `None` if there is no such unit now. A unit without a known name is

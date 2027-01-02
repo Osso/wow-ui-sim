@@ -136,7 +136,9 @@ pub fn resolve_pointer<'a>(sim: &'a SimState, unit: &'a str) -> &'a str {
     let pointed = if unit.eq_ignore_ascii_case("mouseover") {
         sim.mouseover.unit()
     } else {
-        sim.soft_targets.unit(unit)
+        // A unit of the enemy list has no token of its own.
+        let soft = sim.soft_targets.unit(unit);
+        soft.filter(|token| !token.starts_with("enemy"))
     };
     pointed.unwrap_or(unit)
 }
