@@ -93,7 +93,7 @@ supervisor exits without a child exit record, the launcher reports the unit as
 lost and keeps the lease because the child may still run. Verify that the worker
 and Cargo have stopped before manually releasing with `--release --slot N
 --owner OWNER`.
-The launcher checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and
+Before it claims a slot, the launcher checks `capacity.sh` once with `CAPACITY_ID` from `--capacity-id` and
 refuses anything except a literal `ADD` verdict. It does not poll for admission.
 For the pre-claim check, use the same `CAPACITY_ID` and
 `CAPACITY_GUARANTEE=$HOME/.cache/wow-ui-sim-targets/slot-` as the launcher.

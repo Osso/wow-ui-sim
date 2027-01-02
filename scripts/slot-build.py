@@ -2168,8 +2168,6 @@ def validate_launch(args, parser, cargo):
 def start_slot_worker(args, parser, cargo, selected_slot, target):
     worktree = args.worktree.resolve()
     cargo = with_lane_jobs(cargo, args.jobs)
-    check_host_memory()
-    check_capacity(args.capacity_id)
     check_owner(target, args.owner)
     prepare_source_mount(source_mount(target))
     if Path(args.unit).name != args.unit or args.unit in {".", ".."}:
@@ -2191,6 +2189,8 @@ def start_slot_worker(args, parser, cargo, selected_slot, target):
 
 def launch_slot_build(args, parser, cargo):
     validate_launch(args, parser, cargo)
+    check_host_memory()
+    check_capacity(args.capacity_id)
     if args.slot in (None, "auto"):
         selected_slot = claim_auto_slot(args.owner)
         claimed_here = True

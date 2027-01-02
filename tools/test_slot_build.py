@@ -1010,18 +1010,39 @@ class SlotBuildTests(unittest.TestCase):
         with patch.object(self.module, "TARGET_ROOT", self.slot), \
                 patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
                 patch.object(self.module, "check_host_memory"), \
-                patch.object(self.module, "check_capacity",
-                             side_effect=ValueError("capacity refused")), \
+                patch.object(self.module, "check_capacity"), \
+                patch.object(self.module, "prepare_source_mount",
+                             side_effect=ValueError("mount refused")), \
                 patch.object(self.module, "launch_unit") as launch:
-            with self.assertRaisesRegex(ValueError, "capacity refused"):
+            with self.assertRaisesRegex(ValueError, "mount refused"):
                 self.module.main(["--slot", "3", "--worktree", str(worktree),
-                                  "--unit", "capacity-fail", "--owner", "lane-owner",
+                                  "--unit", "mount-fail", "--owner", "lane-owner",
                                   "--capacity-id", "cap", "--",
                                   "/usr/bin/cargo", "test", "--no-run",
                                   "--message-format=json"])
         launch.assert_not_called()
         self.assertFalse((target / ".owner").exists())
         self.assertEqual((target / ".owner.released.lane-owner").read_text(), "lane-owner")
+
+    def test_capacity_refusal_claims_no_slot(self):
+        worktree = self.slot / "worktree"
+        worktree.mkdir()
+        target = self.slot / "slot-3"
+        with patch.object(self.module, "TARGET_ROOT", self.slot), \
+                patch.object(self.module, "SOURCE_ROOT", self.slot / "mounts"), \
+                patch.object(self.module, "check_host_memory"), \
+                patch.object(self.module, "check_capacity",
+                             side_effect=ValueError("capacity refused")), \
+                patch.object(self.module, "launch_unit") as launch:
+            with self.assertRaisesRegex(ValueError, "capacity refused"):
+                self.module.main(["--slot", "3", "--worktree", str(worktree),
+                                  "--unit", "capacity-fail", "--owner", "lane-owner",
+                                  "--capacity-id", "cap", "--retain-lease", "--",
+                                  "/usr/bin/cargo", "test", "--no-run",
+                                  "--message-format=json"])
+        launch.assert_not_called()
+        self.assertFalse((target / ".owner").exists())
+        self.assertFalse((target / ".owner.released.lane-owner").exists())
 
     def test_run_claims_executes_and_releases_even_on_failure(self):
         target = self.slot / "slot-3"
