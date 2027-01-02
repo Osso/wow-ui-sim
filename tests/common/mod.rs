@@ -32,6 +32,8 @@ pub mod placed_decor;
 pub mod player_cast;
 #[cfg(target_os = "linux")]
 pub(crate) mod prefork_process;
+#[cfg(feature = "client-retail")]
+pub(crate) mod publication_sweep;
 pub mod spell_tooltip;
 #[cfg(feature = "client-retail")]
 pub mod store_catalog_fixture;

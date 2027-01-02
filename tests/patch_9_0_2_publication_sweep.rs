@@ -1,8 +1,7 @@
 //! Publication/absence only: no signature, output, security, or behavior parity claim.
 #![cfg(feature = "client-retail")]
 
-#[path = "common/publication_sweep.rs"]
-mod sweep;
+use crate::common::publication_sweep as sweep;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 

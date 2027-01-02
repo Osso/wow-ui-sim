@@ -3,8 +3,7 @@
 #![cfg(feature = "client-retail")]
 
 #[cfg(feature = "optional-tests")]
-#[path = "common/publication_sweep.rs"]
-mod sweep;
+use crate::common::publication_sweep as sweep;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
