@@ -5,6 +5,7 @@ use crate::c_api::item_descriptor::LinkCharacter;
 use crate::items::ItemInfo;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::group_queries::relationships::range_refused;
+use crate::lua_api::globals::missing_surface::traits::player_spec_id;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::val_to_string;
@@ -53,22 +54,25 @@ pub fn parse_item_id_key(state: &LuaState, value: Val) -> Option<u32> {
     parse_item_id_from_val(state, value).map(|id| id as u32)
 }
 
-/// The level and the specialization in the links that the simulator builds.
-pub const LINK_CHARACTER: LinkCharacter = LinkCharacter {
-    level: 80,
-    specialization: 70,
-};
+/// The level and the specialization of the player, for the links that the simulator builds.
+pub fn link_character(sim: &SimState) -> LinkCharacter {
+    LinkCharacter {
+        level: sim.player.level as u32,
+        specialization: player_spec_id(sim).unwrap_or_default(),
+    }
+}
 
 /// Payload fields after the item ID: enchant, four gems, suffix, unique ID, level, ...
-pub const DEFAULT_LINK_FIELDS: [i64; 18] = {
+pub fn new_link_fields(sim: &SimState) -> [i64; 18] {
+    let character = link_character(sim);
     let mut fields = [0; 18];
-    fields[7] = LINK_CHARACTER.level as i64;
-    fields[8] = LINK_CHARACTER.specialization as i64;
+    fields[7] = i64::from(character.level);
+    fields[8] = i64::from(character.specialization);
     fields
-};
+}
 
 pub fn item_link_for_id(sim: &SimState, item_id: u32) -> Option<String> {
-    item_link_with_fields(sim, item_id, &DEFAULT_LINK_FIELDS)
+    item_link_with_fields(sim, item_id, &new_link_fields(sim))
 }
 
 /// Shared item-link formatter with explicit, unnamed payload fields.

@@ -988,7 +988,8 @@ fn assert_best_quality_choices(env: &WowLuaEnv, quest_id: i32) {
         assert(index == 1 and rewardType == 'reward', 'fixed quality-3 reward must win')
         local link = GetQuestLogItemLink('reward', 1, {quest_id})
         assert(link and link:find('|Hitem:2840:', 1, true), 'reward item link id')
-        assert(link == '|cnIQ1:|Hitem:2840::::::::42:70:::::::::|h[Copper Bar]|h|r', 'link level must come from player state: ' .. tostring(link))
+        local own = '42:' .. C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
+        assert(link == '|cnIQ1:|Hitem:2840::::::::' .. own .. ':::::::::|h[Copper Bar]|h|r', 'link level must come from player state: ' .. tostring(link))
         "#
     ))
     .unwrap();

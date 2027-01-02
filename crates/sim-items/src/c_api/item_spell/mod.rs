@@ -83,7 +83,7 @@ pub(crate) use c_item::parse_prefixed_id;
 pub(crate) use c_item::resolve_equipped_location_item;
 pub(crate) use gem_link_field::is_gem_item;
 pub(crate) use helpers::current_item_upgrade_location;
-pub(crate) use item_attachments::{equipped_from_bag_item, set_link_gem};
+pub(crate) use item_attachments::{equipped_from_bag_item, new_link, set_link_gem};
 pub(crate) use item_effects::get_item_spell;
 #[cfg(feature = "client-mists")]
 use rilua::LuaResult;

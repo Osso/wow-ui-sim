@@ -22,8 +22,6 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaError, LuaResult, RuntimeError, Val, runtime_error};
-pub(crate) use sim_base::c_api::item_spell::c_item::DEFAULT_LINK_FIELDS;
-use sim_base::c_api::item_spell::c_item::LINK_CHARACTER;
 pub(crate) use sim_base::c_api::item_spell::c_item::c_item_is_item_in_range;
 pub(crate) use sim_base::c_api::item_spell::c_item::item_guid_for_bag_slot;
 use sim_base::c_api::item_spell::c_item::item_id_by_name;
@@ -32,7 +30,9 @@ use sim_base::c_api::item_spell::c_item::item_link;
 pub(crate) use sim_base::c_api::item_spell::c_item::item_link_for_id;
 pub(crate) use sim_base::c_api::item_spell::c_item::item_link_payload;
 pub(crate) use sim_base::c_api::item_spell::c_item::item_link_with_fields;
+use sim_base::c_api::item_spell::c_item::link_character;
 pub(crate) use sim_base::c_api::item_spell::c_item::location_item;
+pub(crate) use sim_base::c_api::item_spell::c_item::new_link_fields;
 pub(crate) use sim_base::c_api::item_spell::c_item::parse_item_guid;
 use sim_base::c_api::item_spell::c_item::parse_item_id_from_val;
 pub(crate) use sim_base::c_api::item_spell::c_item::parse_item_id_key;
@@ -42,8 +42,8 @@ pub(crate) use sim_base::c_api::item_spell::c_item::resolve_equipped_location_it
 pub type CItemMethod = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
 /// The new link that the client builds for the item of a link (clean room answer 392, a).
-pub fn item_link_for_parsed(item: &ItemInfo, parsed: &ParsedItemLink) -> String {
-    item_link(item, &parsed.payload(LINK_CHARACTER))
+pub fn item_link_for_parsed(sim: &SimState, item: &ItemInfo, parsed: &ParsedItemLink) -> String {
+    item_link(item, &parsed.payload(link_character(sim)))
 }
 
 pub fn register_c_item_data_request(
@@ -833,7 +833,8 @@ fn push_item_info(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
         super::item_info_miss::report_once(state, item_id)?;
         return Ok(0);
     };
-    let link = item_link(item, &item_link_payload(item_id, &DEFAULT_LINK_FIELDS));
+    let fields = new_link_fields(&*borrow_state(state)?);
+    let link = item_link(item, &item_link_payload(item_id, &fields));
     push_item_identity(state, item, &link, kind);
     let icon = borrow_state(state)?.shown_item_icon(item_id);
     push_texture(state, icon);

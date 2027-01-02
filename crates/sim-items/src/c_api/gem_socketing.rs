@@ -5,7 +5,7 @@
 use super::container_socketing as panel;
 use super::cursor_hold::held_slot;
 use super::item_location::ItemSlot;
-use super::item_spell::{is_gem_item, item_link_for_id, set_link_gem};
+use super::item_spell::{is_gem_item, new_link, set_link_gem};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::globals::real::cursor_model;
@@ -169,12 +169,12 @@ fn set_gem(sim: &mut SimState, target: Target, index: i32, gem: u32) -> bool {
 fn set_bag_gem(sim: &mut SimState, slot: (i32, i32), row: usize, gem: u32) -> bool {
     let item_id = sim.bag_items.get(&slot).map(|item| item.item_id);
     let position = item_id.and_then(|item_id| gem_position(sim, item_id, row));
-    let catalog = item_id.and_then(|id| item_link_for_id(sim, id));
+    let own_link = item_id.map(|id| new_link(sim, id)).unwrap_or_default();
     let (Some(position), Some(item)) = (position, sim.bag_items.get_mut(&slot)) else {
         return false;
     };
     let link = &mut item.hyperlink;
-    set_link_gem(item.item_id, catalog, link, position, gem);
+    set_link_gem(own_link, link, position, gem);
     true
 }
 
@@ -194,12 +194,12 @@ fn set_equipped_gem(sim: &mut SimState, slot: i32, row: usize, gem: u32) -> bool
         return false;
     };
     let position = gem_position(sim, item_id, row);
-    let catalog = item_link_for_id(sim, item_id);
+    let own_link = new_link(sim, item_id);
     let equipped = sim.player.equipped_items.get_mut(&slot);
     match (position, equipped) {
         (Some(position), Some(equipped)) => {
             let link = &mut equipped.hyperlink;
-            set_link_gem(item_id, catalog, link, position, gem);
+            set_link_gem(own_link, link, position, gem);
             true
         }
         _ => false,

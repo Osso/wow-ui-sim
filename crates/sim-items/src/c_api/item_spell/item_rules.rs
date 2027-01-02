@@ -2,7 +2,7 @@
 //! spell that its effects give.
 
 #[cfg(modern_retail_api)]
-use super::c_item::{DEFAULT_LINK_FIELDS, item_link_with_fields};
+use super::c_item::{item_link_with_fields, new_link_fields};
 #[cfg(modern_retail_api)]
 use super::item_effects::effects_of;
 use super::item_limits::uniqueness;
@@ -115,7 +115,7 @@ fn get_item_learn_transmog_set(state: &mut LuaState) -> LuaResult<u32> {
 fn get_delve_preview_item_link(state: &mut LuaState) -> LuaResult<u32> {
     const CONTEXT_FIELD: usize = 10;
     let item = u32::from_stack(state, 1)?;
-    let mut fields = DEFAULT_LINK_FIELDS;
+    let mut fields = new_link_fields(&*borrow_state(state)?);
     fields[CONTEXT_FIELD] = i64::from(i32::from_stack(state, 2)?);
     let link = item_link_with_fields(&*borrow_state(state)?, item, &fields);
     let link = link.map(|link| create_string(state, &link));
