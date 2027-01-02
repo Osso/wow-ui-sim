@@ -223,12 +223,15 @@ fn charge_durations_follow_the_restriction_and_the_object_stays_public() {
 #[test]
 fn secret_action_and_book_selectors_require_untainted_callers_separately_from_output() {
     let env = seed_charge_fixture(false);
+    let slot: f64 = env
+        .eval("BOOK_SLOT = C_SpellBook.FindSpellBookSlotForSpell(19750) return BOOK_SLOT")
+        .unwrap();
     {
         let loader = env.loader_env();
         let mut lua = loader.rilua_mut();
         for (name, number) in [
             ("SecretAction", 17.0),
-            ("SecretBookSlot", 5.0),
+            ("SecretBookSlot", slot),
             ("SecretBank", 0.0),
         ] {
             let value = rilua::table_security::wrap_secret(lua.state_mut(), Val::Num(number))
@@ -243,7 +246,7 @@ fn secret_action_and_book_selectors_require_untainted_callers_separately_from_ou
         local queries = {
             function() return C_ActionBar.GetActionCharges(SecretAction) end,
             function() return C_SpellBook.GetSpellBookItemCharges(SecretBookSlot, 0) end,
-            function() return C_SpellBook.GetSpellBookItemCharges(5, SecretBank) end,
+            function() return C_SpellBook.GetSpellBookItemCharges(BOOK_SLOT, SecretBank) end,
             function() return C_SpellBook.GetSpellBookItemCharges(SecretBookSlot, SecretBank) end,
         }
         for _, query in ipairs(queries) do

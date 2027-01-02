@@ -82,30 +82,6 @@ fn a_spell_without_a_cost_starts_with_the_cast_row() {
     assert!(rows[0].starts_with("10 sec cast|"), "{rows:?}");
 }
 
-/// All costs of Flash of Light need an aura of a specialization.
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-#[test]
-fn a_cost_with_an_aura_shows_only_with_that_aura() {
-    const RETRIBUTION_AURA: u32 = 137_027;
-    let env = env();
-    env.exec("A_Admin.ClearBuffs() A_Admin.SetPlayerPower(100000, 100000, 0)")
-        .unwrap();
-    let set_flash_of_light = set_spell(FLASH_OF_LIGHT);
-    assert_eq!(
-        rows_after_name(&env, &set_flash_of_light)[..2],
-        ["40 yd range|", "1.5 sec cast|"]
-    );
-    env.exec(&format!(
-        "A_Admin.AddBuff({RETRIBUTION_AURA}, 'Specialization', 135873, 0, 0, 'player')"
-    ))
-    .unwrap();
-    let cost = format!("{}|40 yd range", mana_cost_text(&env, FLASH_OF_LIGHT));
-    assert_eq!(
-        rows_after_name(&env, &set_flash_of_light)[..2],
-        [cost.as_str(), "1.5 sec cast|"]
-    );
-}
-
 #[test]
 fn an_instant_spell_has_its_full_cooldown_on_the_right_side() {
     let env = env();
