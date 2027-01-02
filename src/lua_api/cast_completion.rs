@@ -46,7 +46,7 @@ pub(crate) fn fire_cast_complete_events(
         let _ = env.fire_event_with_args(event, &args);
     }
     env.rilua_mut().state_mut().top = saved_top;
-    crate::lua_api::spellcast_events::announce_cast_heal(env.rilua_mut().state_mut());
+    sim_base::lua_api::spellcast_events::announce_cast_heal(env.rilua_mut().state_mut());
     if crate::lua_api::globals::profession_data::get_recipe(spell_id as i32).is_some() {
         let _ = env.fire_event_with_args("UPDATE_TRADESKILL_CAST_STOPPED", &[Val::Bool(false)]);
     }
