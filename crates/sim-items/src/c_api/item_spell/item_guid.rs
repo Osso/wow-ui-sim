@@ -28,6 +28,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 pub(crate) use sim_base::c_api::item_spell::item_guid::item_guid_at;
+use sim_base::c_api::item_spell::item_guid::supplied_guid_place;
 
 /// Simulator-internal lock reason bit for `C_Item.LockItem`; not a native value.
 const SCRIPT_LOCK_REASON: u32 = 4;
@@ -59,9 +60,8 @@ pub fn resolve_guid(sim: &SimState, guid: &str) -> Option<ItemSlot> {
     if let Some(identity) = parse_owned_tooltip_guid(guid) {
         return find_identity_slot(sim, identity);
     }
-    let mut supplied = sim.equipped_item_tooltip_guids.iter();
-    if let Some((&slot, _)) = supplied.find(|(_, supplied)| *supplied == guid) {
-        return Some(ItemSlot::Equipment(slot));
+    if let Some(place) = supplied_guid_place(sim, guid) {
+        return Some(place);
     }
     let (bag, slot, item_id) = parse_item_guid(guid)?;
     let place = ItemSlot::Bag(bag, slot);

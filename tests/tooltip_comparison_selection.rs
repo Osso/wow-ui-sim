@@ -223,6 +223,26 @@ fn the_selected_items_name_the_worn_and_the_carried_copy() {
         .unwrap();
 }
 
+/// A descriptor can carry the GUID that the host supplied for a worn item.
+#[test]
+fn a_supplied_guid_of_a_worn_item_names_that_item() {
+    env()
+        .exec(
+            r#"
+            local compare = C_TooltipComparison.GetItemComparisonInfo
+            A_Admin.EquipItem(1, 12018)
+            A_Admin.SetEquippedItemGUID(1, "Host-Head")
+            local worn = compare({ hyperlink = "item:12640" }).item
+            assert(worn.guid == "Host-Head", tostring(worn.guid))
+            -- The link is of a chest: the GUID goes first.
+            local shown = compare({ guid = "Host-Head", hyperlink = "item:" .. CHEST })
+            assert(shown and shown.item.guid == "Host-Head", "the head slot")
+            assert(not pcall(compare, { guid = "Host-Other" }))
+            "#,
+        )
+        .unwrap();
+}
+
 /// The record of the worn item keeps the bonuses of its link, here a socket, for the change rows.
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
