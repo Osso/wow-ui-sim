@@ -96,6 +96,95 @@ fn combo_points_follow_the_player_without_rule_112() {
     .unwrap();
 }
 
+/// A rogue with Eviscerate on the first slot, energy for it and three combo points on `enemy1`.
+fn env_with_finisher() -> WowLuaEnv {
+    let env = env_with_two_targets();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerClass(4)
+        A_Admin.LearnSpell(2098)
+        A_Admin.SetActionSlot(1, 2098)
+        A_Admin.SetPlayerPower(100, 100, Enum.PowerType.Energy)
+        A_Admin.SetPlayerPower(3, 5, Enum.PowerType.ComboPoints)
+        EVENTS = {}
+        local frame = CreateFrame('Frame')
+        for _, event in ipairs({'PLAYER_TARGET_CHANGED', 'ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE',
+            'SPELL_UPDATE_USABLE', 'UI_ERROR_MESSAGE', 'UNIT_SPELLCAST_FAILED', 'UNIT_SPELLCAST_SENT'}) do
+            frame:RegisterEvent(event)
+        end
+        frame:SetScript('OnEvent', function(_, event, _, text)
+            EVENTS[#EVENTS + 1] = event == 'UI_ERROR_MESSAGE' and text or event
+        end)
+        function expect_events(...)
+            local actual, expected = table.concat(EVENTS, ','), table.concat({...}, ',')
+            EVENTS = {}
+            assert(actual == expected, actual .. ' is not ' .. expected)
+        end
+        function expect_usable(usable, short)
+            for name, query in pairs({spell = C_Spell.IsSpellUsable, action = C_ActionBar.IsUsableAction}) do
+                local a, b = query(name == 'spell' and 2098 or 1)
+                assert(a == usable and b == short, name .. ' ' .. tostring(a) .. ' ' .. tostring(b))
+            end
+        end
+        "#,
+    )
+    .expect("a rogue with a finisher");
+    env.fire_on_update(0.016).expect("first refresh");
+    env.exec("EVENTS = {}").unwrap();
+    env
+}
+
+/// Clean room answer 707.
+#[test]
+fn a_finisher_needs_the_unit_with_the_combo_points() {
+    let env = env_with_finisher();
+    env.exec(
+        r#"
+        expect_usable(true, false)
+        A_Admin.SetPlayerPower(0, 100, Enum.PowerType.Energy)
+        expect_usable(false, true)
+        TargetUnit('enemy2')
+        expect_usable(false, false)
+        A_Admin.SetPlayerPower(100, 100, Enum.PowerType.Energy)
+        expect_usable(false, false)
+        assert(UnitPower('player', Enum.PowerType.ComboPoints) == 3)
+        A_Admin.SetGameRule('SingleTargetComboPoints', nil)
+        expect_usable(true, false)
+        A_Admin.SetGameRule('SingleTargetComboPoints', true)
+        ClearTarget()
+        expect_usable(false, false)
+        TargetUnit('enemy1')
+        expect_usable(true, false)
+        "#,
+    )
+    .expect("usable only on the unit with the points");
+    env.fire_on_update(0.016).expect("refresh");
+    env.exec("EVENTS = {} TargetUnit('enemy2')").unwrap();
+    env.fire_on_update(0.016).expect("refresh");
+    env.exec(
+        "expect_events('PLAYER_TARGET_CHANGED', 'ACTION_USABLE_CHANGED', 'ACTIONBAR_UPDATE_USABLE', 'SPELL_UPDATE_USABLE')",
+    )
+    .expect("the target change, then the refresh");
+}
+
+#[test]
+fn a_finisher_on_another_unit_is_refused() {
+    let env = env_with_finisher();
+    env.exec(
+        r#"
+        TargetUnit('enemy2')
+        EVENTS = {}
+        CastSpellByID(2098)
+        expect_events(SPELL_FAILED_NO_COMBO_POINTS, 'UNIT_SPELLCAST_FAILED')
+        TargetUnit('enemy1')
+        EVENTS = {}
+        CastSpellByID(2098)
+        assert(EVENTS[1] == 'UNIT_SPELLCAST_SENT', EVENTS[1])
+        "#,
+    )
+    .expect("sent only to the unit with the points");
+}
+
 #[test]
 fn combo_points_compare_target_guids_and_keep_queries_read_only() {
     let env = env_with_two_targets();

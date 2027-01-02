@@ -20,11 +20,7 @@ pub(crate) const COMBO_POINTS_POWER_TYPE: i32 = 4;
 /// VERIFIED on Forever (clean room 403): game rule 112 binds the points to one unit. INFERRED on
 /// Retail and PTR, which start without the rule. The classics always bind the points.
 fn uses_target_bound_pool(sim: &SimState) -> bool {
-    ACTIVE.is_classic()
-        || sim
-            .game_rules
-            .fixed_rule_value(112, "SingleTargetComboPoints")
-            != 0
+    ACTIVE.is_classic() || sim.game_rules.has_single_target_combo_points()
 }
 
 /// Target-bound simulator policy: power input assigns the pool to the selected target.
@@ -35,13 +31,17 @@ pub(crate) fn bind_player_combo_points(sim: &mut SimState) {
         .secondary_powers
         .get(&COMBO_POINTS_POWER_TYPE)
         .is_some_and(|pool| pool.current != 0);
-    sim.player.combo_points_target_guid = if has_points {
+    let holder = if has_points {
         sim.current_target
             .as_ref()
             .map(|target| target.guid.clone())
     } else {
         None
     };
+    if sim.player.combo_points_target_guid != holder {
+        sim.player.combo_points_target_guid = holder;
+        sim.usability_watch.mark_dirty();
+    }
 }
 
 /// Send the events that the vendor UI of each target-bound Classic client listens to.

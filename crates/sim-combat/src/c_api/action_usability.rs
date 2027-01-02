@@ -4,7 +4,7 @@
 use crate::c_api::action_macros::is_collected_mount_spell;
 use crate::c_api::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use crate::c_api::helpers::set_table_array;
-use crate::c_api::spell_affordability::lacks_power;
+use crate::c_api::spell_affordability::{lacks_combo_target, lacks_power};
 use crate::c_api::spell_overrides::{self, is_replacement, replacement};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
@@ -34,7 +34,11 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
     if let Some(&supplied) = sim.spell_action_usability.get(&spell_id) {
         return supplied;
     }
-    if !admitted || lacks_reagent(sim, spell_id) || sim.blocking_form(spell_id).is_some() {
+    if !admitted
+        || lacks_reagent(sim, spell_id)
+        || sim.blocking_form(spell_id).is_some()
+        || lacks_combo_target(sim, spell_id)
+    {
         return ActionUsability::Unusable;
     }
     if lacks_power(sim, spell_id) {
