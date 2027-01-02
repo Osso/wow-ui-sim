@@ -106,8 +106,9 @@ impl SearchParameters {
             && self.text.matches(&text_fields(catalog, entry))
     }
 
-    /// The entry type and the name are descending, the IDs ascending (answer 680b).
-    fn sort_key(&self, entry: &Candidate) -> (Reverse<i32>, Reverse<String>, i32, i32) {
+    /// The entry type is descending, the IDs ascending (answer 680b). INFERRED: the name from A to Z,
+    /// as the user saw it in the Retail catalog (2027-01-01, tentative).
+    fn sort_key(&self, entry: &Candidate) -> (Reverse<i32>, String, i32, i32) {
         let name = match self.sort_type {
             SORT_ALPHABETICAL => entry.name.to_ascii_lowercase(),
             _ => String::new(),
@@ -115,7 +116,7 @@ impl SearchParameters {
         let id = entry.id;
         (
             Reverse(id.entry_type),
-            Reverse(name),
+            name,
             id.record_id,
             id.variant_identifier,
         )

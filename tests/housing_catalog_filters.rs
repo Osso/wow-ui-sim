@@ -363,7 +363,7 @@ fn stock_sort_menu_orders_the_entries() {
         env.eval::<String>("return table.concat(listed(), ',')")
             .unwrap()
     };
-    let alphabetical = "Zither,forge,Anvil";
+    let alphabetical = "Anvil,forge,Zither";
     assert_eq!(order_after(""), alphabetical);
     let by_date = order_after("press(HOUSING_CHEST_SORT_TYPE_DATE_ADDED)");
     assert_eq!(by_date, "forge,Zither,Anvil");
@@ -398,7 +398,7 @@ fn rooms_come_first_and_are_stored_by_their_total() {
     };
     assert_eq!(
         names_after("searcher:RunSearch()"),
-        "Hall,Attic,Zither,Total only"
+        "Attic,Hall,Total only,Zither"
     );
     assert_eq!(
         names_after("searcher:SetStoredOnly(true) searcher:RunSearch()"),
