@@ -22,7 +22,7 @@ The grid includes shown frames with resolved bounds that accept mouse clicks, mo
 | Down | `hit_test` → fire `OnMouseDown`, track for click/drag |
 | Up | Use the release hit to decide clicks and drops. |
 | Scroll | Select a target with the wheel hit test and walk its parents for an eligible `OnMouseWheel` handler. |
-| Middle click | `hit_test` → open inspector panel (simulator-only) |
+| Ctrl+Shift+middle click | `hit_test` → open inspector panel (simulator-only) |
 
 Drag: 5px threshold from mouse-down position before firing `OnDragStart`.
 

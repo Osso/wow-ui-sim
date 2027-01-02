@@ -20,7 +20,7 @@ mod draw_frame;
 #[path = "render_draw_log.rs"]
 mod draw_log;
 #[path = "render_mouse_events.rs"]
-mod mouse_events;
+pub(super) mod mouse_events;
 #[path = "render_preload.rs"]
 mod preload;
 mod rebuild;

@@ -1,6 +1,6 @@
 use super::test_support::*;
 use super::*;
-use crate::iced_app::{CanvasMessage, Message};
+use crate::iced_app::{CanvasMessage, Message, SecondaryButton};
 use wow_ui_sim::screen::ScreenKind;
 
 #[cfg(feature = "retail-12-1-0")]
@@ -14,6 +14,9 @@ mod aura_tooltip_motion;
 #[cfg(feature = "simulated-mouse-input")]
 #[path = "mouse_tests/simulate_mouse.rs"]
 mod simulate_mouse;
+
+#[path = "mouse_tests/secondary_buttons.rs"]
+mod secondary_buttons;
 
 #[test]
 fn window_size_outside_release_ends_game_drag_without_clicking() {
@@ -43,13 +46,15 @@ fn window_size_outside_release_ends_game_drag_without_clicking() {
     app.handle_right_mouse_down(inside);
     app.handle_mouse_move(Point::new(165.0, 150.0));
     assert!(app.dragging);
-    assert!(app.right_mouse_down_frame.is_some());
+    assert!(app.secondary_down_frames[SecondaryButton::Right as usize].is_some());
 
-    let _ = app.update(Message::CanvasEvent(CanvasMessage::RightMouseUpOutside));
+    let _ = app.update(Message::CanvasEvent(
+        CanvasMessage::SecondaryMouseUpOutside(SecondaryButton::Right),
+    ));
     let buttons = app.env.borrow().state().borrow().mouse_buttons;
     assert!(buttons.left);
     assert!(!buttons.right);
-    assert!(app.right_mouse_down_frame.is_none());
+    assert!(app.secondary_down_frames[SecondaryButton::Right as usize].is_none());
     assert!(app.dragging);
 
     let _ = app.update(Message::CanvasEvent(CanvasMessage::MouseUpOutside));

@@ -77,7 +77,8 @@ A 200x100 frame with `SetHitRectInsets(10, 20, 5, 15)` has an effective clickabl
 2. **Mouse down** remembers the hit frame for that button and fires `OnMouseDown`.
 3. **Mouse up** uses the release hit to determine click and drop eligibility.
 4. **Wheel** selects a target from the hit grid, including wheel-only frames, then walks up the parent chain to the first eligible `OnMouseWheel` handler. A click-only frame with an eligible ancestor can route the event to that ancestor. A click-only overlay without a handler on its parent chain lets the search continue.
-5. **Middle click** uses the hover hit to open the simulator inspector.
+5. **Right, middle, 4 and 5** send the press, the click and the release to the frame as the left button does, without drag and focus.
+6. **Ctrl+Shift+middle click** uses the hover hit to open the simulator inspector. The frame gets nothing.
 
 Drag detection uses a 5px threshold from the mouse-down position before firing `OnDragStart`.
 

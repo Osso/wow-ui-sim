@@ -21,18 +21,63 @@ pub enum CanvasMessage {
     MouseDown(Point),
     MouseUp(Point),
     MouseUpOutside,
-    RightMouseDown(Point),
-    RightMouseUp(Point),
-    RightMouseUpOutside,
-    MiddleClick(Point),
+    SecondaryMouseDown(SecondaryButton, Point),
+    SecondaryMouseUp(SecondaryButton, Point),
+    SecondaryMouseUpOutside(SecondaryButton),
+}
+
+/// A mouse button that only clicks. The left button also drags and moves the focus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecondaryButton {
+    Right,
+    Middle,
+    Button4,
+    Button5,
+}
+
+impl SecondaryButton {
+    pub(super) const COUNT: usize = 4;
+
+    pub(super) fn from_iced(button: mouse::Button) -> Option<Self> {
+        match button {
+            mouse::Button::Right => Some(Self::Right),
+            mouse::Button::Middle => Some(Self::Middle),
+            mouse::Button::Back => Some(Self::Button4),
+            mouse::Button::Forward => Some(Self::Button5),
+            mouse::Button::Left | mouse::Button::Other(_) => None,
+        }
+    }
+
+    pub(super) fn to_iced(self) -> mouse::Button {
+        match self {
+            Self::Right => mouse::Button::Right,
+            Self::Middle => mouse::Button::Middle,
+            Self::Button4 => mouse::Button::Back,
+            Self::Button5 => mouse::Button::Forward,
+        }
+    }
+
+    /// The name that scripts get.
+    pub(super) fn name(self) -> &'static str {
+        match self {
+            Self::Right => "RightButton",
+            Self::Middle => "MiddleButton",
+            Self::Button4 => "Button4",
+            Self::Button5 => "Button5",
+        }
+    }
+
+    /// The slot in `App::pressed_links`. The left button has slot 0.
+    pub(super) fn link_slot(self) -> usize {
+        self as usize + 1
+    }
 }
 
 impl CanvasMessage {
     pub(super) fn mouse_up_outside(button: mouse::Button) -> Option<Self> {
         match button {
             mouse::Button::Left => Some(Self::MouseUpOutside),
-            mouse::Button::Right => Some(Self::RightMouseUpOutside),
-            _ => None,
+            _ => SecondaryButton::from_iced(button).map(Self::SecondaryMouseUpOutside),
         }
     }
 }

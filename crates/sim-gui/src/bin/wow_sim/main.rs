@@ -25,7 +25,12 @@ use wow_ui_sim::saved_variables::SavedVariablesManager;
 use wow_ui_sim::screen::ScreenKind;
 
 #[derive(Parser, Clone)]
-#[command(name = "wow-sim", about = "WoW UI Simulator", version)]
+#[command(
+    name = "wow-sim",
+    about = "WoW UI Simulator",
+    version,
+    after_help = "In the window: Ctrl+Shift+middle click opens the inspector of a frame."
+)]
 struct Args {
     /// Skip loading WTF Lua SavedVariables (EditMode cache still loads)
     #[arg(long)]

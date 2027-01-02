@@ -8,11 +8,11 @@ Three tools for inspecting the frame hierarchy at runtime: the **Inspector Panel
 
 **File:** `src/iced_app/view.rs:340-527`, `src/iced_app/update.rs:152-159, 600-636`
 
-Middle-click any frame in the GUI to open a floating inspector panel showing its properties.
+Hold Ctrl+Shift and middle-click any frame in the GUI to open a floating inspector panel showing its properties.
 
 ### How It Works
 
-1. **Hit test** (`view.rs:530-542`): Middle-click triggers `hit_test()` which searches the cached hittable list in reverse strata/level order (topmost frame first)
+1. **Hit test** (`view.rs:530-542`): Ctrl+Shift+middle-click triggers `hit_test()` which searches the cached hittable list in reverse strata/level order (topmost frame first)
 2. **Populate** (`update.rs:601-614`): Reads the frame's properties from the Rust `WidgetRegistry`
 3. **Display**: Panel appears at click position + 10px offset
 

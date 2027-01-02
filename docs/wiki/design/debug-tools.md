@@ -4,7 +4,7 @@ Three complementary tools for inspecting the frame hierarchy. All read from the 
 
 ## Inspector Panel (GUI)
 
-**Trigger**: middle-click any frame in the running GUI.
+**Trigger**: Ctrl+Shift+middle-click any frame in the running GUI.
 
 A floating panel appears at the click position showing that frame's properties. Hit testing works by searching the cached hittable list in reverse strata/level order (topmost frame first), excluding non-interactive frames like `UIParent`, `Minimap`, `WorldFrame`, and chat frames.
 
