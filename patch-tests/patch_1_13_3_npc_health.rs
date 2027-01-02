@@ -9,6 +9,7 @@ fn npc(health: i32, health_max: i32) -> TargetInfo {
         unit_id: "target".into(),
         name: "P1133 Health Fixture".into(),
         class_index: 1,
+        race_index: None,
         level: 60,
         health,
         health_max,

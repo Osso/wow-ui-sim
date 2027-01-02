@@ -4,11 +4,25 @@ use wow_ui_sim::lua_api::{WowLuaEnv, state::TargetInfo};
 
 fn target(guid: &str) -> TargetInfo {
     TargetInfo {
-        unit_id: "target".into(), name: "Fixture".into(), class_index: 1, level: 80,
-        health: 100, health_max: 100, power: 0, power_max: 0, power_type: 1,
-        power_type_name: "RAGE".into(), is_player: false, is_enemy: true,
-        guid: guid.into(), classification: "elite".into(), creature_type: "Humanoid".into(),
-        reaction: 2, has_vehicle_ui: false, race_index: None, interaction: Default::default(),
+        unit_id: "target".into(),
+        name: "Fixture".into(),
+        class_index: 1,
+        level: 80,
+        health: 100,
+        health_max: 100,
+        power: 0,
+        power_max: 0,
+        power_type: 1,
+        power_type_name: "RAGE".into(),
+        is_player: false,
+        is_enemy: true,
+        guid: guid.into(),
+        classification: "elite".into(),
+        creature_type: "Humanoid".into(),
+        reaction: 2,
+        has_vehicle_ui: false,
+        race_index: None,
+        interaction: Default::default(),
     }
 }
 
@@ -67,17 +81,22 @@ fn submit_playsound_slash(env: &WowLuaEnv, sound_enum: &str) -> f64 {
         return queuedID
         "#
     );
-    env.eval(&script).expect("CAA slash command should queue its utterance")
+    env.eval(&script)
+        .expect("CAA slash command should queue its utterance")
 }
 
 fn sound_kit_for(env: &WowLuaEnv, sound_enum: &str) -> i32 {
-    env.eval(&format!("return CooldownViewerUtil.GetSoundTypeSoundKit({sound_enum})"))
-        .expect("sound enum should resolve to a sound kit")
+    env.eval(&format!(
+        "return CooldownViewerUtil.GetSoundTypeSoundKit({sound_enum})"
+    ))
+    .expect("sound enum should resolve to a sound kit")
 }
 
 fn assert_recorded_speech_request(env: &WowLuaEnv, index: usize, sound_enum: &str) {
     let expected_text: String = env
-        .eval(&format!("return CooldownViewerUtil.GetSoundTypeText({sound_enum})"))
+        .eval(&format!(
+            "return CooldownViewerUtil.GetSoundTypeText({sound_enum})"
+        ))
         .expect("sound enum should resolve to its speech text");
     let expected_category: f64 = env
         .eval("return Enum.CombatAudioAlertCategory.General")
@@ -96,7 +115,10 @@ fn finish_playsound(env: &WowLuaEnv, expected_sound_kit: i32) {
     assert!(cleared, "completion should consume the queued sound enum");
     let sim = env.state();
     let state = sim.borrow();
-    let played = state.last_sound_request.as_ref().map(|request| request.sound_kit_id);
+    let played = state
+        .last_sound_request
+        .as_ref()
+        .map(|request| request.sound_kit_id);
     assert_eq!(played, Some(expected_sound_kit as u32));
 }
 
