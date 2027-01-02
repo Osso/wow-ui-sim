@@ -334,18 +334,15 @@ fn argument_guid(state: &LuaState, index: i32) -> LuaResult<Option<String>> {
 fn unit_get_incoming_heals(state: &mut LuaState) -> LuaResult<u32> {
     let names_healer = !matches!(stack_val(state, 2), Val::Nil);
     let healer = argument_guid(state, 2)?;
-    let amount = argument_guid(state, 1)?.map(|unit| {
-        if names_healer && healer.is_none() {
-            return Ok(0.0);
+    let amount = match argument_guid(state, 1)? {
+        None => Val::Nil,
+        Some(_) if names_healer && healer.is_none() => Val::Num(0.0),
+        Some(unit) => {
+            let sim = borrow_state(state)?;
+            Val::Num(incoming_heals(&sim, &unit, healer.as_deref()))
         }
-        Ok(incoming_heals(
-            &*borrow_state(state)?,
-            &unit,
-            healer.as_deref(),
-        ))
-    });
-    let amount = amount.transpose()?;
-    state.push(amount.map_or(Val::Nil, Val::Num));
+    };
+    state.push(amount);
     Ok(finish_secret_returns(state, 1))
 }
 
