@@ -789,6 +789,11 @@ impl Frame {
         frame
     }
 
+    /// The root of the UI. Its name is its role; its ID can be any number.
+    pub fn is_ui_parent(&self) -> bool {
+        self.name.as_deref() == Some("UIParent")
+    }
+
     /// The defaults that only one object type has.
     fn initialize_for_type(&mut self) {
         self.initialize_input_for_type();

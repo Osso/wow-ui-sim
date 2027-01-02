@@ -8,8 +8,8 @@ use crate::widget::{Frame, WidgetType};
 const SIZE_EPSILON: f32 = 1e-3;
 
 /// Whether `GetSize` reads the resolved layout rect instead of the explicit size.
-pub fn has_queryable_rect(frame: &Frame, id: u64) -> bool {
-    id == 1 || !frame.anchors.is_empty() || frame.name.as_deref() == Some("UIParent")
+pub fn has_queryable_rect(frame: &Frame) -> bool {
+    !frame.anchors.is_empty() || frame.is_ui_parent()
 }
 
 impl WidgetRegistry {
@@ -490,7 +490,7 @@ pub(super) fn resolved_frame_size(frame: &Frame, scale: &LayoutPixelScale) -> (f
     if frame.widget_type == WidgetType::FontString && frame.width > 0.0 {
         return stored_frame_size(frame, scale);
     }
-    if has_queryable_rect(frame, frame.id)
+    if has_queryable_rect(frame)
         && let Some(rect) = frame.layout_rect
     {
         let eff_scale = frame.effective_scale.max(1e-6);

@@ -269,3 +269,19 @@ fn anchor_cycle_does_not_recurse_until_stack_overflow() {
     assert_eq!(rect.width, 100.0);
     assert_eq!(rect.height, 40.0);
 }
+
+/// The root of the UI is the frame `UIParent`, not the frame with the ID 1.
+#[test]
+fn an_unnamed_frame_with_the_id_one_does_not_fill_the_screen() {
+    for (name, size) in [(None, (30.0, 20.0)), (Some("UIParent"), (800.0, 600.0))] {
+        let mut registry = WidgetRegistry::new();
+        let mut frame = Frame::new(WidgetType::Frame, name.map(str::to_string), None);
+        frame.id = 1;
+        (frame.width, frame.height) = (30.0, 20.0);
+        registry.register(frame);
+        let layout =
+            compute_frame_rect_cached(&registry, 1, 800.0, 600.0, &mut LayoutCache::default());
+        assert_eq!((layout.rect.width, layout.rect.height), size, "{name:?}");
+        assert_eq!(layout.rect_valid, name.is_some(), "{name:?}");
+    }
+}

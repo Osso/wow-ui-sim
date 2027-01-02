@@ -44,8 +44,7 @@ fn frame_resolution(state: &LuaState, id: u64) -> LuaResult<Option<FrameResoluti
     let Some(frame) = sim.widgets.get(id) else {
         return Ok(None);
     };
-    let is_root =
-        frame.name.as_deref() == Some("UIParent") || (frame.parent_id.is_none() && id == 1);
+    let is_root = frame.is_ui_parent();
     Ok(Some(FrameResolution {
         needs_resolve: frame.layout_rect.is_none()
             || frame.rect_needs_resolution

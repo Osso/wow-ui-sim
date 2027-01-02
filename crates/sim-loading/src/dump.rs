@@ -205,7 +205,7 @@ pub fn build_warning_dump(
         .filter(|&id| {
             widgets
                 .get(id)
-                .map(|f| f.parent_id.is_none() || f.parent_id == Some(1))
+                .map(|f| f.parent_id.is_none())
                 .unwrap_or(false)
         })
         .collect();
