@@ -236,42 +236,39 @@ fn a_refused_cast_ends_the_cursor_of_another_spell_only() {
         "#);
 }
 
-/// Clean room answer 335. A chat command is one input. Code that no input started has no limit.
+/// Clean room answer 710. Casts outside a macro have no limit.
 #[test]
-fn one_input_sends_one_spell_with_a_global_cooldown() {
-    let env = WowLuaEnv::new().expect("create env");
-    run_in(
-        &env,
-        r#"
+fn one_macro_run_sends_one_spell_with_a_global_cooldown() {
+    run(r#"
         TargetUnit("party1")
-        SLASH_TESTCAST1 = "/testcast"
-        SlashCmdList.TESTCAST = function() for _, spell in ipairs(SPELLS) do CastSpellByID(spell) end end
-        function next_input(...)
-            SPELLS = {...}
+        local function events_of(cast, ...)
             SpellStopCasting()
             A_Admin.SetGCD(0)
             take()
+            cast(...)
+            return take()
         end
-        next_input(19750)
-        "#,
-    );
-    let press = |next: &str| {
-        assert!(env.dispatch_slash_command("/testcast").expect("one input"));
-        env.exec(next).expect("the events of the input");
-    };
-    press("ONE = take() assert(ONE:find('START')) next_input(19750, 853)");
-    press("local two = take() assert(two == ONE, two) next_input(853, 19750)");
-    press(
-        r#"
-        local refused_first = take()
+        local function macro(...)
+            local lines = {}
+            for index, spell in ipairs({...}) do
+                lines[index] = "/cast " .. C_Spell.GetSpellName(spell)
+            end
+            local id = CreateMacro("Casts", 134400, table.concat(lines, "\n"))
+            RunMacro(id)
+            DeleteMacro(id)
+        end
+        local function plain(...)
+            for _, spell in ipairs({...}) do CastSpellByID(spell) end
+        end
+        local one = events_of(macro, 19750)
+        assert(one:find("START"), one)
+        local two = events_of(macro, 19750, 853)
+        assert(two == one, two)
+        local refused_first = events_of(macro, 853, 19750)
         assert(refused_first:find("FAILED") and refused_first:find("START"), refused_first)
-        next_input()
-        CastSpellByID(19750)
-        CastSpellByID(853)
-        local without_input = take()
-        assert(without_input ~= ONE and without_input:find("FAILED"), without_input)
-        "#,
-    );
+        local without_macro = events_of(plain, 19750, 853)
+        assert(without_macro:find("FAILED"), without_macro)
+        "#);
 }
 
 /// Clean room answers 333, B3, and 335, 2: the click does not read the cooldown again and sends the
