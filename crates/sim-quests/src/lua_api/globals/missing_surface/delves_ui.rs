@@ -146,13 +146,10 @@ fn companion_argument(state: &LuaState, index: i32) -> LuaResult<Option<&'static
 /// The only node of a companion tree that selects a subtree.
 fn role_node(row: &Companion) -> u32 {
     const SUBTREE_SELECTION: u32 = 3;
-    let tree = crate::traits::TRAIT_TREE_DB.get(&row.trait_tree);
-    let nodes = tree.map_or(&[][..], |tree| tree.node_ids);
-    let selects = |id: &&u32| {
-        let node = crate::traits::TRAIT_NODE_DB.get(*id);
-        node.is_some_and(|node| node.node_type as u32 == SUBTREE_SELECTION)
-    };
-    nodes.iter().find(selects).copied().unwrap_or_default()
+    let mut nodes = crate::traits::TRAIT_NODE_DB.values();
+    let role = nodes
+        .find(|node| node.tree_id == row.trait_tree && node.node_type as u32 == SUBTREE_SELECTION);
+    role.map_or(0, |node| node.id)
 }
 
 fn get_creature_display_info_for_companion(state: &mut LuaState) -> LuaResult<u32> {
