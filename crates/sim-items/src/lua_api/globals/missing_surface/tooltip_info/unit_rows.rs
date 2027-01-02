@@ -2,8 +2,11 @@
 //! answer 681, part 1), INFERRED on PTR. See `docs/specs/tooltip-unit-rows.md`.
 
 use super::enchantment_line::LINE_TYPE_NONE;
-use super::{format_global_texts, item_detail_lines::required_text, named_color};
+use super::{
+    format_global_numeric, format_global_texts, item_detail_lines::required_text, named_color,
+};
 use crate::lua_api::globals::unit_api::canonical_unit;
+use crate::lua_api::methods::table_set;
 use crate::lua_api::state::{SimState, TargetInfo};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -13,8 +16,10 @@ use sim_base::lua_api::globals::group_queries::relationships::{
 use sim_base::lua_api::globals::group_queries::{
     existing_unit_level, is_pvp_unit, titled_player_name,
 };
+use sim_base::lua_api::globals::real::unit_threat::ThreatEntry;
 use sim_base::spell_description_resolver::conditions::active_specialization;
 
+const LINE_TYPE_UNIT_THREAT: f64 = 7.0;
 const LINE_TYPE_UNIT_OWNER: f64 = 16.0;
 /// The level of an enemy is hidden from this distance. INFERRED from `UnitLevel`, which gives -1 then.
 const HIDDEN_LEVEL_DISTANCE: i32 = 10;
@@ -31,6 +36,8 @@ pub(super) struct UnitFacts {
     specialization: Option<&'static str>,
     faction: Option<&'static str>,
     is_pvp: bool,
+    /// The threat of the player on this unit.
+    threat: Option<ThreatEntry>,
 }
 
 pub(super) fn unit_facts(sim: &SimState, unit: &str) -> UnitFacts {
@@ -50,6 +57,10 @@ pub(super) fn unit_facts(sim: &SimState, unit: &str) -> UnitFacts {
             .map(|specialization| specialization.name),
         faction: is_player.then(|| faction_key(sim, token)).flatten(),
         is_pvp: is_pvp_unit(sim, token),
+        threat: sim
+            .unit_threats
+            .get(&("player".to_owned(), token.to_owned()))
+            .copied(),
     }
 }
 
@@ -134,12 +145,28 @@ pub(super) fn append_unit_rows(
         let text = required_text(state, key)?;
         append_row(state, tooltip, LINE_TYPE_NONE, &text);
     }
+    if let Some(threat) = facts.threat {
+        append_threat_row(state, tooltip, threat)?;
+    }
     Ok(())
 }
 
-fn append_row(state: &mut LuaState, tooltip: Val, line_type: f64, text: &str) {
+/// The stock tooltip colors its threat icon by `threatLevel`.
+fn append_threat_row(state: &mut LuaState, tooltip: Val, threat: ThreatEntry) -> LuaResult<()> {
+    let text = format_global_numeric(state, "THREAT_TOOLTIP", threat.scaled_percent)?;
+    let row = append_row(state, tooltip, LINE_TYPE_UNIT_THREAT, &text);
+    table_set(
+        state,
+        row,
+        "threatLevel",
+        Val::Num(f64::from(threat.status)),
+    );
+    Ok(())
+}
+
+fn append_row(state: &mut LuaState, tooltip: Val, line_type: f64, text: &str) -> Val {
     let color = named_color(state, "HIGHLIGHT_FONT_COLOR");
-    super::append_line(state, tooltip, line_type, text, color);
+    super::append_line(state, tooltip, line_type, text, color)
 }
 
 fn level_text(state: &mut LuaState, facts: &UnitFacts, race: &str) -> LuaResult<String> {
