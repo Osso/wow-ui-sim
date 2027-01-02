@@ -49,11 +49,9 @@ fn spell_in_slot(
 }
 
 /// VERIFIED: the first item with the highest level is kept. Another item with the same name is
-/// low when its level is lower, or when the levels are equal and its ID is lower. INFERRED: only
-/// the known spells are compared, or a future rank would hide the known one in the stock book.
+/// low when its level is lower, or when the levels are equal and its ID is lower.
 fn is_low_in_tab(tab: &SkillLineData, spell_id: u32) -> bool {
-    let known = || tab.spells.iter().filter(|entry| !entry.is_future());
-    let ids = || known().map(|entry| entry.spell_id);
+    let ids = || tab.spells.iter().map(|entry| entry.spell_id);
     let Some(name) = spell_name(spell_id).filter(|_| ids().any(|id| id == spell_id)) else {
         return false;
     };

@@ -34,14 +34,14 @@ const RANK: &str = r#"
     local f = PlayerSpellsFrame.SpellBookFrame
     local row = f:GoToSpell(spell, true); A_Admin.AdvanceTime(.6)
     assert(f:IsVisible() and row and row:IsVisible(), 'initial spell row missing: '..spell)
-    -- The known spells on all pages of the tab.
+    -- The spells on all pages of the tab.
     local function rows()
         local seen, index = {}, 1
         local e = f.PagedSpellsFrame:GetElementDataByIndex(index)
         while e do
             if e.slotIndex then
-                local kind, id = C_SpellBook.GetSpellBookItemType(e.slotIndex, e.spellBank)
-                if kind == Enum.SpellBookItemType.Spell then seen[id] = true end
+                local _, id = C_SpellBook.GetSpellBookItemType(e.slotIndex, e.spellBank)
+                if id then seen[id] = true end
             end
             index = index + 1
             e = f.PagedSpellsFrame:GetElementDataByIndex(index)

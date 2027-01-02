@@ -284,15 +284,40 @@ pub fn is_of_abandoned_profession(sim: &crate::lua_api::state::SimState, spell_i
 
 #[cfg(feature = "retail-12-1-5")]
 fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
-    level_above_player(sim, spell_id).is_none()
+    spell_level(sim, spell_id).is_none_or(|level| level <= sim.player.level)
 }
 
-/// The learn level of the spell, if the player has not reached it.
+/// The order of the future spells, after the known ones: a spell that the player can learn now, then
+/// by level; active before passive; name; number of the rank on Forever; subtext (VERIFIED, clean
+/// room answer 705). Not modeled: the attribute that turns the passive key off, and the player flag
+/// that turns the level key off.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn future_order(
+    entry: &SpellBookEntry,
+    player_level: i32,
+) -> (bool, i32, bool, &'static str, i32, &'static str) {
+    if !entry.is_future() {
+        return (false, 0, false, "", 0, "");
+    }
+    let later_level = if entry.available_level > player_level {
+        entry.available_level
+    } else {
+        0
+    };
+    let (name, subtext) =
+        spell_metadata(entry.spell_id).map_or(("", ""), |(name, subtext, _)| (name, subtext));
+    #[cfg(feature = "client-wowforever")]
+    let rank = crate::class_spellbook::parse_rank(subtext);
+    #[cfg(not(feature = "client-wowforever"))]
+    let rank = 0;
+    (true, later_level, entry.is_passive, name, rank, subtext)
+}
+
+/// The learn level of the spell: the one that the host gives, or the one of the table.
 #[cfg(feature = "retail-12-1-5")]
-fn level_above_player(sim: &crate::lua_api::state::SimState, spell_id: u32) -> Option<i32> {
+fn spell_level(sim: &crate::lua_api::state::SimState, spell_id: u32) -> Option<i32> {
     let supplied = sim.spell_learn_levels.get(&spell_id).copied();
-    let level = i32::try_from(supplied.or_else(|| learned_level(spell_id))?).ok()?;
-    (level > sim.player.level).then_some(level)
+    i32::try_from(supplied.or_else(|| learned_level(spell_id))?).ok()
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]

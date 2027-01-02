@@ -28,10 +28,12 @@ const ROWS: &str = r#"
     end
 "#;
 
-/// Retail starts at the highest level.
+/// Retail starts at the highest level, and Forever hides the future spells.
 fn env_at_level_20() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec(ROWS).unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("SetCVar('spellBookHideFutureSpells', 0)").unwrap();
     env.exec("A_Admin.SetPlayerLevel(20); ReadBook()").unwrap();
     env
 }
@@ -85,23 +87,71 @@ fn a_future_spell_is_not_cast_from_the_book() {
         .unwrap();
 }
 
-/// Ranks of Forever: the known one stays the highest, and the later one is no low rank.
+/// The client compares all ranks in the tab, also the future ones (clean room answers 272 and 705).
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn a_future_rank_does_not_make_the_known_rank_a_low_one() {
+fn a_future_rank_makes_the_known_rank_a_low_one() {
     env_at_level_20()
         .exec(
             r#"
-            -- Hammer of Justice, ranks 1 and 2 (level 24).
-            local KNOWN, LATER = 853, 5588
+            -- Hammer of Justice, ranks 1 and 2 (level 24), and the last one.
+            local KNOWN, LATER, LAST = 853, 5588, 10308
             local function low(id)
                 local slot = assert(Book.FindSpellBookSlotForSpell(id, true, true, true), id)
                 return Book.IsSpellBookItemLowRank(slot, Bank)
             end
-            assert(low(KNOWN) == false and low(LATER) == false)
+            assert(low(KNOWN) and low(LATER) and not low(LAST))
             assert(C_Spell.GetSpellInfo("Hammer of Justice").spellID == KNOWN)
-            A_Admin.SetPlayerLevel(24)
-            assert(low(KNOWN) == true and low(LATER) == false)
+            SetCVar("spellBookHideFutureSpells", 1)
+            assert(not low(KNOWN))
+            "#,
+        )
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn the_book_has_future_spells_only_without_the_cvar_that_hides_them() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(ROWS).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetPlayerLevel(20)
+        assert(GetCVarDefault("spellBookHideFutureSpells") == "1")
+        ReadBook()
+        local count = #known
+        assert(count > 0 and #future == 0, #future)
+        local changes = 0
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("SPELLS_CHANGED")
+        frame:SetScript("OnEvent", function() changes = changes + 1 end)
+        SetCVar("spellBookHideFutureSpells", 0)
+        ReadBook()
+        assert(#known == count and #future > 0 and changes == 1, changes)
+        "#,
+    )
+    .unwrap();
+}
+
+/// A known later rank excludes the earlier ones, over more than one rank.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn an_earlier_rank_of_a_known_spell_is_no_future_row() {
+    env_at_level_20()
+        .exec(
+            r#"
+            local function has(id) return Book.FindSpellBookSlotForSpell(id, true, true, true) ~= nil end
+            -- Heroic Strike, ranks 1 to 4. The data links each rank to the one before it.
+            A_Admin.SetPlayerClass(1)
+            local function rows()
+                local found = {}
+                for _, id in ipairs({78, 284, 285, 1608}) do found[#found + 1] = tostring(has(id)) end
+                return table.concat(found, " ")
+            end
+            for _, id in ipairs({78, 284, 285}) do A_Admin.UnlearnSpell(id) end
+            assert(rows() == "true true true true", rows())
+            A_Admin.LearnSpell(285)
+            assert(rows() == "false false true true", rows())
             "#,
         )
         .unwrap();
@@ -118,6 +168,8 @@ fn the_original_book_shows_the_level_of_a_future_spell() {
         local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
         if popup then popup:GetButton2():Click() end
         A_Admin.SetManualClock(100)
+        SetCVar('spellBookHideFutureSpells', 0)
+        SetCVar('ShowAllSpellRanks', 1)
         A_Admin.SetPlayerLevel(20)
         A_Admin.SetPlayerPower(100000, 100000, 0)
         PlayerSpellsUtil.ToggleSpellBookFrame(); A_Admin.AdvanceTime(.6)

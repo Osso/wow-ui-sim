@@ -136,8 +136,7 @@ fn secret_arguments_need_an_untainted_caller() {
     );
 }
 
-/// Opens the original book on the row of `HIGHEST`. `ShownFireballs` reads the known ones on all
-/// pages of the tab.
+/// Opens the original book on the row of `HIGHEST`. `ShownFireballs` reads all pages of the tab.
 const OPEN_BOOK: &str = r#"
     SetCVar('ShowAllSpellRanks', '0')
     PlayerSpellsUtil.ToggleSpellBookFrame()
@@ -148,8 +147,8 @@ const OPEN_BOOK: &str = r#"
         local element = Book.PagedSpellsFrame:GetElementDataByIndex(index)
         while element do
             if element.slotIndex then
-                local kind, id = C_SpellBook.GetSpellBookItemType(element.slotIndex, element.spellBank)
-                if kind == Enum.SpellBookItemType.Spell and tContains(FIREBALL, id) then ids[#ids + 1] = id end
+                local _, id = C_SpellBook.GetSpellBookItemType(element.slotIndex, element.spellBank)
+                if tContains(FIREBALL, id) then ids[#ids + 1] = id end
             end
             index = index + 1
             element = Book.PagedSpellsFrame:GetElementDataByIndex(index)

@@ -569,6 +569,10 @@ fn insert_preset_and_forever_cvars(
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         // Forever 1.60.1.70707 WM77b native registration.
         defaults.insert("minimaptrackedinfov4".into(), "2162728".into());
+        // VERIFIED on Forever, absent on Retail (clean room answer 705).
+        let name = "spellBookHideFutureSpells";
+        defaults.insert(name.to_lowercase(), "1".into());
+        original_names.insert(name.to_lowercase(), name.to_owned());
     }
 }
 
@@ -866,6 +870,8 @@ const NATIVE_CVARS_OUTSIDE_THE_CAPTURE: &[&str] = &[
     "luascriptbucketthrottlemaxmsburstnormal",
     "luascriptbucketthrottlemaxmsburstrestricted",
     "hardcorescriptthrottlingenabled",
+    // VERIFIED (answer 705), Forever only: docs/specs/spell-usability.md.
+    "spellbookhidefuturespells",
     // VERIFIED (R88h148): docs/specs/c-factory-m3-social-inputs.md.
     "legacyfriendsystemenabledclient",
     "socialuienabledclient",

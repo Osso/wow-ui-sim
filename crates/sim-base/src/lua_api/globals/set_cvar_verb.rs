@@ -41,6 +41,11 @@ pub fn dispatch_combined_bags_change(state: &mut LuaState, name: &str, old: bool
 }
 
 pub fn run_cvar_callbacks(state: &mut LuaState, name: &str) -> LuaResult<()> {
+    // INFERRED: the client builds the book again, and the stock book reads it on this event.
+    #[cfg(feature = "client-wowforever")]
+    if name.eq_ignore_ascii_case("spellBookHideFutureSpells") {
+        dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    }
     crate::c_api::game_mode_display::cvar_set_callback(state, name)?;
     crate::c_api::restricted_actions::update_forced_cvar(state, name)
 }
