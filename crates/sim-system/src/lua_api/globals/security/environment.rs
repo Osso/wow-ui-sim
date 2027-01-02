@@ -84,7 +84,10 @@ fn swap_to_global_environment(state: &mut LuaState) -> LuaResult<u32> {
     }
     let global = state.global;
     let Some(Val::Function(function)) = caller_function(state) else {
-        return Err(environment_change_error());
+        // VERIFIED on Retail (answer 413, part 6). Only a call from the host gets here.
+        return Err(rilua::runtime_error(
+            "no function found for calling stack frame",
+        ));
     };
     let Some(closure) = state.gc.closures.get_mut(function) else {
         return Err(environment_change_error());
