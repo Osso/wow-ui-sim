@@ -75,6 +75,7 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_cast_times::player_cast_time_ms;
 use crate::spell_description_resolver::{client_buffer, resolve_complete_description};
 use crate::spell_lookup as spells;
+use crate::spell_ranges::info_range;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 use sim_data_profile::spell_table::SpellFlag;
@@ -618,9 +619,9 @@ fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) -> LuaResult
     table_set_static(state, info, "originalIconID", icon_value(spell_id));
     let cast_time = player_cast_time_ms(&*borrow_state(state)?, spell_id);
     table_set_static(state, info, "castTime", Val::Num(f64::from(cast_time)));
-    for field in ["minRange", "maxRange"] {
-        table_set_static(state, info, field, Val::Num(0.0));
-    }
+    let (minimum, maximum) = info_range(&*borrow_state(state)?, spell_id);
+    table_set_static(state, info, "minRange", Val::Num(f64::from(minimum)));
+    table_set_static(state, info, "maxRange", Val::Num(f64::from(maximum)));
     // Explicit simulator policy: presentation is public; resolved identity is not.
     let identity = if rilua::table_security::is_secret_value(state, stack_val(state, 1)) {
         rilua::table_security::wrap_host_secret_number(state, f64::from(spell_id))

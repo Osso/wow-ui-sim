@@ -140,6 +140,24 @@ pub fn range_change(sim: &SimState, spell_id: u32) -> Option<RangeChange> {
     }))
 }
 
+/// `minRange` and `maxRange` of `C_Spell.GetSpellInfo`. VERIFIED on Retail and Forever (answer 720): a modifier changes
+/// only the second one. INFERRED: they are the range for an enemy, and for a spell without one that for a friend.
+pub fn info_range(sim: &SimState, spell_id: u32) -> (f32, f32) {
+    let range = spell_range(spell_id);
+    let yards = if range.hostile.maximum == 0 {
+        range.friendly
+    } else {
+        range.hostile
+    };
+    let is_fixed = yards.maximum == 0 || yards.is_unlimited();
+    let maximum = range_change(sim, spell_id)
+        .filter(|_| !is_fixed)
+        .map_or(f32::from(yards.maximum), |change| {
+            change.apply(yards.maximum)
+        });
+    (f32::from(yards.minimum), maximum)
+}
+
 /// The range of the tooltip row. VERIFIED (answer 321, F): a melee range with a modifier is a number of yards, and the
 /// numbers are rounded. INFERRED: a modifier does not change the smallest range or a range without a limit.
 pub fn player_range(sim: &SimState, spell_id: u32) -> SpellRange {

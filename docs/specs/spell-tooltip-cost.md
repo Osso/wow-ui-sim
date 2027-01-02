@@ -84,6 +84,9 @@ PTR does as Retail, Era and Anniversary as Forever, Wrath as Mists.
   the largest range, first the yards, then the percentages; the row rounds the result and `$r` cuts it. A melee range
   with a modifier is a number of yards (VERIFIED, clean room answers 321, F and 501, 2). INFERRED: the smallest
   range and `Unlimited range` do not change.
+- [ ] `C_Spell.GetSpellInfo` has the smallest and the largest range as `minRange` and `maxRange`. The modifiers change only
+  `maxRange`, without a round result (VERIFIED on Retail and Forever, clean room answer 720; INFERRED on PTR). INFERRED:
+  it is the range for an enemy, and for a spell without one the range for a friend.
 
 ### Buttons
 
@@ -137,7 +140,7 @@ client tables. The points without a tick have no run yet.
 - [ ] The amounts are those of `C_Spell.GetSpellPowerCost`; their gaps are in
   [spell-recovery](spell-recovery.md#known-gaps).
 - [ ] The simulator has no modifiers of costs, no reach of the units and no range factor of a ranged weapon.
-  The other clients have no range modifiers. `C_Spell.GetSpellInfo` has the ranges 0.
+  The other clients have no range modifiers.
 - [ ] UNKNOWN: the number in the bar text `%d Chi` of Mists (97818). The client supplies only the amount, so
   its text starts with `40 `. The simulator shows `40 Chi`.
 - [ ] No Forever spell of the table has a cost with a part of the maximum health (1454 has none there), so

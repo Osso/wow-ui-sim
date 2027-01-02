@@ -37,7 +37,7 @@ fn learned((class, specialization): (i32, i32), node: u32, rank: u32) -> SimStat
 ))]
 #[test]
 fn a_learned_talent_changes_the_range_of_a_spell() {
-    use crate::spell_ranges::player_range;
+    use crate::spell_ranges::{info_range, player_range};
     let (class, node, spell, wanted): (_, _, _, &[u16]) = if cfg!(feature = "client-wowforever") {
         ((8, 2), 105_793, 133, &[35, 38, 41])
     } else {
@@ -46,6 +46,7 @@ fn a_learned_talent_changes_the_range_of_a_spell() {
     for (rank, yards) in (0..).zip(wanted) {
         let sim = learned(class, node, rank);
         assert_eq!(player_range(&sim, spell).hostile.maximum, *yards, "{rank}");
+        assert_eq!(info_range(&sim, spell), (0.0, f32::from(*yards)), "{rank}");
         assert_eq!(
             resolve_text(&Reader::new(&sim), spell, "$r"),
             yards.to_string()
