@@ -39,7 +39,6 @@ Clean room answers 421 to 433, Retail, PTR, Forever and Mists. No visible rule s
 - The shared reader cuts a `luaIndex` without the subtraction. The result differs only for a number below 1.
 - The table fields of `GetTalentInfo` on Forever have another text. Its native form is UNKNOWN.
 - 13 globals that `api_surface_wrapper.lua` wraps in a Lua function (for example `PlayGlueMusic`, `SelectCharacter`, `C_Login.Login`) give the position of the wrapper and its name for the function. The Wowless suite rejects a native function there.
-- `hooksecurefunc` is a Lua function here and gives no position.
 - `CreateFrame` gives no position on Forever: the stock `Blizzard_GamepadSmartNavigation` hooks it, so its direct caller is no Lua function (INFERRED for the client).
 - `EditBox:AddHistoryLine` and `EditBox:SetHistoryLines` raise no usage error except on Wrath.
 

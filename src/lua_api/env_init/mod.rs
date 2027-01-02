@@ -20,7 +20,6 @@ mod api_surface_wrapper;
 mod bootstrap;
 mod enums;
 mod frames;
-mod hooked_function;
 mod registry;
 
 use std::cell::RefCell;

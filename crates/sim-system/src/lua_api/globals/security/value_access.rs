@@ -72,10 +72,19 @@ pub fn issecurevariable_override(state: &mut LuaState) -> LuaResult<u32> {
         _ => return Ok(push_variable_security(state, None)),
     };
 
-    let taint = slot_taint_for_key(state, table_ref, key_val)
-        .or_else(|| named_view_slot_taint_for_key(state, table_ref, key_val))
-        .or_else(|| global_shadow_slot_taint_for_key(state, table_ref, key_val));
+    let taint = variable_taint(state, table_ref, key_val);
     Ok(push_variable_security(state, taint))
+}
+
+/// The source of the tag of `table[key]`, or nothing for a secure key.
+pub(super) fn variable_taint(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<Table>,
+    key_val: Val,
+) -> Option<TaintName> {
+    slot_taint_for_key(state, table_ref, key_val)
+        .or_else(|| named_view_slot_taint_for_key(state, table_ref, key_val))
+        .or_else(|| global_shadow_slot_taint_for_key(state, table_ref, key_val))
 }
 
 fn push_variable_security(state: &mut LuaState, taint: Option<TaintName>) -> u32 {
@@ -158,7 +167,7 @@ fn global_shadow_slot_taint_for_key(
     slot_taint_for_key(state, shadow_ref, key_val)
 }
 
-fn set_slot_taint(
+pub(super) fn set_slot_taint(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<Table>,
     key_val: Val,

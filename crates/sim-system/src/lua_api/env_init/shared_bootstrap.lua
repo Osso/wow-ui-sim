@@ -181,7 +181,6 @@ local function createForbiddenObjectTable(object)
 end
 
 local readStackTaint = debug.getstacktaint
-local setFunctionTaint = debug.setobjecttaint
 
 local function namedForbiddenFrameMetatable(object, normal_index)
   local wrappers = {}
@@ -839,55 +838,7 @@ end
 
 -- The functions that `setsecurehookforbidden` marked. The keys are weak: a mark does
 -- not keep its function alive.
-local forbiddenHooks = __wow_registry["__secure_hook_forbidden"] or setmetatable({}, { __mode = "k" })
-__wow_registry["__secure_hook_forbidden"] = forbiddenHooks
-
-local callSecureHookFactory = securecall
-local function storeHookedFunction(object, key, replacement)
-  -- A hook keeps the tag of the key that it replaces; this store is secure and
-  -- would clear it. A named view stores into its frame, which holds the tags.
-  local target = __wow_named_forbidden_views[object] or object
-  local secure, source = issecurevariable(target, key)
-  target[key] = replacement
-  if not secure then
-    setFunctionTaint(replacement, source)
-    __wow_registry["__sim_mark_slot_taint"](target, key, source)
-  end
-end
-
-function hooksecurefunc(target, methodName, hook)
-  -- Before the read of the original, which can have a tag.
-  local installer = readStackTaint()
-  local object = target
-  local key = methodName
-  local callback = hook
-
-  if type(target) == "string" and type(methodName) == "function" and hook == nil then
-    object = _G
-    key = target
-    callback = methodName
-  end
-
-  if type(object) ~= "table" or type(key) ~= "string" or type(callback) ~= "function" then
-    error('Usage: hooksecurefunc([table,] "function", hookfunc)', 2)
-  end
-
-  local original = object[key]
-  if type(original) ~= "function" then
-    error("hooksecurefunc(): " .. key .. " is not a function", 2)
-  end
-  if forbiddenHooks[original] then
-    error("hooksecurefunc(): " .. key .. " is forbidden for hooking", 2)
-  end
-
-  -- Simulator policy: `C_AddOns.LoadAddOn` stays without hooks, without an error.
-  if object == C_AddOns and key == "LoadAddOn" then
-    return
-  end
-
-  local replacement = __wow_registry["__wow_hooked_function"](original, callback, installer)
-  callSecureHookFactory(storeHookedFunction, object, key, replacement)
-end
+__wow_registry["__secure_hook_forbidden"] = __wow_registry["__secure_hook_forbidden"] or setmetatable({}, { __mode = "k" })
 
 if getn == nil then
   function getn(tbl)
