@@ -612,6 +612,8 @@ wowforever	355	131072	0	Defensive Stance
 wowforever	453	1755774978	1	Shadowform
 wowforever	467	1755774978	1	Tree Form, Moonkin Form
 wowforever	527	1755774978	1	Shadowform
+wowforever	528	1755774978	1	Shadowform
+wowforever	552	1755774978	1	Shadowform
 wowforever	586	1755774978	1	Shadowform
 wowforever	588	1755774978	1	Shadowform
 wowforever	589	1755774978	1	Shadowform
@@ -987,8 +989,6 @@ wowforever	27681	1755774978	1	Shadowform
 wowforever	27683	1755774978	1	Shadowform
 wowforever	27841	1755774978	1	Shadowform
 wowforever	31018	1	0	Cat Form
-wowforever	1235826	144	0	Bear Form, Dire Bear Form
-wowforever	1235827	144	0	Bear Form, Dire Bear Form
 wowforever	1237948	1755774978	1	Tree Form, Moonkin Form
 wowforever	1237949	1755774978	1	Tree Form, Moonkin Form
 wowforever	1237950	1755774978	1	Tree Form, Moonkin Form
@@ -998,6 +998,7 @@ wowforever	1277634	3903258626	1	Spirit of Redemption
 wowforever	1277638	3903258626	1	Spirit of Redemption
 wowforever	1277639	3903258626	1	Spirit of Redemption
 wowforever	1277640	3903258626	1	Spirit of Redemption
+wowforever	1328618	1	0	Cat Form
 wrath	17	1762070594	1	Shadowform
 wrath	72	196608	0	Battle Stance, Defensive Stance
 wrath	99	144	0	Bear Form, Dire Bear Form

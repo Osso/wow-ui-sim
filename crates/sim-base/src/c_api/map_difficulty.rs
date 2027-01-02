@@ -9,7 +9,7 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 const MAP_DIFFICULTY_CSV: &str = if cfg!(feature = "client-wowforever") {
-    include_str!("../../../../data/db2/wowforever-1.60.1.70707/MapDifficulty.csv")
+    include_str!("../../../../data/db2/wowforever-1.60.1.71619/MapDifficulty.csv")
 } else if cfg!(feature = "client-mists") {
     include_str!("../../../../data/db2/mists-5.5.4.70268/MapDifficulty.csv")
 } else {

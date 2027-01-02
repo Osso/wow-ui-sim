@@ -147,8 +147,8 @@ mod retail {
 fn each_rank_sets_the_amount() {
     for rank in 1..=5 {
         let part = format!("Agility by {}%", 3 * rank);
-        assert_part(&at_rank(19_168, 134_447, rank, ""), &part);
-        let hunter = learned((3, 1), 104_982, rank);
+        assert_part(&at_rank(19_168, 142_605, rank, ""), &part);
+        let hunter = learned((3, 1), 110_859, rank);
         assert_part(
             &resolve_tooltip_description(&hunter, 19_168, false).text,
             &part,

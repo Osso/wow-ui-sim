@@ -1,30 +1,23 @@
 {
   "association_source": "ItemXItemEffect",
-  "build": "1.60.1.70532",
-  "generator": "wow-cli generate items --profile wowforever --build 1.60.1.70532",
+  "build": "1.60.1.71619",
+  "generator": "wow-cli generate items --profile wowforever --build 1.60.1.71619",
   "metadata_columns": {
     "ChrSpecializationID": true,
     "PlayerConditionID": true
   },
   "missing_item_effect_ids": [
-    112960,
-    237118,
-    237119,
-    237137,
-    237187,
-    237211,
-    237303,
-    237380
+    112960
   ],
   "output": "crates/sim-data-profile/data/item_effects_wowforever.rs",
-  "output_effect_rows": 12635,
+  "output_effect_rows": 12713,
   "output_metadata_rows": 3,
   "profile": "wowforever",
-  "resolved_source_effect_rows": 12635,
-  "source_association_rows": 12643,
+  "resolved_source_effect_rows": 12713,
+  "source_association_rows": 12714,
   "sources": [
     {
-      "bytes": 411168,
+      "bytes": 413764,
       "columns": [
         "ID",
         "LegacySlotIndex",
@@ -37,22 +30,22 @@
         "ChrSpecializationID",
         "PlayerConditionID"
       ],
-      "rows": 12651,
-      "sha256": "5282eec869e032a554a4e6e5f19fd21feaf4db4c0a077fa86309f5d858ce7583",
+      "rows": 12727,
+      "sha256": "418ea80f612afae5673f94a63619d5b36d33f9f71f7d6789a83328dac17458e4",
       "table": "ItemEffect",
-      "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.70532&locale=enUS"
+      "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71619&locale=enUS"
     },
     {
-      "bytes": 253530,
+      "bytes": 255021,
       "columns": [
         "ID",
         "ItemEffectID",
         "ItemID"
       ],
-      "rows": 12643,
-      "sha256": "d9c2721f9a59e9ac2ad71b62a1856e23bfd0f75e466cf06a5a731f7e6f4d3a8b",
+      "rows": 12714,
+      "sha256": "270bff63a4f7a90a83aee95febb7f5d03caca57b44ad1af268352d903c736379",
       "table": "ItemXItemEffect",
-      "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.70532&locale=enUS"
+      "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71619&locale=enUS"
     }
   ],
   "sparse_metadata": {
@@ -68,34 +61,6 @@
     [
       167648,
       112960
-    ],
-    [
-      264501,
-      237380
-    ],
-    [
-      282291,
-      237118
-    ],
-    [
-      282291,
-      237119
-    ],
-    [
-      282315,
-      237303
-    ],
-    [
-      282337,
-      237187
-    ],
-    [
-      282406,
-      237137
-    ],
-    [
-      282707,
-      237211
     ]
   ]
 }

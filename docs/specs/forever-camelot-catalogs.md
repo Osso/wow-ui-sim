@@ -46,7 +46,7 @@ Forever 1.60.1.70707 uses the Camelot-specific trait, class, challenge, renown a
 ## Known gaps (current cycle)
 
 - [ ] Native config ID, seasonal achievement visibility flags and exact trait/renown entitlement lifecycle remain UNKNOWN (R88h96–h99).
-- [ ] Seven trait spell IDs have no matching SpellName or SpellMisc records in the 70707 CSV exports. The exact list is in `camelot-traits-provenance.json`.
+- [ ] Nine trait spell IDs have no SpellName record in 1.60.1.71619: 20234, 22571, 407669, 426158, 1309389, 1310310, 1310709, 1311085 and 1322612.
 
 ## Out of scope
 

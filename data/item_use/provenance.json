@@ -12,10 +12,10 @@
     "ItemEffect sha256": "f57d288dd743961700a55714f84783eaa268ec3667d628d4163f137c663994e9"
   },
   "wowforever": {
-    "build": "1.60.1.70532",
+    "build": "1.60.1.71619",
     "source": "https://wago.tools/db2",
-    "rows": 6941,
-    "ItemEffect sha256": "5282eec869e032a554a4e6e5f19fd21feaf4db4c0a077fa86309f5d858ce7583"
+    "rows": 6978,
+    "ItemEffect sha256": "418ea80f612afae5673f94a63619d5b36d33f9f71f7d6789a83328dac17458e4"
   },
   "wrath": {
     "build": "3.4.3.54261",

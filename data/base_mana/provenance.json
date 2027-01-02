@@ -25,10 +25,10 @@
     "also_used_by": "era, anniversary",
     "also_used_by_evidence": "The Wrath table is equal at each level from 11 to 60 for the 7 classes with mana. At level 1 https://warcraft.wiki.gg/wiki/Base_mana agrees with this table for the 6 classes it lists: Druid, Mage, Paladin, Priest, Shaman, Warlock. The file 1391664 of Era 1.15.9.70003 has other values (Paladin 2420 at level 60, 1512 in this table and in Wrath).",
     "also_used_by_label": "INFERRED",
-    "build": "1.60.1.70532",
+    "build": "1.60.1.71619",
     "sha256": "4c4af8b78ca19bfcb36a87c2aeef1c1861ef51da73c17d3db4cf461bbc0c3119",
     "table": "BaseMp",
-    "url": "https://wago.tools/api/casc/1391664?version=1.60.1.70532"
+    "url": "https://wago.tools/api/casc/1391664?version=1.60.1.71619"
   },
   "wrath": {
     "FileDataID": 4049853,

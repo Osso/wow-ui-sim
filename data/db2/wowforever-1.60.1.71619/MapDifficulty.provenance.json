@@ -1,0 +1,10 @@
+{
+  "profile": "wowforever",
+  "product": "wowf",
+  "build": "1.60.1.71619",
+  "source": "https://wago.tools/db2/MapDifficulty/csv?build=1.60.1.71619",
+  "sha256": "67f5ce283a81942cef51872e70167149d262f23009f511645eb5c11f15ab3e03",
+  "rows": 146,
+  "retrieved": "2027-01-02",
+  "provenance_scope": "Build-specific Wago export; independent local-CASC equality is not established."
+}

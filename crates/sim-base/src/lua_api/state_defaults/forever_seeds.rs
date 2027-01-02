@@ -7,11 +7,11 @@ use super::{MountData, PetData, PetSeed, forever_companion_name, pet_from_seed};
 use crate::spell_lookup::{get_spell_icon, get_spell_name};
 
 const MOUNT_ROWS: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.70707/MountRows.tsv");
+    include_str!("../../../../../data/db2/wowforever-1.60.1.71619/MountRows.tsv");
 const PET_ROWS: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.70707/BattlePetSpeciesRows.tsv");
+    include_str!("../../../../../data/db2/wowforever-1.60.1.71619/BattlePetSpeciesRows.tsv");
 const TITLE_ROWS: &str =
-    include_str!("../../../../../data/db2/wowforever-1.60.1.70707/CharTitlesRows.tsv");
+    include_str!("../../../../../data/db2/wowforever-1.60.1.71619/CharTitlesRows.tsv");
 
 /// Mount IDs in the order of the journal.
 const MOUNTS: [u32; 10] = [6, 91, 107, 9, 11, 18, 21, 71, 125, 69];

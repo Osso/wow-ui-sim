@@ -26,7 +26,7 @@ CATALOGS = {
     # The activities of PTR are the same.
     "retail": RETAIL,
     "wrath": "wrath-3.4.3.54261",
-    "forever": "wowforever-1.60.1.70707",
+    "forever": "wowforever-1.60.1.71619",
     "era": "era-1.15.9.70003",
     "mists": "mists-5.5.4.70268",
 }

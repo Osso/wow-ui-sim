@@ -55,7 +55,7 @@ fn catalog() -> &'static HashMap<i64, ClassInfo> {
         include_str!("../../../../../data/character-creation/ptr-12.1.7.70493-classes.json");
     #[cfg(feature = "client-wowforever")]
     const DATA: &str =
-        include_str!("../../../../../data/character-creation/wowforever-1.60.1.70707-classes.json");
+        include_str!("../../../../../data/character-creation/wowforever-1.60.1.71619-classes.json");
     &CATALOG
         .get_or_init(|| serde_json::from_str(DATA).expect("valid character creation class catalog"))
         .classes

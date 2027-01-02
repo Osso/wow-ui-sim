@@ -1,0 +1,14 @@
+{
+  "build": "1.60.1.71619",
+  "sources": {
+    "CurrencyTypes.csv": {
+      "url": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.71619",
+      "sha256": "8f595fb88d2a970c8bfc25b8b75808e2c6dd75b9564200dfb9db31f3e81e76da"
+    },
+    "CurrencyCategory.csv": {
+      "url": "https://wago.tools/db2/CurrencyCategory/csv?build=1.60.1.71619",
+      "sha256": "820372ba71f9775e2895ddf90b58ab953d2b0c51496a4545e7512fda733595ef"
+    }
+  },
+  "projection": "VERIFIED: category names, IDs, currency names, descriptions, caps and icon IDs from CSV. INFERRED scenario balances: 3 Faire tickets and 2 Merchant\u2019s Favor, watched; no PvP/dungeon earnings. Category 142 Hidden is not shown. Non-Camelot shared metadata remains available to explicit compatibility queries, not discovered or watched by default."
+}

@@ -1,23 +1,23 @@
 # Profession recipes of the simulated character and its trainer
-# Client build 1.60.1.70707, https://wago.tools/db2
-# Item sha256 8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539
-# ItemEffect sha256 762585151e8c88776e619736c81f32683135063fecbd832574478d50c3a922d7
-# ItemSparse sha256 618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359
+# Client build 1.60.1.71619, https://wago.tools/db2
+# Item sha256 f7c180615ed4d4f25087c22777a81eda38f51009f501d9d9a6d79c5335d48b40
+# ItemEffect sha256 418ea80f612afae5673f94a63619d5b36d33f9f71f7d6789a83328dac17458e4
+# ItemSparse sha256 b77a6e6d12f484bb5f46d40ee8afd432e2e7751d8a3c43a35edad22ad00b92bc
 # ItemSubClass sha256 b780c3fd8b6ef227c31164f42db2ee8ba94454461fa858b8590c98a1929e6c6f
-# SkillLine sha256 72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7
-# SkillLineAbility sha256 9b95719f671226611e35dfb9d0e0e60003b68e0d861fe4fd18638799a3479ae7
-# Spell sha256 b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0
-# SpellAuraOptions sha256 b1404bf35c98d1cee2debf58276297451730337895c3f0b04a02d7354127399f
-# SpellCastingRequirements sha256 dcff78a416942a50e81ce26dd577c66fdeb51a14bacfecdd90cc378819609de0
-# SpellDuration sha256 82cc9d60fa4ef4527019089c455a8ba3cda11af1f0fd097620d4237c0fde3abd
-# SpellEffect sha256 119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec
-# SpellFocusObject sha256 e0585e2650c2e7747eba4e62c2c92df7cdbe63122a333157854be2d088cabbe4
-# SpellMisc sha256 927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5
-# SpellName sha256 f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14
-# SpellPower sha256 1c28245454e8e28eb995157828b6e2d21c8c6595de5b950a38bc31771587e033
-# SpellRadius sha256 c45efa9792d9be30af61aac2e2499493834bc030f6a29d0c119be76f9fe336ed
-# SpellReagents sha256 47a239be7aca0043dea181311d86d0956edcea46c52d7491ee04140372b3846d
-# SpellTotems sha256 f7739ac776586cda10a13adfa7de6285d0148c87be34bf635e6bbe8a52facf2a
+# SkillLine sha256 f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d
+# SkillLineAbility sha256 daaf05cbf00eeabc75701fbfb294bc679734a046bbcf13a1e3fd1881ead41603
+# Spell sha256 2ccd88f537d952fa57a03c1d4d6e629b6aaacc219e4c63db63aeda40514b676d
+# SpellAuraOptions sha256 69f0d07bbeb980ec4357fff95d3ef1e2dd5e2cacade2cf09fd4722c668ea4cb8
+# SpellCastingRequirements sha256 0885a7ec7d4bc52f0acd6db4f3813895f804470e19b2db27baad6db52f47abdb
+# SpellDuration sha256 7960cf119cbc31cf204192db793fc38cd8c5e5b40839fc36a838c8b41be05e06
+# SpellEffect sha256 fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306
+# SpellFocusObject sha256 b1a55c93823332c97019a2680ec4d9237ac57028d125a678fb11db4ef953dc5a
+# SpellMisc sha256 4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70
+# SpellName sha256 3df83e98df82e4cdc55b6a62c4e932aa3b74b7f11d268a5409dd4240290a430f
+# SpellPower sha256 c7cc5b402a7cd74b700c5db421277c05f065358d4b24bf2adcc3a42e94549891
+# SpellRadius sha256 0012d7de3a0c45f2a290790c5a3aff332623c3b38ed71749a6157c300f13805b
+# SpellReagents sha256 b05539ed4915eed4dd1c1e78c5f8c5d5ea1cc80cd41dc13354a7f79c2727177b
+# SpellTotems sha256 43be02451227ce8a588e95ce9f8804b818a4e02cb7c5b9db0126266e65227471
 # TradeSkillCategory sha256 96d291070c6e099a16e5251fcf511cdfe0fef700a7dc1d691d8839c8633699c8
 P	164	Blacksmithing	Higher smithing skill allows you to learn higher level smithing plans.  Blacksmithing plans can be found on trainers around the world as well as from quests and monsters.
 P	333	Enchanting	Higher enchanting skill allows you to learn more powerful formulae.  Formulae can be found on trainers around the world as well as from quests and monsters.
@@ -43,7 +43,7 @@ I	2842	Silver Bar	133215	2	10	0	Metal & Stone	0	100	20	0	7	7
 I	2844	Copper Mace	133476	1	9	13	Mace	4	106	1	0	2	4
 I	2845	Copper Axe	132417	1	9	13	Axe	4	109	1	0	2	0
 I	2847	Copper Shortsword	135327	2	10	13	Sword	4	110	1	2	2	7
-I	2848	Bronze Mace	133483	2	22	13	Mace	17	898	1	0	2	4
+I	2848	Bronze Mace	133483	2	22	13	Mace	17	898	1	2	2	4
 I	2849	Bronze Axe	132408	2	23	13	Axe	18	917	1	2	2	0
 I	2850	Bronze Shortsword	135274	2	24	13	Sword	19	1136	1	2	2	7
 I	2851	Copper Chain Belt	132491	2	11	6	Mail	6	56	1	2	4	3
@@ -143,7 +143,7 @@ R	2738	164	60	100	Copper Axe	136192	2845	1	1	Anvil		2840:6,2880:1,2589:2		2481	1
 R	3319	164	60	100	Copper Chain Boots	136192	3469	1	1	Anvil		2840:8		2468	1	2938
 R	2737	164	55	95	Copper Mace	136192	2844	1	1	Anvil		2840:6,2880:1,2589:2		2484	1	2938
 R	2662	164	50	90	Copper Chain Pants	136192	2852	1	1	Anvil		2840:4		2467	1	2938
-R	3326	164	50	75	Coarse Grinding Stone	136192	3478	1	1			2836:2		2459	1	2938
+R	3326	164	50	90	Coarse Grinding Stone	136192	3478	1	1			2836:2		2459	1	2938
 R	3320	164	45	85	Rough Grinding Stone	136192	3470	1	1			2835:2		2459	1	2938
 R	2665	164	40	55	Coarse Sharpening Stone	136192	2863	1	1			2836:1		2460	1	2938
 R	3116	164	40	55	Coarse Weightstone	136192	3240	1	1			2836:1		2460	1	2938

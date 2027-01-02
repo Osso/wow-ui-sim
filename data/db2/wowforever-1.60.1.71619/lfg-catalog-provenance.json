@@ -1,0 +1,29 @@
+{
+  "build": "1.60.1.71619",
+  "sources": {
+    "GroupFinderActivity.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivity/csv?build=1.60.1.71619",
+      "sha256": "5f551385fe53caa015174e3670f45629b01e534ed9def4455b018ae84d95de80"
+    },
+    "GroupFinderCategory.csv": {
+      "url": "https://wago.tools/db2/GroupFinderCategory/csv?build=1.60.1.71619",
+      "sha256": "4a5ae1970d67c2b7fd1de02d05039693eab62726cbaaa4a17b6265d602c8fc0b"
+    },
+    "GroupFinderActivityGrp.csv": {
+      "url": "https://wago.tools/db2/GroupFinderActivityGrp/csv?build=1.60.1.71619",
+      "sha256": "528998f4d8272ab80920cc8956317a67f3acaa72586461488adb41b80a2fb536"
+    },
+    "LFGDungeons.csv": {
+      "url": "https://wago.tools/db2/LFGDungeons/csv?build=1.60.1.71619",
+      "sha256": "5e41c3350d315d90059d99fac3b109c7fdde5c912dce2c5580b45d47eabb4611"
+    }
+  },
+  "projection": "VERIFIED: 116 activity rows; five category rows; six referenced nonzero activity group IDs. LFGDungeons contains 76 rows with separate dungeon IDs and no category or suggested level columns; its names corroborate the dungeon catalog but are not GroupFinderActivity IDs. Level filtering uses GroupFinderActivity.MinLevel and MaxLevelSuggestion (the selected Lua consumer uses both). INFERRED: PvE/PvP filter projection by category, false cross-faction/current-raid/playstyle flags pending native evidence. Dungeon names, IDs and types come from LFGDungeons; the levels of the 67 IDs that Era also has come from the Era table (INFERRED), and the levels of 3271-3274 are unknown (0).",
+  "projected": {
+    "LFGDungeons-queue-flags.tsv": {
+      "source": "LFGDungeons.csv",
+      "sha256": "fb5ad8d5c8e37ed366577ee66da16820fd43a783035e09e05b95bb22f51fb4de",
+      "projection": "ID and signed Flags_0, sorted by numeric ID; tab separated, no header."
+    }
+  }
+}

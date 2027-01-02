@@ -411,7 +411,7 @@ fn companion_species_name(species: u32, scenario_name: &'static str) -> &'static
 
 fn forever_companion_name(species: u32) -> Option<&'static str> {
     const ROWS: &str =
-        include_str!("../../../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv");
+        include_str!("../../../../data/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv");
     ROWS.lines().skip(2).find_map(|row| {
         let mut fields = row.splitn(3, '\t');
         let id = fields.next()?.parse::<u32>().ok()?;

@@ -195,7 +195,7 @@ fn summoned_battle_pet_species(sim: &crate::lua_api::state::SimState) -> Option<
 #[cfg(feature = "client-wowforever")]
 fn species_for_creature(creature_id: i32) -> Option<u32> {
     const ROWS: &str =
-        include_str!("../../../../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv");
+        include_str!("../../../../../data/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv");
     ROWS.lines().skip(2).find_map(|row| {
         let mut fields = row.splitn(3, '\t');
         species_with_creature(fields.next()?, fields.next()?, creature_id)

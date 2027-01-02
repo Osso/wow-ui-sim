@@ -1573,7 +1573,7 @@ mod tests {
         sim.player.stats.intellect = 100.0;
         assert_eq!(
             resolve_text(&sim, 133, "Fire $s1 over $d."),
-            "Fire 56 to 65 over 4 sec."
+            "Fire 58 to 67 over 4 sec."
         );
         assert_eq!(
             resolve_text(&sim, 1243, "Stamina by $s1 for $d."),

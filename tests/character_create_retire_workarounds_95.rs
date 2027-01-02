@@ -129,20 +129,18 @@ const ORDER_CASES_LUA: &str = r##"
     n, t = pair(85) assert(n == "Alliance" and t == "Alliance")
     n, t = pair(95) assert(n == "Alliance" and t == "Alliance")
     n, t = pair(96) assert(n == "Horde" and t == "Horde")
-    -- Q36 template miss: two initial empty strings (push count UNKNOWN).
-    local e1, e2 = pair(10) assert(e1 == "" and e2 == "")
-    e1, e2 = pair(24) assert(e1 == "" and e2 == "")
+    -- Since 1.60.1.71619 each race has a faction.
+    n, t = pair(10) assert(n == "Horde" and t == "Horde")
+    n, t = pair(24) assert(n == "Alliance" and t == "Alliance")
     assert(select("#", api.GetFactionForRace(999999)) == 0)
     -- Q35 FINAL computed fields + Q26 miss arities. Race 52 mask3 ->
-    -- non-neutral Alliance (bit19 clear). Race 11 FactionID 0 -> the
-    -- Q36 empty-strings pair (runtime FactionID UNKNOWN; see spec).
+    -- non-neutral Alliance (bit19 clear).
     assert(api.GetRaceDataByID(1).disabledReason == 9, "Q35 Forever default reason 9")
     assert(api.GetRaceDataByID(52).isNeutralRace == false and api.GetRaceDataByID(52).isAlliedRace == false
         and api.GetRaceDataByID(52).factionInternalName == "Alliance")
     assert(api.GetRaceDataByID(27).isAlliedRace == true and api.GetRaceDataByID(1).isAlliedRace == false)
-    assert(api.GetRaceDataByID(11).factionInternalName == "" and api.GetRaceDataByID(11).factionName == ""
-        and api.GetRaceDataByID(11).isNeutralRace == false,
-        "Forever 11: FactionID 0 -> Q36 empty-strings pair, neutral false")
+    assert(api.GetRaceDataByID(11).factionInternalName == "Alliance"
+        and api.GetRaceDataByID(11).isNeutralRace == false)
     assert(select("#", api.GetRaceDataByID(999999)) == 1 and api.GetRaceDataByID(999999) == nil)
     assert(select("#", api.GetNameForRace(999999)) == 0, "Q26: GetNameForRace miss -> zero values")
 "##;

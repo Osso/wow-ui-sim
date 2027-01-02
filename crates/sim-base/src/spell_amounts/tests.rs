@@ -253,10 +253,10 @@ mod forever {
     /// Clean room answer 322, C: 0.2 for each level after the first, up to level 5.
     #[test]
     fn an_amount_per_level_grows_up_to_the_maximum_level() {
-        assert_eq!(limits(133, player(1)), (14.0, 22.0));
+        assert_eq!(limits(133, player(1)), (16.0, 24.0));
         let (low, high) = limits(133, player(60));
-        assert_near(low, 14.8);
-        assert_near(high, 22.8);
+        assert_near(low, 16.8);
+        assert_near(high, 24.8);
         assert_eq!(limits(133, player(5)), (low, high));
     }
 

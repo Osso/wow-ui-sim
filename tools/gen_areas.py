@@ -32,7 +32,7 @@ Start = namedtuple("Start", "maps ui_map position wdt")
 CLIENTS = {
     "era": ("1.15.9.70003", Start("era-1.15.9.70003", 1429, (0.42, 0.65), AZEROTH_WDT)),
     "wowforever": (
-        "1.60.1.70707",
+        "1.60.1.71619",
         Start("wowforever-1.60.1.70707", 1436, (0.533, 0.493), AZEROTH_WDT),
     ),
     "mists": ("5.5.4.70268", Start("mists-5.5.4.70268", 37, (0.42, 0.65), AZEROTH_WDT)),

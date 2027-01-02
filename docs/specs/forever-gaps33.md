@@ -56,7 +56,7 @@ only for `client-wowforever`.
   the supplied summoned battle-pet GUID to its owned pet record; other
   tokens resolve through their GUID, then through the Forever 70707
   `BattlePetSpecies.CreatureID` join in
-  `data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv`; no match
+  `data/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv`; no match
   returns one nil. Consumer:
   `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:1187` (Game
   startup). Retail and PTR do the same with the `BattlePetSpecies` rows of

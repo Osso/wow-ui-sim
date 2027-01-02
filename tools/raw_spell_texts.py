@@ -26,7 +26,7 @@ RETAIL_BOOK = "crates/sim-base/src/lua_api/globals/spellbook_data/retail.rs"
 # The auras that the simulator applies itself: the buffs and debuffs of the seeded units, and the seeded mounts.
 SEEDED_AURAS = "crates/sim-base/src/lua_api/game_data/seeded_auras.rs"
 SEEDED_MOUNTS = "crates/sim-base/src/lua_api/state_defaults.rs"
-FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.70707/MountRows.tsv"
+FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.71619/MountRows.tsv"
 
 RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
 SHARED_ENTRY = re.compile(r"\(\s*(\d+),\s*" + RUST_TEXT, re.S)

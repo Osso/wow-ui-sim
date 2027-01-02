@@ -73,7 +73,7 @@ fn catalog() -> &'static RaceCatalog {
         include_str!("../../../../../data/character-creation/ptr-12.1.7.70493-races.json");
     #[cfg(feature = "client-wowforever")]
     const DATA: &str =
-        include_str!("../../../../../data/character-creation/wowforever-1.60.1.70707-races.json");
+        include_str!("../../../../../data/character-creation/wowforever-1.60.1.71619-races.json");
     CATALOG
         .get_or_init(|| serde_json::from_str(DATA).expect("valid character creation race catalog"))
 }
@@ -88,7 +88,7 @@ fn race_inputs() -> &'static RaceInputs {
         include_str!("../../../../../data/character-creation/ptr-12.1.7.70493-race-inputs.json");
     #[cfg(feature = "client-wowforever")]
     const DATA: &str = include_str!(
-        "../../../../../data/character-creation/wowforever-1.60.1.70707-race-inputs.json"
+        "../../../../../data/character-creation/wowforever-1.60.1.71619-race-inputs.json"
     );
     INPUTS.get_or_init(|| serde_json::from_str(DATA).expect("valid character creation race inputs"))
 }

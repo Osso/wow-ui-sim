@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate the small WoW Forever tables that the seeded collections and titles read.
 
-The outputs are column projections of the 1.60.1.70707 enUS tables Mount, BattlePetSpecies and CharTitles, with all
-rows, in data/db2/wowforever-1.60.1.70707. TABLES is a folder with `<Table>.csv` or `<Table>-70707.csv` as wago.tools
+The outputs are column projections of the 1.60.1.71619 enUS tables Mount, BattlePetSpecies and CharTitles, with all
+rows, in data/db2/wowforever-1.60.1.71619. TABLES is a folder with `<Table>.csv` or `<Table>-71619.csv` as wago.tools
 exports them.
 """
 
@@ -11,7 +11,7 @@ import csv
 import hashlib
 from pathlib import Path
 
-BUILD = "1.60.1.70707"
+BUILD = "1.60.1.71619"
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "db2" / f"wowforever-{BUILD}"
 PROJECTIONS = {
     "Mount": ("ID", "SourceSpellID", "MountTypeID", "SourceTypeEnum"),
@@ -21,7 +21,7 @@ PROJECTIONS = {
 
 
 def source_path(folder, table):
-    names = (f"{table}.csv", f"{table}-70707.csv")
+    names = (f"{table}.csv", f"{table}-71619.csv")
     found = [folder / name for name in names if (folder / name).is_file()]
     if not found:
         raise SystemExit(f"{folder} has no {names[0]} or {names[1]}")

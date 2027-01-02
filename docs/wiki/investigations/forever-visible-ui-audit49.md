@@ -30,7 +30,7 @@ The host saves the current simulator clock after each supplied START for Breath 
 
 - R88h246, R88h244, R88h239 and the Forever 70707 quest offer currency handoff.
 - [Timer contract](../../specs/mirror-timer-events.md) and [host event input](../../admin-api/events.md#a_adminfireeventevent-).
-- [Forever currency rows](../../../data/db2/wowforever-1.60.1.70707/CurrencyTypes.csv) and [companion captions](../../../data/db2/wowforever-1.60.1.70707/CompanionSpeciesNames.tsv).
+- [Forever currency rows](../../../data/db2/wowforever-1.60.1.71619/CurrencyTypes.csv) and [companion captions](../../../data/db2/wowforever-1.60.1.71619/CompanionSpeciesNames.tsv).
 
 ## See Also
 

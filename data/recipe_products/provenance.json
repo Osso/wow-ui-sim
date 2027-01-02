@@ -42,11 +42,11 @@
     }
   },
   "wowforever": {
-    "build": "1.60.1.70532",
+    "build": "1.60.1.71619",
     "sha256": {
-      "ItemSparse": "98333a70d1a3f01489a3525cb8e8cdde14be5d1cab84c69bb43ef1ee6d87da8e",
-      "SpellEffect": "855a3d89a295f55131443e42f69a6d8306f99b3dab085b7d790d62631c66a451",
-      "SpellReagents": "47a239be7aca0043dea181311d86d0956edcea46c52d7491ee04140372b3846d"
+      "ItemSparse": "b77a6e6d12f484bb5f46d40ee8afd432e2e7751d8a3c43a35edad22ad00b92bc",
+      "SpellEffect": "fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306",
+      "SpellReagents": "b05539ed4915eed4dd1c1e78c5f8c5d5ea1cc80cd41dc13354a7f79c2727177b"
     }
   }
 }
