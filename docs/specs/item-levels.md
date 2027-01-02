@@ -6,11 +6,11 @@ Code: `crates/sim-base/src/c_api/item_descriptor/{plain,scaling,bonus,detailed}.
 
 ## Rules
 
-- [ ] A level of an older era goes through the curve of each later row of `ItemSquishEra`. An item with era 0 is of the first era. VERIFIED: the calculation and the tables. INFERRED from public levels: the switch of the client is on. Its writer is UNKNOWN (clean-room answer 672).
-- [ ] An item without bonus lists takes no list of its bonus tree: not for a plain link, not for an item ID, and not for a link that has only a creation context. VERIFIED on Retail (clean-room answer 679b). Test: `an_item_without_bonus_lists_has_the_level_of_the_era_curve` in `plain.rs`.
+- [x] A level of an older era goes through the curve of each later row of `ItemSquishEra`. An item with era 0 is of the first era. VERIFIED: the calculation and the tables. INFERRED from public levels: the switch of the client is on. Its writer is UNKNOWN (clean-room answer 672).
+- [x] An item without bonus lists takes no list of its bonus tree: not for a plain link, not for an item ID, and not for a link that has only a creation context. VERIFIED on Retail (clean-room answer 679b). Test: `an_item_without_bonus_lists_has_the_level_of_the_era_curve` in `plain.rs`.
 - [ ] The level of an item that follows the player is that for the player in tooltips of a link, and that for level 90 in the other readers.
 - A link with bonus lists takes the lists of the link only, then the curve.
-- [ ] The tables have each curve that a bonus list of type 11 or 13 names. Test: `a_bonus_list_gives_the_public_level_of_its_version` in `plain.rs`.
+- [x] The tables have each curve that a bonus list of type 11 or 13 names. Test: `a_bonus_list_gives_the_public_level_of_its_version` in `plain.rs`.
 - Not modeled: the client walks the bonus tree when the first bonus list of a link is the marker 3524, and for `GetItemByID` with a creation context that is not zero (clean-room answers 679b and 679c).
 - A row that the host supplied keeps its level when the link has no bonus lists.
 
@@ -18,12 +18,12 @@ Code: `crates/sim-base/src/c_api/item_descriptor/{plain,scaling,bonus,detailed}.
 
 VERIFIED on Retail (clean-room answer 679). Test: `c_item_api::c_item::the_detailed_item_level_reads_the_level_and_the_bonus_lists_of_the_link`.
 
-- [ ] The first value is the level with the bonus lists of the link. The level for scaling is the one in the link, or modifier 9 when it is not zero. The level of the player does not count.
-- [ ] An item with a player level curve of its own has the value of that curve at the level of the link.
-- [ ] An item ID takes no default list.
-- [ ] The third value is the level of the `ItemSparse` row, before the curve of the era.
-- [ ] An unknown item gives no values. A missing argument, nil and a wrong type are errors.
-- [ ] The second value is always a boolean. Gap: the client gives true for an item whose description has both flags 0x18. No table here has these flags, so the value is always false.
+- [x] The first value is the level with the bonus lists of the link. The level for scaling is the one in the link, or modifier 9 when it is not zero. The level of the player does not count.
+- [x] An item with a player level curve of its own has the value of that curve at the level of the link.
+- [x] An item ID takes no default list.
+- [x] The third value is the level of the `ItemSparse` row, before the curve of the era.
+- [x] An unknown item gives no values. A missing argument, nil and a wrong type are errors.
+- [x] The second value is always a boolean. Gap: the client gives true for an item whose description has both flags 0x18. No table here has these flags, so the value is always false.
 - Clients other than Retail and PTR give the level of the item as the first value.
 
 ## Proof and known differences
