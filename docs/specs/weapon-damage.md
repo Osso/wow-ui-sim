@@ -23,5 +23,6 @@
 - [ ] The pet has the damage of the player without an off hand. The damage of the other units is invented from
   their level.
 
-Not modelled: haste, versatility, damage bonuses, and the speeds of `UnitAttackSpeed`, which are
-[explicit inputs](explicit-stat-inputs.md).
+- [ ] `UnitAttackSpeed` has the delay of the weapon of each hand, divided by 1 + haste (INFERRED).
+
+Not modelled: haste in the other values, versatility and damage bonuses.
