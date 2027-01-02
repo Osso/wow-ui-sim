@@ -21,6 +21,7 @@ use crate::lua_api::state::{PetSpell, SimState};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::spellbook_data::has_no_book_row;
 
 const WARLOCK_CLASS_INDEX: i32 = 9;
 
@@ -63,11 +64,13 @@ pub(crate) fn has_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-/// `A_Admin.SetPetSpells(json)`: the spellbook rows of the summoned pet.
+/// `A_Admin.SetPetSpells(json)`: the spellbook rows of the summoned pet. The client keeps its hidden
+/// spells out of the pet list (VERIFIED on Retail, Forever and Mists, clean room answer 279).
 pub fn set_pet_spells(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
-    let spells: Vec<PetSpell> = serde_json::from_str(&json)
+    let mut spells: Vec<PetSpell> = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("SetPetSpells: {error}")))?;
+    spells.retain(|spell| !has_no_book_row(spell.spell_id));
     {
         let mut sim = borrow_state_mut(state)?;
         if !sim.pet.is_present() {
