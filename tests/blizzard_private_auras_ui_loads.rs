@@ -1468,10 +1468,10 @@ const PRIVATE_AURA_ANCHOR_INITIAL_ASSERTIONS: &str = r#"
     assert(secondDurationRelative == PrivateAuraAnchorParent2)
     assert(first:IsShown() and first.Icon:GetTexture() == 301)
     assert(first.Count:GetText() == '2' and first.Duration:IsShown())
-    assert(first.Duration:GetText() ~= '' and firstCooldown == 30000)
+    assert((first.Duration:GetText() or '') ~= '' and firstCooldown == 30000)
     assert(second:IsShown() and second.Icon:GetTexture() == 302)
     assert(second.Count:GetText() == '3' and second.Duration:IsShown())
-    assert(second.Duration:GetText() ~= '' and secondCooldown == 60000)
+    assert((second.Duration:GetText() or '') ~= '' and secondCooldown == 60000)
 "#;
 
 #[cfg(modern_retail_api)]
@@ -1506,12 +1506,12 @@ const PRIVATE_AURA_ANCHOR_REFRESH_ASSERTIONS: &str = r#"
     assert(first:IsShown(), 'first aura frame should remain shown')
     assert(first.Icon:GetTexture() == 302, 'first icon: ' .. tostring(first.Icon:GetTexture()))
     assert(first.Count:GetText() == '3', 'first count: ' .. tostring(first.Count:GetText()))
-    assert(first.Duration:IsShown() and first.Duration:GetText() ~= '')
+    assert(first.Duration:IsShown() and (first.Duration:GetText() or '') ~= '')
     assert(firstCooldown == 60000, 'first cooldown: ' .. tostring(firstCooldown))
     assert(second:IsShown(), 'replacement second aura frame should be shown')
     assert(second.Icon:GetTexture() == 303, 'replacement second icon: ' .. tostring(second.Icon:GetTexture()))
     assert(second.Count:GetText() == '4', 'replacement second count: ' .. tostring(second.Count:GetText()))
-    assert(second.Duration:IsShown() and second.Duration:GetText() ~= '')
+    assert(second.Duration:IsShown() and (second.Duration:GetText() or '') ~= '')
     assert(secondCooldown == 45000, 'replacement second cooldown: ' .. tostring(secondCooldown))
 "#;
 

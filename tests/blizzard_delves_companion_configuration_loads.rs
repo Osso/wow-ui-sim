@@ -330,7 +330,7 @@ const COMPANION_TRAIT_ROUTE: &str = r#"
             assert(panel.CompanionInfoFrame.CompanionName:GetText()==row[4])
             assert(panel.CompanionInfoFrame.CompanionDescription:GetText()==row[5])
             panel:Refresh() -- direct original call must finish, including slots and layout
-            assert(panel.CompanionSlots.CompanionCombatRoleSlot.Label:GetText() ~= "")
+            assert((panel.CompanionSlots.CompanionCombatRoleSlot.Label:GetText() or "") ~= "")
             HideUIPanel(panel)
         end
     "#;

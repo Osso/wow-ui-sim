@@ -463,7 +463,7 @@ fn trade_player_item_click_withdraws_staged_bag_item() {
                 local label=_G['TradePlayerItem'..slot..'Name']
                 assert(b:IsVisible() and b:IsEnabled())
                 C_Container.PickupContainerItem(0,bagSlot); b:Click()
-                assert(GetTradePlayerItemLink(slot) and label:GetText() ~= '')
+                assert(GetTradePlayerItemLink(slot) and (label:GetText() or '') ~= '')
                 assert(not CursorHasItem()); b:Click()
                 assert(not GetTradePlayerItemLink(slot) and select(2,GetCursorInfo())==item, "withdrawal must empty row and return item")
                 assert(not label:GetText() or label:GetText()=='')

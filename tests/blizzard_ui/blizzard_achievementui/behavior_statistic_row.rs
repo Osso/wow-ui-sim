@@ -337,7 +337,7 @@ fn stat_template_init_header_branch_blanks_value_skipping_get_statistic_and_dash
         GetStatistic = function() error("header must not query a statistic") end
         AchievementFrameStats_SetHeader(row, ACHIEVEMENT_COMPARISON_STATS_SUMMARY_ID)
         assert(row.isHeader and row.title:GetText() == ACHIEVEMENT_SUMMARY_CATEGORY)
-        assert(row.value:GetText() == "" and row:GetText() == "")
+        assert((row.value:GetText() or "") == "" and (row:GetText() or "") == "")
         assert(row.title:IsShown() and not row.background:IsShown())
         "#,
     ) {

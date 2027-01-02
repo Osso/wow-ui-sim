@@ -53,7 +53,7 @@ fn cached_voice_edit_box_consumes_live_speak_activity_and_muted_state() {
         assert(ChatFrame3.editBox:IsShown())
         VoiceTranscriptionFrame_UpdateEditBox(ChatFrame3)
         assert(ChatFrame3.editBox.disableActivate == true)
-        assert(ChatFrame3.editBox.prompt:GetText() == '')
+        assert(ChatFrame3.editBox.prompt:GetText() == nil)
         assert(not ChatFrame3.editBox:IsShown())
         "#,
     );
@@ -101,7 +101,7 @@ fn cached_voice_edit_box_consumes_live_speak_activity_and_muted_state() {
         assert(ChatFrame3.editBox:IsShown())
         VoiceTranscriptionFrame_UpdateEditBox(ChatFrame3)
         assert(ChatFrame3.editBox.disableActivate == true)
-        assert(ChatFrame3.editBox.prompt:GetText() == '')
+        assert(ChatFrame3.editBox.prompt:GetText() == nil)
         assert(not ChatFrame3.editBox:IsShown())
         "#,
     );

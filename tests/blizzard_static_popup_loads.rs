@@ -866,7 +866,7 @@ fn wowforever_static_popup_original_provider_shows_and_hides_dialog() {
         local popup = StaticPopup_Show("CONFIRM_DELETE_EQUIPMENT_SET", "fixture")
         assert(popup and popup:IsShown())
         assert(StaticPopup_Visible("CONFIRM_DELETE_EQUIPMENT_SET"))
-        assert(_G[popup:GetName() .. "Text"]:GetText() ~= "")
+        assert((_G[popup:GetName() .. "Text"]:GetText() or "") ~= "")
         StaticPopup_Hide("CONFIRM_DELETE_EQUIPMENT_SET")
         assert(not popup:IsShown())
     "#,

@@ -274,7 +274,7 @@ fn achievement_summary_orders_and_dates_player_completions() {
             local buttons = AchievementFrameSummaryAchievements.buttons
             assert(buttons[2].Label:GetText() == '50 Quests Completed')
             assert(buttons[3].Label:GetText() == 'Professional Journeyman')
-            assert(buttons[2].DateCompleted:GetText()=='')
+            assert(buttons[2].DateCompleted:GetText()==nil)
             assert(AchievementFrameSummaryCategoriesCategory1.Label:GetText()=='Characters')
             assert(AchievementFrameSummaryCategoriesCategory4.Label:GetText()=='Delves')
         "#,
@@ -299,7 +299,7 @@ fn achievement_summary_orders_and_dates_player_completions() {
             assert(buttons[1].DateCompleted:GetText()==FormatShortDate(19,5,2026))
             assert(buttons[2]:IsVisible() and buttons[2].Label:GetText()=='Level 10')
             assert(buttons[2].DateCompleted:GetText()==FormatShortDate(7,3,2026))
-            assert(buttons[3].DateCompleted:GetText()=='')
+            assert(buttons[3].DateCompleted:GetText()==nil)
         "#,
         )
         .unwrap();

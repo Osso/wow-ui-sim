@@ -504,7 +504,7 @@ fn shipped_honor_panel_displays_actual_successive_rewards() {
         assert(panel.NextRewardLevel.RewardIcon:GetTexture() == 1455892)
         A_Admin.SetHonorLevel(500)
         panel:Update()
-        assert(panel.NextRewardLevel.LevelLabel:GetText() == '')
+        assert(panel.NextRewardLevel.LevelLabel:GetText() == nil)
     "#,
         )
         .unwrap();

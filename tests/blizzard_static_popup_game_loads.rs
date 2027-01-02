@@ -534,7 +534,7 @@ fn equipment_set_confirmation_popup_resizes_to_compact_dialog(env: &WowLuaEnv) {
             assert(StaticPopupDialogs.CONFIRM_SAVE_EQUIPMENT_SET == nil)
             local dialog = StaticPopup_Show("CONFIRM_OVERWRITE_EQUIPMENT_SET", "fixture")
             assert(dialog and dialog:IsShown())
-            assert(_G[dialog:GetName().."Text"]:GetText() ~= "")
+            assert((_G[dialog:GetName().."Text"]:GetText() or "") ~= "")
             local width, height = dialog:GetWidth(), dialog:GetHeight()
             StaticPopup_OnClick(dialog, 2)
             assert(not dialog:IsShown())

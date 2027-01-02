@@ -72,9 +72,9 @@ fn seed_visible_hotkeys(env: &WowLuaEnv) {
             return ActionButton1.HotKey:IsShown()
                 and MultiBarBottomLeftButton1.HotKey:IsShown()
                 and MultiBarRightButton1.HotKey:IsShown()
-                and ActionButton1.HotKey:GetText() ~= ""
-                and MultiBarBottomLeftButton1.HotKey:GetText() ~= ""
-                and MultiBarRightButton1.HotKey:GetText() ~= ""
+                and (ActionButton1.HotKey:GetText() or "") ~= ""
+                and (MultiBarBottomLeftButton1.HotKey:GetText() or "") ~= ""
+                and (MultiBarRightButton1.HotKey:GetText() or "") ~= ""
             "#,
         )
         .expect("hotkey label seed probe must run cleanly");

@@ -274,7 +274,7 @@ const ROSTER_DISPLAY: &str = r#"
         assert(row.NameFrame:GetLeft() > row.Class:GetRight(), 'name overlaps the level/class columns')
         assert(row.Zone:GetText() == expected[3], 'wrong zone for '..expected[1])
         assert(row.Note:GetText() == 'Note for '..expected[1], 'wrong member note')
-        assert(row.Rank:GetText() ~= '', 'missing rank for '..expected[1])
+        assert((row.Rank:GetText() or '') ~= '', 'missing rank for '..expected[1])
     end
 "#;
 

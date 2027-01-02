@@ -235,7 +235,7 @@ fn warning_preview_real_blizzard_frame_expires_cancels_and_reuses() {
     env.exec(
         r#"
         assert(not view:IsShown() and not view:HasCurrentWarning() and view.expirationTimer == nil)
-        assert(view.Text:GetText() == "" and view.LeftIcon.Icon:GetTexture() == nil)
+        assert(view.Text:GetText() == nil and view.LeftIcon.Icon:GetTexture() == nil)
         third = C_EncounterWarnings.GetEditModeWarningInfo(Enum.EncounterEventSeverity.Medium)
         view:ShowWarning(third)
         assert(view:IsShown() and view:GetCurrentWarning() == third and view.expirationTimer ~= nil)

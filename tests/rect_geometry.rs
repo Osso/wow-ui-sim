@@ -778,7 +778,7 @@ fn fresh_fontstring_stores_empty_formatted_text_without_invalidating_rect() {
             assert(Text:GetText() == nil, 'fresh text is not nil')
             assert(Text:GetRect() and Text:IsRectValid(), 'control rectangle did not resolve')
             Text:SetFormattedText('%s', '')
-            assert(Text:GetText() == '', 'empty formatted result was not stored')
+            assert(Text:GetText() == nil, 'an empty formatted result reads as no text')
             assert(Text:IsRectValid(), 'empty formatted result invalidated geometry')
             "#,
         )
