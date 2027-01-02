@@ -102,8 +102,8 @@ class DockerPublicationTests(unittest.TestCase):
     QEMU = Path("/usr/bin/qemu-x86_64")
     SMOKE = ["--no-addons", "--no-saved-vars", "run-tests", "PublicationSmoke"]
 
-    def verify(self, startup, summary, qemu):
-        """Record verify()'s container runs while returning canned outputs."""
+    def verify(self, startup, summary, qemu, notices=tuple(DOCKER.NOTICES)):
+        """Record verify()'s container runs while returning canned outputs; `notices` are in /app of the image."""
         runs = []
 
         def fake_run_container(image, arguments, fixture=None, qemu=None):
@@ -116,7 +116,15 @@ class DockerPublicationTests(unittest.TestCase):
                 output = "wow-sim 0.1.0\n"
             return subprocess.CompletedProcess([], 0, output, "")
 
-        with patch.object(DOCKER, "run_container", side_effect=fake_run_container):
+        def fake_file_test(command, check, **kwargs):
+            path = command[-1].removeprefix("/app/")
+            result = subprocess.CompletedProcess(command, 0 if path in notices else 1)
+            if check:
+                result.check_returncode()
+            return result
+
+        with (patch.object(DOCKER, "run_container", side_effect=fake_run_container),
+              patch.object(DOCKER.subprocess, "run", side_effect=fake_file_test)):
             DOCKER.verify("synthetic-image", qemu)
         return runs
 
@@ -192,6 +200,11 @@ class DockerPublicationTests(unittest.TestCase):
 
     def test_exact_two_test_success_is_accepted(self):
         self.verify("[]\n", "\x1b[32m2 tests, 2 passed, 0 failed\x1b[0m\n", self.QEMU)
+
+    def test_image_without_its_license_cannot_publish(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.verify("[]\n", "2 tests, 2 passed, 0 failed\n", self.QEMU,
+                        notices=DOCKER.NOTICES[1:])
 
     def test_zero_tests_cannot_publish(self):
         with self.assertRaisesRegex(RuntimeError, "exactly two"):
