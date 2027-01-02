@@ -223,8 +223,8 @@ fn an_expandable_text_shows_its_first_part_while_the_key_is_held() {
             check(&Reader::new(&sim), &[(text, want)]);
         }
     }
-    // The gamepad style of the interface always shows the first part.
-    if ACTIVE.has_expandable_tooltips() {
+    // The gamepad style of the interface always shows the first part. PTR has no such style.
+    if ACTIVE == ClientProfile::WowForever {
         sim.modifier_keys.shift = false;
         sim.cvars.set(STYLE_CVAR, "1");
         check(&Reader::new(&sim), &[(texts[0], "a more b")]);

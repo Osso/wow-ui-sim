@@ -299,7 +299,7 @@ fn expandable_text(reader: &Reader, spell_id: u32, text: &str) -> Option<(String
 }
 
 /// While the key of EXPANDTOOLTIP is held, and always in the gamepad style of the interface (VERIFIED on Forever, answer
-/// 692, B1; INFERRED on PTR).
+/// 692, B1). PTR does not register the CVar of the style.
 fn is_expanded(sim: &SimState) -> bool {
     let is_gamepad_style = sim.cvars.get(STYLE_CVAR).as_deref() == Some("1");
     is_gamepad_style || holds_a_modifier(sim.modifier_keys, expand_binding(sim))
