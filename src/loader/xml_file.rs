@@ -3,7 +3,7 @@
 use crate::lua_api::LoaderEnv;
 use crate::lua_api::globals::font_strings_collection::fonts::set_xml_font_fields;
 use crate::lua_api::globals::security::{mark_secure_state, secure_replay_env_table};
-use crate::lua_api::methods::{table_get_static, table_set_static};
+use crate::lua_api::methods::{registry_get, registry_set};
 use crate::lua_api::script_helpers::call_error_handler_state;
 use crate::widget::ForbiddenCreation;
 #[cfg(test)]
@@ -466,10 +466,7 @@ fn process_scoped_modifier(
 ) -> Result<usize, LoadError> {
     let (scoped_env, fallback_guard) = scoped_modifier_env(env, scoped, ctx)?;
     let saved_scope = enter_scoped_modifier(env, scoped, scoped_env);
-    set_loading_forbidden_object_table_global(
-        env,
-        scoped.use_forbidden_object_table.unwrap_or(false),
-    )?;
+    set_loading_forbidden_object_table(env, scoped.use_forbidden_object_table.unwrap_or(false))?;
     let mut count = 0;
     let result = scoped_modifier_children(
         env,
@@ -492,8 +489,7 @@ fn finish_scoped_modifier(
 ) -> Result<(), LoadError> {
     let restore_forbidden_object_table = saved_scope.use_forbidden_object_table;
     restore_scoped_modifier(env, saved_scope);
-    let restore_result =
-        set_loading_forbidden_object_table_global(env, restore_forbidden_object_table);
+    let restore_result = set_loading_forbidden_object_table(env, restore_forbidden_object_table);
     if let Some(guard) = fallback_guard {
         restore_scoped_script_env_fallback(env, guard);
     }
@@ -564,17 +560,10 @@ fn restore_scoped_modifier(env: &LoaderEnv<'_>, saved: SavedScopedModifier) {
     state.loading_allow_untainted_creation = saved.allow_untainted_creation;
 }
 
-fn set_loading_forbidden_object_table_global(
-    env: &LoaderEnv<'_>,
-    enabled: bool,
-) -> Result<(), LoadError> {
+fn set_loading_forbidden_object_table(env: &LoaderEnv<'_>, enabled: bool) -> Result<(), LoadError> {
     env.with_state(|state| {
-        table_set_static(
-            state,
-            Val::Table(state.global),
-            "__wowLoadingUseForbiddenObjectTable",
-            if enabled { Val::Bool(true) } else { Val::Nil },
-        );
+        let value = if enabled { Val::Bool(true) } else { Val::Nil };
+        registry_set(state, "__wowLoadingUseForbiddenObjectTable", value);
         Ok::<(), crate::Error>(())
     })
     .map_err(|error| LoadError::Lua(error.to_string()))
@@ -939,12 +928,10 @@ fn set_loading_addon_context(
     secure_env: Val,
 ) -> Result<(Val, Val), crate::Error> {
     env.with_state(|state| {
-        let globals = Val::Table(state.global);
-        let previous_table = table_get_static(state, globals, "__wow_loading_addon_table");
-        let previous_secure_env =
-            table_get_static(state, globals, "__wow_loading_addon_secure_env");
-        table_set_static(state, globals, "__wow_loading_addon_table", addon_table);
-        table_set_static(state, globals, "__wow_loading_addon_secure_env", secure_env);
+        let previous_table = registry_get(state, "__wow_loading_addon_table");
+        let previous_secure_env = registry_get(state, "__wow_loading_addon_secure_env");
+        registry_set(state, "__wow_loading_addon_table", addon_table);
+        registry_set(state, "__wow_loading_addon_secure_env", secure_env);
         Ok((previous_table, previous_secure_env))
     })
 }

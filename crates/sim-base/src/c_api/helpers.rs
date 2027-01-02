@@ -450,15 +450,7 @@ fn ensure_table_at_parent(state: &mut LuaState, parent: GcRef<Table>, name: &str
 }
 
 fn hidden_removed_map(state: &mut LuaState) -> Val {
-    use crate::lua_api::methods::{create_table, table_get_static, table_set_static};
-    let global = Val::Table(state.global);
-    let existing = table_get_static(state, global, "__wow_namespace_removed_keys");
-    if matches!(existing, Val::Table(_)) {
-        return existing;
-    }
-    let map = create_table(state);
-    table_set_static(state, global, "__wow_namespace_removed_keys", map);
-    map
+    crate::lua_api::methods::registry_table_or_create(state, "__wow_namespace_removed_keys")
 }
 
 fn table_key_get(state: &LuaState, table_ref: GcRef<Table>, key: GcRef<Table>) -> Val {

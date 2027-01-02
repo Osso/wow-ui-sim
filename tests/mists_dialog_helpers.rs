@@ -40,10 +40,10 @@ fn money_frame_set_type_reproduces_missing_basic_message_dialog_helper() {
         rawset(_G, "SetBasicMessageDialogText", nil)
         local handler = MoneyFrame_SetType
         local frame = {}
-        local previousDedupe = rawget(_G, "__wow_logged_nil_symbols")
-        rawset(_G, "__wow_logged_nil_symbols", {})
+        local previousDedupe = debug.getregistry().__wow_logged_nil_symbols
+        debug.getregistry().__wow_logged_nil_symbols = {}
         local ok, err = pcall(handler, frame, "INVALID")
-        rawset(_G, "__wow_logged_nil_symbols", previousDedupe)
+        debug.getregistry().__wow_logged_nil_symbols = previousDedupe
         return ok, tostring(err)
         "#,
     );

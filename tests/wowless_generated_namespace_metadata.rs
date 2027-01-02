@@ -23,7 +23,7 @@ fn namespace_retirement_metadata_is_not_enumerable() {
             end
         end
         assert(public_namespaces > 0, "no C_* namespaces found")
-        assert(type(rawget(_G, "__wow_namespace_removed_keys")) == "table")
+        assert(type(debug.getregistry().__wow_namespace_removed_keys) == "table")
         assert(rawget(C_PvP, "JoinRandomTrainingGround") == nil)
         assert(C_PvP.JoinRandomTrainingGround == nil)
         assert(C_SpellBook.GetSpellBookItemInfo == nil or type(C_SpellBook.GetSpellBookItemInfo) == "function")

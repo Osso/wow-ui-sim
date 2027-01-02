@@ -417,26 +417,6 @@ pub(crate) fn inv_type_to_subclass(inv_type: u8) -> &'static str {
     }
 }
 
-pub(crate) fn global_table(state: &mut LuaState, name: &str) -> Val {
-    let key_ref = state.gc.intern_string(name.as_bytes());
-    let current = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(key_ref, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    if matches!(current, Val::Table(_)) {
-        return current;
-    }
-    let table = create_table(state);
-    let global = state.global;
-    if let Some(globals) = state.gc.tables.get_mut(global) {
-        let _ = globals.raw_set(Val::Str(key_ref), table, &state.gc.string_arena);
-    }
-    state.gc.barrier_back(global);
-    table
-}
-
 pub fn current_item_upgrade_location(
     state: &mut LuaState,
 ) -> Option<crate::c_api::item_location::ItemSlot> {
@@ -444,7 +424,7 @@ pub fn current_item_upgrade_location(
         let sim = crate::lua_api::methods::borrow_state(state).ok()?;
         return crate::c_api::item_upgrade_preview::selected_slot(&sim);
     }
-    let storage = global_table(state, "__item_upgrade_state");
+    let storage = crate::lua_api::methods::registry_table_or_create(state, "__item_upgrade_state");
     let location = crate::lua_api::methods::table_get(state, storage, "location");
     crate::c_api::item_location::read_numeric_item_slot(state, location)
 }

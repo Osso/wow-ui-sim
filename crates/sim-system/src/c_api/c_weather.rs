@@ -19,13 +19,9 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 
 #[cfg(not(feature = "weather-state"))]
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
-    let absent = super::ensure_namespace(state, "__wow_absent_namespaces")?;
-    crate::lua_api::methods::table_set_static(
-        state,
-        rilua::Val::Table(absent),
-        "C_Weather",
-        rilua::Val::Bool(true),
-    );
+    let absent =
+        crate::lua_api::methods::registry_table_or_create(state, "__wow_absent_namespaces");
+    crate::lua_api::methods::table_set_static(state, absent, "C_Weather", rilua::Val::Bool(true));
     Ok(())
 }
 

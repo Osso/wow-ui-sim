@@ -25,20 +25,6 @@ pub(super) fn set_global_raw(state: &mut LuaState, name: &str, value: Val) {
     crate::lua_api::global_slots::refresh_installed_slots_for_name(state, name);
 }
 
-/// Get a string-keyed value from a `Val::Table`.
-pub(super) fn table_get_str(state: &mut LuaState, table: Val, key: &str) -> Val {
-    let Val::Table(table_ref) = table else {
-        return Val::Nil;
-    };
-    let key_ref = state.gc.intern_string(key.as_bytes());
-    state
-        .gc
-        .tables
-        .get(table_ref)
-        .map(|t| t.get_str(key_ref, &state.gc.string_arena))
-        .unwrap_or(Val::Nil)
-}
-
 // ---------------------------------------------------------------------------
 // Parent array helpers
 // ---------------------------------------------------------------------------

@@ -117,26 +117,6 @@ pub fn enable_taint_and_wrap_loadstring(lua: &mut rilua::Lua) -> crate::Result<(
     Ok(())
 }
 
-pub fn publish_retail_secure_template_method_binder(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
-        return Ok(());
-    }
-
-    // Secure template factories use this simulator helper; it is not a native base name.
-    let binder = LuaApiMut::get_global_val(lua, "__wow_bind_xml_method");
-    if !matches!(binder, Val::Function(_)) {
-        return Err(runtime_error(
-            "secure template method binder is missing from ordinary globals",
-        ));
-    }
-    super::globals::security::set_secure_env_key_state(
-        lua.state_mut(),
-        "__wow_bind_xml_method",
-        binder,
-    )?;
-    Ok(())
-}
-
 pub fn publish_unknown_bootstrap_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     // UNKNOWN (R88k.7): retain existing secure bootstrap values where no Retail native entry replaces them. Evidence: pr46-49-decomp-answers.md, sections R88k.7.
     let names: &[&str] = if crate::client_profile::ACTIVE.uses_retail_model() {

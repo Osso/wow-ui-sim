@@ -1055,7 +1055,7 @@ fn seed_spell_passive_attribute_masks(env: &WowLuaEnv) {
 fn set_action_bar_fixture(env: &WowLuaEnv) {
     env.exec(
         r#"
-        C_ActionBar = C_ActionBar or __wow_namespace()
+        C_ActionBar = C_ActionBar or debug.getregistry().__wow_namespace()
         C_ActionBar.IsOnBarOrSpecialBar = function(_spellID)
             return false
         end

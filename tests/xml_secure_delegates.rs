@@ -26,8 +26,8 @@ fn secure_xml_delegate_preserves_callback_and_caller_taint() {
             assert(issecure(), 'callback taint must not leak into native delegate')
             return 'native-result', nil, 17
         end
-        __wow_apply_xml_mixin(frame, {Run=delegate}, 'public', 'forbidden', true)
-        __wow_apply_xml_mixin(frame, {Ordinary=delegate}, 'public', 'forbidden', false)
+        debug.getregistry().__wow_apply_xml_mixin(frame, {Run=delegate}, 'public', 'forbidden', true)
+        debug.getregistry().__wow_apply_xml_mixin(frame, {Ordinary=delegate}, 'public', 'forbidden', false)
         local function callback()
             assert(not issecure(), 'addon callback must keep its closure taint')
             assert(debug.getstacktaint() == 'DelegateProbe')
@@ -64,7 +64,7 @@ fn secure_xml_delegate_restores_caller_after_error() {
     env.exec(
         r#"
         local frame = CreateFrame('Frame')
-        __wow_apply_xml_mixin(frame, {Fail=function()
+        debug.getregistry().__wow_apply_xml_mixin(frame, {Fail=function()
             assert(issecure())
             error('delegate failure')
         end}, 'public', 'forbidden', true)

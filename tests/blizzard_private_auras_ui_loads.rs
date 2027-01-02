@@ -421,12 +421,6 @@ fn secure_private_auras_tooltip_consumer_runs_without_errors() {
             "#,
         )
         .expect("secure tooltip mixin snapshot should evaluate");
-    let template_method_binders: (String, String) = env
-        .eval(
-            "return type(rawget(_G, '__wow_bind_xml_method')), \
-             type(rawget(__secureenv, '__wow_bind_xml_method'))",
-        )
-        .expect("template method binder visibility should be observable");
     let tooltip_callback_globals: (String, String, String, String) = env
         .eval(
             r#"
@@ -483,7 +477,7 @@ fn secure_private_auras_tooltip_consumer_runs_without_errors() {
     );
     assert!(
         load_errors.is_empty(),
-        "PrivateAuras dependencies and the PrivateAurasTooltip consumer must load without errors:\n  {}\nsecure dependencies: {secure_dependency_states:?}\nsecure mixins: {secure_mixin_snapshot:?}\ntooltip callbacks: {tooltip_callback_globals:?}\ntooltip method: {tooltip_method_probe:?}\ncolor route: {color_route_snapshot:?}\nproducer: {producer_source:?}\nregistrations: {registration_snapshot:?}\ntemplate method binders: {template_method_binders:?}",
+        "PrivateAuras dependencies and the PrivateAurasTooltip consumer must load without errors:\n  {}\nsecure dependencies: {secure_dependency_states:?}\nsecure mixins: {secure_mixin_snapshot:?}\ntooltip callbacks: {tooltip_callback_globals:?}\ntooltip method: {tooltip_method_probe:?}\ncolor route: {color_route_snapshot:?}\nproducer: {producer_source:?}\nregistrations: {registration_snapshot:?}",
         load_errors.join("\n  ")
     );
     assert_secure_color_route(&color_route_snapshot);

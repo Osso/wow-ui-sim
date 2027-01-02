@@ -1,7 +1,6 @@
 //! `CreateFrameWithOptions` adapter for Retail, PTR and Forever. Lifecycle and validation assumptions: docs/specs/create-frame-with-options.md.
 use super::CreateFrameArgs;
 use super::InitialFrameFlags;
-use super::helpers::table_get_str;
 use super::resolve_runtime_widget_type;
 use crate::lua_api::methods::val_to_string;
 use rilua::vm::state::LuaState;
@@ -137,4 +136,18 @@ fn template_index(key: Val) -> LuaResult<usize> {
         }
         _ => Err(invalid_field("inherits", "a dense one-based array")),
     }
+}
+
+/// Get a string-keyed value from a `Val::Table`.
+fn table_get_str(state: &mut LuaState, table: Val, key: &str) -> Val {
+    let Val::Table(table_ref) = table else {
+        return Val::Nil;
+    };
+    let key_ref = state.gc.intern_string(key.as_bytes());
+    state
+        .gc
+        .tables
+        .get(table_ref)
+        .map(|t| t.get_str(key_ref, &state.gc.string_arena))
+        .unwrap_or(Val::Nil)
 }

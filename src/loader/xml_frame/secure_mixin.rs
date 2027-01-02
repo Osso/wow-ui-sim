@@ -26,5 +26,5 @@ pub(super) fn apply_secure_mixins(env: &LoaderEnv<'_>, secure_mixin_attr: &str) 
         return;
     }
     let script = secure_mixin_script(&names);
-    let _ = env.exec(&script);
+    let _ = env.exec_with_registry_table(&script, "__secureMixinMethods");
 }

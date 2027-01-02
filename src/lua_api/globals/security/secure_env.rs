@@ -13,7 +13,6 @@ pub(crate) use sim_system::lua_api::globals::security::secure_env::mark_secure_r
 pub(crate) use sim_system::lua_api::globals::security::secure_env::register_native_function_if_missing_with_flags;
 pub(crate) use sim_system::lua_api::globals::security::secure_env::register_native_function_with_flags;
 pub(crate) use sim_system::lua_api::globals::security::secure_env::register_pair_list_function;
-pub(crate) use sim_system::lua_api::globals::security::secure_env::register_simulator_secure_helper;
 pub(crate) use sim_system::lua_api::globals::security::secure_env::secure_replay_env_table;
 
 #[cfg(test)]

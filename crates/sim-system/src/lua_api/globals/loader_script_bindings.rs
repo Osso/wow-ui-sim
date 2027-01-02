@@ -1,11 +1,11 @@
 use crate::lua_api::methods::{
-    frame_id_from_stack, registry_set, registry_table_or_create, table_get, table_set,
-    val_to_string,
+    frame_id_from_stack, registry_table_or_create, table_get, table_set, val_to_string,
 };
 use crate::lua_api::script_helpers::{ScriptBinding, remove_script_binding, set_script_binding};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+pub use sim_base::lua_api::globals::loader_script_bindings::register_private;
 
 /// W13: compiles `return function(<args>) <body> end` in the caller's
 /// environment, protected-calls it once (discarding extra results) and
@@ -24,18 +24,6 @@ pub const XML_STORE_REGISTRY_KEY: &str = "__wow_uisim_xml_store";
 pub const XML_MIXIN_REGISTRY_KEY: &str = "__wow_uisim_xml_mixin";
 pub const XML_MISSING_TEMPLATE_REGISTRY_KEY: &str = "__wow_uisim_xml_missing_template";
 pub const XML_ANIMATION_GROUP_REGISTRY_KEY: &str = "__wow_uisim_xml_animation_group";
-
-/// Creates a helper of the generated chunks. The registry keeps it alive.
-pub fn register_private(state: &mut LuaState, key: &'static str, function: RustFn) -> Val {
-    let closure = rilua::vm::closure::RustClosure::new(function, key);
-    let helper = Val::Function(
-        state
-            .gc
-            .alloc_closure(rilua::vm::closure::Closure::Rust(closure)),
-    );
-    registry_set(state, key, helper);
-    helper
-}
 
 /// The value of a `KeyValue` with `type="global"`.
 pub fn xml_global(state: &mut LuaState) -> LuaResult<u32> {

@@ -146,10 +146,10 @@ mod tests {
                 C_PingSecure.CreateFrame()
                 local pending = function() return "pending" end
                 C_PingSecure.SetPendingPingOffScreenCallback(pending)
-                if __wow_ping_secure_callbacks.pendingPingOffScreen ~= pending then return "pending_stored" end
+                if debug.getregistry().__wow_ping_secure_callbacks.pendingPingOffScreen ~= pending then return "pending_stored" end
                 if PendingClearPublished then
                     C_PingSecure.ClearPendingPingOffScreenCallback()
-                    if __wow_ping_secure_callbacks.pendingPingOffScreen ~= nil then return "pending_cleared" end
+                    if debug.getregistry().__wow_ping_secure_callbacks.pendingPingOffScreen ~= nil then return "pending_cleared" end
                 end
                 C_PingSecure.SetPendingPingOffScreenCallback(function() end)
                 C_PingSecure.SetPingCooldownStartedCallback(function() end)

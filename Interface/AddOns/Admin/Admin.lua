@@ -96,23 +96,19 @@ end
 local function InstallTrackedRecipePersistence()
     EnsureTrackedRecipeDB()
 
-    if not __wow_sim_admin_tracked_recipe_hook_installed and C_TradeSkillUI and C_TradeSkillUI.SetRecipeTracked then
-        __wow_sim_admin_tracked_recipe_hook_installed = true
+    if C_TradeSkillUI and C_TradeSkillUI.SetRecipeTracked then
         hooksecurefunc(C_TradeSkillUI, "SetRecipeTracked", function(recipeID, tracked, isRecrafting)
             UpdateTrackedRecipeDB(recipeID, tracked, isRecrafting)
         end)
     end
 
-    if not __wow_sim_admin_tracked_recipe_frame then
-        local frame = CreateFrame("Frame")
-        frame:RegisterEvent("PLAYER_LOGIN")
-        frame:SetScript("OnEvent", function()
-            local db = EnsureTrackedRecipeDB()
-            ReplayTrackedRecipeBucket(db.normal, false)
-            ReplayTrackedRecipeBucket(db.recrafting, true)
-        end)
-        __wow_sim_admin_tracked_recipe_frame = frame
-    end
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("PLAYER_LOGIN")
+    frame:SetScript("OnEvent", function()
+        local db = EnsureTrackedRecipeDB()
+        ReplayTrackedRecipeBucket(db.normal, false)
+        ReplayTrackedRecipeBucket(db.recrafting, true)
+    end)
 end
 
 InstallTrackedRecipePersistence()

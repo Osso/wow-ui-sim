@@ -34,6 +34,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 pub(crate) use sim_base::lua_api::globals::compat_overrides::record_public_global_publication;
+use sim_base::lua_api::globals::loader_script_bindings::register_private;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -113,11 +114,11 @@ fn dumpobject(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn install_nil_symbol_logger(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(
-        lua,
+    register_private(
+        lua.state_mut(),
         "__wow_record_nil_symbol_access",
         record_nil_symbol_access,
-    )?;
+    );
     LuaApiMut::register_function(
         lua,
         "__wow_record_public_global_publication",

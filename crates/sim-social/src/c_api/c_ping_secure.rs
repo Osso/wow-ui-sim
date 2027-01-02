@@ -14,7 +14,6 @@ use crate::lua_api::globals::real::protected_globals::{
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::call_function_state;
-use crate::lua_api::methods::create_table;
 use crate::lua_api::methods::frame_ref;
 use crate::lua_api::methods::table_get;
 use crate::lua_api::methods::table_set;
@@ -296,21 +295,5 @@ fn clear_callback(state: &mut LuaState, key: &str) -> LuaResult<u32> {
 }
 
 fn callback_table(state: &mut LuaState) -> Val {
-    let key = state.gc.intern_string(CALLBACK_TABLE_KEY.as_bytes());
-    let current = state
-        .gc
-        .tables
-        .get(state.global)
-        .map(|globals| globals.get_str(key, &state.gc.string_arena))
-        .unwrap_or(Val::Nil);
-    if matches!(current, Val::Table(_)) {
-        return current;
-    }
-
-    let callbacks = create_table(state);
-    if let Some(globals) = state.gc.tables.get_mut(state.global) {
-        let _ = globals.raw_set(Val::Str(key), callbacks, &state.gc.string_arena);
-    }
-    state.gc.barrier_back(state.global);
-    callbacks
+    crate::lua_api::methods::registry_table_or_create(state, CALLBACK_TABLE_KEY)
 }

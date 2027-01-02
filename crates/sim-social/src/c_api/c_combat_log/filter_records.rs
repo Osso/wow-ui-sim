@@ -95,7 +95,7 @@ end
 
 -- Simulator diagnostic only, not a native filter query API. Keep records rooted
 -- in closures, not untraced Rust Val fields. Public/secure stores stay separate.
-function __wow_get_combat_log_event_filters(namespace)
+debug.getregistry().__wow_get_combat_log_event_filters = function(namespace)
     local query = queries[namespace]
     assert(query, "combat-log filter query requires a registered namespace")
     return query()

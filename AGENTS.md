@@ -364,7 +364,7 @@ Several frames are pre-created in Rust before XML addons load (UIParent, WorldFr
 
 This is load-order dependent: if addon A creates a child of UIParent, and addon B (loaded later) re-creates UIParent via XML, the child is stranded on the old UIParent. Example: Blizzard_GameTooltip loads before Blizzard_UIParent, so GameTooltip ends up parented to the old UIParent.
 
-**Fix**: `register_new_frame` in `create_frame.rs` calls `migrate_children_to_new_frame()` which reparents all children (updating both `parent_id` and the new parent's `children` Vec / `children_keys` HashMap). When debugging invisible frames, check for duplicate IDs via name lookup — if a frame's parent points to an orphaned/hidden frame, this migration didn't cover it.
+**Fix**: `register_new_frame` in `create_frame.rs` calls `migrate_retired_children()` which reparents all children (updating both `parent_id` and the new parent's `children` Vec / `children_keys` HashMap). When debugging invisible frames, check for duplicate IDs via name lookup — if a frame's parent points to an orphaned/hidden frame, this migration didn't cover it.
 
 ### Button Texture Rendering
 

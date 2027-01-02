@@ -416,6 +416,6 @@ local function make_factory(kind, isColor)
     return create
 end
 
-C_CurveUtil = C_CurveUtil or __wow_namespace()
+C_CurveUtil = C_CurveUtil or debug.getregistry().__wow_namespace()
 C_CurveUtil.CreateCurve = make_factory('LuaCurveObject', false)
 C_CurveUtil.CreateColorCurve = make_factory('LuaColorCurveObject', true)

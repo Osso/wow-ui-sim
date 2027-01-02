@@ -308,8 +308,8 @@ fn assert_no_reveal_method_use(env: &WowLuaEnv) {
     env.exec(
         r#"
         assert(C_Glue.IsOnGlueScreen() == false)
-        assert(type(rawget(_G, '__wow_record_nil_symbol_access')) == 'function')
-        assert(type(rawget(_G, '__wow_log_nil_symbol_access')) == 'function')
+        assert(type(debug.getregistry().__wow_record_nil_symbol_access) == 'function')
+        assert(type(debug.getregistry().__wow_log_nil_symbol_access) == 'function')
         local reveal = rawget(_G, 'C_Reveal')
         if reveal ~= nil then
             for _, value in pairs(reveal) do

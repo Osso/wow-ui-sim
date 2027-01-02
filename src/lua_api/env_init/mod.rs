@@ -10,7 +10,6 @@ use sim_system::lua_api::env_init::forceinsecure;
 use sim_system::lua_api::env_init::global_slots_disabled_from_env;
 #[cfg(test)]
 use sim_system::lua_api::env_init::install_global_slots_from_env;
-use sim_system::lua_api::env_init::publish_retail_secure_template_method_binder;
 use sim_system::lua_api::env_init::publish_unknown_bootstrap_globals;
 use sim_system::lua_api::env_init::remove_host_libraries;
 use sim_system::lua_api::env_init::remove_non_native_base_names;
@@ -116,7 +115,6 @@ fn initialize_secure_environment_core(lua: &mut rilua::Lua) -> crate::Result<()>
     super::globals::security::create_secure_environment(lua)?;
     // R88n.10/R88n.11 part 1 verify Constants and Enum are installed after creation. Evidence: pr46-49-decomp-answers.md, sections R88n.10, R88n.11.
     crate::c_api::c_ui_color::register(lua)?;
-    publish_retail_secure_template_method_binder(lua)?;
     super::globals::real::mixins::register(lua)?;
     publish_unknown_bootstrap_globals(lua)?;
     enums::init_enum_globals(lua)?;

@@ -66,7 +66,7 @@ const CREATE_SECURE_ENV_LUA: &str = r##"
 	"##;
 
 const LOG_SECURE_NIL_READS_LUA: &str = r##"
-    local logNilSymbolAccess = rawget(_G, "__wow_log_nil_symbol_access")
+    local logNilSymbolAccess = debug.getregistry().__wow_log_nil_symbol_access
     local isGlobalIndex = rawget(_G, "debug").isglobalindex
     getmetatable(rawget(_G, "__secureenv")).__index = function(_, key)
         if isGlobalIndex() then
@@ -85,7 +85,7 @@ const CREATE_SECURE_REPLAY_ENV_LUA: &str = r##"
     end
 
     local debugTable = rawget(genv, "debug")
-    local logNilSymbolAccess = rawget(genv, "__wow_log_nil_symbol_access")
+    local logNilSymbolAccess = debugTable.getregistry().__wow_log_nil_symbol_access
     local snapshot = {}
     for key, value in pairs(genv) do
         if key ~= "__secureenv" then
@@ -380,16 +380,6 @@ fn publish_global_value_with_flags(
 
 /// Register a native pair-list entry with no per-name flags.
 pub fn register_pair_list_function(
-    lua: &mut rilua::Lua,
-    name: &str,
-    function: rilua::RustFn,
-) -> LuaResult<()> {
-    register_rust_function_and_secure_copy(lua, name, function)
-}
-
-/// Publish a simulator-only helper to both environments. This is not a native
-/// registration or evidence of a WoW global.
-pub fn register_simulator_secure_helper(
     lua: &mut rilua::Lua,
     name: &str,
     function: rilua::RustFn,

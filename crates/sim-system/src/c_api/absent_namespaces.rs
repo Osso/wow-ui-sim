@@ -6,7 +6,7 @@
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::security::secure_env_table;
-use crate::lua_api::methods::table_set;
+use crate::lua_api::methods::{registry_table_or_create, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -75,7 +75,7 @@ pub fn remove(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
-    let marks = Val::Table(super::ensure_namespace(state, "__wow_absent_namespaces")?);
+    let marks = registry_table_or_create(state, "__wow_absent_namespaces");
     let secure = Val::Table(secure_env_table(state)?);
     let globals = Val::Table(state.global);
     let artifact = (ACTIVE == ClientProfile::Mists).then_some(&ARTIFACT_UI);

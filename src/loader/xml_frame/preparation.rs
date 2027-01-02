@@ -143,9 +143,7 @@ fn template_local_source(env: &LoaderEnv<'_>) -> Option<rilua::Val> {
         return scoped_env;
     }
     env.with_state(|state| {
-        let globals = rilua::Val::Table(state.global);
-        let addon_table =
-            crate::lua_api::methods::table_get_static(state, globals, "__wow_loading_addon_table");
+        let addon_table = crate::lua_api::methods::registry_get(state, "__wow_loading_addon_table");
         Ok::<rilua::Val, crate::Error>(addon_table)
     })
     .ok()

@@ -23,7 +23,7 @@ do
     -- Capture host bootstrap functions, not later addon replacements.
     local secretType, secretToString, secretToNumber, secretStringFormat = type, tostring, tonumber, string.format
     local function ensure_namespace(name)
-        _G[name] = _G[name] or __wow_namespace()
+        _G[name] = _G[name] or debug.getregistry().__wow_namespace()
         return _G[name]
     end
 

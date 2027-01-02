@@ -640,14 +640,10 @@ fn mark_12_0_5_members(state: &mut LuaState) -> LuaResult<()> {
 
 #[cfg(feature = "retail-12-0-5")]
 fn mark_namespaces_absent(state: &mut LuaState, names: &[&'static str]) -> LuaResult<()> {
-    let absent = super::ensure_namespace(state, "__wow_absent_namespaces")?;
+    let absent =
+        crate::lua_api::methods::registry_table_or_create(state, "__wow_absent_namespaces");
     for name in names {
-        crate::lua_api::methods::table_set_static(
-            state,
-            rilua::Val::Table(absent),
-            name,
-            rilua::Val::Bool(true),
-        );
+        crate::lua_api::methods::table_set_static(state, absent, name, rilua::Val::Bool(true));
     }
     Ok(())
 }

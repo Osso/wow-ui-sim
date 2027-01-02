@@ -2,7 +2,9 @@
 
 pub mod retail;
 use crate::lua_api::globals::real::protected_globals::refuse_tainted_secure_call;
-use crate::lua_api::methods::{borrow_state, create_table, val_to_string};
+use crate::lua_api::methods::{
+    borrow_state, create_table, registry_get, registry_set, val_to_string,
+};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::gc::arena::GcRef;
@@ -10,8 +12,6 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-use crate::c_api::global_val;
-use crate::c_api::set_global_val;
 pub use crate::lua_api::state_types::wow_token::TokenAuctionDecision;
 pub use crate::lua_api::state_types::wow_token::TokenAuctionSide;
 
@@ -61,7 +61,7 @@ pub fn valid_redemption_types(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn wowtoken_state_table(state: &mut LuaState) -> Val {
-    match global_val(state, "__wowtoken_state") {
+    match registry_get(state, "__wowtoken_state") {
         table @ Val::Table(_) => table,
         _ => init_wowtoken_state(state),
     }
@@ -81,7 +81,7 @@ fn init_wowtoken_state(state: &mut LuaState) -> Val {
     set_table_kv(state, tbl_ref, "pendingRedeemType", Val::Nil);
     set_table_kv(state, tbl_ref, "priceLockDuration", Val::Num(900.0));
     set_table_kv(state, tbl_ref, "willKickFromWorld", Val::Bool(false));
-    set_global_val(state, "__wowtoken_state", table);
+    registry_set(state, "__wowtoken_state", table);
     table
 }
 

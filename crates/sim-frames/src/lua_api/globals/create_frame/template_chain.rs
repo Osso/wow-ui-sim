@@ -25,6 +25,7 @@ use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::frame_ref;
 use crate::lua_api::methods::table_get;
+use crate::lua_api::methods::{registry_get, registry_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use rustc_hash::FxHashSet;
@@ -290,28 +291,15 @@ pub(super) fn apply_template_partition_marker(
 }
 
 fn install_template_local_source(state: &mut LuaState, local_source: Option<Val>) -> Val {
-    let globals = Val::Table(state.global);
-    let previous =
-        crate::lua_api::methods::table_get_static(state, globals, "__wow_loading_addon_table");
+    let previous = registry_get(state, "__wow_loading_addon_table");
     if let Some(local_source) = local_source {
-        crate::lua_api::methods::table_set_static(
-            state,
-            globals,
-            "__wow_loading_addon_table",
-            local_source,
-        );
+        registry_set(state, "__wow_loading_addon_table", local_source);
     }
     previous
 }
 
 fn restore_template_local_source(state: &mut LuaState, previous: Val) {
-    let globals = Val::Table(state.global);
-    crate::lua_api::methods::table_set_static(
-        state,
-        globals,
-        "__wow_loading_addon_table",
-        previous,
-    );
+    registry_set(state, "__wow_loading_addon_table", previous);
 }
 
 pub(super) fn apply_block_mixins(
@@ -434,7 +422,7 @@ fn resolve_xml_method(state: &mut LuaState, frame_id: u64, method: &str) -> LuaR
     if matches!(own, Val::Function(_)) {
         return Ok(own);
     }
-    let binder = table_get(state, Val::Table(state.global), "__wow_bind_xml_method");
+    let binder = registry_get(state, "__wow_bind_xml_method");
     let method = create_string(state, method);
     call_function_state(state, binder, &[frame, method, Val::Bool(true)])
 }

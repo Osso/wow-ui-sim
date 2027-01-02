@@ -264,8 +264,8 @@ const FRAME_LITERAL_MIXINS_XML: &str = r#"
                     local _, addon = ...
                     local scoped = setmetatable({}, { __index = addon })
                     scoped._G = scoped
-                    setfenv(__wow_xml_lookup_local, scoped)
-                    setfenv(__wow_resolve_xml_mixin, scoped)
+                    setfenv(debug.getregistry().__wow_xml_lookup_local, scoped)
+                    setfenv(debug.getregistry().__wow_resolve_xml_mixin, scoped)
                 </Script>
                 <Frame name="AddonLocalDirectMixinFrame" parent="UIParent" mixin="AddonLocalDirectMixin">
                     <KeyValues>
@@ -300,10 +300,8 @@ const FRAME_LITERAL_MIXINS_PROBE: &str = r#"
 
             local publicMixin = { directPublic = function() end }
             local secureMixin = { directSecure = function() end }
-            __secureMixinMethods = {
+            debug.getregistry().__secureMixinMethods = {
                 [publicMixin] = { applyPublic = function(self) self.publicApplied = true end },
-            }
-            __secureenv.__secureMixinMethods = {
                 [secureMixin] = { applySecure = function(self) self.secureApplied = true end },
             }
 
@@ -313,8 +311,8 @@ const FRAME_LITERAL_MIXINS_PROBE: &str = r#"
             assert(composite.directPublic == nil and composite.directSecure == nil, "direct entries added after secure materialization should stay excluded")
 
             local staticFrame = CreateFrame("Frame", "LiteralSecureStaticMixinFrame", UIParent)
-            __wow_apply_xml_mixin(staticFrame, publicMixin)
-            __wow_apply_xml_mixin(staticFrame, secureMixin)
+            debug.getregistry().__wow_apply_xml_mixin(staticFrame, publicMixin)
+            debug.getregistry().__wow_apply_xml_mixin(staticFrame, secureMixin)
             staticFrame:applyPublic()
             staticFrame:applySecure()
             assert(staticFrame.publicApplied == true and staticFrame.secureApplied == true, "static XML mixin application should resolve both secure registries")

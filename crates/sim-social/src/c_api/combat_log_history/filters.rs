@@ -10,7 +10,7 @@ pub(super) fn read_filters(
     state: &mut LuaState,
     namespace: GcRef<Table>,
 ) -> LuaResult<Vec<EventFilter>> {
-    let query = crate::c_api::global_val(state, "__wow_get_combat_log_event_filters");
+    let query = crate::lua_api::methods::registry_get(state, "__wow_get_combat_log_event_filters");
     let Val::Function(_) = query else {
         return Ok(Vec::new());
     };

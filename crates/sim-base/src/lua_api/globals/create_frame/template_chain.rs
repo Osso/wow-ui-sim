@@ -6,6 +6,7 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::call_function_state;
 use crate::lua_api::methods::create_string;
 use crate::lua_api::methods::frame_ref;
+use crate::lua_api::methods::registry_get;
 use crate::lua_api::methods::val_to_string;
 use crate::xml::values::{XmlValue, is_zero};
 use rilua::vm::callinfo::TaintName;
@@ -75,7 +76,7 @@ pub fn apply_template_key_values<'a>(
             let Some((key, value)) = key_value_to_val(state, entry) else {
                 continue;
             };
-            let helper = resolve_global_path(state, "__wow_xml_set_key_value");
+            let helper = registry_get(state, "__wow_xml_set_key_value");
             let _ = call_function_state(state, helper, &[frame, key, value]);
         }
     }

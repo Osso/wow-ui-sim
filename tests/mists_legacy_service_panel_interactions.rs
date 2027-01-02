@@ -119,11 +119,11 @@ const LEGACY_SERVICE_INTERACTIONS_LUA: &str = r#"
     ItemUpgradeFrame_Show()
     assertShown(ItemUpgradeFrame, "ItemUpgradeFrame")
     C_ItemUpgrade.SetItemUpgradeFromLocation({ bagID = 0, slotIndex = 1 })
-    if not __item_upgrade_state or not __item_upgrade_state.location then
+    if not debug.getregistry().__item_upgrade_state or not debug.getregistry().__item_upgrade_state.location then
         fail("ItemUpgradeFrame setup did not retain the selected item location")
     end
     C_ItemUpgrade.ClearItemUpgrade()
-    if __item_upgrade_state.location ~= nil then
+    if debug.getregistry().__item_upgrade_state.location ~= nil then
         fail("ItemUpgradeFrame clear path did not clear the selected item location")
     end
 

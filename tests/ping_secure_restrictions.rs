@@ -45,7 +45,7 @@ fn tainted_setters_are_refused_before_parsing_and_keep_their_slots() {
         for name, key in pairs(setters) do
             originals[key] = function() end
             assert(select('#', Ping[name](originals[key])) == 0)
-            assert(__wow_ping_secure_callbacks[key] == originals[key])
+            assert(debug.getregistry().__wow_ping_secure_callbacks[key] == originals[key])
         end
         local expected = {{}}
         local function addon()
@@ -65,7 +65,7 @@ fn tainted_setters_are_refused_before_parsing_and_keep_their_slots() {
         debug.setobjecttaint(addon, 'RestrictionFixture')
         addon()
         for _, key in pairs(setters) do
-            assert(__wow_ping_secure_callbacks[key] == originals[key])
+            assert(debug.getregistry().__wow_ping_secure_callbacks[key] == originals[key])
         end
         assert(table.concat(Reports, ';') == table.concat(expected, ';'))
         "#
@@ -90,10 +90,10 @@ fn secure_setters_require_a_function_callback() {
             for _, value in ipairs({{ 23, false, 'callback', {{}}, CreateFrame('Frame') }}) do
                 assert(not pcall(Ping[name], value), name .. ' accepted a ' .. type(value))
             end
-            assert(__wow_ping_secure_callbacks[key] == original)
+            assert(debug.getregistry().__wow_ping_secure_callbacks[key] == original)
             local replacement = function() end
             Ping[name](replacement)
-            assert(__wow_ping_secure_callbacks[key] == replacement)
+            assert(debug.getregistry().__wow_ping_secure_callbacks[key] == replacement)
         end
         "#
     ))
@@ -126,7 +126,7 @@ fn secure_setter_unwraps_a_secret_function_and_refuses_a_secret_number() {
     env.exec(
         r#"
         local set = __secureenv.C_PingSecure.SetPendingPingOffScreenCallback
-        local function stored() return __wow_ping_secure_callbacks.pendingPingOffScreen end
+        local function stored() return debug.getregistry().__wow_ping_secure_callbacks.pendingPingOffScreen end
         assert(issecure() and issecretvalue(PendingSecretFunction))
         set(PendingSecretFunction)
         assert(stored() == SecretOriginal)

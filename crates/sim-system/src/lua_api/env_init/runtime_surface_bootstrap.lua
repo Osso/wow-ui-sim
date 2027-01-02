@@ -43,33 +43,14 @@ if debug and rawget(debug, "iscfunction") == nil and type(debug.getinfo) == "fun
   end
 end
 
-local __wow_namespace_names = setmetatable({}, { __mode = "k" })
-local __wow_namespace_mt = {
-  __index = function(t, key)
-    if rawget(t, "__wow_strict_namespace") then
-      return nil
-    end
-    local removedMap = rawget(_G, "__wow_namespace_removed_keys")
-    local removed = rawget(t, "__wow_ptr_removed_keys")
-      or (type(removedMap) == "table" and removedMap[t])
-      or rawget(t, "__wow_removed_keys")
-    if type(removed) == "table" and removed[key] then
-      return nil
-    end
-    __wow_log_nil_symbol_access(__wow_namespace_names[t], key)
-    return nil
-  end,
-}
+-- The simulator's own functions and tables are here, not in `_G`.
+local registry = debug.getregistry()
 
-function __wow_log_nil_symbol_access(container, key)
-  if type(__wow_record_nil_symbol_access) ~= "function" then
-    return
-  end
-
-  local loggedNilSymbols = rawget(_G, "__wow_logged_nil_symbols")
+local function __wow_log_nil_symbol_access(container, key)
+  local loggedNilSymbols = registry["__wow_logged_nil_symbols"]
   if type(loggedNilSymbols) ~= "table" then
     loggedNilSymbols = {}
-    rawset(_G, "__wow_logged_nil_symbols", loggedNilSymbols)
+    registry["__wow_logged_nil_symbols"] = loggedNilSymbols
   end
   local cacheKey = tostring(container) .. "\001" .. tostring(key)
   if loggedNilSymbols[cacheKey] then
@@ -90,8 +71,27 @@ function __wow_log_nil_symbol_access(container, key)
     end
   end
 
-  __wow_record_nil_symbol_access(container, key, source, line)
+  registry["__wow_record_nil_symbol_access"](container, key, source, line)
 end
+registry["__wow_log_nil_symbol_access"] = __wow_log_nil_symbol_access
+
+local __wow_namespace_names = setmetatable({}, { __mode = "k" })
+local __wow_namespace_mt = {
+  __index = function(t, key)
+    if rawget(t, "__wow_strict_namespace") then
+      return nil
+    end
+    local removedMap = registry["__wow_namespace_removed_keys"]
+    local removed = rawget(t, "__wow_ptr_removed_keys")
+      or (type(removedMap) == "table" and removedMap[t])
+      or rawget(t, "__wow_removed_keys")
+    if type(removed) == "table" and removed[key] then
+      return nil
+    end
+    __wow_log_nil_symbol_access(__wow_namespace_names[t], key)
+    return nil
+  end,
+}
 
 local function __wow_attach_namespace_name(namespace, name)
   if type(namespace) ~= "table" then
@@ -113,7 +113,7 @@ local function __wow_attach_namespace_name(namespace, name)
 end
 
 -- Shared by explicit namespace initializers in the later workaround bootstrap.
-function __wow_namespace(defaults)
+registry["__wow_namespace"] = function(defaults)
   return __wow_attach_namespace_name(defaults or {})
 end
 
@@ -216,7 +216,7 @@ __global_mt.__index = function(t, key)
   if value ~= nil then
     return value
   end
-  local absentNamespaces = rawget(t, "__wow_absent_namespaces")
+  local absentNamespaces = registry["__wow_absent_namespaces"]
   if type(absentNamespaces) == "table" and rawget(absentNamespaces, key) then
     return nil
   end
@@ -253,14 +253,14 @@ __global_mt.__newindex = function(t, key, value)
       __prev_newindex(t, key, value)
     else
       __prev_newindex[key] = value
-      if taint and type(__sim_mark_slot_taint) == "function" then
-        __sim_mark_slot_taint(__prev_newindex, key, taint)
+      if taint then
+        registry["__sim_mark_slot_taint"](__prev_newindex, key, taint)
       end
     end
   else
     rawset(t, key, value)
-    if taint and type(__sim_mark_slot_taint) == "function" then
-      __sim_mark_slot_taint(t, key, taint)
+    if taint then
+      registry["__sim_mark_slot_taint"](t, key, taint)
     end
   end
   __wow_record_public_global_assignment(t, key, value)

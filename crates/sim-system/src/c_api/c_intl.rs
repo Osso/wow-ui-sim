@@ -36,10 +36,10 @@ use rilua::vm::state::LuaState;
 
 intl_absent! {
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
-    let absent = super::ensure_namespace(state, "__wow_absent_namespaces")?;
+    let absent = crate::lua_api::methods::registry_table_or_create(state, "__wow_absent_namespaces");
     crate::lua_api::methods::table_set_static(
         state,
-        rilua::Val::Table(absent),
+        absent,
         "C_Intl",
         rilua::Val::Bool(true),
     );

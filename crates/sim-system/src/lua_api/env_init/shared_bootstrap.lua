@@ -22,24 +22,13 @@ local function __wow_public_global_path(path)
   return value
 end
 
+-- The simulator's own functions and tables are here, not in `_G`.
+local __wow_registry = debug.getregistry()
+
 local function __wow_resolve_secure_mixin_methods(mixin)
-  if type(mixin) ~= "table" then
-    return mixin
-  end
-
-  local function methods_from(registry)
-    if type(registry) ~= "table" then
-      return nil
-    end
-    local methods = rawget(registry, mixin)
-    return type(methods) == "table" and methods or nil
-  end
-
-  local secureenv = __wow_public_global_path("__secureenv")
-  local secureRegistry = type(secureenv) == "table"
-    and rawget(secureenv, "__secureMixinMethods")
-  local publicRegistry = __wow_public_global_path("__secureMixinMethods")
-  return methods_from(secureRegistry) or methods_from(publicRegistry) or mixin
+  local registry = __wow_registry["__secureMixinMethods"]
+  local methods = type(mixin) == "table" and registry and rawget(registry, mixin)
+  return methods or mixin
 end
 
 local function __wow_xml_lookup_path(root, path)
@@ -53,18 +42,18 @@ local function __wow_xml_lookup_path(root, path)
   return value
 end
 
-function __wow_xml_lookup_local(path)
-  local addonTable = __wow_public_global_path("__wow_loading_addon_table")
-  return __wow_xml_lookup_path(addonTable, path)
+local function __wow_xml_lookup_local(path)
+  return __wow_xml_lookup_path(__wow_registry["__wow_loading_addon_table"], path)
 end
+__wow_registry["__wow_xml_lookup_local"] = __wow_xml_lookup_local
 
-function __wow_resolve_xml_mixin(path)
+__wow_registry["__wow_resolve_xml_mixin"] = function(path)
   local addonLocal = __wow_xml_lookup_local(path)
   if addonLocal ~= nil then
     return addonLocal
   end
 
-  if __wow_public_global_path("__wow_loading_addon_secure_env") == true then
+  if __wow_registry["__wow_loading_addon_secure_env"] == true then
     local secureenv = __wow_public_global_path("__secureenv")
     local secureMixin = __wow_xml_lookup_path(secureenv, path)
     if secureMixin ~= nil then
@@ -81,7 +70,6 @@ function __wow_resolve_xml_mixin(path)
   return __wow_xml_lookup_path(secureenv, path)
 end
 
-local __wow_registry = debug.getregistry()
 local __wow_forbidden_object_tables = __wow_registry["__wow_forbidden_object_tables"]
 if __wow_forbidden_object_tables == nil then
   __wow_forbidden_object_tables = setmetatable({}, { __mode = "k" })
@@ -294,10 +282,10 @@ end
 
 local function __wow_xml_object_uses_forbidden_table(object)
   return type(object) == "table" and rawget(object, "__wowUseForbiddenObjectTable") == true
-    or rawget(_G, "__wowLoadingUseForbiddenObjectTable") == true
+    or __wow_registry["__wowLoadingUseForbiddenObjectTable"] == true
 end
 
-function __wow_xml_set_key_value(object, key, value)
+__wow_registry["__wow_xml_set_key_value"] = function(object, key, value)
   if __wow_xml_object_uses_forbidden_table(object) then
     rawset(getForbiddenObjectTable(object), key, value)
   else
@@ -306,7 +294,7 @@ function __wow_xml_set_key_value(object, key, value)
     -- The client's loader stores the value under the source of the load.
     local source = readStackTaint()
     if source then
-      __sim_mark_slot_taint(object, key, source)
+      __wow_registry["__sim_mark_slot_taint"](object, key, source)
     end
   end
 end
@@ -326,7 +314,7 @@ local function __wow_resolve_forbidden_xml_method(object, methodName)
 end
 
 -- With `install`, return nil for a method that does not exist now.
-function __wow_bind_xml_method(object, methodName, install)
+__wow_registry["__wow_bind_xml_method"] = function(object, methodName, install)
   local bound = object and object[methodName]
   if type(bound) == "function" then
     return bound
@@ -381,7 +369,7 @@ local function __wow_xml_mixin_applied_value(object, targetName, inboundName, wr
   end
 end
 
-function __wow_apply_xml_mixin(object, mixin, targetPartition, inboundPartition, secureDelegates)
+__wow_registry["__wow_apply_xml_mixin"] = function(object, mixin, targetPartition, inboundPartition, secureDelegates)
   if type(mixin) ~= "table" then
     return object
   end
@@ -480,10 +468,6 @@ if not retiredPortraitGlobal and SetPortraitToTexture == nil then
     texture:AddMaskTexture(mask)
     texture.__wowPortraitMask = mask
   end
-end
-
-function __wow_pack_results(...)
-  return { n = select("#", ...), ... }
 end
 
 if FrameUtil == nil then
@@ -814,7 +798,7 @@ if EventUtil == nil then
       callback = callback,
       event = frameEvent,
       handle = handle,
-      requiredArgs = __wow_pack_results(...),
+      requiredArgs = { n = select("#", ...), ... },
     })
 
     return handle
@@ -867,7 +851,7 @@ local function storeHookedFunction(object, key, replacement)
   target[key] = replacement
   if not secure then
     setFunctionTaint(replacement, source)
-    __sim_mark_slot_taint(target, key, source)
+    __wow_registry["__sim_mark_slot_taint"](target, key, source)
   end
 end
 

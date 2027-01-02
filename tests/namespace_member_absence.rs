@@ -39,7 +39,7 @@ fn strict_namespace_missing_members_stay_nil_after_bootstrap() {
             assert(namespace.NotARealMethod == nil, '{name}')
             assert(memberCount() == before, '{name}')
             -- Reusing the exported constructor must preserve strictness.
-            assert(__wow_namespace(namespace).NotARealMethod == nil, '{name}')
+            assert(debug.getregistry().__wow_namespace(namespace).NotARealMethod == nil, '{name}')
             "#,
         ))
         .unwrap();
@@ -73,7 +73,7 @@ fn non_strict_namespace_and_constructor_preserve_explicit_members_only() {
         assert(C_CVar.NotARealMethod == nil)
         assert(type(C_CVar.NotARealMethod) == 'nil')
         local supplied = { ReadFixture = function() return 'registered' end }
-        local namespace = __wow_namespace(supplied)
+        local namespace = debug.getregistry().__wow_namespace(supplied)
         assert(namespace == supplied and namespace.ReadFixture() == 'registered')
         assert(namespace.NotARealMethod == nil)
         assert(namespace.NotARealMethod == nil)

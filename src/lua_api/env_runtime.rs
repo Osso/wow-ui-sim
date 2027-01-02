@@ -687,7 +687,6 @@ fn install_screen_mode_globals(env: &WowLuaEnv, screen_kind: ScreenKind) {
     };
     let _ = env.exec(&format!(
         r#"
-        __wow_screen_mode_is_glue = {is_glue}
         function InGlue()
             return {is_glue}
         end

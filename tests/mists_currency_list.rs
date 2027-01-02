@@ -78,12 +78,12 @@ fn token_frame_update_reproduces_missing_currency_list_size() {
         r#"
         local handler = TokenFrame_Update
         local previousSize = rawget(_G, "GetCurrencyListSize")
-        local previousDedupe = rawget(_G, "__wow_logged_nil_symbols")
+        local previousDedupe = debug.getregistry().__wow_logged_nil_symbols
         rawset(_G, "GetCurrencyListSize", nil)
-        rawset(_G, "__wow_logged_nil_symbols", {})
+        debug.getregistry().__wow_logged_nil_symbols = {}
         local ok, err = pcall(handler)
         rawset(_G, "GetCurrencyListSize", previousSize)
-        rawset(_G, "__wow_logged_nil_symbols", previousDedupe)
+        debug.getregistry().__wow_logged_nil_symbols = previousDedupe
         return ok, tostring(err)
         "#,
     );

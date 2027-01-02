@@ -173,7 +173,7 @@ fn test_patch_12_0_7_safe_global_bridges() {
         assert(__secureenv.C_PingSecure.ClearPendingPingOffScreenCallback == nil)
         local callback = function() return "ping" end
         __secureenv.C_PingSecure.SetPendingPingOffScreenCallback(callback)
-        assert(__wow_ping_secure_callbacks.pendingPingOffScreen == callback)
+        assert(debug.getregistry().__wow_ping_secure_callbacks.pendingPingOffScreen == callback)
         "#,
     )
     .unwrap();

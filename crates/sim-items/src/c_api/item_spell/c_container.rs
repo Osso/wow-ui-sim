@@ -1,6 +1,5 @@
 use crate::c_api::ensure_namespace;
 use crate::c_api::item_location::location_number;
-use crate::c_api::item_spell::helpers::global_table;
 use crate::c_api::item_spell::helpers::item_cooldown_pair;
 use crate::items::ItemInfo;
 use crate::lua_api::SimState;
@@ -69,7 +68,7 @@ fn store_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<()> 
     let mut sim = borrow_state_mut(state)?;
     crate::c_api::item_upgrade_preview::select_item(&mut sim, slot);
     drop(sim);
-    let storage = global_table(state, "__item_upgrade_state");
+    let storage = crate::lua_api::methods::registry_table_or_create(state, "__item_upgrade_state");
     table_set_static(state, storage, "location", location);
     Ok(())
 }
@@ -485,7 +484,7 @@ pub(crate) fn c_container_id_to_inventory_id(state: &mut LuaState) -> LuaResult<
 }
 
 fn bag_slot_flags_storage(state: &mut LuaState) -> Val {
-    global_table(state, "__bag_slot_flags")
+    crate::lua_api::methods::registry_table_or_create(state, "__bag_slot_flags")
 }
 
 fn bag_slot_flag_key(bag: i32, flag: i32) -> String {

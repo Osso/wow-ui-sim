@@ -4,7 +4,7 @@ use rilua::vm::closure::Closure;
 use rilua::vm::closure::RustClosure;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 pub use sim_base::lua_api::timer_layout::RiluaPendingTimer;
 pub use sim_base::lua_api::timer_layout::get_timer_callback;
 pub(crate) use sim_base::lua_api::timer_layout::store_timer_callback;
@@ -40,11 +40,9 @@ pub fn register_layout_fns_on_table(
 
 // ── register_all ─────────────────────────────────────────────────────────────
 
-/// Register timer and layout RustFns on a rilua VM.
+/// Register timer RustFns on a rilua VM.
 ///
 /// - `C_Timer` global table with `After`, `NewTicker`, `NewTimer`.
-/// - `__rilua_layout_fns` global table with the layout query functions
-///   (caller merges these into the frame metatable as appropriate).
 ///
 /// # OnUpdate
 ///
@@ -53,7 +51,6 @@ pub fn register_layout_fns_on_table(
 /// is needed here.
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_c_timer(lua)?;
-    register_layout_globals(lua)?;
     if !cfg!(modern_retail_api) {
         // temporary: master's formatter and install point on the classic clients.
         crate::lua_api::string_format_legacy::patch_string_format(lua)?;
@@ -79,10 +76,6 @@ fn register_c_timer_functions(state: &mut LuaState, retail: bool) -> LuaResult<(
     register_c_timer_member(state, retail, "NewTimer", timer_new_timer)
 }
 
-/// Register `__rilua_layout_fns` global table holding the layout query RustFns.
-///
-/// Callers that build the frame metatable should copy these entries onto it
-/// (or set `__rilua_layout_fns` as a fallback `__index` delegate).
 fn register_c_timer_member(
     state: &mut LuaState,
     retail: bool,
@@ -102,28 +95,6 @@ fn register_c_timer_member(
     } else {
         crate::c_api::register_unknown_namespace_function(state, "C_Timer", member, function)
     }
-}
-
-fn register_layout_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let state = lua.state_mut();
-
-    let layout_ref = state.gc.alloc_table(Table::new());
-    register_layout_fns_on_table(state, layout_ref)?;
-
-    let key = state.gc.intern_string(b"__rilua_layout_fns");
-    let global = state.global;
-    state
-        .gc
-        .tables
-        .get_mut(global)
-        .ok_or_else(|| runtime_error("missing global table"))?
-        .raw_set(
-            Val::Str(key),
-            Val::Table(layout_ref),
-            &state.gc.string_arena,
-        )?;
-
-    Ok(())
 }
 
 #[cfg(test)]

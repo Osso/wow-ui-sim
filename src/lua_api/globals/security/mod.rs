@@ -80,11 +80,11 @@ fn register_secure_value_access(lua: &mut rilua::Lua) -> LuaResult<()> {
         "issecurevariable",
         value_access::issecurevariable_override,
     )?;
-    secure_env::register_simulator_secure_helper(
-        lua,
+    sim_system::lua_api::globals::loader_script_bindings::register_private(
+        lua.state_mut(),
         "__sim_mark_slot_taint",
         value_access::mark_slot_taint,
-    )?;
+    );
     value_access::register_value_access_fallbacks(lua)?;
     // The native lists of Mists, Era and Anniversary have the same four helpers.
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {

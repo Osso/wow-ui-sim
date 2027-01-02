@@ -213,7 +213,7 @@ fn forbidden_partition_secure_xml_delegate_preserves_argument_shape_and_isolatio
             assert(self == privateOwner and select('#', ...) == 0)
             return 'empty'
         end }
-        __wow_apply_xml_mixin(owner, mixin, 'public', 'forbidden', true)
+        debug.getregistry().__wow_apply_xml_mixin(owner, mixin, 'public', 'forbidden', true)
         assert(owner:Empty() == 'empty')
         local result, empty, number = owner:Accept(child, nil, texture, label, 23, false, nested, spoof, nil)
         assert(result == 'accepted' and empty == nil and number == 23)
@@ -237,7 +237,7 @@ fn forbidden_partition_nonsecure_xml_delegate_keeps_public_arguments() {
         local child = CreateFrame('Frame', nil, owner)
         child.value = 17
         local seen
-        __wow_apply_xml_mixin(owner, { Accept = function(self, argument)
+        debug.getregistry().__wow_apply_xml_mixin(owner, { Accept = function(self, argument)
             assert(self == (__secureenv.GetForbiddenObjectTable or GetForbiddenObjectTable)(owner))
             assert(argument == child and argument.value == 17)
             seen = true

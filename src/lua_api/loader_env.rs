@@ -132,14 +132,32 @@ impl<'a> LoaderEnv<'a> {
     }
 
     pub fn exec(&self, code: &str) -> Result<()> {
+        self.exec_with_arguments(code, |_| None)
+    }
+
+    /// As `exec`. The chunk gets the registry table `key` as its argument.
+    pub fn exec_with_registry_table(&self, code: &str, key: &'static str) -> Result<()> {
+        self.exec_with_arguments(code, |state| {
+            Some(crate::lua_api::methods::registry_table_or_create(
+                state, key,
+            ))
+        })
+    }
+
+    fn exec_with_arguments(
+        &self,
+        code: &str,
+        argument: impl FnOnce(&mut LuaState) -> Option<Val>,
+    ) -> Result<()> {
         self.with_state(|state| {
             let func = Self::load_dynamic_chunk_without_slots(state, code, "loader-exec")?;
             self.apply_generated_chunk_environment(state, &func)?;
             stamp_load_source(state, &func)?;
+            let argument = argument(state);
             crate::lua_api::script_helpers::call_void_function_state(
                 state,
                 Val::Function(func.gc_ref()),
-                &[],
+                argument.as_slice(),
             )
             .map_err(crate::Error::Other)
         })

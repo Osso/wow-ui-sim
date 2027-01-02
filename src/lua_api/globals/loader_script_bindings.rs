@@ -115,11 +115,11 @@ mod tests {
         let sim_state = Rc::new(RefCell::new(SimState::default()));
         lua.state_mut().set_app_data(WowLuaAppData::new(sim_state));
         let own = Val::Num(7.0);
-        assert!(xml_chunk_arguments(lua.state(), own).is_err());
+        assert!(xml_chunk_arguments(lua.state_mut(), own).is_err());
 
         register_all(&mut lua).unwrap();
 
-        let arguments = xml_chunk_arguments(lua.state(), own).unwrap();
+        let arguments = xml_chunk_arguments(lua.state_mut(), own).unwrap();
         let registered = [
             EVALUATE_SCRIPT_REGISTRY_KEY,
             ACCEPT_SCRIPT_REGISTRY_KEY,
@@ -132,7 +132,7 @@ mod tests {
         ]
         .map(|key| registry_get(lua.state_mut(), key));
         assert_eq!(arguments[0], own);
-        assert_eq!(arguments[1..], registered);
+        assert_eq!(arguments[1..=registered.len()], registered);
         assert!(
             registered[1..]
                 .iter()

@@ -87,7 +87,7 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec(
             r#"
-            C_Minimap = C_Minimap or __wow_namespace()
+            C_Minimap = C_Minimap or debug.getregistry().__wow_namespace()
 
             function C_Minimap.GetNumTrackingTypes()
                 return 2

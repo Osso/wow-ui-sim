@@ -136,7 +136,7 @@ fn apply_xml_mixin_helper(
     inbound_partition: Option<&str>,
     secure_delegates: bool,
 ) {
-    let helper = resolve_global_path(state, "__wow_apply_xml_mixin");
+    let helper = registry_get(state, "__wow_apply_xml_mixin");
     let Ok(frame) = frame_ref(state, frame_id) else {
         return;
     };
@@ -211,9 +211,7 @@ pub(super) fn resolve_global_path(state: &mut LuaState, path: &str) -> Val {
 }
 
 pub(super) fn resolve_local_template_path(state: &mut LuaState, path: &str) -> Val {
-    let globals = Val::Table(state.global);
-    let local_source =
-        crate::lua_api::methods::table_get_static(state, globals, "__wow_loading_addon_table");
+    let local_source = registry_get(state, "__wow_loading_addon_table");
     resolve_table_path(state, local_source, path)
 }
 
@@ -265,38 +263,21 @@ fn secure_mixin_methods_table(
     state: &mut LuaState,
     source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
-    let key = state.gc.intern_string_static(b"__secureMixinMethods");
-    let secureenv = registry_get(state, "__secureenv");
-    if let Some(methods) = mixin_methods_from_registry(state, secureenv, key, source_ref) {
-        return Some(methods);
-    }
-    let global = Val::Table(state.global);
-    mixin_methods_from_registry(state, global, key, source_ref)
-}
-
-fn mixin_methods_from_registry(
-    state: &LuaState,
-    registry: Val,
-    key: rilua::vm::gc::arena::GcRef<rilua::vm::string::LuaString>,
-    source_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> Option<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
-    let Val::Table(registry_ref) = registry else {
-        return None;
-    };
-    let registry_table = state.gc.tables.get(registry_ref)?;
-    let methods_registry = registry_table.get_str(key, &state.gc.string_arena);
-    let Val::Table(methods_registry_ref) = methods_registry else {
-        return None;
-    };
-    let methods = state
-        .gc
-        .tables
-        .get(methods_registry_ref)?
-        .get(Val::Table(source_ref), &state.gc.string_arena);
-    match methods {
-        Val::Table(methods_ref) => Some(methods_ref),
+    match secure_mixin_methods(state, Val::Table(source_ref)) {
+        Val::Table(methods) => Some(methods),
         _ => None,
     }
+}
+
+/// The methods that `secureMixin` moved out of the mixin table; nil for an ordinary mixin.
+pub fn secure_mixin_methods(state: &mut LuaState, mixin: Val) -> Val {
+    let Val::Table(methods) = registry_get(state, "__secureMixinMethods") else {
+        return Val::Nil;
+    };
+    let methods = state.gc.tables.get(methods);
+    methods.map_or(Val::Nil, |methods| {
+        methods.get(mixin, &state.gc.string_arena)
+    })
 }
 
 fn copy_secure_mixin_entries_into_frame(

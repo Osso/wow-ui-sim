@@ -356,10 +356,10 @@ fn mists_honor_frame_shared_reproduces_missing_honor_system_enabled() {
         r#"
         local frame = { RegisterEvent = function() end }
         local handler = HonorFrame_OnLoad
-        local previousDedupe = rawget(_G, "__wow_logged_nil_symbols")
-        rawset(_G, "__wow_logged_nil_symbols", {})
+        local previousDedupe = debug.getregistry().__wow_logged_nil_symbols
+        debug.getregistry().__wow_logged_nil_symbols = {}
         local ok, err = pcall(handler, frame)
-        rawset(_G, "__wow_logged_nil_symbols", previousDedupe)
+        debug.getregistry().__wow_logged_nil_symbols = previousDedupe
         return ok, tostring(err)
         "#,
     );

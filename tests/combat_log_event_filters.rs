@@ -64,7 +64,7 @@ fn original_processor_replaces_and_clears_filter_records() {
              sourceFlags = {[1] = true, [2] = true, [4] = false}},
             {eventList = {SPELL_HEAL = true}, destFlags = {["Creature-0-1"] = true}},
         }})
-        local snapshot = assert(__wow_get_combat_log_event_filters, "filter-state query")
+        local snapshot = assert(debug.getregistry().__wow_get_combat_log_event_filters, "filter-state query")
         local rows = snapshot(secure)
         assert(#rows == 2, "AddEventFilter must retain both original-consumer filters")
         local bySource, byDest

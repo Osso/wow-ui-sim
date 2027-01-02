@@ -1,5 +1,4 @@
 const SECURE_MIXIN_TRANSFORM: &str = r#"
-    __secureMixinMethods = __secureMixinMethods or {}
     for _, name in ipairs(names) do
         local mv = _G[name] or (__secureenv and rawget(__secureenv, name))
         if mv and type(mv) == 'table' then
@@ -9,7 +8,7 @@ const SECURE_MIXIN_TRANSFORM: &str = r#"
                 mv[k] = nil
             end
             setmetatable(mv, { __index = vv, __metatable = 0 })
-            __secureMixinMethods[mv] = vv
+            methods[mv] = vv
         end
     end
 "#;
@@ -28,5 +27,5 @@ pub fn secure_mixin_script(names: &[String]) -> String {
         .map(|name| format!("{name:?}"))
         .collect::<Vec<_>>()
         .join(", ");
-    format!("local names = {{{names_table}}}\n{SECURE_MIXIN_TRANSFORM}")
+    format!("local methods = ...\nlocal names = {{{names_table}}}\n{SECURE_MIXIN_TRANSFORM}")
 }
