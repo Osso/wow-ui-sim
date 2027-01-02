@@ -35,7 +35,7 @@ return function()
     editorModeContext = nil,
     searchItems = (publish_items()),
     searchResults = {},
-    ownedCount = 0,
+    storedCount = 0,
     callback = nil,
     inProgress = false,
     tagStatus = active_tags(),
@@ -63,7 +63,7 @@ return function()
   local function refresh()
     state.tagGroups = tag_groups()
     state.searchItems = publish_items()
-    state.searchResults, state.ownedCount = publish_items(state)
+    state.searchResults, state.storedCount = publish_items(state)
     state.inProgress = false
     if state.callback then
       state.callback()
@@ -154,7 +154,7 @@ return function()
     end
   end
   function searcher:IsSearchInProgress() return state.inProgress end
-  function searcher:GetSearchCount() return state.ownedCount end
+  function searcher:GetSearchCount() return state.storedCount end
   function searcher:GetNumSearchItems() return #state.searchItems end
   function searcher:GetAllSearchItems() return state.searchItems end
   function searcher:GetCatalogSearchResults() return state.searchResults end

@@ -4,7 +4,7 @@ use super::HousingCatalogEntryID;
 use super::input::{
     read_entry_id, read_integer_field, read_public_integer, read_selector, read_variant_id,
 };
-use super::search::{SearchParameters, count_owned, find_entries};
+use super::search::{SearchParameters, count_stored, find_entries};
 use super::snapshot;
 use crate::c_api::helpers::ensure_namespace;
 use crate::c_api::item_spell::parse_item_id_key;
@@ -216,23 +216,23 @@ fn defer_update(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Without an argument the source of a search, else what its parameters select and the
-/// number of owned instances of these entries.
+/// number of instances in storage of these rows.
 fn search_items(state: &mut LuaState) -> LuaResult<u32> {
     let parameters = match stack_val(state, 1) {
         Val::Nil => None,
         table => Some(SearchParameters::read(state, table)),
     };
-    let (ids, owned) = {
+    let (ids, stored) = {
         let sim = borrow_state(state)?;
         let catalog = &sim.housing.catalog;
         let ids: Vec<_> = match &parameters {
             Some(parameters) => find_entries(catalog, parameters),
             None => catalog.variants.keys().copied().collect(),
         };
-        let owned = count_owned(catalog, &ids);
-        (ids, owned)
+        let stored = count_stored(catalog, &ids);
+        (ids, stored)
     };
     snapshot::push_ids(state, &ids);
-    state.push(Val::Num(owned as f64));
+    state.push(Val::Num(stored as f64));
     Ok(2)
 }

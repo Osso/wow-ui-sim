@@ -118,10 +118,13 @@ fn stock_collection_filter_selects_owned_entries() {
     assert_eq!(listed_after(&env, ""), all);
     let collected = listed_after(&env, "press(HOUSING_CATALOG_FILTERS_COLLECTED)");
     assert_eq!(collected, "Placed,Redeemable,Stored");
-    let owned: f64 = env
+    let stored: f64 = env
         .eval("return catalog.catalogSearcher:GetSearchCount()")
         .unwrap();
-    assert_eq!(owned, 4.0, "two stored, one placed, one unredeemed");
+    assert_eq!(
+        stored, 3.0,
+        "two stored and one unredeemed, not the placed one"
+    );
     let uncollected = listed_after(&env, "press(HOUSING_CATALOG_FILTERS_UNCOLLECTED)");
     assert_eq!(uncollected, "Missing");
     assert_eq!(
@@ -289,7 +292,10 @@ fn stock_search_box_selects_by_name_category_and_tag() {
         ("benches", "Stone Bench"),
         ("stone", "Lamp,Stone Bench"),
         ("gant ch", "Elegant Chair"),
-        ("chair elegant", ""),
+        ("chair elegant", "Elegant Chair"),
+        ("\"chair elegant\"", ""),
+        ("stone -bench", "Lamp"),
+        ("seating -stone | lamp", "Elegant Chair,Lamp"),
         ("fixture", ""),
         ("nothing", ""),
         ("", ALL_FURNITURE),

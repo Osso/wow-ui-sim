@@ -1,6 +1,7 @@
 //! Which catalog entries a searcher selects. The rules are in
 //! `docs/specs/housing-catalog-variants.md`.
 
+use super::search_text::SearchText;
 use super::{
     ALL_CATEGORY_ID, HousingCatalogEntryID, HousingCatalogEntryPresentation,
     HousingCatalogEntryRecord, HousingCatalogEntryVariantID, HousingCatalogState,
@@ -9,7 +10,6 @@ use crate::lua_api::methods::{table_get_num, table_get_static, val_to_string};
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use std::cmp::Reverse;
-use std::collections::HashSet;
 
 const BASE_VARIANT: i32 = 0;
 /// `Enum.HousingCatalogSortType`; the other member is `DateAdded`.
@@ -31,8 +31,7 @@ pub(super) struct SearchParameters {
     base_variant_only: bool,
     category_id: Option<i32>,
     subcategory_id: Option<i32>,
-    /// In lower case; an empty text does not restrict.
-    text: String,
+    text: SearchText,
     tag_groups: Vec<TagGroup>,
     sort_type: i32,
 }
@@ -89,7 +88,7 @@ impl SearchParameters {
             base_variant_only: flag("BaseVariantOnly"),
             category_id: category_id.filter(|id| *id != ALL_CATEGORY_ID),
             subcategory_id,
-            text: text.to_ascii_lowercase(),
+            text: SearchText::parse(&text),
             tag_groups,
             sort_type: sort_type.unwrap_or(SORT_ALPHABETICAL),
         }
@@ -104,7 +103,7 @@ impl SearchParameters {
                 .tag_groups
                 .iter()
                 .all(|group| group.select(entry.presentation))
-            && self.select_text(catalog, entry)
+            && self.text.matches(&text_fields(catalog, entry))
     }
 
     /// The entry type and the name are descending, the IDs ascending (answer 680b).
@@ -120,13 +119,6 @@ impl SearchParameters {
             id.record_id,
             id.variant_identifier,
         )
-    }
-
-    fn select_text(&self, catalog: &HousingCatalogState, entry: &Candidate) -> bool {
-        self.text.is_empty()
-            || text_fields(catalog, entry)
-                .iter()
-                .any(|field| field.to_ascii_lowercase().contains(&self.text))
     }
 
     fn select_category(&self, entry: &HousingCatalogEntryPresentation) -> bool {
@@ -185,24 +177,21 @@ pub(super) fn find_entries(
     entries.into_iter().map(|entry| entry.id).collect()
 }
 
-/// INFERRED: owned is in storage, unredeemed or placed, and each entry counts once.
-pub(super) fn count_owned(
+/// The instances in storage, added over the rows. VERIFIED (answer 680c) on Retail.
+pub(super) fn count_stored(
     catalog: &HousingCatalogState,
     results: &[HousingCatalogEntryVariantID],
-) -> u64 {
-    let entries: HashSet<_> = results.iter().map(base_entry).collect();
-    let records = entries.iter().filter_map(|id| catalog.entries.get(id));
-    records
-        .flat_map(|record| {
-            [
-                record.total_num_stored,
-                record.remaining_redeemable,
-                record.total_num_placed,
-            ]
-        })
-        .flatten()
-        .map(u64::from)
-        .sum()
+) -> i64 {
+    let count_row = |id: &HousingCatalogEntryVariantID| {
+        let variant = catalog.variants.get(id);
+        let entry = catalog.entries.get(&base_entry(id));
+        let redeemable = entry
+            .filter(|_| id.variant_identifier == BASE_VARIANT)
+            .and_then(|entry| entry.remaining_redeemable);
+        i64::from(variant.map_or(0, |variant| variant.num_stored))
+            + i64::from(redeemable.unwrap_or_default())
+    };
+    results.iter().map(count_row).sum()
 }
 
 fn base_entry(id: &HousingCatalogEntryVariantID) -> HousingCatalogEntryID {
@@ -220,7 +209,7 @@ fn base_variant(entry: &HousingCatalogEntryID) -> HousingCatalogEntryVariantID {
     }
 }
 
-fn text_fields<'a>(catalog: &'a HousingCatalogState, entry: &Candidate<'a>) -> Vec<&'a str> {
+fn text_fields(catalog: &HousingCatalogState, entry: &Candidate) -> Vec<String> {
     let categories = entry.presentation.category_ids.iter();
     let categories = categories.filter_map(|id| catalog.categories.get(id)?.name.as_deref());
     let subcategories = entry.presentation.subcategory_ids.iter();
@@ -228,7 +217,8 @@ fn text_fields<'a>(catalog: &'a HousingCatalogState, entry: &Candidate<'a>) -> V
         subcategories.filter_map(|id| catalog.subcategories.get(id)?.name.as_deref());
     let tags = entry.presentation.data_tags.values().map(String::as_str);
     let names = [entry.name].into_iter().chain(categories);
-    names.chain(subcategories).chain(tags).collect()
+    let names = names.chain(subcategories).chain(tags);
+    names.map(str::to_lowercase).collect()
 }
 
 fn read_sequence(state: &LuaState, sequence: Val) -> Vec<Val> {

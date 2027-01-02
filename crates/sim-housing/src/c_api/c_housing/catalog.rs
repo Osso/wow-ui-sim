@@ -21,6 +21,7 @@ mod preview_cart;
 pub mod products;
 pub mod queries;
 mod search;
+mod search_text;
 mod snapshot;
 pub mod storage;
 
