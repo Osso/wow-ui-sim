@@ -1,4 +1,5 @@
 use super::classic_item_catalog;
+use super::dressable_item::is_dressable_type;
 use super::helpers::inv_type_to_subclass;
 use super::helpers::item_class_name;
 use super::helpers::item_cooldown_pair;
@@ -439,9 +440,13 @@ fn c_item_is_dressable_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = parse_item_id_key(state, value);
     let dressable = {
         let sim = borrow_state(state)?;
-        item_id
-            .and_then(|id| sim.item_dressability.get(&id).copied())
-            .unwrap_or(false)
+        item_id.is_some_and(|id| {
+            let supplied = sim.item_dressability.get(&id).copied();
+            supplied.unwrap_or_else(|| {
+                let item = sim.item_info(id);
+                item.is_some_and(|item| is_dressable_type(item.inventory_type))
+            })
+        })
     };
     state.push(Val::Bool(dressable));
     Ok(1)
