@@ -9,6 +9,7 @@ and has nothing else that no registration gave it. There is no copy of `_G` and 
 - [ ] Each member has a flag: 1 only in `_G`, 2 only secure, 3 both with two functions. All 6,520 members that Forever shares with the Retail table have the same flag. **VERIFIED** (Forever 1.60.1.70707, answer 706).
 - [ ] `data/secure-publication/forever-1-60-1-70707-difference.csv` has only what differs from Retail: 384 members with flag 3 (**VERIFIED**, 15 of `C_Item` **INFERRED**), six gamepad globals that are also on the login screens (**VERIFIED**), and 11 Retail members that Forever does not have (flag 0, **INFERRED**). `tools/gen_r88y_secure_publication.py` refuses a row that equals Retail.
 - [ ] 232 Retail members have no recovered registration on Forever. They keep their Retail flag (**INFERRED**, answer 706).
+- [ ] 177 native unit functions, such as `UnitClass`, are in an unreadable part of both registration lists. Each readable one has flag 3 and is only in the game, so these do too on Retail and Forever (**INFERRED**, answer 709): `data/secure-publication/unit-globals.csv`. The names are those of the client captures.
 - [ ] A member of the other screen kind is not in the secure environment. `_G` keeps the game functions on the login screens, as on Retail.
 - [ ] GlobalStrings and the `LE_*` numbers are in both environments. **VERIFIED** on Retail, **INFERRED** on Forever.
 
@@ -17,7 +18,6 @@ and has nothing else that no registration gave it. There is no copy of `_G` and 
 - `crates/sim-base/src/client_profile.rs::has_secure_publication_table`: Retail 12.1.5 and Forever.
 - `crates/sim-loading/src/c_api/secure_publication.rs::publication_members`: the table of the client.
 - `crates/sim-system/src/lua_api/env_init/enums.rs::publish_legacy_numbers`.
-- `crates/sim-loading/src/lua_api/workarounds/temporary/secure_legacy_unit_globals.rs`: copies the unit globals that are in no table.
 
 ## Tests asserting this spec
 
@@ -25,5 +25,4 @@ and has nothing else that no registration gave it. There is no copy of `_G` and 
 
 ## Known gaps
 
-- 137 unit globals, such as `UnitClass` and `UnitHealth`, are in neither file, but secure stock files call them. They stay in both environments as one function each; their flag is UNKNOWN.
 - PTR is not measured and keeps the copy of `_G`.

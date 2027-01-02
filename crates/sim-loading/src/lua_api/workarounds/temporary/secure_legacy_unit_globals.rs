@@ -4,8 +4,8 @@
 //!
 //! SOURCE-DERIVED from master 725fb6e3a: each entry records the profiles
 //! where its registrar runs and the profiles that use this compatibility
-//! route. On Retail 12.1.5 and Forever the route is only for the names that the
-//! publication table does not have (docs/specs/forever-secure-publication.md).
+//! route. Retail 12.1.5 and Forever do not use it
+//! (docs/specs/forever-secure-publication.md).
 //!
 //! retire-workarounds-96: the six VERIFIED flag-3 Unit globals left this table. See
 //! docs/specs/secure-legacy-unit-globals-retire-workarounds-96.md.
@@ -1072,13 +1072,13 @@ pub const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
 ];
 
 pub fn copy_legacy_unit_globals_to_secureenv(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // Retail and Forever register each unit global through the publication table.
+    if crate::client_profile::has_secure_publication_table() {
+        return Ok(());
+    }
     let active_profile = crate::client_profile::ACTIVE;
     for entry in MASTER_SNAPSHOT_UNIT_GLOBALS {
-        // The census of Retail and the difference of Forever lack some native names, such as
-        // `UnitClass`, which secure stock files call. A name of the table needs no copy.
-        let in_table = crate::client_profile::has_secure_publication_table()
-            && crate::c_api::secure_publication::verified_r88y_flag("_G", entry.name).is_some();
-        if in_table || !entry.compatibility_profiles.contains(&active_profile) {
+        if !entry.compatibility_profiles.contains(&active_profile) {
             continue;
         }
         debug_assert!(
