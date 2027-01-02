@@ -136,6 +136,8 @@ pub struct App {
     pub(crate) mouse_down_frame: Option<u64>,
     /// The frame and the place each secondary button went down on.
     pub(crate) secondary_presses: [Option<(u64, Point)>; SecondaryButton::COUNT],
+    /// The left button went down on no frame and on no link, and is still down.
+    pub(crate) left_press_on_world: bool,
     pub(super) last_button_click: Option<(u64, iced::advanced::mouse::Click)>,
     /// Position where mouse button was pressed (for drag threshold detection).
     pub(crate) mouse_down_pos: Option<Point>,
@@ -322,6 +324,7 @@ macro_rules! app_from_initial_state {
             pressed_frame: None,
             mouse_down_frame: None,
             secondary_presses: [None; SecondaryButton::COUNT],
+            left_press_on_world: false,
             last_button_click: None,
             mouse_down_pos: None,
             slider_thumb_grab_offset: None,
@@ -525,6 +528,7 @@ impl App {
         self.pressed_frame = None;
         self.mouse_down_frame = None;
         self.secondary_presses = [None; SecondaryButton::COUNT];
+        self.left_press_on_world = false;
         self.last_button_click = None;
         self.mouse_down_pos = None;
         self.slider_thumb_grab_offset = None;
@@ -674,21 +678,17 @@ impl App {
         };
         let mut tex_mgr = texture_manager.borrow_mut();
         if Self::eager_startup_texture_preloads_enabled() {
-            let class_name = {
-                let env = env_rc.borrow();
-                let state = env.state().borrow();
-                wow_ui_sim::lua_api::state::CLASS_LABELS
-                    .get((state.player.class_index - 1).max(0) as usize)
-                    .copied()
-                    .unwrap_or("Warrior")
-                    .to_string()
-            };
+            let class_index = env_rc.borrow().state().borrow().player.class_index;
+            let class_name = wow_ui_sim::lua_api::state::CLASS_LABELS
+                .get((class_index - 1).max(0) as usize)
+                .copied()
+                .unwrap_or("Warrior");
             let is_glue_screen = {
                 let env = env_rc.borrow();
                 env.state().borrow().screen_kind.is_glue()
             };
-            tex_mgr.preload_talent_textures(790);
-            tex_mgr.preload_talent_panel_textures(&class_name);
+            tex_mgr.preload_talent_textures(class_index);
+            tex_mgr.preload_talent_panel_textures(class_name);
             if !is_glue_screen {
                 let env = env_rc.borrow();
                 let book = player_catalogue(&env.state().borrow());

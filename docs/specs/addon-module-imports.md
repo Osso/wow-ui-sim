@@ -29,6 +29,7 @@ PTR and World of Warcraft: Forever have `import(moduleName)`: it returns the val
 
 - [x] Permit a disk-file caller to import another addon only when its direct required or optional dependency matches the target addon case-insensitively; same-addon imports do not need a dependency.
 - [x] Reject an undeclared cross-addon disk-file import with `Invalid import: Modules from other addons may only be imported if the calling addon has a direct dependency on the addon being imported`.
+- [x] INFERRED: this test comes before that of the rest of the name, so `import("Other..B")` of an undeclared addon gives the dependency error.
 - [x] Exempt a caller that is no module (a dynamic chunk, a file outside its addon) from the cross-addon direct-dependency check for absolute paths.
 - [x] Preserve registered file provenance for delayed nested closures; dynamically compiled chunks remain dynamic even with a spoofed addon filename.
 

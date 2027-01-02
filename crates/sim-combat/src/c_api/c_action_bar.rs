@@ -227,7 +227,9 @@ fn collection_action_texture(
                 .find(|set| set.id == *id)
                 .map(|set| set.icon.clone());
         }
-        CollectionAction::Flyout(id) => sim.spell_flyouts.get(id)?.texture_id?,
+        CollectionAction::Flyout(id) => {
+            crate::lua_api::globals::spellbook_data::flyouts::icon(sim, *id)?
+        }
         CollectionAction::Item(id) => sim.item_icon(*id)?,
         CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
         CollectionAction::Mount {

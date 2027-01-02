@@ -471,6 +471,7 @@
 7991	c	Teaches you how to make Mithril Plate Shoulders.
 7992	c	Teaches you how to make a Blue Glittering Axe.
 7993	c	Teaches you how to make a Dazzling Mithril Rapier.
+7994	c	Teaches you how to make Orcish War Leggings.
 7995	c	Teaches you how to make Mithril Plate Bracers.
 8028	c	Teaches you how to make a Runed Mithril Hammer.
 8029	c	Teaches you how to make a Wicked Mithril Blade.
@@ -949,6 +950,7 @@
 11224		Teaches you how to permanently enchant a shield to grant 8 frost resistance.
 11225		Teaches you how to permanently enchant a bracer to give +7 Stamina.
 11226		Teaches you how to permanently enchant gloves to give a minor bonus to riding speed.
+11474		Teaches you how to summon this companion.
 11610	c	Teaches you how to make a Dark Iron Pulverizer.
 11611	c	Teaches you how to make a Dark Iron Sunderer.
 11612	c	Teaches you how to make Dark Iron Plate.
@@ -1355,6 +1357,8 @@
 19027	c	Teaches you how to make a Snake Burst Firework.
 19029		Teaches you how to summon this mount.
 19030		Teaches you how to summon this mount.
+19054		Teaches you how to summon this companion.
+19055		Teaches you how to summon this companion.
 19202	c	Teaches you how to make a Heavy Timbermaw Belt.
 19203	c	Teaches you how to make a Girdle of the Dawn.
 19204	c	Teaches you how to make Heavy Timbermaw Boots.
@@ -1414,6 +1418,7 @@
 20075	c	Teaches you how to cook a Heavy Crocolisk Stew.
 20253	c	Teaches you how to craft a Warbear Harness.
 20254	c	Teaches you how to craft Warbear Woolies.
+20371		Teaches you how to summon this companion.
 20546	c	Teaches you how to sew Runed Stygian Leggings.
 20547	c	Teaches you how to sew Runed Stygian Boots.
 20548	c	Teaches you how to sew a Runed Stygian Belt.
@@ -1482,7 +1487,7 @@
 21324		Teaches you how to summon this mount.
 21358	c	Teaches you how to sew a Soul Pouch.
 21371	c	Teaches you how to sew a Core Felcloth Bag.
-21547	c	Teaches you how to make an Elixir of Greater Firepower.
+21547	c	Teaches you how to craft Elixir of Holy Power.
 21548	c	Teaches you how to craft Stormshroud Gloves.
 21722	c	Teaches you how to sew a Festive Red Dress.
 21723	c	Teaches you how to sew a Festival Suit.
@@ -1500,6 +1505,7 @@
 21735	c	Teaches you how to make a Large Red Rocket Cluster.
 21737	c	Teaches you how to make a Firework Cluster Launcher.
 21738	c	Teaches you how to make a Firework Launcher.
+22114		Teaches you how to summon this companion.
 22219	c	Teaches you how to make a Jagged Obsidian Shield.
 22220	c	Teaches you how to make the Black Grasp of the Destroyer.
 22221	c	Teaches you how to make an Obsidian Mail Tunic.
@@ -1524,6 +1530,8 @@
 22772	c	Teaches you how to sew Sylvan Shoulders.
 22773	c	Teaches you how to sew a Sylvan Crown.
 22774	c	Teaches you how to sew a Sylvan Vest.
+22780		Teaches you how to summon this companion.
+22781		Teaches you how to summon this companion.
 22890		Teaches Frost Ward (Rank 5).
 22891		Teaches Shadow Ward (Rank 4).
 22897	c	Teaches Conjure Food (Rank 7).
@@ -1532,6 +1540,8 @@
 23015		Teaches you how to summon this companion.
 23083		Teaches you how to summon this companion.
 23320		Teaches Flame Shock (Rank 6).
+23712		Teaches you how to summon this companion.
+23713		Teaches you how to summon this companion.
 24101		Teaches Ferocious Bite (Rank 5).
 24102		Teaches Eviscerate (Rank 9).
 33154		Teaches you how to summon this companion.
@@ -1986,6 +1996,9 @@
 249514		Teaches you how to permanently enchant bracers to give +7 Agility.
 249515	c	Teaches you how to craft a Lesser Eternal Wand.
 249516		Teaches you how to permanently enchant gloves to grant +10 Skinning Skill.
+249519	c	Teaches you how to craft a Frozen Heart of the Mountain.
+249520	c	Teaches you how to craft a Molten Heart of the Mountain.
+249521	c	Teaches you how to craft a Dormant Heart of the Mountain.
 249522	c	Teaches you how to craft a Greater Eternal Wand.
 249523		Teaches you how to permanently enchant a Two-Handed Melee Weapon to increase Strength by 25.
 249524		Teaches you how to permanently enchant bracers to give +9 Agility.
@@ -2091,7 +2104,21 @@
 251337	c	Teaches you how to craft Sterling Silver Gauntlet.
 251338	c	Teaches you how to craft Sterling Silver Shoulders.
 251339	c	Teaches you how to craft Sterling Silver Breastplate.
+251340	c	Teaches you how to craft Veteran's Chain Shirt.
 251341	c	Teaches you how to craft Guard's Chain Shirt.
+251342	c	Teaches you how to craft Protector's Chain Shirt.
+251343	c	Teaches you how to craft Acolyte's Chain Shirt.
+251344	c	Teaches you how to craft Crusader's Chain Shirt.
+251345	c	Teaches you how to craft Veteran's Chain Leggings.
+251346	c	Teaches you how to craft Guard's Chain Leggings.
+251347	c	Teaches you how to craft Protector's Chain Leggings.
+251348	c	Teaches you how to craft Acolyte's Chain Leggings.
+251349	c	Teaches you how to craft Crusader's Chain Leggings.
+251350	c	Teaches you how to craft Veteran's Chain Helm.
+251351	c	Teaches you how to craft Guard's Chain Helm.
+251352	c	Teaches you how to craft Protector's Chain Helm.
+251353	c	Teaches you how to craft Acolyte's Chain Helm.
+251354	c	Teaches you how to craft Crusader's Chain Helm.
 251355	c	Teaches you how to craft Veteran's Boots.
 251356	c	Teaches you how to craft Guard's Boots.
 251357	c	Teaches you how to craft Protector's Boots.
@@ -2132,6 +2159,7 @@
 251392	c	Teaches you how to craft Shining Mithril Breastplate.
 251393	c	Teaches you how to craft Shining Mithril Pauldrons.
 251394	c	Teaches you how to craft Shining Mithril Boots.
+251395	c	Teaches you how to craft Shining Mithril Helm.
 251396	c	Teaches you how to craft Shining Mithril Pants.
 251397	c	Teaches you how to craft Shining Mithril Gauntlet.
 251398	c	Teaches you how to craft Officer's Boots.
@@ -2162,6 +2190,7 @@
 251423	c	Teaches you how to craft Officer's Waistguard.
 251424	c	Teaches you how to craft Sentinel's Waistguard.
 251425	c	Teaches you how to craft Warder's Waistguard.
+251426	c	Teaches you how to craft Prefect's Waistguard.
 251427	c	Teaches you how to craft Justicar's Waistguard.
 251428	c	Teaches you how to craft Officer's Pauldrons.
 251429	c	Teaches you how to craft Sentinel's Pauldrons.
@@ -2245,6 +2274,12 @@
 252768	c	Teaches you how to craft Totemic Leather Belt.
 252769	c	Teaches you how to craft Stormrider's Leather Belt.
 252770	c	Teaches you how to craft Wisdom's Leather Belt.
+252771	c	Teaches you how to craft Brawler's Leather Armor.
+252772	c	Teaches you how to craft Trapper's Leather Armor.
+252773	c	Teaches you how to craft Defender's Leather Armor.
+252774	c	Teaches you how to craft Totemic Leather Armor.
+252775	c	Teaches you how to craft Stormrider's Leather Armor.
+252776	c	Teaches you how to craft Wisdom's Leather Armor.
 252777	c	Teaches you how to craft Brawler's Leather Gloves.
 252778	c	Teaches you how to craft Trapper's Leather Gloves.
 252779	c	Teaches you how to craft Defender's Leather Gloves.
@@ -2259,6 +2294,12 @@
 252789	c	Teaches you how to craft Totemic Leather Boots.
 252790	c	Teaches you how to craft Stormrider's Leather Boots.
 252791	c	Teaches you how to craft Wisdom's Leather Boots.
+252792	c	Teaches you how to craft Brawler's Leather Pants.
+252793	c	Teaches you how to craft Trapper's Leather Pants.
+252794	c	Teaches you how to craft Defender's Leather Pants.
+252795	c	Teaches you how to craft Totemic Leather Pants.
+252796	c	Teaches you how to craft Stormrider's Leather Pants.
+252797	c	Teaches you how to craft Wisdom's Leather Pants.
 252798	c	Teaches you how to craft Brawler's Leather Hood.
 252799	c	Teaches you how to craft Trapper's Leather Hood.
 252800	c	Teaches you how to craft Defender's Leather Hood.
@@ -2274,6 +2315,12 @@
 252810	c	Teaches you how to craft Wisdom's Leather Tunic.
 252811	c	Teaches you how to craft Mystic Heavy Armor Kit.
 252812	c	Teaches you how to craft Forceful Heavy Armor Kit.
+252814	c	Teaches you how to craft Brawler's Leather Helm.
+252815	c	Teaches you how to craft Trapper's Leather Helm.
+252816	c	Teaches you how to craft Defender's Leather Helm.
+252817	c	Teaches you how to craft Totemic Leather Helm.
+252818	c	Teaches you how to craft Stormrider's Leather Helm.
+252819	c	Teaches you how to craft Wisdom's Leather Helm.
 252820	c	Teaches you how to craft Brawler's Leather Legguards.
 252821	c	Teaches you how to craft Trapper's Leather Legguards.
 252822	c	Teaches you how to craft Defender's Leather Kilt.
@@ -2587,9 +2634,16 @@
 265838		Teaches you how to summon this mount.
 265839		Teaches you how to summon this mount.
 265840		Teaches you how to summon this mount.
+266132	c	Teaches you how to craft Blessed Moonwell Water.
+266133	c	Teaches you how to craft Dark Iron Brazier.
+266134	c	Teaches you how to craft a Wisplight Lantern.
+266135	c	Teaches you how to craft Moongazer's Lens.
+266136	c	Teaches you how to craft Drums of Glory.
+266137	c	Teaches you how to craft Shroud of Stars.
 268109		Teaches you how to summon this companion.
 268502		Teaches you how to summon this companion.
 268503		Teaches you how to summon this companion.
+268879		Teaches you how to summon this companion.
 269671		Teaches you how to summon this mount.
 269673		Teaches you how to summon this mount.
 269678		Teaches you how to summon this mount.
@@ -2902,3 +2956,4 @@
 286724		Teaches you how to summon this mount.
 286727		Teaches you how to summon this mount.
 286756		Teaches you how to summon this mount.
+289560		Teaches you how to permanently enchant boots to increase movement speed by 8%.

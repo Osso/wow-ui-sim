@@ -1,10 +1,10 @@
 {
-  "build": "1.60.1.70707",
+  "build": "1.60.1.71619",
   "source": "https://wago.tools/db2",
   "generator": "tools/gen_item_details.py",
   "csv_sha256": {
-    "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359"
+    "ItemSparse": "b77a6e6d12f484bb5f46d40ee8afd432e2e7751d8a3c43a35edad22ad00b92bc"
   },
-  "records": 9906,
-  "sha256": "195cd2218dc8148025cc760bf87f22526d07cfb3fa86da2e174d41106de44aa9"
+  "records": 10593,
+  "sha256": "046314d681e302591634b10cb1bc8e7f4b8de7826de3e8306dfd7d66b8d9f596"
 }

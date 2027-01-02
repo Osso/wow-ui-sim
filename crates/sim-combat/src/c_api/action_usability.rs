@@ -4,13 +4,14 @@
 use crate::c_api::action_macros::is_collected_mount_spell;
 use crate::c_api::action_slot::{self, ACTION_SLOT_COUNT, read_action_slot};
 use crate::c_api::helpers::set_table_array;
-use crate::c_api::spell_affordability::lacks_power;
+use crate::c_api::spell_affordability::{lacks_combo_target, lacks_power};
 use crate::c_api::spell_overrides::{self, is_replacement, replacement};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::spellbook_data::player_knows_spell;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
+use crate::spell_requirements::missing_worn_types;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 pub use sim_base::c_api::action_usability::ActionUsability;
@@ -34,7 +35,12 @@ fn classify_spell(sim: &SimState, spell_id: u32, admitted: bool) -> ActionUsabil
     if let Some(&supplied) = sim.spell_action_usability.get(&spell_id) {
         return supplied;
     }
-    if !admitted || lacks_reagent(sim, spell_id) || sim.blocking_form(spell_id).is_some() {
+    if !admitted
+        || lacks_reagent(sim, spell_id)
+        || sim.blocking_form(spell_id).is_some()
+        || lacks_combo_target(sim, spell_id)
+        || missing_worn_types(sim, spell_id).is_some()
+    {
         return ActionUsability::Unusable;
     }
     if lacks_power(sim, spell_id) {
@@ -50,11 +56,18 @@ fn is_member(sim: &SimState, spell_id: u32) -> bool {
 }
 
 /// Whether `CastSpellByID` tries the cast: only for an item of a book, so not for a mount, a
-/// recipe or an override. A refused spell gives no event and no error. Known gap: the scenario
-/// spells, which the simulator does not have.
+/// recipe or an override, or for a spell of the current scenario step (VERIFIED on Retail and
+/// Mists, clean room answer 303). A refused spell gives no event and no error.
 pub(crate) fn may_cast_by_id(sim: &SimState, spell_id: u32) -> bool {
     !ACTIVE.separates_known_and_book_spells()
         || crate::c_api::c_spell_book::is_castable_by_id(sim, spell_id)
+        || is_scenario_spell(sim, spell_id)
+}
+
+fn is_scenario_spell(sim: &SimState, spell_id: u32) -> bool {
+    let presentation = &sim.scenario_presentation;
+    let spells = presentation.current_spells(&sim.scenario);
+    spells.contains(&spell_id)
 }
 
 /// Whether a spell slot in `UseAction` tries the cast: for a known spell, also one without a book

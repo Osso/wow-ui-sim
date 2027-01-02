@@ -25,12 +25,23 @@ from classic_db2 import BUILDS, MAINLINE_BUILDS, Tables
 # description length, `FLAGS`.
 RECORD = struct.Struct("<3I4H")
 ALL_CLASSES = -1
-# Column and mask of each flag; the first one is bit 0 of the record. The bit behind them is `OPENS`.
+# Column and mask of each flag; the first one is bit 0 of the record. The bits behind them are
+# `opens`, `is_readable` and `LATER_FLAGS`, where one of several columns is enough.
 FLAGS = (
     ("Flags_0", 0x2),  # conjured
     ("StartQuestID", 0xFFFFFFFF),  # begins a quest
     ("Flags_0", 0x8000000),  # binds to the account
     ("Flags_1", 0x20000),  # with the flag before it: to the Battle.net account
+)
+LATER_FLAGS = (
+    (("Flags_0", 0x40000),),  # can be prospected
+    (("Flags_0", 0x20000000),),  # can be milled
+    (("Flags_3", 0x4),),  # has random stats
+    (("Flags_0", 0x100),),  # its effects do not work any more
+    (("Flags_0", 0x8000), ("Flags_3", 0x80000)),  # is never disenchanted
+    # Belongs to one place, so that no disenchant loot fits.
+    (("InstanceBound", 0xFFFF), ("ZoneBound_0", 0xFFFF), ("ZoneBound_1", 0xFFFF)),
+    (("Flags_1", 0x40000000),),  # is disenchanted also without loot that fits
 )
 # `Flags_0`: the item has loot, and a right click opens it.
 HAS_LOOT = 0x4
@@ -48,7 +59,12 @@ def class_mask(row):
 def flags(row):
     found = sum(1 << bit for bit, (name, mask) in enumerate(FLAGS) if int(row[name]) & mask)
     opens = int(row["Flags_0"]) & HAS_LOOT and not int(row["LockID"])
-    return found | (1 << len(FLAGS) if opens else 0)
+    is_readable = int(row["PageID"]) != 0
+    later = (any(int(row[name]) & mask for name, mask in conditions) for conditions in LATER_FLAGS)
+    return found | sum(
+        int(bool(value)) << bit
+        for bit, value in enumerate((opens, is_readable, *later), start=len(FLAGS))
+    )
 
 
 def details(row):

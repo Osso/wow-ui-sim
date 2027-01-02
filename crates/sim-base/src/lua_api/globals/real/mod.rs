@@ -57,6 +57,8 @@ pub mod guild_membership;
 #[cfg(community_api)]
 pub mod guild_rewards;
 pub mod guild_tabard;
+pub mod heal_prediction;
+pub mod input_mode;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub mod inspect_honor;
 #[cfg(unit_secrecy_api)]
@@ -113,6 +115,7 @@ pub mod session_logging;
 pub mod shapeshift;
 #[cfg(feature = "simulated-mouse-input")]
 pub mod simulate_mouse;
+pub mod soft_targets;
 pub mod sound_drivers;
 pub mod source_location;
 pub mod spell_confirmation_prompts;

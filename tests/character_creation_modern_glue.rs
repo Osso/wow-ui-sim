@@ -89,7 +89,9 @@ fn an_auxiliary_model_gets_the_lowest_index_that_is_free() {
         r#"
         api = C_CharacterCreation
         assert(api.CreateAuxModel(892, true, true) == 0 and api.CreateAuxModel(892) == 1)
-        assert(select('#', api.CreateAuxModel(0)) == 1 and api.CreateAuxModel(0) == nil)
+        for _, unknown in ipairs({ 0, -1, 2000000 }) do
+            assert(select('#', api.CreateAuxModel(unknown)) == 1 and api.CreateAuxModel(unknown) == nil)
+        end
         assert(select('#', api.DestroyAuxModel(0)) == 0)
         assert(api.CreateAuxModel(892) == 2, "the client frees the index later")
         api.EquipWeaponsOnAuxModel(1, 1)

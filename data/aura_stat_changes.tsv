@@ -978,10 +978,18 @@ ptr	1314595	-99	-	0	0	0
 ptr	1316412	0	-	0	3	0
 ptr	1316624	0	-	0	20	0
 ptr	1318612	0	-	0	100	0
-# wowforever build 1.60.1.70707, sha256 119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec
+# wowforever build 1.60.1.71619, sha256 fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306
 wowforever	2378	27	-	0	0	0
 wowforever	3593	120	-	0	0	0
 wowforever	4148	252	-	0	0	0
+wowforever	4187	30	-	0	0	0
+wowforever	4188	50	-	0	0	0
+wowforever	4189	70	-	0	0	0
+wowforever	4190	100	-	0	0	0
+wowforever	4191	130	-	0	0	0
+wowforever	4192	170	-	0	0	0
+wowforever	4193	210	-	0	0	0
+wowforever	4194	260	-	0	0	0
 wowforever	4238	200	-	0	0	0
 wowforever	4247	20	-	0	0	0
 wowforever	4248	40	-	0	0	0
@@ -1000,11 +1008,13 @@ wowforever	4268	0	0:190	0	0	0
 wowforever	4269	0	0:250	0	0	0
 wowforever	4270	0	0:330	0	0	0
 wowforever	5021	30	-	0	0	0
+wowforever	5041	320	-	0	0	0
+wowforever	5042	400	-	0	0	0
 wowforever	5404	300	-	0	0	0
 wowforever	12976	30	-	0	0	0
 wowforever	14983	0	3:10	0	0	0
 wowforever	15345	0	0:150	0	0	0
-wowforever	15388	100	-	0	0	0
+wowforever	15388	150	-	0	0	0
 wowforever	15408	0	0:85	0	0	0
 wowforever	15428	75	-	0	0	0
 wowforever	15488	0	0:100	0	0	0

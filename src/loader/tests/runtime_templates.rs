@@ -507,8 +507,8 @@ fn templates_apply_in_order_with_their_children() {
     );
 }
 
-/// A child sees the attributes, the input flags and the scripts of its own template and of the
-/// templates before it, and the KeyValues of all (clean-room answers 57, 58 and 439).
+/// A child sees the strata, the level, the attributes, the input flags and the scripts of its own
+/// template and of the templates before it, and the KeyValues of all (clean-room answers 57, 58 and 439).
 #[test]
 fn a_child_of_a_template_does_not_see_the_properties_of_a_later_template() {
     let child = |step: &str| {
@@ -521,11 +521,11 @@ fn a_child_of_a_template_does_not_see_the_properties_of_a_later_template() {
     let xml = format!(
         r#"
         <Ui xmlns="http://www.blizzard.com/wow/ui/">
-            <Frame name="SeenTemplateA" virtual="true">
+            <Frame name="SeenTemplateA" virtual="true" frameStrata="LOW" frameLevel="5">
                 <Attributes><Attribute name="first" value="a"/></Attributes>
                 {}
             </Frame>
-            <Frame name="SeenTemplateB" virtual="true" enableMouse="true">
+            <Frame name="SeenTemplateB" virtual="true" enableMouse="true" frameStrata="HIGH" frameLevel="9">
                 <KeyValues><KeyValue key="token" value="ready"/></KeyValues>
                 <Attributes><Attribute name="second" value="b"/></Attributes>
                 {}
@@ -545,14 +545,18 @@ fn a_child_of_a_template_does_not_see_the_properties_of_a_later_template() {
             function RecordParent(step, parent)
                 seen[#seen + 1] = table.concat({step, parent.token, tostring(parent:GetAttribute("first")),
                     tostring(parent:GetAttribute("second")), tostring(parent:IsMouseEnabled()),
-                    tostring(parent:GetScript("OnEvent") ~= nil)}, " ")
+                    tostring(parent:GetScript("OnEvent") ~= nil), parent:GetFrameStrata(),
+                    parent:GetFrameLevel()}, " ")
             end
             CreateFrame("Frame", nil, UIParent, "SeenTemplateA, SeenTemplateB")
             return table.concat(seen, ", ")
             "#,
         )
         .unwrap();
-    assert_eq!(seen, "A ready a nil false false, B ready a b true true");
+    assert_eq!(
+        seen,
+        "A ready a nil false false LOW 5, B ready a b true true HIGH 9"
+    );
 }
 
 const SHOW_TRANSITION_TEMPLATES: &str = r#"

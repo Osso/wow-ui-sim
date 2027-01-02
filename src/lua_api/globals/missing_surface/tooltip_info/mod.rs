@@ -49,6 +49,8 @@ pub(crate) use builders::build_unresolved_conversion_item_tooltip;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use builders::empty_untyped_tooltip;
 pub(crate) use builders::name_by_guid;
+#[cfg(modern_retail_api)]
+pub(crate) use builders::tooltip_for_quest_item;
 use builders::{
     ensure_pet_info_state, get_pet_tamers_for_map, get_spell_for_pet_action, is_pet_action_passive,
 };
@@ -93,7 +95,7 @@ pub(super) fn register_pet_info_surface(state: &mut LuaState) -> LuaResult<()> {
 fn register_c_tooltip_info(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_TooltipInfo")?;
     registry_set(state, TOOLTIP_GETTERS, Val::Table(table_ref));
-    #[cfg(ptr_forever_api)]
+    #[cfg(feature = "client-ptr")]
     crate::c_api::c_tooltip_info_aura_instance::link_secure_table(state, table_ref)?;
     register_mainline_tooltip_info(state, table_ref)?;
     register_tooltip_loot_info(state, table_ref)?;

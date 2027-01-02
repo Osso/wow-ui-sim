@@ -339,7 +339,10 @@ fn fire_glue_startup_events(env: &WowLuaEnv, screen: ScreenKind) {
             &format!("Error switching glue screen to {screen_name}: {e}"),
         );
     }
-    if screen == ScreenKind::CharacterSelect {
+    if matches!(
+        screen,
+        ScreenKind::CharacterSelect | ScreenKind::CharacterCreate
+    ) {
         await_character_list(env);
     }
     env.state().borrow_mut().screen_first_display_state = 2;
@@ -347,7 +350,8 @@ fn fire_glue_startup_events(env: &WowLuaEnv, screen: ScreenKind) {
     fire_simple_event(env, "LOGIN_STATE_CHANGED");
 }
 
-/// The list comes without a request of the UI at a direct start and after a logout. The stock
+/// The list comes without a request of the UI at a direct start and after a logout. The player reaches the creation
+/// screen from the character screen, so that start has the list too. The stock
 /// screens of the Classic clients request it themselves.
 fn await_character_list(env: &WowLuaEnv) {
     if !crate::client_profile::ACTIVE.has_classic_glue() {

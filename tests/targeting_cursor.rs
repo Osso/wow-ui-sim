@@ -37,10 +37,14 @@ const SETUP: &str = r#"
         seen[#seen + 1] = name
     end)
     function log_cursor() watcher:RegisterEvent("CURSOR_CHANGED") end
+    function take()
+        local events = table.concat(seen, ",")
+        seen = {}
+        return events
+    end
     -- The events since the last call are exactly these.
     function expect(...)
-        local expected, actual = table.concat({...}, ","), table.concat(seen, ",")
-        seen = {}
+        local expected, actual = table.concat({...}, ","), take()
         assert(actual == expected, actual .. " is not " .. expected)
     end
     FRIEND = UnitName("party1")
@@ -232,6 +236,41 @@ fn a_refused_cast_ends_the_cursor_of_another_spell_only() {
         "#);
 }
 
+/// Clean room answer 710. Casts outside a macro have no limit.
+#[test]
+fn one_macro_run_sends_one_spell_with_a_global_cooldown() {
+    run(r#"
+        TargetUnit("party1")
+        local function events_of(cast, ...)
+            SpellStopCasting()
+            A_Admin.SetGCD(0)
+            take()
+            cast(...)
+            return take()
+        end
+        local function macro(...)
+            local lines = {}
+            for index, spell in ipairs({...}) do
+                lines[index] = "/cast " .. C_Spell.GetSpellName(spell)
+            end
+            local id = CreateMacro("Casts", 134400, table.concat(lines, "\n"))
+            RunMacro(id)
+            DeleteMacro(id)
+        end
+        local function plain(...)
+            for _, spell in ipairs({...}) do CastSpellByID(spell) end
+        end
+        local one = events_of(macro, 19750)
+        assert(one:find("START"), one)
+        local two = events_of(macro, 19750, 853)
+        assert(two == one, two)
+        local refused_first = events_of(macro, 853, 19750)
+        assert(refused_first:find("FAILED") and refused_first:find("START"), refused_first)
+        local without_macro = events_of(plain, 19750, 853)
+        assert(without_macro:find("FAILED"), without_macro)
+        "#);
+}
+
 /// Clean room answers 333, B3, and 335, 2: the click does not read the cooldown again and sends the
 /// cast. INFERRED: the server starts it after the cooldown.
 #[test]
@@ -344,6 +383,9 @@ const REPEAT_LOG: &str = r#"
         assert(actual == expected, actual .. " is not " .. expected)
     end
     A_Admin.LearnSpell(75)
+    -- Worn Shortbow and a wand.
+    A_Admin.EquipItem(16, 2504)
+    A_Admin.EquipItem(18, 5208)
     TargetUnit("enemy1")
     ENEMY = UnitName("target")
 "#;
@@ -490,6 +532,43 @@ fn another_repeated_spell_starts_without_a_stop() {
     );
 }
 
+/// The repeat starts only with its weapon.
+#[test]
+fn a_repeated_spell_needs_its_weapon() {
+    run_repeat(
+        r#"
+        A_Admin.LearnSpell(5019)
+        A_Admin.UnequipItem(18)
+        CastSpellByID(5019)
+        expect("ERROR " .. SPELL_FAILED_EQUIPPED_ITEM_CLASS:format("Wands"), "FAILED", "CHANGED false")
+        expectRepeats("")
+        assert(not C_Spell.IsAutoRepeatSpell(5019))
+        CastSpellByID(75)
+        expect("SENT " .. ENEMY)
+        expectRepeats("START")
+        "#,
+    );
+}
+
+/// Another spell ends Shoot. Auto Shot goes on.
+#[test]
+fn another_spell_stops_shoot_but_not_auto_shot() {
+    run_repeat(
+        r#"
+        A_Admin.LearnSpell(5019)
+        for _, case in ipairs({{5019, "START,STOP"}, {75, "START"}}) do
+            A_Admin.SetGCD(0)
+            CastSpellByID(case[1])
+            A_Admin.SetGCD(0)
+            CastSpellByID(853)
+            expectRepeats(case[2])
+            assert(C_Spell.IsAutoRepeatSpell(case[1]) == (case[1] == 75), case[1])
+            A_Admin.AdvanceTime(120)
+        end
+        "#,
+    );
+}
+
 /// A mage with a wand. The stock buttons show the repeat of a spell slot and of a macro slot, and the
 /// stock `/cast` and a second use of the slot stop it. INFERRED: the macro slot.
 #[cfg(feature = "client-wowforever")]
@@ -499,6 +578,7 @@ fn stock_buttons_show_shoot_until_a_second_use_stops_it() {
     env.exec(
         r#"
         A_Admin.SetPlayerClass(8)
+        A_Admin.EquipItem(18, 5208)
         A_Admin.LearnSpell(5019)
         A_Admin.LearnSpell(133)
         A_Admin.SetTarget("Practice target", 20, 1, true)
@@ -972,5 +1052,84 @@ fn the_stock_item_action_gives_the_item_to_the_waiting_stone() {
             took_item()
             "#
         ),
+    );
+}
+
+/// Blizzard of the client: 10 is the one of Forever. A place on the ground is its only target.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+const GROUND: &str = if cfg!(feature = "client-wowforever") {
+    "GROUND = 10"
+} else {
+    "GROUND = 190356"
+};
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn run_ground(script: &str) {
+    let env = WowLuaEnv::new().expect("create env");
+    env.exec("A_Admin.SetPlayerClass(8)")
+        .expect("make the player a mage");
+    env.exec(GROUND).expect("name the spell");
+    run_in(&env, &format!("A_Admin.LearnSpell(GROUND) {script}"));
+}
+
+/// Clean room answers 333, B7, and 718, A.
+#[test]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn a_ground_spell_waits_for_a_click_on_the_world() {
+    run_ground(
+        r#"
+        A_Admin.SetTarget("Enemy", 60, 1, true)
+        take()
+        local reticle
+        local watcher = CreateFrame("Frame")
+        watcher:RegisterEvent("UNIT_SPELLCAST_RETICLE_TARGET")
+        watcher:SetScript("OnEvent", function(_, _, ...) reticle = {n = select('#', ...), ...} end)
+        CastSpellByID(GROUND)
+        expect("CHANGED false", "RETICLE_TARGET")
+        assert(reticle.n == 3 and reticle[1] == "player" and reticle[2] == nil and reticle[3] == GROUND)
+        assert(SpellIsTargeting() and UnitChannelInfo("player") == nil)
+        CameraOrSelectOrMoveStart()
+        assert(SpellIsTargeting())
+        CameraOrSelectOrMoveStop()
+        assert(not SpellIsTargeting())
+        assert(take():find("^SENT .*,CHANGED false"))
+        "#,
+    );
+}
+
+#[test]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn a_ground_spell_is_cancelled_and_its_cursor_unit_casts_at_once() {
+    run_ground(
+        r#"
+        CastSpellByID(GROUND)
+        take()
+        assert(SpellStopTargeting())
+        expect("RETICLE_CLEAR", "FAILED_QUIET", "CHANGED true")
+        for _, unit in ipairs({"cursor", "player"}) do
+            CastSpellByID(GROUND, unit)
+            assert(not SpellIsTargeting(), unit)
+            assert(take():find("^SENT "), unit)
+            SpellStopCasting()
+            A_Admin.SetGCD(0)
+            take()
+        end
+        "#,
     );
 }

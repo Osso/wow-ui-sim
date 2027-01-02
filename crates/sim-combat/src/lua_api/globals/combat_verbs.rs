@@ -3,6 +3,7 @@ use crate::c_api::action_usability::may_cast_by_id;
 use crate::c_api::c_spell::auto_repeat;
 use crate::c_api::item_spell::item_cast::cooldown_error;
 use crate::c_api::mount_summon;
+use crate::c_api::spell_affordability::lacks_combo_target;
 use crate::c_api::spell_overrides::replacement;
 use crate::lua_api::SimState;
 use crate::lua_api::env::WowLuaAppData;
@@ -27,6 +28,7 @@ use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::FormRefusal;
 use crate::lua_bridge::{FromStack, stack_val};
 use crate::peaceful_spells::is_peaceful_spell;
+use crate::spell_requirements::missing_worn_types;
 use crate::widget::AttributeValue;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -294,10 +296,15 @@ pub fn execute_spell_on_unit(state: &mut LuaState, spell_id: u32, token: &str) -
 /// Retail, PTR, Forever and Mists, answer 331, A3; INFERRED on the other clients).
 fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) -> LuaResult<()> {
     let spell_id = request.spell_id;
+    let token = super::unit_misc::normalize_unit_token(token);
+    // VERIFIED on Mists for `cursor` (clean room answer 333, B4); INFERRED: the player is a place too, and each
+    // other token keeps the cursor.
+    if game_data::spell_takes_place(spell_id) && matches!(&*token, "cursor" | "player") {
+        request.without_recipient = WithoutRecipient::HasPlace;
+    }
     if !game_data::spell_names_unit(spell_id) {
         return execute_spell(state, &request);
     }
-    let token = super::unit_misc::normalize_unit_token(token);
     request.recipient = named_recipient(state, spell_id, &token)?;
     if request.recipient.is_none() {
         if !targeting_cursor::HAS_CURSOR {
@@ -316,7 +323,12 @@ fn execute_on_unit(state: &mut LuaState, mut request: CastRequest, token: &str) 
 /// targeting cursor.
 fn execute_on_selected_unit(state: &mut LuaState, mut request: CastRequest) -> LuaResult<()> {
     let spell_id = request.spell_id;
-    if let Some(unit) = selected_unit(state, spell_id)?
+    let unit = selected_unit(state, spell_id)?;
+    // INFERRED: the self-cast key gives the place of the player.
+    if unit == Some("player") && game_data::spell_takes_place(spell_id) {
+        request.without_recipient = WithoutRecipient::HasPlace;
+    }
+    if let Some(unit) = unit
         && game_data::spell_names_unit(spell_id)
     {
         request.recipient = named_recipient(state, spell_id, unit)?;
@@ -332,7 +344,7 @@ pub fn named_recipient(
 ) -> LuaResult<Option<TargetInfo>> {
     let token = super::unit_misc::normalize_unit_token(token);
     // The cast keeps the unit, not the pointer: `mouseover` is read once.
-    let token = super::unit_api::resolve_mouseover(&*borrow_state(state)?, &token).to_owned();
+    let token = super::unit_api::resolve_pointer(&*borrow_state(state)?, &token).to_owned();
     let target_type = game_data::spell_target_type(spell_id);
     let target = super::targeting_verbs::cast_target_for_unit(
         &*borrow_state(state)?,
@@ -382,7 +394,7 @@ fn execute_on_optional_unit(
 }
 
 /// The unit of a cast without a named unit (clean room answer 328, B): the player with the self-cast
-/// key, else the target. If the spell needs a friend and the target is none, `autoSelfCast` gives it to
+/// key, else the target or the soft friend. If the spell needs a friend and the target is none, `autoSelfCast` gives it to
 /// the player. The order after the first unit is VERIFIED on Retail, Mists, PTR and Forever. The first
 /// unit is VERIFIED for `UseAction` and `CastSpellByName` on Retail; INFERRED for them on the other
 /// clients, for `CastSpellByID` and for items. INFERRED on Era and Anniversary. UNKNOWN on Wrath, where
@@ -399,6 +411,9 @@ fn selected_unit(state: &mut LuaState, spell_id: u32) -> LuaResult<Option<&'stat
         return Ok(None);
     }
     let sim = borrow_state(state)?;
+    if unit_record(&sim, first).is_some_and(|unit| game_data::spell_accepts(spell_id, &unit)) {
+        return Ok(Some(first));
+    }
     // A friend that the spell does not accept keeps the cast, which then waits for another unit.
     let keeps_target = unit_record(&sim, "target")
         .is_some_and(|unit| !unit.is_enemy || game_data::spell_accepts(spell_id, &unit));
@@ -467,6 +482,9 @@ fn execute_spell(state: &mut LuaState, request: &CastRequest) -> LuaResult<()> {
     leave_unfit_form(state, spell_id)?;
     let cast_id = reserve_cast_id(state)?;
     send_cast(state, cast_id, request)?;
+    if has_global_cooldown(spell_id) {
+        borrow_state_mut(state)?.macro_run.global_cooldown_used = true;
+    }
     receive_sent_cast(state, cast_id, request.clone())
 }
 
@@ -507,6 +525,9 @@ fn run_sent_cast(state: &mut LuaState, cast_id: u32, request: &CastRequest) -> L
         notice.publish(state);
         return Ok(());
     }
+    if request.item.is_none() {
+        auto_repeat::stop_shoot(state)?;
+    }
     if start_timed_spell_cast(state, cast_id, request)? {
         return Ok(());
     }
@@ -521,15 +542,19 @@ fn ends_before_send(state: &mut LuaState, request: &CastRequest) -> LuaResult<bo
     let spell_id = request.spell_id;
     let ends_quietly = {
         let sim = borrow_state(state)?;
-        is_repeated_item_cast(&sim, request) || targeting_cursor::keeps_same_spell(&sim, request)
+        macro_has_cast(&sim, spell_id)
+            || is_repeated_item_cast(&sim, request)
+            || targeting_cursor::keeps_same_spell(&sim, request)
     };
     if ends_quietly {
         return Ok(true);
     }
     targeting_cursor::cancel(state)?;
     if refuse_blocked_cast(state, spell_id)?
+        || refuse_without_combo_target(state, spell_id)?
         || refuse_unready(state, request)?
         || refuse_in_combat(state, spell_id)?
+        || refuse_without_worn_item(state, spell_id)?
     {
         return Ok(true);
     }
@@ -687,6 +712,49 @@ fn refuse_in_combat(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
         refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
     }
     Ok(refused)
+}
+
+/// INFERRED (UNKNOWN in clean room answer 707): the client itself refuses a finisher on a unit without
+/// the combo points, with this error, before the checks of the cooldown and the other power.
+fn refuse_without_combo_target(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let refused = lacks_combo_target(&*borrow_state(state)?, spell_id);
+    if refused {
+        dispatch_named_game_error(
+            state,
+            "LE_GAME_ERR_SPELL_FAILED_S",
+            "SPELL_FAILED_NO_COMBO_POINTS",
+        )?;
+        refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
+    }
+    Ok(refused)
+}
+
+/// One run of a macro sends one spell with a global cooldown; the next one ends quietly (VERIFIED on
+/// Retail and Forever, clean room answer 710). INFERRED: each sent spell of this kind counts, and the
+/// other clients do the same.
+fn macro_has_cast(sim: &SimState, spell_id: u32) -> bool {
+    let run = &sim.macro_run;
+    run.active && run.global_cooldown_used && has_global_cooldown(spell_id)
+}
+
+fn has_global_cooldown(spell_id: u32) -> bool {
+    crate::spell_recovery::global_cooldown_ms(spell_id).is_some_and(|millis| millis > 0)
+}
+
+/// A spell needs a worn item of its types: a dagger for Backstab. INFERRED, with the error and its place.
+fn refuse_without_worn_item(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+    let missing = missing_worn_types(&*borrow_state(state)?, spell_id);
+    let Some(types) = missing else {
+        return Ok(false);
+    };
+    dispatch_formatted_game_error(
+        state,
+        "LE_GAME_ERR_SPELL_FAILED_EQUIPPED_ITEM_CLASS_S",
+        "SPELL_FAILED_EQUIPPED_ITEM_CLASS",
+        ("%s", types),
+    )?;
+    refuse_cast(state, spell_id, "UNIT_SPELLCAST_FAILED")?;
+    Ok(true)
 }
 
 /// A second use of an item while its spell is cast ends silently. VERIFIED on Mists (clean room

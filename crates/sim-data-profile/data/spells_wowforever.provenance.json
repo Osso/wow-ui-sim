@@ -1,21 +1,21 @@
 {
-  "build": "1.60.1.70707",
+  "build": "1.60.1.71619",
   "source": "https://wago.tools/db2",
   "generator": "tools/gen_spell_table.py",
   "csv_sha256": {
-    "Spell": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
-    "SpellEffect": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
-    "SpellMisc": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
-    "SpellName": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14",
-    "SpellTargetRestrictions": "d328412a2b2c9928f3cbf786e6324de265dffba78caa160983fb64b166d35314"
+    "Spell": "2ccd88f537d952fa57a03c1d4d6e629b6aaacc219e4c63db63aeda40514b676d",
+    "SpellEffect": "fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306",
+    "SpellMisc": "4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70",
+    "SpellName": "3df83e98df82e4cdc55b6a62c4e932aa3b74b7f11d268a5409dd4240290a430f",
+    "SpellTargetRestrictions": "eaeb200485532d9d19ea5a1261269af1a59aba87e37aef085ef088f577272ed2"
   },
-  "spells": 32030,
-  "without_icon": 274,
-  "with_subtext": 4765,
-  "passive": 6231,
-  "harmful": 6093,
-  "helpful": 19328,
+  "spells": 33199,
+  "without_icon": 277,
+  "with_subtext": 4788,
+  "passive": 6284,
+  "harmful": 6365,
+  "helpful": 19845,
   "auto_repeat": 8,
   "without_name": 13,
-  "sha256": "08e1a91d82eb6d3c138305612796fdff0b4f8445a7ae4dd5d0961b7827af314f"
+  "sha256": "8fb9d29cb18a8ad48cbd246fd09b611290e6a692a7711560648a57d3f77d39af"
 }

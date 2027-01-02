@@ -177,7 +177,7 @@ fn forever_lfg_encounter_getters_reject_invalid_arguments() {
 // selected by Blizzard_TokenUI.toc:6-7 [AllowLoadGameType camelot]). Bits are
 // VERIFIED facts about the CSV rows; native label gating on Forever stays
 // INFERRED (gates verified on Retail 70688, R84 via R88h253). Forever rows
-// (data/db2/wowforever-1.60.1.70707/CurrencyTypes.csv, tail MCRCurrencyID,
+// (data/db2/wowforever-1.60.1.71619/CurrencyTypes.csv, tail MCRCurrencyID,
 // Flags_0, Flags_1): 3485 Renown - Legacy Rank Flags_0=85721088 (bit 24 set;
 // the only bit-24 row) is the positive control; 3402 Merchant's Favor
 // Flags_0=33562624 (bits 13+25), Flags_1=4 (bit 2) and 1792 Honor Points

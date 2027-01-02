@@ -3,8 +3,7 @@
 use super::super::shared::{opt_f32, opt_string, val_to_bool, val_to_f64};
 use super::content::fire_tooltip_script;
 use super::line_frames::{
-    find_existing_tooltip_line_id, line_color_segments, normal_font_color, sync_tooltip_line_frame,
-    table_array_get, write_left_row_text,
+    line_color_segments, normal_font_color, table_array_get, write_left_row_text, write_row_frames,
 };
 use super::sizing::{refresh_tooltip_geometry, size_tooltip_on_native_trigger};
 use crate::lua_api::methods::{
@@ -173,11 +172,10 @@ pub fn append_rows(
             line.right_segments = super::text_markup::presentation_segments(state, text);
         }
         let line_index = next_tooltip_line_index(state, id);
-        let double = line.right_text.is_some();
         let mut sim = borrow_state_mut(state)?;
         sim.tooltips.entry(id).or_default().lines.push(line);
         drop(sim);
-        write_row_frames(state, id, line_index, double)?;
+        write_row_frames(state, id, line_index)?;
         borrow_state_mut(state)?.widgets.mark_rect_dirty(id);
     }
     Ok(())
@@ -186,39 +184,9 @@ pub fn append_rows(
 /// Register the SetText title before later rows can anchor to it.
 pub(crate) fn sync_tooltip_title(state: &mut LuaState, id: u64) -> LuaResult<()> {
     if native_sizing_timing() {
-        return write_row_frames(state, id, 1, false);
+        return write_row_frames(state, id, 1);
     }
     super::rows::sync_replaced_rows(state, id)
-}
-
-/// Write the content of a row to its FontStrings. A row without right text also empties
-/// the right FontString that an earlier row left.
-pub(super) fn write_row_frames(
-    state: &mut LuaState,
-    id: u64,
-    index: usize,
-    double: bool,
-) -> LuaResult<()> {
-    show_reused_tooltip_line(state, id, false, index)?;
-    if double || find_existing_tooltip_line_id(state, id, true, index).is_some() {
-        show_reused_tooltip_line(state, id, true, index)?;
-    }
-    Ok(())
-}
-
-pub(super) fn show_reused_tooltip_line(
-    state: &mut LuaState,
-    id: u64,
-    right: bool,
-    index: usize,
-) -> LuaResult<()> {
-    let line = sync_tooltip_line_frame(state, id, right, index)?;
-    if native_sizing_timing()
-        && let Some(line_id) = line
-    {
-        show_row_with_text(&mut *borrow_state_mut(state)?, line_id);
-    }
-    Ok(())
 }
 
 /// A row is shown only while it has text. A row that appears takes up the layout that waited
@@ -269,7 +237,7 @@ fn add_row(state: &mut LuaState, id: u64, args: RowArgs) -> LuaResult<u32> {
     let right_segments = processing_right_line_color_segments(state, id, line_index, &args);
     let is_double = args.is_double;
     push_tooltip_row(state, id, args, left_segments, right_segments)?;
-    write_row_frames(state, id, line_index, is_double)?;
+    write_row_frames(state, id, line_index)?;
     set_line_secret_origin(state, id, false, line_index, left_secret)?;
     if is_double {
         set_line_secret_origin(state, id, true, line_index, right_secret)?;

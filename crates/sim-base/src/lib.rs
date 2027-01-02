@@ -15,8 +15,6 @@ pub mod c_api;
 pub mod casc_asset_fallback;
 pub(crate) mod class_power;
 pub mod client_profile;
-pub mod forever_spell_data;
-pub mod forever_spell_runtime;
 mod fs_atomic;
 pub use sim_data::currencies;
 pub mod cvars;
@@ -30,6 +28,7 @@ pub mod font;
 pub use sim_data_profile::global_strings;
 pub mod heirloom_upgrades;
 pub mod item_effect_texts;
+pub mod item_states;
 pub mod item_use_data;
 pub mod item_values;
 pub mod items;
@@ -70,6 +69,7 @@ pub mod base_mana;
     feature = "client-wowforever"
 ))]
 pub mod class_spellbook;
+pub mod combat_ratings;
 pub mod friendships;
 mod mount_capabilities;
 pub mod player_power;

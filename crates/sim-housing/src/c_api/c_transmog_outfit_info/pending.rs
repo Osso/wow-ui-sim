@@ -1,5 +1,6 @@
 //! Viewed pending appearance overlay and atomic outfit application.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -123,6 +124,9 @@ fn has_pending(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn commit_and_apply(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let _use_available_discount = bool::from_stack(state, 1)?;
     // INFERRED: no automatic discount without a pricing model input. Explicit
     // cost snapshots remain authoritative; otherwise use per-slot host price.

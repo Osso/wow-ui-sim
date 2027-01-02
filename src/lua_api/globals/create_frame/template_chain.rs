@@ -5,6 +5,7 @@ pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::declara
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::has_named_font_global;
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::template_source;
 pub(crate) use sim_base::lua_api::globals::create_frame::template_chain::validate_optional_child_template;
+use sim_base::lua_api::globals::create_frame::template_chain::with_template_environment;
 use sim_frames::lua_api::globals::create_frame::template_chain::RuntimeTemplateOverrides;
 use sim_frames::lua_api::globals::create_frame::template_chain::anchor_name_parent;
 use sim_frames::lua_api::globals::create_frame::template_chain::apply_chain_data;
@@ -38,6 +39,7 @@ mod runtime_loader_effects;
 use super::template_use::{list_without_templates_in_use, with_template_in_use};
 use crate::loader::stack_taint::with_source;
 use crate::lua_api::frame::methods::widgets::find_health_bar;
+use crate::lua_api::globals::template::direct::apply_template_node_level;
 use crate::lua_api::methods::borrow_state_mut;
 #[cfg(test)]
 pub(super) use fast_types::FastHandlerRef;
@@ -127,11 +129,11 @@ fn apply_runtime_template_chain_impl(
     // and scripts of each node, so that a script `method` of a template finds the last mixin.
     apply_chain_data(state, frame_id, &chain)?;
     apply_own_node_data(state, frame_id, overrides)?;
-    apply_chain_levels(&state_rc, frame_id, &chain);
     runtime::apply_template_widget_properties(&state_rc, frame_id, inherits);
     let name_parent = anchor_name_parent(state, frame_id, overrides)?;
     let names = (&*frame_name, &*name_parent);
     apply_template_nodes(state, &state_rc, frame_id, names, &list, &chain)?;
+    runtime::normalize_edit_mode_selection_layers(&state_rc, frame_id, inherits);
     // Animations, bar and thumb textures follow all entries, and
     // the key repair needs the regions of every entry.
     apply_runtime_template_loader_effects(state, frame_id, inherits, &frame_name, &chain)?;
@@ -139,9 +141,9 @@ fn apply_runtime_template_chain_impl(
     finalize_template_frame(state, frame_id, fire_on_load, overrides)
 }
 
-/// Apply the layout, attributes, input flags, scripts, regions and child frames of each template
-/// node before the next node, as the native client does. `frame_name` is the `$parent` text for
-/// the content of the frame, `name_parent` the one for its own anchors.
+/// Apply the level, strata, layout, attributes, input flags, scripts, regions and child frames of
+/// each template node before the next node, as the native client does. `frame_name` is the
+/// `$parent` text for the content of the frame, `name_parent` the one for its own anchors.
 fn apply_template_nodes(
     state: &mut LuaState,
     state_rc: &Rc<RefCell<crate::lua_api::SimState>>,
@@ -158,7 +160,10 @@ fn apply_template_nodes(
     for (index, entry) in chain.iter().enumerate() {
         with_template_in_use(state, inherits, chain, index, |state| {
             let text_inherits = (text_entry == Some(index)).then_some(&**inherits);
-            apply_template_node(state, state_rc, frame_id, names, entry, text_inherits)
+            apply_template_node_level(state_rc, frame_id, &chain[..=index]);
+            with_template_environment(state, entry, |state| {
+                apply_template_node(state, state_rc, frame_id, names, entry, text_inherits)
+            })
         })?;
     }
     Ok(())
@@ -251,19 +256,6 @@ fn apply_runtime_template_loader_effects(
         Some(inherits),
     )?;
     runtime::repair_runtime_template_chain_layer_parent_keys(state, frame_id, frame_name, chain)
-}
-
-/// Known difference: the strata and the level of all templates come before the first child frame.
-fn apply_chain_levels(
-    state: &Rc<RefCell<crate::lua_api::SimState>>,
-    frame_id: u64,
-    chain: &[Arc<crate::xml::TemplateEntry>],
-) {
-    use crate::lua_api::globals::template::direct;
-    for entry in chain {
-        direct::apply_xml_frame_level(state, frame_id, &entry.frame, "");
-        direct::apply_xml_frame_strata(state, frame_id, &entry.frame, "");
-    }
 }
 
 fn apply_template_entry_scripts(

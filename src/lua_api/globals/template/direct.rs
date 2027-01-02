@@ -27,4 +27,4 @@ pub(crate) use node_flags::apply_node_flags;
 
 pub(crate) use xml_region_anchor::{relative_frame_for_xml, relative_key_for_xml};
 
-pub use frame_level::{apply_xml_frame_level, apply_xml_frame_strata};
+pub use frame_level::{apply_template_node_level, apply_xml_frame_level, apply_xml_frame_strata};

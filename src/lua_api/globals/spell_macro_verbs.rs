@@ -109,6 +109,7 @@ pub(crate) fn execute_macro_text(
         macro_id,
         button,
         deadline: Some(deadline),
+        global_cooldown_used: false,
     };
     let outer = std::mem::replace(&mut borrow_state_mut(state)?.macro_run, run);
     let result = crate::lua_api::execution_budget::with_macro_watchdog(

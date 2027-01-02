@@ -305,6 +305,11 @@ pub struct AnimGroupState {
 }
 
 impl AnimGroupState {
+    pub fn has_type(&self, anim_type: AnimationType) -> bool {
+        let mut animations = self.animations.iter();
+        animations.any(|animation| animation.anim_type == anim_type)
+    }
+
     pub fn changes_alpha(&self) -> bool {
         let mut animations = self.animations.iter();
         animations.any(|animation| animation.alpha_change.is_some())

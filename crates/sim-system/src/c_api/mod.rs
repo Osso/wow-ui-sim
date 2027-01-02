@@ -134,6 +134,7 @@ pub mod classic_tracking;
 pub mod cooldown_duration;
 pub mod crafting_input;
 pub mod creature_family;
+pub mod creature_type;
 pub mod cursor_return;
 pub(crate) mod cvar_write_policy;
 pub mod encoding_util;

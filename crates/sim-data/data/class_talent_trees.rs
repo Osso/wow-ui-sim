@@ -33,9 +33,9 @@
 //! TraitTreeLoadout sha256 214f0235862f798bb4e50bc2b5b6a97f5efdf2102097ff111c7d248442eb23eb
 //! TraitTreeLoadoutEntry sha256 95f7f8e2870324055ebf2fddc8fc1894a11516318cd512ea9bf3aac9e006276b
 //! TraitTreeXTraitCurrency sha256 3c818bc0d4e4e8ac8606971469a108970b882e252f71f48d55f111298f4badd5
-//! Client build 1.60.1.70707, https://wago.tools/db2
+//! Client build 1.60.1.71619, https://wago.tools/db2
 //! SkillLineXTraitTree sha256 e6774240ba1fda84bef060fda0d0b23e42d5ae9b4d8ae3323f7ccb31f38c5760
-//! SkillRaceClassInfo sha256 2193908c90f65d38fa9bc68907217fd759c132ccdc9f882cd3bc5acecabba322
+//! SkillRaceClassInfo sha256 18ea77eac96dcc3a0a7b4935670d25725b7a613476190b99ccb26c3015ffb33f
 
 /// (class, talent tree) of Retail and PTR.
 pub static CLASS_TREES: &[(u32, u32)] = &[

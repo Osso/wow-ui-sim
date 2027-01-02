@@ -1,5 +1,6 @@
 //! Resolve Blizzard spell-description tokens into simulator tooltip text.
 
+use sim_base::combat_ratings::Rating;
 use sim_base::spell_description_resolver::Reader;
 pub use sim_base::spell_description_resolver::ShownAura;
 pub use sim_base::spell_description_resolver::TalentRank;
@@ -20,6 +21,8 @@ pub mod amount_text;
 pub mod client_buffer;
 pub mod conditions;
 pub(crate) use conditions::has_aura;
+#[cfg(test)]
+mod duration_tests;
 mod duration_text;
 pub mod level_amounts;
 #[cfg(test)]
@@ -41,7 +44,25 @@ pub fn resolve_spell_description(sim: &SimState, spell_id: u32) -> String {
 /// The description for a getter that has no text after a failure: None. VERIFIED (answer 383, a and c): Retail, PTR and
 /// Forever have such getters, and Mists has none. INFERRED: Wrath, Era and Anniversary do as Mists.
 pub fn resolve_complete_description(sim: &SimState, spell_id: u32) -> Option<String> {
-    let description = describe(Reader::new(sim), spell_id);
+    complete_description(Reader::new(sim), spell_id)
+}
+
+/// The same for an item: a recipe has the enchant of this item. VERIFIED on Retail (answer 482); INFERRED: the number
+/// that the client takes from the item is its ID.
+pub fn resolve_description_for_item(
+    sim: &SimState,
+    spell_id: u32,
+    enchant_item: Option<u32>,
+) -> Option<String> {
+    let reader = Reader {
+        enchant_item,
+        ..Reader::new(sim)
+    };
+    complete_description(reader, spell_id)
+}
+
+fn complete_description(reader: Reader, spell_id: u32) -> Option<String> {
+    let description = describe(reader, spell_id);
     let is_shown = !description.has_failed || !ACTIVE.shares_retail_12_api();
     is_shown.then_some(description.text)
 }
@@ -383,7 +404,7 @@ fn unscaled_value(sim: &Reader, current_spell_id: u32, token: &str) -> Option<(f
         return Some((average(low, high), marker.length));
     }
 
-    let effect = parse_effect_token(current_spell_id, token)?;
+    let effect = parse_effect_token(sim, current_spell_id, token)?;
     let value = effect_value(sim, effect.spell_id, effect.index, effect.kind)?;
     Some((value, effect.length))
 }
@@ -403,7 +424,7 @@ fn token_spell(current_spell_id: u32, referenced_id: Option<u32>) -> u32 {
         .unwrap_or(current_spell_id)
 }
 
-fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken> {
+fn parse_effect_token(sim: &Reader, current_spell_id: u32, token: &str) -> Option<EffectToken> {
     let (referenced_id, digits) = parse_number_prefix(token);
     let spell_id = token_spell(current_spell_id, referenced_id);
     let suffix = &token[digits..];
@@ -411,7 +432,7 @@ fn parse_effect_token(current_spell_id: u32, token: &str) -> Option<EffectToken>
         .strip_prefix("ec")
         .or_else(|| suffix.strip_prefix("EC"))
     {
-        return enchant_token(spell_id, rest, digits + 2);
+        return enchant_token(sim, spell_id, rest, digits + 2);
     }
     let (kind, letters) = split_letter(suffix)?;
     let (named_index, effect_digits) = parse_effect_index(kind, &suffix[letters..]);
@@ -428,7 +449,7 @@ const ENCHANT: char = '⚒';
 const ENCHANT_DURATION: u32 = 8;
 
 /// `$ec1s2` reads `$s2` of argument 1. `$ecs1` reads the first amount (answer 461).
-fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken> {
+fn enchant_token(sim: &Reader, spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken> {
     let field = |index, length| EffectToken {
         spell_id,
         index,
@@ -444,7 +465,8 @@ fn enchant_token(spell_id: u32, rest: &str, prefix: usize) -> Option<EffectToken
     let length = alias + digits;
     let tail = &rest[length..];
     if alias == 0 && tail.starts_with(['s', 'S']) {
-        let argument = crate::spell_amounts::enchant(spell_id)?[3 + index as usize];
+        let argument =
+            crate::spell_amounts::enchant(spell_id, sim.enchant_item)?[3 + index as usize];
         return Some(argument_amount(
             u32::try_from(argument).ok()?,
             &tail[1..],
@@ -479,7 +501,7 @@ fn argument_amount(spell_id: u32, tail: &str, prefix: usize) -> EffectToken {
 
 fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f64> {
     Some(match kind {
-        'd' | 'D' => crate::spell_amounts::duration(spell_id)?,
+        'd' | 'D' => sim.duration(spell_id)?,
         'a' | 'A' | 't' | 'f' | 'F' | 'x' | 'e' => {
             crate::spell_amounts::effect_field(spell_id, index, kind)?
         }
@@ -488,18 +510,23 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
         'w' => server_amount(sim, spell_id, index)?.abs().round(),
         SIGNED_AURA_AMOUNT => server_amount(sim, spell_id, index)?.round(),
         'W' => server_amount(sim, spell_id, index)?,
-        ENCHANT => f64::from(crate::spell_amounts::enchant(spell_id)?[index as usize]),
+        ENCHANT => {
+            f64::from(crate::spell_amounts::enchant(spell_id, sim.enchant_item)?[index as usize])
+        }
         PROC_COOLDOWN => crate::spell_amounts::proc_cooldown(spell_id)?,
         BONUS_COEFFICIENT => crate::spell_amounts::bonus_coefficient(spell_id, index)?,
         POWER_COST => f64::from(crate::c_api::spell_affordability::table_cost(
             sim, spell_id,
         )?),
         // VERIFIED on Retail, PTR, Forever and Mists (answer 501, 2): both letters have the maximum for a hostile target.
-        // GAP: the range modifiers of the player.
-        'r' | 'R' => crate::spell_ranges::spell_range(spell_id)
-            .hostile
-            .maximum
-            .into(),
+        // The text has no fraction.
+        'r' | 'R' => {
+            let yards = crate::spell_ranges::spell_range(spell_id).hostile.maximum;
+            let change = crate::spell_ranges::range_change(sim, spell_id);
+            change.map_or(yards.into(), |change| {
+                f64::from(change.apply(yards).trunc())
+            })
+        }
         'h' | 'H' | 'n' | 'N' | 'u' | 'U' | 'i' | 'I' | 'v' | 'V' => {
             crate::spell_amounts::count(spell_id, kind.to_ascii_lowercase())?
         }
@@ -509,8 +536,8 @@ fn effect_value(sim: &Reader, spell_id: u32, index: u32, kind: char) -> Option<f
 }
 
 /// The amount of an aura that the server sends. VERIFIED on Forever and Retail (answer 362, c): the client
-/// calculates none, so an effect without a sent amount has 0. Without a supplied aura the calculated
-/// amount, not cut, is the one that the server of the simulator sends (a decision of this project).
+/// calculates none, so an effect without a sent amount has 0. Without a supplied aura the simulator
+/// has `Reader::sent_amount`.
 fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
     match sim.aura {
         Some(ShownAura {
@@ -521,14 +548,7 @@ fn server_amount(sim: &Reader, spell_id: u32, index: u32) -> Option<f64> {
             let place = index.checked_sub(1)? as usize;
             Some(points.get(place).copied().unwrap_or(0.0))
         }
-        _ => {
-            // VERIFIED (answer 440, c): a talent does not change `$w`.
-            let reader = Reader {
-                talents: Talents::None,
-                ..*sim
-            };
-            effect_amount(&reader, spell_id, index, 's')
-        }
+        _ => sim.sent_amount(spell_id, index),
     }
 }
 
@@ -558,9 +578,10 @@ fn parse_special_value_token(sim: &Reader, token: &str) -> Option<(f64, usize)> 
         return Some(value);
     }
     match token {
-        value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => {
-            Some((sim.player.stats.versatility_pct() / 100.0, 9))
-        }
+        value if value.starts_with("@versadmg") && !value.starts_with("@versadmgred") => Some((
+            sim.player.versatility_percent(Rating::Versatility) / 100.0,
+            9,
+        )),
         value if value.starts_with("SP") || is_name(value, "sp") => {
             let school = spell_power_school(&value[2..]);
             Some((best_spell_power(&sim.player, school.0), 2 + school.1))
@@ -589,6 +610,9 @@ fn player_value(sim: &Reader, token: &str) -> Option<(f64, usize)> {
         "PL" | "pl" => player.level as f64,
         // INFERRED: a multiplier without a change. Which value of the player it is, is UNKNOWN.
         "pctH" => 1.0,
+        // INFERRED from `$mcrit/100` in the texts: the melee critical strike chance in percent.
+        #[cfg(feature = "client-wowforever")]
+        "mcrit" => player.crit_percent(player.stats.agility),
         name => named_attack_power(player, name)?,
     };
     Some((value, length))
@@ -1192,7 +1216,7 @@ mod tests {
         );
         // A longer name that the resolver does not know.
         assert_eq!(seconds("$dname/2"), None);
-        assert_eq!(crate::spell_amounts::duration(1), None);
+        assert_eq!(seconds("$1d"), None);
         let shown = |text| resolve_text(&sim, spell, text);
         assert_eq!(
             shown("$d, $D, $d1"),
@@ -1550,7 +1574,7 @@ mod tests {
         sim.player.stats.intellect = 100.0;
         assert_eq!(
             resolve_text(&sim, 133, "Fire $s1 over $d."),
-            "Fire 56 to 65 over 4 sec."
+            "Fire 58 to 67 over 4 sec."
         );
         assert_eq!(
             resolve_text(&sim, 1243, "Stamina by $s1 for $d."),

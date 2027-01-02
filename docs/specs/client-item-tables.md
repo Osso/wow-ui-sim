@@ -35,6 +35,7 @@ Each client reads the `Item` and `ItemSparse` rows of its own build. Era and Ann
 - `crates/sim-base/src/lua_api/state_defaults/client_items.rs` holds one list per client: worn equipment, bags, toys, heirlooms, auction rows and the mail gift. Each ID must have a row on its client. The lists are:
   - Retail and PTR: the Retail items.
   - Era, Anniversary, Wrath, Mists: the Judgement set with items of the same raids. Forever: the level-20 outfit of its scenario.
+  - Retail, PTR and Forever: each class has its own items (`class_outfits.rs`), and on Retail and PTR each specialization its own weapons. They have the item level of the Paladin's items. They follow a change of the class or specialization, from the command line, the options or `A_Admin`, with `PLAYER_EQUIPMENT_CHANGED` for each slot (INFERRED). An item that the user changed stays; with one changed weapon, all weapons stay. The other clients keep the items of the Paladin for each class.
   - Era, Anniversary, Wrath and Forever have no toys. Mists has the seven Retail toys that have a row. Mists has seven heirlooms, the originals of Retail rows. Era, Anniversary, Wrath and Forever have none.
 - Blacksmithing recipes of `C_TradeSkillUI`: each listed recipe has reagents, and its items have a row on the client.
   - Forever, Era, Anniversary, Wrath and Mists list the recipes that the character knows in `data/professions/<client>.tsv` ([classic-professions.md](classic-professions.md)).

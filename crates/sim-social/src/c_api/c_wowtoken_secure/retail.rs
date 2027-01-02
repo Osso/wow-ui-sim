@@ -1,8 +1,7 @@
 //! Retail token confirmations. The host supplies account observations and quotes.
 
 use super::{TokenAuctionDecision, TokenAuctionSide};
-use crate::c_api::global_val;
-use crate::lua_api::globals::security::{secure_env_table, set_secure_env_key_state};
+use crate::lua_api::globals::security::secure_env_table;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -26,21 +25,6 @@ pub const MEMBERS: &[(&str, rilua::RustFn)] = &[
 
 pub fn models_member(name: &str) -> bool {
     MEMBERS.iter().any(|&(member, _)| member == name)
-}
-
-pub fn publish_legacy_constants(state: &mut LuaState) -> LuaResult<()> {
-    // The pinned secure token dialogs use these aliases. Copy the existing
-    // values before EnvironmentCleanup removes the public redemption aliases.
-    for name in [
-        "LE_TOKEN_REDEEM_TYPE_GAME_TIME",
-        "LE_TOKEN_REDEEM_TYPE_BALANCE",
-        "LE_TOKEN_RESULT_SUCCESS",
-        "LE_TOKEN_RESULT_ERROR_OTHER",
-    ] {
-        let value = global_val(state, name);
-        set_secure_env_key_state(state, name, value)?;
-    }
-    Ok(())
 }
 
 fn cancel_redemption(state: &mut LuaState) -> LuaResult<u32> {

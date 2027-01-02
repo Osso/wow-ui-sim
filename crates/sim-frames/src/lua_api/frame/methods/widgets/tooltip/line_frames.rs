@@ -33,13 +33,16 @@ fn tooltip_line_name(
     right_side: bool,
     line_index: usize,
 ) -> Option<String> {
+    /// The rows of a tooltip without a name have the type name (clean room answer 700, VERIFIED).
+    const TYPE_NAME: &str = "GameTooltip";
     let sim = borrow_state(state).ok()?;
-    let tooltip_name = sim.widgets.get(tooltip_id)?.name.as_ref()?;
+    let tooltip_name = sim.widgets.get(tooltip_id)?.name.as_deref();
+    let tooltip_name = tooltip_name.unwrap_or(TYPE_NAME);
     let suffix = if right_side { "Right" } else { "Left" };
     Some(format!("{tooltip_name}Text{suffix}{line_index}"))
 }
 
-pub(super) fn find_existing_tooltip_line_id(
+fn find_existing_tooltip_line_id(
     state: &LuaState,
     tooltip_id: u64,
     right_side: bool,
@@ -77,13 +80,35 @@ fn ensure_tooltip_line_id(
     if !tooltip_line_exists(state, tooltip_id, line_index) {
         return Ok(None);
     }
-    if let Some(existing_id) =
-        find_existing_tooltip_line_id(state, tooltip_id, right_side, line_index)
-    {
-        record_existing_tooltip_line_id(state, tooltip_id, existing_id, right_side, line_index)?;
-        return Ok(Some(existing_id));
-    }
-    create_tooltip_line_id(state, tooltip_id, right_side, line_index).map(Some)
+    let (left_id, right_id) = ensure_row_pair(state, tooltip_id, line_index)?;
+    Ok(Some(if right_side { right_id } else { left_id }))
+}
+
+/// The left and the right FontString of a row. The client creates both together (clean room
+/// answer 700, VERIFIED on Retail and Forever, INFERRED on the other clients).
+pub(super) fn ensure_row_pair(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    line_index: usize,
+) -> LuaResult<(u64, u64)> {
+    Ok((
+        ensure_row_side(state, tooltip_id, false, line_index)?,
+        ensure_row_side(state, tooltip_id, true, line_index)?,
+    ))
+}
+
+fn ensure_row_side(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    right_side: bool,
+    line_index: usize,
+) -> LuaResult<u64> {
+    let existing = find_existing_tooltip_line_id(state, tooltip_id, right_side, line_index);
+    let Some(line_id) = existing else {
+        return create_tooltip_line_id(state, tooltip_id, right_side, line_index);
+    };
+    record_existing_tooltip_line_id(state, tooltip_id, line_id, right_side, line_index)?;
+    Ok(line_id)
 }
 
 fn record_existing_tooltip_line_id(
@@ -96,19 +121,6 @@ fn record_existing_tooltip_line_id(
     let mut sim = borrow_state_mut(state)?;
     record_tooltip_line_child_id(&mut sim, tooltip_id, line_id, right_side, line_index);
     Ok(())
-}
-
-/// The left FontString of a row that has no content yet, if the template has it.
-pub(super) fn record_next_left_row(
-    state: &mut LuaState,
-    tooltip_id: u64,
-    line_index: usize,
-) -> LuaResult<Option<u64>> {
-    let line_id = find_existing_tooltip_line_id(state, tooltip_id, false, line_index);
-    if let Some(line_id) = line_id {
-        record_existing_tooltip_line_id(state, tooltip_id, line_id, false, line_index)?;
-    }
-    Ok(line_id)
 }
 
 fn create_tooltip_line_id(
@@ -173,6 +185,7 @@ fn configure_tooltip_line_child(
     };
     child.parent_key = Some(tooltip_line_parent_key(right_side, line_index));
     child.justify_h = tooltip_line_justify(right_side);
+    child.visible = false;
 }
 
 fn tooltip_line_parent_key(right_side: bool, line_index: usize) -> String {
@@ -210,21 +223,33 @@ fn record_tooltip_line_child_id(
     ids[line_index - 1] = child_id;
 }
 
-/// The FontString of a row as Lua left it. Only a new FontString takes the row content.
+/// The FontString of a row as Lua left it. Only a new pair takes the row content.
 pub(super) fn tooltip_line_frame(
     state: &mut LuaState,
     tooltip_id: u64,
     right_side: bool,
     line_index: usize,
 ) -> LuaResult<Option<u64>> {
-    match find_existing_tooltip_line_id(state, tooltip_id, right_side, line_index) {
-        Some(_) => ensure_tooltip_line_id(state, tooltip_id, right_side, line_index),
-        None => sync_tooltip_line_frame(state, tooltip_id, right_side, line_index),
+    if tooltip_line_exists(state, tooltip_id, line_index)
+        && find_existing_tooltip_line_id(state, tooltip_id, right_side, line_index).is_none()
+    {
+        write_row_frames(state, tooltip_id, line_index)?;
     }
+    ensure_tooltip_line_id(state, tooltip_id, right_side, line_index)
 }
 
-/// Write the content of a row to its FontString.
-pub(super) fn sync_tooltip_line_frame(
+/// Write the content of a row to its FontStrings. The pair of the next row exists before this row
+/// is used (clean room answer 700). A row without right text empties its right FontString.
+pub(super) fn write_row_frames(state: &mut LuaState, id: u64, index: usize) -> LuaResult<()> {
+    ensure_row_pair(state, id, index)?;
+    ensure_row_pair(state, id, index + 1)?;
+    sync_tooltip_line_frame(state, id, false, index)?;
+    sync_tooltip_line_frame(state, id, true, index)?;
+    Ok(())
+}
+
+/// Write the content of one side of a row to its FontString.
+fn sync_tooltip_line_frame(
     state: &mut LuaState,
     tooltip_id: u64,
     right_side: bool,
@@ -294,9 +319,7 @@ fn write_tooltip_line_frame(
         // The next layout gives a wrapped row its width again.
         frame.width = 0.0;
     }
-    if super::rows::rows_show_with_text() {
-        super::line_data::show_row_with_text(&mut sim, line_id);
-    }
+    super::line_data::show_row_with_text(&mut sim, line_id);
     Ok(())
 }
 

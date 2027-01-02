@@ -6,7 +6,9 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::FromStack;
 use rilua::{LuaResult, RustFn, Val, vm::state::LuaState};
-pub use sim_base::c_api::permanent_shims::character_create_aux_models::AuxSlot;
+pub use sim_base::c_api::permanent_shims::character_create_aux_models::{
+    AuxSlot, is_creature_display,
+};
 
 pub const MEMBERS: &[(&str, RustFn)] = &[
     ("CreateAuxModel", create_aux_model),
@@ -23,9 +25,9 @@ pub const MEMBERS: &[(&str, RustFn)] = &[
     ),
 ];
 
-/// Known gap: the client also gives nil for an unknown display ID; no display table is here.
+/// An unknown display ID gives nil and no model (VERIFIED, clean-room 717).
 fn create_aux_model(state: &mut LuaState) -> LuaResult<u32> {
-    if i32::from_stack(state, 1)? <= 0 {
+    if !is_creature_display(i32::from_stack(state, 1)?) {
         state.push(Val::Nil);
         return Ok(1);
     }

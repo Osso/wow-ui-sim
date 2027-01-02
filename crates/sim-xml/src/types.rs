@@ -28,6 +28,8 @@ pub struct UiXml {
 pub struct TemplateScope {
     pub forbidden: bool,
     pub full_lockdown: bool,
+    pub add_to_secure_env: bool,
+    pub hide_from_global_env: bool,
 }
 
 /// ScopedModifier is a transparent container that wraps child elements.
@@ -356,6 +358,9 @@ pub struct FrameXml {
     pub use_forbidden_object_table: bool,
     #[serde(skip)]
     pub allow_untainted_creation: bool,
+    /// The add-on of the declaration has `UseSecureEnvironment`.
+    #[serde(skip)]
+    pub secure_env: bool,
     #[serde(skip)]
     pub template_scope: TemplateScope,
     /// Nested dynamic intrinsic instantiations found in this frame's subtree.

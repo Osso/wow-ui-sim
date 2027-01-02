@@ -16,7 +16,7 @@ use wow_ui_sim::render::single_line::{
     permitted_lines,
 };
 use wow_ui_sim::render::wow_markup::{InlineColorChange, color_bytes};
-use wow_ui_sim::widget::{Affine2, CooldownPart, MASK_TEXTURE_LIMIT, TextJustify, WidgetType};
+use wow_ui_sim::widget::{Affine2, CooldownPart, DRAWN_MASK_LIMIT, TextJustify, WidgetType};
 
 use super::masking::{
     apply_mask_texture, apply_mask_to_deformed_texture, hide_region_quads, mask_transform,
@@ -531,6 +531,9 @@ fn dispatch_widget_quads(
     if let Some(part) = frame.registry.cooldown_part(frame.widget) {
         return cooldown::emit_cooldown_part(batch, text_ctx, frame, part);
     }
+    if frame.widget.message_line_id.is_some() {
+        return emit_moved_message_line(batch, text_ctx, frame);
+    }
     match frame.widget.widget_type {
         WidgetType::Frame | WidgetType::StatusBar => {
             build_frame_quads(batch, frame.bounds, frame.widget, frame.eff_alpha)
@@ -593,24 +596,50 @@ fn emit_message_frame_quads(
     frame: &FrameQuadEmit<'_>,
 ) {
     build_frame_quads(batch, frame.bounds, frame.widget, frame.eff_alpha);
-    if let Some((fs, ga)) = text_ctx
-        && let Some(mf_map) = frame.message_frames
-    {
-        let mut render = MessageFrameTextRenderer {
-            batch,
-            font_sys: fs,
-            glyph_atlas: ga,
-        };
-        emit_message_frame_text(
-            &mut render,
-            frame.widget,
-            frame.id,
-            frame.bounds,
-            mf_map,
-            frame.eff_alpha,
-            frame.elapsed_secs,
-        );
+    emit_message_lines(batch, text_ctx, frame, frame.widget, None);
+}
+
+/// A line that an addon moved to another draw layer. The FontString of each other line draws
+/// nothing: its frame draws the text.
+fn emit_moved_message_line(
+    batch: &mut QuadBatch,
+    text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
+    frame: &FrameQuadEmit<'_>,
+) {
+    if let Some((owner, message)) = frame.registry.moved_message_line(frame.widget) {
+        emit_message_lines(batch, text_ctx, frame, owner, Some(message));
     }
+}
+
+/// Draw the moved line `moved` of MessageFrame `owner`, or without it all lines that did not move.
+fn emit_message_lines(
+    batch: &mut QuadBatch,
+    text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
+    frame: &FrameQuadEmit<'_>,
+    owner: &wow_ui_sim::widget::Frame,
+    moved: Option<i64>,
+) {
+    let (Some((fs, ga)), Some(data)) = (
+        text_ctx,
+        frame.message_frames.and_then(|map| map.get(&owner.id)),
+    ) else {
+        return;
+    };
+    let mut render = MessageFrameTextRenderer {
+        batch,
+        font_sys: fs,
+        glyph_atlas: ga,
+    };
+    let is_drawn =
+        |index| super::message_frame_render::moved_line(data, index, frame.registry) == moved;
+    emit_message_frame_text(
+        &mut render,
+        owner,
+        frame.bounds,
+        data,
+        (frame.eff_alpha, frame.elapsed_secs),
+        is_drawn,
+    );
 }
 
 fn emit_texture_region_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
@@ -649,7 +678,7 @@ fn apply_region_masks(
     // Every shown mask of the region cuts it (clean-room 188), and their
     // coverages multiply (INFERRED). Only the own shown flag of a mask counts:
     // a hidden parent and alpha do not. A hidden mask takes no slot.
-    let masks = frame.widget.mask_textures.iter().take(MASK_TEXTURE_LIMIT);
+    let masks = frame.widget.mask_textures.iter().take(DRAWN_MASK_LIMIT);
     let shown = |id: &u64| frame.registry.get(*id).is_some_and(|mask| mask.visible);
     let mut triangles = false;
     for mask in masks.copied().filter(shown).enumerate() {

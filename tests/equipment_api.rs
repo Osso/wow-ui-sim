@@ -8,9 +8,11 @@ const FOREVER: bool = cfg!(feature = "client-wowforever");
 /// The main hand weapon that the default character of this client wears.
 const DEFAULT_MAIN_HAND: (u32, &str) =
     if cfg!(any(feature = "client-retail", feature = "client-ptr")) {
-        (229181, "Ordained Forge Maul")
+        (229169, "Earthen Landlubber's Sword")
     } else if FOREVER {
         (2848, "Bronze Mace")
+    } else if cfg!(feature = "client-mists") {
+        (17075, "Vis'kag the Bloodletter")
     } else {
         (17182, "Sulfuras, Hand of Ragnaros")
     };
@@ -162,6 +164,13 @@ fn test_all_default_gear_slots_populated() {
     // The Forever character wears its outfit of level 20.
     let expected = if FOREVER {
         "4,5,6,7,9,15,16,17"
+    } else if cfg!(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-mists"
+    )) {
+        // With a shield.
+        "1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17"
     } else {
         "1,2,3,5,6,7,8,9,10,11,12,13,14,15,16"
     };

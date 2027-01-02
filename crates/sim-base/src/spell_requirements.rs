@@ -17,7 +17,7 @@ macro_rules! tables {
             $client,
             "-categories.tsv"
         ));
-        pub const WORN: &str = include_str!(concat!(
+        const WORN: &str = include_str!(concat!(
             "../../../data/spell_requirements/",
             $client,
             "-worn.tsv"
@@ -135,4 +135,26 @@ fn item_has_type(sim: &SimState, types: &str, item_id: u32) -> Option<bool> {
     let fits_class = class == "-1"
         || (class.parse() == Ok(item.item_class?) && has(subclasses, item.item_subclass?)?);
     Some(fits_class && has(slots, item.inventory_type)?)
+}
+
+/// The names of the item types of which the player must wear one, and whether he does.
+pub fn worn_types(sim: &SimState, spell_id: u32) -> Option<(&'static str, bool)> {
+    let (types, names) = row(WORN, spell_id)?;
+    let (class, mask) = types.split_once(':')?;
+    let class: u8 = class.parse().ok()?;
+    let mask: u32 = mask.parse().ok()?;
+    let fits = |item_id| {
+        let item = sim.item_info(item_id)?;
+        let bit = 1u32.checked_shl(u32::from(item.item_subclass?))?;
+        Some(item.item_class? == class && mask & bit != 0)
+    };
+    let mut worn = sim.player.equipped_items.values();
+    let is_met = worn.any(|item| fits(item.item_id).unwrap_or(false));
+    Some((names, is_met))
+}
+
+/// The names of the item types that the spell needs, if the player wears none of them.
+pub fn missing_worn_types(sim: &SimState, spell_id: u32) -> Option<&'static str> {
+    let (names, is_met) = worn_types(sim, spell_id)?;
+    (!is_met).then_some(names)
 }

@@ -260,7 +260,8 @@ fn amount_part(sim: &Reader, spell_id: u32, token: &str) -> Option<Part> {
     } else if parse_special_value_token(sim, token).is_some() {
         return None;
     } else {
-        let effect = parse_effect_token(spell_id, token).filter(|effect| is_amount(effect.kind))?;
+        let effect =
+            parse_effect_token(sim, spell_id, token).filter(|effect| is_amount(effect.kind))?;
         let limits = effect_limits(sim, effect.spell_id, effect.index, effect.kind)?;
         let key = AmountKey::Effect(effect.spell_id, effect.index);
         (key, effect.kind, limits, effect.length)

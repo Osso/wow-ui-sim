@@ -62,7 +62,7 @@ COPY data/ data/
 COPY src/ src/
 # Retail Blizzard UI comes from the pinned CDN build (data/blizzard-ui-builds/retail.json);
 # the sync writes the exact provenance the runtime requires, so the image starts offline.
-RUN mkdir -p /spell-bundle /cli-bundle /rarity-bundle /blizzard-ui-bundle \
+RUN mkdir -p /cli-bundle /rarity-bundle /blizzard-ui-bundle \
     && case "$WOW_UI_SIM_PROFILE" in \
         retail) cargo build --release --bin wow-sim --bin wow-cli --no-default-features --features client-retail,gui,tools --locked \
             && mkdir -p /rarity-bundle/retail \
@@ -70,7 +70,6 @@ RUN mkdir -p /spell-bundle /cli-bundle /rarity-bundle /blizzard-ui-bundle \
             && /build/target/release/wow-cli casc sync-blizzard-ui \
             && cp -a /root/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/. /blizzard-ui-bundle/ ;; \
         wowforever) cargo build --release --bin wow-sim --bin wow-cli --no-default-features --features client-wowforever,gui,tools --locked \
-            && /build/target/release/wow-cli casc sync-forever-spells --source cdn --output /spell-bundle/spells.json \
             && cp /build/target/release/wow-cli /cli-bundle/wow-cli ;; \
         *) echo "Unsupported profile: $WOW_UI_SIM_PROFILE" >&2; exit 1 ;; \
     esac \
@@ -147,7 +146,6 @@ COPY --from=builder /icu-runtime/ /usr/lib/x86_64-linux-gnu/
 # is ready, skipping the CASC sync attempt.
 COPY --from=blizzard-ui /wow-ui-source/Interface/AddOns/ /root/.cache/wow-ui-sim/blizzard-ui/${WOW_UI_SIM_PROFILE}/AddOns/
 COPY --from=builder /blizzard-ui-bundle/ /root/.cache/wow-ui-sim/blizzard-ui/${WOW_UI_SIM_PROFILE}/AddOns/
-COPY --from=builder /spell-bundle/ /app/spells/wowforever/
 COPY --from=builder /rarity-bundle/ /app/dungeon-score-rarity/
 
 # TestFramework: assertion library loaded automatically by `run-tests`

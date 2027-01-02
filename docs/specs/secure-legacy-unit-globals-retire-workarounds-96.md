@@ -1,5 +1,7 @@
 # Secure legacy Unit globals retirement (retire-workarounds-96)
 
+Since clean-room answer 706 the [publication table of Forever](forever-secure-publication.md) has these six names, and the separate Forever step is gone. The text below describes the first change.
+
 ## What it must do
 
 - [ ] On Retail and Forever, the six VERIFIED R88y flag-3 Unit globals — `UnitGetAvailableRoles`, `UnitHasIncomingResurrection`, `UnitHasLFGDeserter`, `UnitHasLFGRandomCooldown`, `UnitSetRole`, `UnitSetRoleEnum` — leave the temporary legacy Unit copy in `secure_legacy_unit_globals.rs`. Retail never routed the six through that copy at base (the four getters had compatibility `WITHOUT_RETAIL_PROFILES`; the two setters had compatibility `PTR_ONLY_PROFILE`), and the VERIFIED R88y publisher already gave Retail distinct flag-3 secure counterparts, so Retail behavior is unchanged (preservation). Forever loses the same-object legacy copy and gains distinct flag-3 counterparts.

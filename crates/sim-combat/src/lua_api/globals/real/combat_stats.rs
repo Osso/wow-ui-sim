@@ -13,22 +13,9 @@ use crate::lua_bridge::FromStack;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use sim_base::combat_ratings::Rating;
 #[cfg(not(feature = "client-wrath"))]
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
-
-/// The rating that a `CR_*` index names. The simulator has one crit and one haste rating
-/// for melee, ranged and spells.
-#[derive(Clone, Copy)]
-enum Rating {
-    Crit,
-    Haste,
-    Mastery,
-    Versatility,
-    VersatilityReduction,
-    Speed,
-    Lifesteal,
-    Avoidance,
-}
 
 type RatingTable = &'static [(i32, Rating)];
 
@@ -81,66 +68,22 @@ const RATINGS: RatingTable = match ACTIVE {
     ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => MAINLINE_RATINGS,
 };
 
-const CRIT_RATING_PER_PERCENT: f64 = 180.0;
-const HASTE_RATING_PER_PERCENT: f64 = 170.0;
-const MASTERY_RATING_PER_PERCENT: f64 = 130.0;
-const VERSATILITY_RATING_PER_PERCENT: f64 = 205.0;
-// GUESS: existing common conversion, not native-verified or user-selected.
-const OTHER_RATING_PER_PERCENT: f64 = 180.0;
+// GUESS: the conversion of an index without a rating in the model.
+const UNKNOWN_RATING_PER_PERCENT: f64 = 180.0;
 
-impl Rating {
-    fn at(index: i32) -> Option<Self> {
-        RATINGS
-            .iter()
-            .find(|&&(rating_index, _)| rating_index == index)
-            .map(|&(_, rating)| rating)
-    }
-
-    fn value(self, stats: &CharacterStats) -> i32 {
-        match self {
-            Self::Crit => stats.crit_rating,
-            Self::Haste => stats.haste_rating,
-            Self::Mastery => stats.mastery_rating,
-            Self::Versatility | Self::VersatilityReduction => stats.versatility_rating,
-            Self::Speed => stats.speed_rating,
-            Self::Lifesteal => stats.leech_rating,
-            Self::Avoidance => stats.avoidance_rating,
-        }
-    }
-
-    fn percent(self, stats: &CharacterStats) -> f64 {
-        match self {
-            Self::Crit => stats.crit_pct(),
-            Self::Haste => stats.haste_pct(),
-            Self::Mastery => stats.mastery_pct(),
-            Self::Versatility => stats.versatility_pct(),
-            Self::VersatilityReduction => stats.versatility_reduction_pct(),
-            Self::Speed | Self::Lifesteal | Self::Avoidance => {
-                percent_for_value(Some(self), f64::from(self.value(stats)))
-            }
-        }
-    }
-}
-
-fn percent_for_value(rating: Option<Rating>, value: f64) -> f64 {
-    let divisor = match rating {
-        Some(Rating::Crit) => CRIT_RATING_PER_PERCENT,
-        Some(Rating::Haste) => HASTE_RATING_PER_PERCENT,
-        Some(Rating::Mastery) => MASTERY_RATING_PER_PERCENT,
-        Some(Rating::Versatility) => VERSATILITY_RATING_PER_PERCENT,
-        Some(Rating::VersatilityReduction) => 2.0 * VERSATILITY_RATING_PER_PERCENT,
-        Some(Rating::Speed | Rating::Lifesteal | Rating::Avoidance) | None => {
-            OTHER_RATING_PER_PERCENT
-        }
-    };
-    (value / divisor).max(0.0)
+/// The rating that a `CR_*` index names.
+fn rating_at(index: i32) -> Option<Rating> {
+    RATINGS
+        .iter()
+        .find(|&&(rating_index, _)| rating_index == index)
+        .map(|&(_, rating)| rating)
 }
 
 pub fn get_combat_rating(state: &mut LuaState) -> LuaResult<u32> {
-    let rating = Rating::at(i32::from_stack(state, 1)?);
+    let rating = rating_at(i32::from_stack(state, 1)?);
     let value = {
         let sim = borrow_state(state)?;
-        rating.map_or(0, |rating| rating.value(&sim.player.stats))
+        rating.map_or(0, |rating| rating.amount(&sim.player.stats))
     };
     push_stat_number(state, f64::from(value))?;
     Ok(1)
@@ -149,49 +92,64 @@ pub fn get_combat_rating(state: &mut LuaState) -> LuaResult<u32> {
 fn push_rating_percent(state: &mut LuaState, rating: Option<Rating>) -> LuaResult<u32> {
     let percent = {
         let sim = borrow_state(state)?;
-        rating.map_or(0.0, |rating| rating.percent(&sim.player.stats))
+        rating.map_or(0.0, |rating| sim.player.rating_percent(rating))
     };
     push_stat_number(state, percent)?;
     Ok(1)
 }
 
 pub fn get_combat_rating_bonus(state: &mut LuaState) -> LuaResult<u32> {
-    let rating = Rating::at(i32::from_stack(state, 1)?);
+    let rating = rating_at(i32::from_stack(state, 1)?);
     push_rating_percent(state, rating)
 }
 
 pub fn get_combat_rating_bonus_for_value(state: &mut LuaState) -> LuaResult<u32> {
-    let rating = Rating::at(i32::from_stack(state, 1)?);
+    let rating = rating_at(i32::from_stack(state, 1)?);
     let value = f64::from_stack(state, 2)?;
-    state.push(Val::Num(percent_for_value(rating, value)));
+    let level = borrow_state(state)?.player.level;
+    let percent = match rating {
+        Some(rating) => rating.percent(value, level),
+        None => (value / UNKNOWN_RATING_PER_PERCENT).max(0.0),
+    };
+    state.push(Val::Num(percent));
     Ok(1)
 }
 
 pub fn get_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
-    let crit = borrow_state(state)?.player.stats.crit_pct() + 5.0;
-    push_stat_number(state, crit)?;
-    Ok(1)
+    push_crit_percent(state, |stats| stats.agility)
 }
 
 pub fn get_spell_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
     let _school = Option::<i32>::from_stack(state, 1)?;
-    get_crit_chance(state)
+    push_crit_percent(state, |stats| stats.intellect)
 }
 
 pub fn get_ranged_crit_chance(state: &mut LuaState) -> LuaResult<u32> {
     get_crit_chance(state)
 }
 
+fn push_crit_percent(
+    state: &mut LuaState,
+    attribute: fn(&CharacterStats) -> f64,
+) -> LuaResult<u32> {
+    let crit = {
+        let sim = borrow_state(state)?;
+        sim.player.crit_percent(attribute(&sim.player.stats))
+    };
+    push_stat_number(state, crit)?;
+    Ok(1)
+}
+
 pub fn get_crit_chance_from_agility(state: &mut LuaState) -> LuaResult<u32> {
     let _unit = String::from_stack(state, 1).unwrap_or_default();
-    let crit = borrow_state(state)?.player.stats.crit_pct();
+    let crit = borrow_state(state)?.player.rating_percent(Rating::Crit);
     state.push(Val::Num(crit));
     Ok(1)
 }
 
 pub fn get_spell_crit_chance_from_intellect(state: &mut LuaState) -> LuaResult<u32> {
     let _unit = String::from_stack(state, 1).unwrap_or_default();
-    let crit = borrow_state(state)?.player.stats.crit_pct();
+    let crit = borrow_state(state)?.player.rating_percent(Rating::Crit);
     state.push(Val::Num(crit));
     Ok(1)
 }
@@ -202,7 +160,7 @@ pub fn get_crit_chance_provides_parry_effect(state: &mut LuaState) -> LuaResult<
 }
 
 pub fn get_haste(state: &mut LuaState) -> LuaResult<u32> {
-    let haste = borrow_state(state)?.player.stats.haste_pct();
+    let haste = borrow_state(state)?.player.rating_percent(Rating::Haste);
     push_stat_number(state, haste)?;
     Ok(1)
 }
@@ -215,7 +173,7 @@ pub fn get_ranged_haste(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "client-wowforever")]
     {
         let sim = borrow_state(state)?;
-        let haste = sim.player.stats.haste_pct();
+        let haste = sim.player.rating_percent(Rating::Haste);
         let quiver = sim.player.stats.quiver_haste_pct;
         drop(sim);
         state.push(Val::Num(haste));
@@ -246,7 +204,7 @@ const CR_ARMOR_PENETRATION: i32 = 25;
 /// Wrath derives the percentage from the armor penetration rating.
 #[cfg(feature = "client-wrath")]
 pub fn get_armor_penetration_from_rating(state: &mut LuaState) -> LuaResult<u32> {
-    push_rating_percent(state, Rating::at(CR_ARMOR_PENETRATION))
+    push_rating_percent(state, rating_at(CR_ARMOR_PENETRATION))
 }
 
 #[cfg(any(modern_retail_api, feature = "client-wrath"))]
@@ -402,7 +360,7 @@ pub fn get_pvp_power_healing(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn get_mastery_effect(state: &mut LuaState) -> LuaResult<u32> {
-    let mastery = borrow_state(state)?.player.stats.mastery_pct();
+    let mastery = borrow_state(state)?.player.rating_percent(Rating::Mastery);
     // INFERRED from the existing linear 8 + rating-percentage model.
     // Native specialization-specific coefficients are not known.
     let bonus_coefficient = 1.0;
@@ -411,9 +369,14 @@ pub fn get_mastery_effect(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+/// The stock character window adds this to `GetCombatRatingBonus` of the same index.
 pub fn get_versatility_bonus(state: &mut LuaState) -> LuaResult<u32> {
-    let vers = borrow_state(state)?.player.stats.versatility_pct();
-    push_stat_number(state, vers)?;
+    let rating = rating_at(i32::from_stack(state, 1)?);
+    let bonus = {
+        let sim = borrow_state(state)?;
+        rating.map_or(0.0, |rating| sim.player.versatility_bonus(rating))
+    };
+    push_stat_number(state, bonus)?;
     Ok(1)
 }
 

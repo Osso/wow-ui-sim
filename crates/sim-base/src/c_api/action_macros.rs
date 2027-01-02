@@ -14,6 +14,7 @@ pub(crate) use mount_spells::collected_mounts;
 pub(crate) use mount_spells::find_mount_spell;
 pub(crate) use mount_spells::is_mount_spell;
 pub(crate) use mount_spells::known_mount_spells;
+pub(crate) use mount_spells::{is_book_mount, is_pushed_mount};
 pub(crate) use resolved::MacroTarget;
 pub(crate) use resolved::action_target;
 

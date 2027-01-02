@@ -245,3 +245,9 @@ fn detailed_item(id: u32) -> Option<&'static ItemInfo> {
     }
     sim_data::items::get_item(id)
 }
+
+/// The item set of an item, 0 without one.
+pub fn item_set(id: u32) -> u32 {
+    let row = client_table().row(id);
+    row.map_or(0, |row| u32::from(row.item_set))
+}

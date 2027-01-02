@@ -152,21 +152,3 @@ pub fn empty_soulbind_model_scene(state: &mut LuaState) -> Val {
     );
     model_scene_data
 }
-
-pub fn soulbind_info(soulbind_id: i32) -> (i32, &'static str, i32, &'static str) {
-    match soulbind_id {
-        1 => (1, "Pelagos", 1, "Pelagos"),
-        2 => (2, "Kleia", 1, "Kleia"),
-        3 => (3, "Forgelite Prime Mikanikos", 1, "Mikanikos"),
-        4 => (4, "Nadjia the Mistblade", 2, "Nadjia"),
-        5 => (5, "Theotar the Mad Duke", 2, "Theotar"),
-        6 => (6, "General Draven", 2, "Draven"),
-        7 => (7, "Niya", 3, "Niya"),
-        8 => (8, "Dreamweaver", 3, "Dreamweaver"),
-        9 => (9, "Korayn", 3, "Korayn"),
-        10 => (10, "Plague Deviser Marileth", 4, "Marileth"),
-        11 => (11, "Emeni", 4, "Emeni"),
-        12 => (12, "Bonesmith Heirmir", 4, "Heirmir"),
-        _ => (0, "", 0, ""),
-    }
-}

@@ -8,6 +8,8 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 #[cfg(modern_retail_api)]
+use sim_base::c_api::ammo_slot;
+#[cfg(modern_retail_api)]
 use sim_base::c_api::item_spell::cursor_slot_compatibility::PROFESSION_CLASS;
 #[cfg(modern_retail_api)]
 use sim_base::c_api::item_spell::cursor_slot_compatibility::UNLISTED_PROFESSION_KEY;
@@ -18,6 +20,9 @@ use sim_base::c_api::item_spell::cursor_slot_compatibility::is_reagent_bag;
 use sim_base::c_api::item_spell::cursor_slot_compatibility::profession_key;
 #[cfg(modern_retail_api)]
 const MAX_SLOT_ARGUMENT: f64 = 4_294_967_295.0;
+/// Public slot 0 after the decrement.
+#[cfg(modern_retail_api)]
+const NATIVE_AMMO_SLOT: u32 = u32::MAX;
 
 #[cfg(modern_retail_api)]
 pub fn can_cursor_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
@@ -25,7 +30,11 @@ pub fn can_cursor_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
     let primaries = primary_profession_skill_lines(state);
     let compatible = {
         let sim = crate::lua_api::methods::borrow_state(state)?;
-        is_cursor_compatible(&sim, native_slot, primaries)
+        if native_slot == NATIVE_AMMO_SLOT {
+            ammo_slot::cursor_ammo(&sim).is_some()
+        } else {
+            is_cursor_compatible(&sim, native_slot, primaries)
+        }
     };
     state.push(Val::Bool(compatible));
     Ok(1)

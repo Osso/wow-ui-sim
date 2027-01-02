@@ -11,17 +11,16 @@ pub(super) use sim_base::lua_api::frame::methods::text_attribute_event::text::fr
 use sim_base::lua_api::frame::methods::text_attribute_event::text::has_written_text;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::measure_text_height;
 pub(super) use sim_base::lua_api::frame::methods::text_attribute_event::text::measure_text_width;
+use sim_base::lua_api::frame::methods::text_attribute_event::text::read_string_height;
 pub(crate) use sim_base::lua_api::frame::methods::text_attribute_event::text::refresh_after_measurement_input_change;
 pub(crate) use sim_base::lua_api::frame::methods::text_attribute_event::text::refresh_text_measurements;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::resolve_text_wrap_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::resolved_frame_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::state_fonts;
-use sim_base::lua_api::frame::methods::text_attribute_event::text::stored_string_height;
 #[cfg(not(feature = "client-wrath"))]
 use sim_base::lua_api::frame::methods::text_attribute_event::text::string_height_terms;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::text_follows;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::text_measurement_frame;
-use sim_base::lua_api::frame::methods::text_attribute_event::text::text_measurement_wrap_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::text_screen;
 pub(crate) use sim_base::lua_api::frame::methods::text_attribute_event::text::update_auto_text_width;
 use sim_base::lua_api::frame::methods::text_attribute_event::text::wrap_before_text_scale;
@@ -673,24 +672,6 @@ pub(super) fn get_unbounded_string_width_for_text(state: &mut LuaState) -> LuaRe
     let width = f64::from(width) * frame_text_scale_value(state, id);
     state.push(Val::Num(width));
     Ok(1)
-}
-
-/// The string height of `id`. A FontString keeps it until its next clear
-/// (answer 286 a); reading it resolves no rectangle.
-fn read_string_height(state: &LuaState, id: u64) -> LuaResult<f64> {
-    if let Some(height) = stored_string_height(state, id) {
-        return Ok(height);
-    }
-    let wrap_width = text_measurement_wrap_width(state, id)?;
-    let height = measure_text_height(state, id, wrap_width);
-    let mut sim = borrow_state_mut(state)?;
-    let screen = text_screen(&sim);
-    if let Some(frame) = sim.widgets.get_mut(id)
-        && frame.widget_type == WidgetType::FontString
-    {
-        frame.store_string_height(screen, height);
-    }
-    Ok(height)
 }
 
 /// `GetHeight` and `GetSize` of a FontString without a rectangle measure its

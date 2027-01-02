@@ -9,7 +9,7 @@ import re
 MARK = "$#?"
 # The conditions that can be true in the simulator, and `!`. A condition with none of them, such as `pc12`, is false
 # and has no mark.
-TESTABLE = re.compile(r"!|(?<![a-z])(?:[acslqv]\d|diff\d|fac|ml|pl|owb)", re.I)
+TESTABLE = re.compile(r"!|(?<![a-z])(?:[acslqv]\d|p\d|diff\d|fac|ml|pl|owb)", re.I)
 # VERIFIED (answer 389): the name is all the text in front of the `=`, also its blanks, and only the first 14 characters
 # of it and of the name in `$<...>` count. INFERRED: another definition can follow in the same line.
 NAME_SIZE = 14

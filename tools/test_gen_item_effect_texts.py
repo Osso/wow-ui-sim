@@ -116,6 +116,8 @@ $half=$?s7[${1/2}.1][${1}]"
 72,0,0,0,0,0,2
 """,
     "SpellScaling": "SpellID\n",
+    "SpellClassOptions": "SpellID\n",
+    "SpellLabel": "SpellID,LabelID\n",
     "SpellLevels": "SpellID,DifficultyID,MaxLevel\n17,0,25\n",
     "SpellProcsPerMinute": "ID,BaseProcRate\n1,1.21\n2,3\n",
     "SpellProcsPerMinuteMod": "ID,SpellProcsPerMinuteID\n1,2\n",
@@ -539,6 +541,15 @@ class TokenTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as cache:
             self.assertEqual(effect_text(cache).certain_text(60)[0], "Rips for 60, or 60 over 24 sec.")
 
+    def test_a_total_that_the_player_changes_keeps_its_token_and_its_period(self):
+        """Clean room answer 718, C: haste and one tick more, with the default period."""
+        with tempfile.TemporaryDirectory() as cache:
+            text = effect_text(cache)
+        text.misc[12] |= {"Attributes_5": str(0x2200)}
+        self.assertEqual(text.tick_fields(12, 0), {"every": "5200", "longer": "1", "haste": "1"})
+        text.misc[12]["Attributes_5"] = "0"
+        self.assertEqual(list(text.tick_fields(12, 0)), ["ticks"])
+
     def test_the_characters_behind_a_name_in_an_expression_have_no_effect(self):
         """Clean room answer 397, 2."""
         with tempfile.TemporaryDirectory() as cache:
@@ -607,6 +618,7 @@ class TokenTest(unittest.TestCase):
             ("$???d. A", "??d. A"),
             ("$?c1[x]?s2[y][z].", "$#?c1[x][$#?s2[y][z]]."),
             ("$?pc1[x]?$s2[y][z].", "$#?s2[y][z]."),
+            ("$?$p4[x][y].", "$#?p4[x][y]."),
             ("$?(s1|s2)[x]?c3[y][z].", "$#?(s1|s2)[x][$#?c3[y][z]]."),
             ("$?s1&!(s2 | $c3)[x][y].", "$#?s1&!(s2|c3)[x][y]."),
             ("$?$PL>=25[x]?FAC[y][z].", "$#?PL>=25[x][$#?FAC[y][z]]."),
@@ -783,12 +795,15 @@ class CommittedTextTest(unittest.TestCase):
         for client in ("retail", "ptr"):
             rows = dict(row.split("\t", 1) for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines())
             # Enchant 6617 names 390116 in slot 2.
-            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0,10,120")
+            self.assertEqual(rows["389417.0"], "counts\tec=4,0,0,5,390116,0,0,60,0,10,120 "
+                             "ec199986=5,0,0,5,390117,0,0,60,0,10,120 ec200028=6,0,0,5,390119,0,0,60,0,10,120")
             self.assertEqual(rows["390116.1"], "level\tlow=3 high=3")
             # Ranks 13 and 14 only: the first row, enchant 7962.
-            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0,120,0")
+            self.assertEqual(rows["1236057.0"], "counts\tec=15,186,0,63,7,0,0,80,0,120,0 "
+                             "ec243953=19,232,0,63,7,0,0,80,0,120,0")
             # Flag 0x20 and MaxLevel 1: the amount of level 1, not of level 25.
-            self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0,50,80")
+            self.assertEqual(rows["389519.0"], "counts\tec=23,0,0,82,0,0,1,1,0,50,80 "
+                             "ec200005=30,0,0,82,0,0,1,1,0,50,80 ec200047=38,0,0,82,0,0,1,1,0,50,80")
             # Clean room answer 485: the stored item levels.
             self.assertTrue(rows["1233394.0"].endswith(",350,0"))
             self.assertTrue(rows["1315084.0"].endswith(",266,344"))
@@ -828,7 +843,7 @@ class CommittedTextTest(unittest.TestCase):
         """The amounts of these texts are the same, or there are none."""
         for client, spell, start in (("mists", "3411", "while the target remains within 25 yards"),
                                      ("mists", "91023", "that enemy's armor for 10 sec"),
-                                     ("wowforever", "8122", "within 8 yards to flee for 8 sec")):
+                                     ("wowforever", "8122", "within 8 yards to flee for $8122d.")):
             texts = {key: text for key, _, text in read_rows(OUTPUT / f"{client}-spells.tsv")}
             self.assertIn(start, texts.get(spell, ""), spell)
 
@@ -930,7 +945,7 @@ class CommittedTextTest(unittest.TestCase):
             keys = {row.split("\t")[0] for row in (OUTPUT / f"{client}-amounts.tsv").read_text().splitlines()}
             tokens = {token for text in texts.values() for token in TALENT_TOKEN.findall(text)}
             self.assertEqual(bool(tokens), client in ("retail", "ptr", "wowforever"), client)
-            self.assertEqual({re.sub(r"\$(\d+)[a-zA-Z]", r"\1.", token) for token in tokens} - keys, set(), client)
+            self.assertEqual({re.sub(r"\$(\d+)[a-zA-Z](\d*)", lambda it: f"{it[1]}.{it[2] or 0}", token) for token in tokens} - keys, set(), client)
 
     def test_no_text_has_a_raw_token(self):
         """A mark with a digit behind it is an amount whose index was lost."""
@@ -942,7 +957,7 @@ class CommittedTextTest(unittest.TestCase):
             self.assertEqual("".join("\t".join(row) + "\n" for row in rows), path.read_bytes().decode())
             for row in rows:
                 text = row[2]
-                self.assertNotIn("$", MARKED.sub("", TALENT_TOKEN.sub("", text)), f"{path.name} {row}")
+                self.assertNotIn("$", MARKED.sub("", TALENT_TOKEN.sub("1", text)), f"{path.name} {row}")
                 self.assertIsNone(lost_index.search(text), f"{path.name} {row}")
 
 

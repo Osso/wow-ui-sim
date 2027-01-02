@@ -3,14 +3,18 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::root_dispatch_values;
 use crate::lua_api::state::FormChange;
 use crate::lua_api::state::SimState;
+use crate::spell_auto_place::Placement;
 use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
+use std::collections::{BTreeSet, HashMap};
 
 /// What a change of the player did to the bars.
 pub struct BarChanges {
     /// The action slots whose content changed.
     pub slots: Vec<u32>,
+    /// Changed slots of the worn items.
+    worn: Vec<i32>,
     /// Whether the list of the stance bar changed.
     forms: bool,
     /// A changed list can also change the active form.
@@ -23,19 +27,18 @@ pub fn change_and_compare_bars<T>(
     change: impl FnOnce(&mut SimState) -> T,
 ) -> LuaResult<(T, BarChanges)> {
     let mut sim = borrow_state_mut(state)?;
-    let before = sim.action_bars.clone();
+    let spells_before = sim.action_bars.clone();
+    let others_before = sim.action_collections.clone();
     let forms_before: Vec<u32> = sim.form_spells().collect();
     let form_before = sim.form_state();
+    let worn_before = sim.player.seeded_outfit.clone();
     let result = change(&mut sim);
-    let after = &sim.action_bars;
-    let mut slots: Vec<u32> = before
-        .keys()
-        .chain(after.keys())
-        .filter(|&slot| before.get(slot) != after.get(slot))
-        .copied()
+    let worn = changed_keys(&worn_before, &sim.player.seeded_outfit)
+        .into_iter()
         .collect();
-    slots.sort_unstable();
-    slots.dedup();
+    let mut slots = changed_keys(&spells_before, &sim.action_bars);
+    slots.extend(changed_keys(&others_before, &sim.action_collections));
+    let slots = slots.into_iter().collect();
     let forms = !sim.form_spells().eq(forms_before);
     let form = sim.form_change_since(form_before);
     #[cfg(not(modern_retail_api))]
@@ -43,7 +46,45 @@ pub fn change_and_compare_bars<T>(
         drop(sim);
         crate::c_api::classic_tracking::forget_unknown(state)?;
     }
-    Ok((result, BarChanges { slots, forms, form }))
+    Ok((
+        result,
+        BarChanges {
+            slots,
+            worn,
+            forms,
+            form,
+        },
+    ))
+}
+
+/// The slots with another content, in order.
+fn changed_keys<K: Copy + Ord + std::hash::Hash, V: PartialEq>(
+    before: &HashMap<K, V>,
+    after: &HashMap<K, V>,
+) -> BTreeSet<K> {
+    let keys = before.keys().chain(after.keys());
+    let changed = keys.filter(|&key| before.get(key) != after.get(key));
+    changed.copied().collect()
+}
+
+/// INFERRED: the events of a change of worn items, one for each slot.
+pub fn publish_worn_changes(state: &mut LuaState, bars: &BarChanges) -> LuaResult<()> {
+    for &slot in &bars.worn {
+        let is_empty = !borrow_state(state)?
+            .player
+            .equipped_items
+            .contains_key(&slot);
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "PLAYER_EQUIPMENT_CHANGED",
+            &[Val::Num(f64::from(slot)), Val::Bool(is_empty)],
+        )?;
+    }
+    if !bars.worn.is_empty() {
+        let unit = Val::Str(state.gc.intern_string(b"player"));
+        super::state_backed_queries::dispatch_event_now(state, "UNIT_INVENTORY_CHANGED", &[unit])?;
+    }
+    Ok(())
 }
 
 /// Action buttons read a slot again only for its `ACTIONBAR_SLOT_CHANGED`.
@@ -66,6 +107,7 @@ pub fn change_specialization(state: &mut LuaState, spec_index: i32) -> LuaResult
         sim.player.active_spec_index = spec_index;
         sim.refresh_class_kit();
     })?;
+    publish_worn_changes(state, &bars)?;
     publish_slot_changes(state, &bars.slots)?;
     super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     publish_form_changes(state, &bars)
@@ -102,19 +144,36 @@ pub fn publish_learned_spell(
     state: &mut LuaState,
     id: u32,
     bars: &BarChanges,
-    placed: &[u32],
+    placed: &Placement,
 ) -> LuaResult<()> {
     announce_learned_spell(state, id)?;
+    publish_placement(state, id, bars, placed)?;
+    notify_classic_spells_changed(state, bars)
+}
+
+/// The changed action slots and the slots where the client puts the spell.
+pub fn publish_placement(
+    state: &mut LuaState,
+    id: u32,
+    bars: &BarChanges,
+    placed: &Placement,
+) -> LuaResult<()> {
     publish_slot_changes(state, &bars.slots)?;
-    for &slot in placed {
+    let on_bar = placed
+        .slots
+        .iter()
+        .map(|&slot| ("SPELL_PUSHED_TO_ACTIONBAR", slot));
+    let on_flyout = placed.flyout_slot.into_iter();
+    let on_flyout = on_flyout.map(|slot| ("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR", slot));
+    for (event, slot) in on_bar.chain(on_flyout) {
         let position = crate::spell_auto_place::position_on_page(slot);
         super::state_backed_queries::dispatch_event_now(
             state,
-            "SPELL_PUSHED_TO_ACTIONBAR",
+            event,
             &[id, slot, position].map(|number| Val::Num(f64::from(number))),
         )?;
     }
-    notify_classic_spells_changed(state, bars)
+    Ok(())
 }
 
 /// The learned event of the spellbook, sent before `SPELLS_CHANGED` as for a bought spell

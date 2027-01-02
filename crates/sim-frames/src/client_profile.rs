@@ -72,4 +72,5 @@ pub use sim_base::client_profile::ClientProfile;
 pub(crate) use sim_base::client_profile::HAS_FONT_STRING_SCALE_ANIMATION_MODE;
 pub(crate) use sim_base::client_profile::HAS_ROUND_LAYOUT;
 pub(crate) use sim_base::client_profile::XML_HAS_LAYOUT_FLAGS;
+pub use sim_base::client_profile::has_secure_publication_table;
 pub use sim_base::client_profile::is_active_retail_12_1_5;

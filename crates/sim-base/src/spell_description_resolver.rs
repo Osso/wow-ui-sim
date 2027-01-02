@@ -9,8 +9,10 @@ use std::ops::Deref;
 use unread_tokens::Failures;
 
 pub mod amount_text;
+pub(crate) mod aura_points;
 pub mod conditions;
 pub(crate) use conditions::has_aura;
+mod duration;
 pub mod level_amounts;
 pub mod text_values;
 pub mod unread_tokens;
@@ -21,6 +23,8 @@ pub struct Reader<'a> {
     pub sim: &'a SimState,
     /// The item that shows the text.
     pub item: Option<(u32, ItemKind)>,
+    /// The ID of the item that selects the enchant of a recipe.
+    pub enchant_item: Option<u32>,
     /// Whether the spell power and the attack power of the player are in the amounts.
     pub has_modifiers: bool,
     /// The spell power of the pet, for the text of a spell of the pet.
@@ -83,6 +87,7 @@ impl<'a> Reader<'a> {
         Self {
             sim,
             item: None,
+            enchant_item: None,
             has_modifiers: true,
             pet_power: None,
             aura: None,
@@ -112,7 +117,25 @@ impl<'a> Reader<'a> {
             has_modifiers: self.has_modifiers,
             pet: self.pet_power,
         };
-        amount(key, letter, levels, power, self.talent_change(key))
+        let change = self.talent_change(key);
+        if matches!(letter, 'o' | 'O')
+            && let Some(ticks) = self.changed_ticks(key)
+        {
+            let (low, high) = amount(key, 's', levels, power, change)?;
+            return Some((low * ticks, high * ticks));
+        }
+        amount(key, letter, levels, power, change)
+    }
+
+    /// The amount of an aura that the server of the simulator sends: the calculated one, not cut (a decision of this
+    /// project). VERIFIED (answer 440, c): a talent does not change `$w`.
+    pub fn sent_amount(&self, spell_id: u32, index: u32) -> Option<f64> {
+        let reader = Reader {
+            talents: Talents::None,
+            ..*self
+        };
+        let (low, high) = reader.amount(AmountKey::Effect(spell_id, index), 's')?;
+        Some(f64::from((low + high) / 2.0))
     }
 
     /// VERIFIED (answer 440, c and d): a shown talent changes only the effects of the spell of the text. For a text that

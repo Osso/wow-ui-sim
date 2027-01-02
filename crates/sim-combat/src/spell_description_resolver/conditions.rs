@@ -210,8 +210,9 @@ fn compares(left: f64, operator: &str, right: f64) -> bool {
     }
 }
 
-/// A condition on the state of the player. None: unknown to the client. LATER: the simulator has no value for the
-/// last group, so each of them is false.
+/// A condition on the state of the player. None: unknown to the client. LATER: the last group names rows of
+/// `PlayerCondition` and `WorldStateExpression` and a world state. The simulator has no value for them, so each of
+/// them is false.
 fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
     let is = |test: &dyn Fn(u32) -> bool| Some(number.is_some_and(test));
     match name {
@@ -228,8 +229,9 @@ fn state_holds(sim: &Reader, name: &str, number: Option<u32>) -> Option<bool> {
         "ml" => Some(sim.player_xp.is_max_level),
         "fac" => Some(sim.player.is_horde()),
         "e" => is(&|effect| is_effect_active(sim, effect)),
-        // GAP: `pc` is a player condition, `ws` a world state, `we` an expression of them, `p` a list of the server.
-        "p" | "pc" | "ws" | "we" => Some(false),
+        "p" => is(&|id| player_knows_spell(sim, id) || has_aura(sim, id)),
+        // GAP: `pc` is a player condition, `ws` a world state, `we` an expression of them.
+        "pc" | "ws" | "we" => Some(false),
         _ => None,
     }
 }

@@ -77,4 +77,5 @@ pub use sim_base::client_profile::ClientProfile;
 ))]
 pub use sim_base::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
 pub use sim_base::client_profile::LEARNS_FROM_CLASS_DATA;
+pub use sim_base::client_profile::has_secure_publication_table;
 pub use sim_base::client_profile::is_active_retail_12_1_5;

@@ -20,7 +20,7 @@ CSV_FILES = {
 3,2,3,3,25,25
 4,0,0,0,29.5,60000
 """,
-    # 11 has another difficulty, 12 is for the next swing, 13 hides its cost, 14 uses all power.
+    # 11 has another difficulty, 12 is for the next swing and 15 hides its range, 13 hides its cost, 14 uses all power.
     "SpellMisc": """SpellID,DifficultyID,RangeIndex,Attributes_0,Attributes_1,Attributes_3,Attributes_9
 10,0,1,0,0,0,0
 11,0,2,0,0,0,0
@@ -34,8 +34,10 @@ CSV_FILES = {
 }
 EXPECTED = {
     11: (1, 0, 5, 0, 5),
+    12: (8, 8, 25, 8, 25),
     13: (2, 8, 25, 8, 25),
     14: (4, 0, 30, 0, 50000),
+    15: (8, 8, 25, 8, 25),
 }
 
 

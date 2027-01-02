@@ -70,9 +70,10 @@ name). No roster literals feed either field. True exactly when the
 mask's low three bits equal 1. Consequences from the pinned CSVs:
 Retail Pandaren (24, mask 1) is neutral and resolves to
 `("", "Player")`; Dracthyr (52, mask 3) is NOT neutral on either
-profile (its faction is Alliance from the mask); Forever races with
-`FactionID` 0 have no mask, so neutral is false (miss -> 0) and the
-faction selection yields the Q36 empty-strings pair.
+profile (its faction is Alliance from the mask). A race with
+`FactionID` 0 has no mask, so neutral is false (miss -> 0) and the
+faction selection yields the Q36 empty-strings pair; Forever has no
+such race since 1.60.1.71619.
 
 `uiDisplayOrder` (VERIFIED Q13a): always published from the pinned
 ChrRaces `UiDisplayOrder` column (committed under
@@ -118,9 +119,9 @@ the single source for both the lookup and roster row faction fields
 (no roster faction literals remain). Under the pinned CSVs at most
 one non-Player row matches each mask, so iteration order cannot flip
 the result. Consequences: Retail Pandaren (24) resolves to
-`("", "Player")`; Retail Dracthyr (52) to Alliance; Forever races
-with `FactionID` 0 (10, 11, 22, 24, 25, 26, 27, 30, 35) return the
-two empty strings. Original consumers gate neutral handling on `isNeutralRace`,
+`("", "Player")`; Retail Dracthyr (52) to Alliance. On Forever
+10, 26, 27 and 35 are Horde and 11, 22, 24, 25 and 30 Alliance since
+1.60.1.71619; before, they had `FactionID` 0 and two empty strings. Original consumers gate neutral handling on `isNeutralRace`,
 not on this string (Retail `Blizzard_CharacterCreate.lua:1645,1717`;
 Forever Camelot `:1781,1880`), and `SelectOtherRaceAvailable`
 compares the first return to `"Alliance"/"Horde"`, so the Player
@@ -132,16 +133,9 @@ everything else under Horde only; `UpdateState` (`:1779-1783`) takes
 non-neutral rows; the details list (`Templates:57-78`) prefers the
 row faction and falls back to the tracked faction only for
 non-Alliance/Horde values. Forever Dracthyr (52) is non-neutral Alliance
-by the Q35 computed fields. Forever races with `FactionID` 0 publish the
-two empty strings as their faction pair (see above; push count UNKNOWN).
-Neither has a button on Forever, because the list does not offer them;
-`GetRaceDataByID` still returns their rows. Q36 confirms the pair is native
-given the pinned data: the template lookup misses (Forever has no
-FactionTemplate row 0 or 1629, VERIFIED) and the two empty strings
-are published; runtime Forever `FactionID` for race 11 itself is
-UNKNOWN (no Forever ChrRaces payload on the clean-room host), but
-even 1629 would still miss on Forever. Documented as native
-behaviour; not patched around, no Alliance-column fallback.
+by the Q35 computed fields. These races have no button on Forever, because the list does not offer them;
+`GetRaceDataByID` still returns their rows. Q36 confirms that a race
+without a template row gives two empty strings.
 
 `GetClassIDFromName`, `FinalizeReincarnation` and `SetCharacterTemplateSetID` exist only on the
 login and character screens. The census of Retail 70688 has the first two (VERIFIED there,

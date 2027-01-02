@@ -548,6 +548,12 @@ mod item_socket_lines;
 #[path = "../item_spec_builder.rs"]
 mod item_spec_builder;
 
+#[path = "../item_state_rows.rs"]
+mod item_state_rows;
+
+#[path = "../item_condition_rows.rs"]
+mod item_condition_rows;
+
 #[path = "../item_use_confirmation_consumer.rs"]
 mod item_use_confirmation_consumer;
 

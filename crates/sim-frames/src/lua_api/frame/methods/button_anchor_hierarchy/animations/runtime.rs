@@ -1,6 +1,6 @@
 use super::{resolve_anim_target_id, sampled_target_id};
 use crate::lua_api::SimState;
-use crate::lua_api::animation::{AnimGroupState, AnimPhase, AnimState};
+use crate::lua_api::animation::{AnimGroupState, AnimPhase, AnimState, AnimationType};
 
 /// Start the step of a group that moves. The Alpha targets are remembered for the
 /// end of the group.
@@ -27,10 +27,20 @@ pub(super) fn apply_group_effects(sim: &mut SimState, group_id: u64) {
     let targets = resolve_group_alpha_targets(sim, group);
     let alpha_updates =
         collect_group_alpha_updates(group, &unique_alpha_targets(&targets), &targets);
+    // Each writer sorts the orders of the group again, so only the needed ones run.
+    let has_flipbook = group.has_type(AnimationType::FlipBook);
+    let has_vertex_color = group.has_type(AnimationType::VertexColor);
+    let has_radial_progress = group.has_type(AnimationType::RadialProgress);
     apply_alpha_updates(sim, &alpha_updates);
-    apply_group_flipbook_state(sim, group_id);
-    super::vertex_color::write_group_vertex_color_sample(sim, group_id);
-    super::apply_group_radial_progress(sim, group_id);
+    if has_flipbook {
+        apply_group_flipbook_state(sim, group_id);
+    }
+    if has_vertex_color {
+        super::vertex_color::write_group_vertex_color_sample(sim, group_id);
+    }
+    if has_radial_progress {
+        super::apply_group_radial_progress(sim, group_id);
+    }
     super::apply_group_motion_state(sim, group_id);
 }
 

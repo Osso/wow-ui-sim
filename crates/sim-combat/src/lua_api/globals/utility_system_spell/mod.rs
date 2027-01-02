@@ -789,7 +789,7 @@ pub fn register_utility_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "nop", nop)?;
     LuaApiMut::register_function(lua, "strsplittable", strsplittable)?;
     LuaApiMut::register_function(lua, "mapvalues", mapvalues)?;
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         LuaApiMut::register_function(lua, "strsplit", strsplit)?;
         LuaApiMut::register_function(lua, "strjoin", strjoin)?;
     }

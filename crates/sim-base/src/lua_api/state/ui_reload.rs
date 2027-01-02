@@ -149,6 +149,7 @@ impl SimState {
         self.hovered_frame = None;
         self.mouseover = Default::default();
         self.active_drag_frame = None;
+        self.active_motion_frame = None;
         self.active_slider_thumb_drag_frame = None;
         self.chat_edit_open_state = None;
         crate::c_api::cursor_return::clear_for_reload(self);

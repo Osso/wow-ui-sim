@@ -17,7 +17,7 @@ The audit ran the original Camelot 70707 UI on the integrated Retail transaction
 
 ## Sources
 
-- [Profile-specific spell data contract](../../specs/forever-spell-data.md) — source build and generation boundaries.
+- [The builds of Forever](../../specs/forever-builds.md)
 - [Edit Mode layout selection](../../specs/edit-mode-layout-selection.md) — combined indices and the shared cache.
 - R88h156 — pinned 70707 Lua, data exports, and native evidence limits. SHA-256 `52cd7f2d0126af43e299a4c5cd6c60e4b0e6f825989f997615212e49b96cc95a`.
 - 70707 Spell export SHA-256 `b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0`; SpellEffect `119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec`; SpellDuration `82cc9d60fa4ef4527019089c455a8ba3cda11af1f0fd097620d4237c0fde3abd`.

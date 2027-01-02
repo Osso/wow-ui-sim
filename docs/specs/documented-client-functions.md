@@ -51,8 +51,9 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 - [ ] `C_MountJournal.GetMountAllCreatureDisplayInfoByID(mountID)` and `GetDisplayedMountAllCreatureDisplayInfo(mountIndex)` give the display rows of the mount; before, the first one was always empty. INFERRED: `isVisible` is the test of the mount link display.
 - [ ] INFERRED: `C_QuestSession.SetQuestIsSuperTracked(questID, superTrack)` sets or clears the super-tracked quest.
 - [ ] INFERRED: `C_AzeriteItem.IsAzeriteItemByID(item)` is true for item 158075 only.
-- [ ] INFERRED: `UnitSelectionType(unit)` is 0 hostile, 2 neutral or 3 friendly, from the state of `UnitSelectionColor`. The simulator does not model the other types.
+- [ ] `UnitSelectionType(unit)`: see [unit relations](unit-reaction.md).
 - [ ] INFERRED: `UnitOwnerGUID(unit)` is the GUID of the owner of a pet, else nil.
+- [x] `C_Soulbinds.GetSoulbindData` and `soulbindIDs` of `C_Covenants.GetCovenantData` use the IDs of the client table Soulbind, for example 7, 13 and 18 for Kyrian (VERIFIED: wago.tools, Retail 12.1.5.70688). INFERRED: the order is the ID.
 - [ ] INFERRED: `C_Soulbinds.CanResetConduitsInSoulbind(soulbindID)` gives the answer of `CanModifySoulbind` and no error text.
 - [ ] INFERRED: `ConsoleEcho(command, addToHistory, prefix)` writes `prefix` and `command` as one console line, does not execute it and gives true.
 - [ ] PTR and Forever document the same functions for the BlizzCon kiosk, the trainer window, solo roles, shard transfer, link names, the tutorial choice, item deletion, raid markers, auto loot, quest timers and gamepad targeting. One implementation serves both (`cfg(ptr_forever_api)`). INFERRED for PTR: the native behavior known for Forever. `C_BlizzCon2026.SetExperience(experience)` sets the value that `GetExperience` gives.
@@ -62,7 +63,7 @@ Functions without a stock caller (clean-room answer 512; what it does not say is
 Of every client except Wrath: the names are in the captures of the Classic clients too. Only Retail, PTR and Forever have `CancelMasterLootRoll`, `GetPlayerTradeCurrency` and `GetTargetTradeCurrency`. The signatures are VERIFIED (API documentation). The behavior is VERIFIED (clean-room answer 647) unless a row says INFERRED.
 
 - [ ] `TargetDirectionEnemy(facing, coneAngle)` and `TargetDirectionFriend`: `facing` is a clockwise world direction, the full cone is at least and by default 22.5 degrees, the range 51 yards. A unit in the cone comes before one outside; outside, the least `distance * (1 - cos)^2` wins. The first choice stays until `TargetDirectionFinished()`. INFERRED: the least world distance wins in the cone, and only units before the player count. Of Retail, PTR and Forever.
-- [ ] `TargetToggle()` clears the target, then the soft interaction unit becomes the target. `TargetTotem(slot)` targets the live totem of the slot; another slot does nothing. Calls of add-ons are blocked, also of `TargetDirection*`, `OutageDetected` and `C_GamePad.AddSDLMapping`.
+- [ ] `TargetToggle()` clears the target, then the soft enemy, the soft friend or the soft interaction unit becomes the target ([soft targets](soft-targets.md)). `TargetTotem(slot)` targets the live totem of the slot; another slot does nothing. Calls of add-ons are blocked, also of `TargetDirection*`, `OutageDetected` and `C_GamePad.AddSDLMapping`.
 - [ ] `C_AuctionHouse.SearchForItemKeys(itemKeys, sorts)` is a browse search that shows only these items at these item levels.
 - [ ] `C_AddOns.ResetDisabledAddOns()` gives every add-on its saved state again, also an enabled one.
 - [ ] `C_ArtifactUI.GetRespecArtifactInfo()` and `GetRespecArtifactArtInfo()` give the viewed artifact while the respec window is open, else nothing. The forge camera calls do nothing (no 3D scene).
@@ -105,7 +106,7 @@ Of every client except Wrath: the names are in the captures of the Classic clien
 - `SetPOIIconOverlapDistance` changes nothing: the simulator does not move the icons of a map apart.
 - `C_Spell.GetAuraStatChanges` leaves out amounts that depend on a level.
 - `C_EncounterJournal.SetPreviewMythicPlusLevel` and `SetPreviewPvpTier` change no item level: the journal loot has none.
-- `TargetToggle` has no soft enemy and no soft friend. The hardware event gate of `TargetDirection*` is not modeled.
+- The hardware event gate of `TargetDirection*` is not modeled.
 - Curve types 1 to 4 and 6 are not in the exported curves.
 - The rules of `C_ReportSystem.CanReportPlayerForLanguage` about the faction and the language, and the artifact identity of the respec calls, are not modeled.
 - The byte counts of a measured call are the net change of the collector's total, not two independent counters.

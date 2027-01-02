@@ -4,16 +4,15 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Book slots and spells of the profile. Forever has the class table book of the
-/// human paladin: slot 2 is the passive Block, slot 9 the first Holy spell
-/// (Blessing of Light, a low rank). Sense Undead 5502 has one rank. The table has no
-/// Hearthstone and no off specialization.
+/// human paladin: 107 is the passive Block, 19742 is Blessing of Wisdom, a low rank.
+/// Sense Undead 5502 has one rank. The table has no Hearthstone and no off specialization.
 const BOOK_FACTS: &str = if cfg!(feature = "client-wowforever") {
     "local book = C_SpellBook
     local function find(id) return assert(book.FindSpellBookSlotForSpell(id)) end
-    local ACTIVE, PASSIVE, OTHER_LINE, OTHER_LINE_OFF_SPEC = find(5502), 2, find(20271), false
-    local HELPFUL, HELPFUL_ID, HARMFUL, SMITH = 9, 19977, find(10314), find(2018)
+    local ACTIVE, PASSIVE, OTHER_LINE, OTHER_LINE_OFF_SPEC = find(5502), find(107), find(20271), false
+    local HELPFUL, HELPFUL_ID, HARMFUL, SMITH = find(19742), 19742, find(10314), find(2018)
     local SPELL, JUDGE = 26573, 20271
-    local SPELL_SLOT, STUN_SLOT, JUDGE_SLOT, PLAIN = find(SPELL), find(853), find(JUDGE), 2
+    local SPELL_SLOT, STUN_SLOT, JUDGE_SLOT, PLAIN = find(SPELL), find(853), find(JUDGE), find(107)
     "
 } else {
     // Beacon of Light is of the Holy line.

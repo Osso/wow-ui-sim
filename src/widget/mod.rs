@@ -33,9 +33,9 @@ pub use editbox::{
 };
 pub use font_properties::FontProperties;
 pub use frame::{
-    AlphaGradient, AttributeValue, Backdrop, Color, FontFlags, Frame, FrameCold, Gradient,
-    LineAnchor, LinePresentation, MASK_TEXTURE_LIMIT, MinimapBlobLayerStyle, MinimapBlobRingStyle,
-    TextJustify, TextOutline,
+    AlphaGradient, AttributeValue, Backdrop, Color, DRAWN_MASK_LIMIT, FontFlags, Frame, FrameCold,
+    Gradient, LineAnchor, LinePresentation, MASK_TEXTURE_LIMIT, MinimapBlobLayerStyle,
+    MinimapBlobRingStyle, TextJustify, TextOutline,
 };
 pub use frame_attributes::FrameAttributes;
 pub use frame_enums::{DrawLayer, FrameStrata};

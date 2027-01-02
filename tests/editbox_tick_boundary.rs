@@ -25,6 +25,38 @@ fn a_tick_inside_a_script_sends_the_text_change_after_the_update_script() {
     .unwrap();
 }
 
+/// Each box sends its events directly after its own `OnUpdate`, before the next frame.
+#[test]
+fn a_box_sends_its_text_change_before_the_update_script_of_the_next_box() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(0)
+        local order, write = {}, false
+        for index = 1, 2 do
+            local box = CreateFrame("EditBox", nil, UIParent)
+            box:SetSize(100, 20)
+            box:SetPoint("CENTER")
+            box:SetScript("OnTextChanged", function()
+                if write then table.insert(order, "text" .. index) end
+            end)
+            box:SetScript("OnUpdate", function(self)
+                if write then
+                    table.insert(order, "update" .. index)
+                    self:SetText("new")
+                end
+            end)
+        end
+        A_Admin.AdvanceTime(0.1)
+        write = true
+        A_Admin.AdvanceTime(0.1)
+        local seen = table.concat(order, ",")
+        assert(seen == "update1,text1,update2,text2" or seen == "update2,text2,update1,text1", seen)
+        "#,
+    )
+    .unwrap();
+}
+
 /// A focused box with an anchor, after its first update; `sent` holds its later events.
 fn env_with_focused_box() -> WowLuaEnv {
     let env = crate::common::new_headless_cursor_env();

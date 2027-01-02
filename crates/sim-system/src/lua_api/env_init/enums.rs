@@ -311,7 +311,7 @@ fn register_enum_compatibility(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {
         exec_source_in_both_environments(lua, RETAIL_12_0_0_ENUM_OVERRIDES_LUA)?;
     }
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         exec_source_in_both_environments(lua, COMPAT_ENUMS_LUA)?;
     } else {
         lua.exec(COMPAT_ENUMS_LUA)?;
@@ -450,4 +450,24 @@ fn ensure_table_field(state: &mut rilua::vm::state::LuaState, parent: Val, key: 
         crate::c_api::ensure_namespace_table_field(state, parent_ref, key)
             .expect("Enum parent must have a secure registration peer"),
     )
+}
+
+/// The initializer of the older numbers (`LE_*`) sets each one in both environments (VERIFIED on
+/// Retail, R88ac.ac3: 335 names; INFERRED on Forever, and for each name here, because the list of
+/// the names is not available).
+pub fn publish_legacy_numbers(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if !crate::client_profile::has_secure_publication_table() {
+        return Ok(());
+    }
+    lua.exec(
+        r#"
+        for name, value in pairs(_G) do
+            if type(name) == "string" and type(value) == "number"
+                    and (name:find("^LE_") or name:find("^NUM_LE_")) then
+                rawset(__secureenv, name, value)
+            end
+        end
+        "#,
+    )?;
+    Ok(())
 }

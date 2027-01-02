@@ -20,6 +20,7 @@ pub(super) use sim_base::lua_api::globals::admin::opt_string_stack;
 use sim_base::lua_api::globals::admin::publish_active_form;
 pub(crate) use sim_base::lua_api::globals::admin::publish_learned_spell;
 pub(crate) use sim_base::lua_api::globals::admin::publish_slot_changes;
+use sim_base::lua_api::globals::admin::publish_worn_changes;
 pub mod cast_inputs;
 
 use std::collections::BTreeSet;
@@ -99,11 +100,21 @@ pub fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
     let (changed, bars) =
         change_and_compare_bars(state, |sim| sim.select_player_class(class_index))?;
     publish_pool_changes(state, pools)?;
+    publish_worn_changes(state, &bars)?;
     if cfg!(feature = "client-wowforever") && changed {
         let player_unit = Val::Str(state.gc.intern_string(b"player"));
         super::state_backed_queries::dispatch_event_now(
             state,
             "PLAYER_SPECIALIZATION_CHANGED",
+            &[player_unit],
+        )?;
+    }
+    if changed {
+        // The portrait of a player is the art of the class.
+        let player_unit = Val::Str(state.gc.intern_string(b"player"));
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "UNIT_PORTRAIT_UPDATE",
             &[player_unit],
         )?;
     }

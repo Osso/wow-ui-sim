@@ -1,5 +1,6 @@
 //! Set/custom-set contents stage into the same pending slot overlay as manual edits.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_num};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -23,6 +24,9 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn import_outfit(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let id = i64::from_stack(state, 1)?;
     let slots = {
         let sim = borrow_state(state)?;
@@ -151,6 +155,9 @@ fn import_custom_set(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn import_set(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let id = i32::from_stack(state, 1)?;
     let sources = {
         let sim = borrow_state(state)?;

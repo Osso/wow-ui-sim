@@ -241,3 +241,46 @@ fn a_missing_named_handler_warns() {
     ];
     assert_eq!(warnings, expected.join("\n"));
 }
+
+const SECURE_NAMES: &str = r#"<Ui>
+  <Script>
+    SecureOnlyMixin = { isSecureMixin = true }
+    function SecureOnlyHandler(self) self.handled = true end
+  </Script>
+  <Frame name="SecureNamesTemplate" virtual="true" mixin="SecureOnlyMixin">
+    <Scripts><OnEvent function="SecureOnlyHandler"/></Scripts>
+  </Frame>
+</Ui>"#;
+
+const ORDINARY_NAMES: &str = r#"<Ui>
+  <Frame name="OrdinaryNames" mixin="SecureOnlyMixin">
+    <Scripts><OnEvent function="SecureOnlyHandler"/></Scripts>
+  </Frame>
+  <Frame name="OrdinaryUser" inherits="SecureNamesTemplate"/>
+</Ui>"#;
+
+#[test]
+fn only_secure_xml_finds_the_names_of_the_secure_environment() {
+    let env = probe_env();
+    let root = tempfile::tempdir().expect("addon root");
+    for (name, header, xml) in [
+        ("SecureNames", "## UseSecureEnvironment: 1\n", SECURE_NAMES),
+        ("PlainNames", "", ORDINARY_NAMES),
+    ] {
+        let toc = write_addon(root.path(), name, header, &[("Frames.xml", xml)]);
+        wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).expect("load fixture");
+    }
+    env.exec(
+        r#"
+        assert(SecureOnlyHandler == nil and SecureOnlyMixin == nil, "the names are secure only")
+        assert(OrdinaryNames:GetScript("OnEvent") == nil, "ordinary function")
+        assert(OrdinaryNames.isSecureMixin == nil, "ordinary mixin")
+        local later = CreateFrame("Frame", nil, UIParent, "SecureNamesTemplate")
+        for name, frame in pairs({ loaded = OrdinaryUser, later = later }) do
+            assert(frame:GetScript("OnEvent"), name .. " function")
+            assert(frame.isSecureMixin, name .. " mixin")
+        end
+        "#,
+    )
+    .unwrap();
+}

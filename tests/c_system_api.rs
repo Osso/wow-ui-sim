@@ -612,45 +612,20 @@ fn test_c_creature_info_get_race_info_unknown() {
 // ============================================================================
 
 #[test]
-fn test_c_creature_info_get_creature_type_ids() {
-    let env = env();
-    let count: i32 = env
-        .eval("return #C_CreatureInfo.GetCreatureTypeIDs()")
-        .unwrap();
-    assert_eq!(count, 10);
-}
-
-#[test]
-fn test_c_creature_info_get_creature_type_info_beast() {
-    let env = env();
-    let (name, type_id): (String, i32) = env
-        .eval(
+fn creature_types_are_the_rows_of_the_client() {
+    env()
+        .exec(
             r#"
-            local info = C_CreatureInfo.GetCreatureTypeInfo(1)
-            return info.name, info.creatureTypeID
+            local info = C_CreatureInfo.GetCreatureTypeInfo
+            local ids = C_CreatureInfo.GetCreatureTypeIDs()
+            for _, id in ipairs(ids) do
+                assert(info(id).id == id)
+            end
+            assert(#ids >= 11 and info(5).name == "Giant" and info(6).name == "Undead")
+            assert(info(9).name == "Mechanical" and info(99) == nil)
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Beast");
-    assert_eq!(type_id, 1);
-}
-
-#[test]
-fn test_c_creature_info_get_creature_type_info_humanoid() {
-    let env = env();
-    let name: String = env
-        .eval("return C_CreatureInfo.GetCreatureTypeInfo(7).name")
-        .unwrap();
-    assert_eq!(name, "Humanoid");
-}
-
-#[test]
-fn test_c_creature_info_get_creature_type_info_unknown() {
-    let env = env();
-    let name: String = env
-        .eval("return C_CreatureInfo.GetCreatureTypeInfo(99).name")
-        .unwrap();
-    assert_eq!(name, "Unknown");
 }
 
 // ============================================================================
@@ -743,17 +718,17 @@ fn test_c_creature_info_get_faction_info_unknown_nil() {
 #[test]
 fn test_c_covenants_get_covenant_data_kyrian() {
     let env = env();
-    let (id, name, soulbind_count): (i32, String, i32) = env
+    let (id, name, soulbind_ids): (i32, String, String) = env
         .eval(
             r#"
             local data = C_Covenants.GetCovenantData(1)
-            return data.ID, data.name, #data.soulbindIDs
+            return data.ID, data.name, table.concat(data.soulbindIDs, ",")
             "#,
         )
         .unwrap();
     assert_eq!(id, 1);
     assert_eq!(name, "Kyrian");
-    assert_eq!(soulbind_count, 3);
+    assert_eq!(soulbind_ids, "7,13,18");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
@@ -883,13 +858,13 @@ fn test_c_soulbinds_get_soulbind_data_defaults() {
     let (id, name, covenant_id): (i32, String, i32) = env
         .eval(
             r#"
-            local data = C_Soulbinds.GetSoulbindData(1)
+            local data = C_Soulbinds.GetSoulbindData(18)
             return data.ID, data.name, data.covenantID
             "#,
         )
         .unwrap();
-    assert_eq!(id, 1);
-    assert_eq!(name, "Pelagos");
+    assert_eq!(id, 18);
+    assert_eq!(name, "Forgelite Prime Mikanikos");
     assert_eq!(covenant_id, 1);
 }
 

@@ -65,7 +65,7 @@ VERIFIED for build 1.60.1.70707 (clean room answer 403), if a line does not say 
 ## Known gaps
 
 - [ ] Rule 93 with value 2: `UnitSetRole` and `UnitSetRoleEnum` accept each role (VERIFIED). Not modeled: with another value they reject a role that the class does not have.
-- [ ] INFERRED effects, not modeled: rule 112 makes a spell that uses combo points not usable on another target; rule 211 includes the bank in the reagent counts of spells; rule 228 does not restore saved achievement tracking.
+- [ ] INFERRED effect, not modeled: rule 228 does not restore saved achievement tracking.
 - [ ] A game-data record can make `GetGameRuleAsFloat` return 0 (VERIFIED; INFERRED: by the rule type). The records are not modeled.
 - [ ] UNKNOWN: the Retail factor for eight places, and the rounding order of the scale factors.
 - [ ] UNKNOWN: whether the rules from the server include defaults.

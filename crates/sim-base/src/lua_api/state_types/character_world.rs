@@ -81,6 +81,9 @@ pub struct CharacterStats {
     pub haste_rating: i32,
     pub mastery_rating: i32,
     pub versatility_rating: i32,
+    /// Supplied versatility percentage that does not come from rating. Zero: the model has no aura
+    /// that changes a stat.
+    pub versatility_bonus_pct: f64,
     pub speed_rating: i32,
     pub avoidance_rating: i32,
     pub leech_rating: i32,
@@ -186,24 +189,6 @@ impl CharacterStats {
             .filter(|s| matches!(**s, 1 | 3 | 5 | 6 | 7 | 8 | 9 | 10))
             .count();
         stats.armor += (armor_slots as i32) * 4500;
-    }
-
-    pub fn crit_pct(&self) -> f64 {
-        self.crit_rating as f64 / 180.0
-    }
-    pub fn haste_pct(&self) -> f64 {
-        self.haste_rating as f64 / 170.0
-    }
-    pub fn mastery_pct(&self) -> f64 {
-        self.mastery_rating as f64 / 130.0
-    }
-    /// INFERRED (player guides): half of the damage bonus.
-    pub fn versatility_reduction_pct(&self) -> f64 {
-        self.versatility_pct() / 2.0
-    }
-
-    pub fn versatility_pct(&self) -> f64 {
-        self.versatility_rating as f64 / 205.0
     }
 }
 
@@ -384,6 +369,8 @@ const SEEDED_PLAYER_LEVEL: i32 = capped_character_level(70);
 pub struct PlayerState {
     /// Main action bar as last seeded for the class; a bar that differs is the user's.
     pub seeded_action_bars: HashMap<u32, u32>,
+    /// Worn items as last seeded for the class, by slot; an item that differs is the user's.
+    pub seeded_outfit: HashMap<i32, u32>,
     /// Explicit active-player input for the native guild-info permission predicate.
     pub present: bool,
     /// R88h223: supplied state of the PvP quest gate; native meaning UNKNOWN.
@@ -603,6 +590,7 @@ impl PlayerState {
             item_level: 615.0,
             minimum_item_level: 0,
             equipped_items,
+            seeded_outfit: crate::lua_api::state_defaults::default_outfit(),
             stats,
             active_spec_index: if cfg!(feature = "client-wowforever") {
                 1
@@ -934,6 +922,8 @@ pub struct WorldState {
     pub guild_rename_required: bool,
     /// Proposed name of the locally purchased guild charter.
     pub guild_charter_name: Option<String>,
+    /// The other players that signed it.
+    pub guild_charter_signers: Vec<String>,
     pub guild_rank: Option<String>,
     pub guild_num_members: i32,
     /// Supplied month, day, year and account count for the GuildInfo report.

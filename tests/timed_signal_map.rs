@@ -437,6 +437,8 @@ fn timed_signal_map_finalizer_drops_pending_signals() {
     assert_eq!(env.process_timers().unwrap(), 0);
 }
 
+/// Only these clients have `TimerUtil.lua`.
+#[cfg(modern_retail_api)]
 #[test]
 fn timer_util_callback_map_uses_native_timed_signal_userdata() {
     let env = timer_util_env();
@@ -462,6 +464,7 @@ fn timer_util_callback_map_uses_native_timed_signal_userdata() {
 
 /// TimerUtil.lua:7 calls CreateCounter, owned by Blizzard_SharedXMLBase
 /// FunctionUtil.lua since 096d8a1f8c retired the bootstrap copy.
+#[cfg(modern_retail_api)]
 fn timer_util_env() -> WowLuaEnv {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
@@ -469,22 +472,7 @@ fn timer_util_env() -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
     load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_SharedXMLBase"], &[]);
-    let source = std::fs::read_to_string(timer_util_path()).unwrap();
+    let source = std::fs::read_to_string(ui.join("Blizzard_SharedXMLBase/TimerUtil.lua")).unwrap();
     env.exec_named(&source, "TimerUtil.lua").unwrap();
     env
-}
-
-#[cfg(not(feature = "client-wowforever"))]
-fn timer_util_path() -> std::path::PathBuf {
-    std::path::PathBuf::from(concat!(
-        env!("WOW_UI_SIM_TEST_SOURCE_ROOT"),
-        "/data/ptr-fixtures/TimerUtil-12.1.5.69594.lua"
-    ))
-}
-
-#[cfg(feature = "client-wowforever")]
-fn timer_util_path() -> std::path::PathBuf {
-    wow_ui_sim::blizzard_ui_sync::default_cache_addons_path()
-        .unwrap()
-        .join("Blizzard_SharedXMLBase/TimerUtil.lua")
 }

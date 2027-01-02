@@ -36,6 +36,7 @@ fn vendor_rating_constants_name_the_matching_ratings() {
             end
         end
         assert(GetCombatRatingBonus(CR_HASTE_MELEE) == GetHaste(), "haste percentage")
+        assert(UnitSpellHaste("player") == GetHaste(), "one haste value")
         "#,
     )
     .expect("vendor rating constants");

@@ -4,7 +4,8 @@ The client puts a newly learned spell on the action bar. The rules are in
 docs/specs/spell-auto-place.md.
 <client>.bin: one bit for each spell ID, set for a spell that may be placed; bit 0 of
 byte 0 is ID 0.
-<client>.tsv: spell ID and page mask of the SpellActionBarPref rows; bit 0 is page 1.
+<client>.tsv: spell ID and page mask of the SpellActionBarPref rows; bit 0 is page 1. A third column
+`flyout` marks a spell that is placed as its flyout.
 """
 
 import argparse
@@ -88,11 +89,16 @@ def excluded_by_effects(tables):
 
 
 def flyout_spells(tables):
-    """Mists places no flyout spell. The later clients place the flyout of a spell with one
-    attribute; the simulator has no such action, so these spells stay out."""
+    """Spells of a flyout that are not placed themselves. Mists places none of them."""
     items = {int(row["SpellID"]) for row in optional_rows(tables, "SpellFlyoutItem")}
+    return items if tables.client == "mists" else set()
+
+
+def spells_placed_as_flyout(tables):
+    """The later clients place the flyout of a spell with one attribute."""
     if tables.client == "mists":
-        return items
+        return set()
+    items = {int(row["SpellID"]) for row in optional_rows(tables, "SpellFlyoutItem")}
     return {
         int(misc["SpellID"])
         for misc in tables.rows("SpellMisc")
@@ -127,8 +133,12 @@ def write_client(client, cache):
         int(row["SpellID"]): int(row["PreferredActionBarMask"]) & PAGE_MASK
         for row in optional_rows(tables, "SpellActionBarPref")
     }
-    rows = [f"{spell}\t{mask}" for spell, mask in sorted(masks.items())]
-    header = tables.header(f"Preferred action bar pages of the {client} client: spell ID, page mask")
+    flyouts = spells_placed_as_flyout(tables)
+    rows = [
+        f"{spell}\t{masks.get(spell, 0)}" + ("\tflyout" if spell in flyouts else "")
+        for spell in sorted(masks.keys() | flyouts)
+    ]
+    header = tables.header(f"Preferred action bar pages of the {client} client: spell ID, page mask, flyout")
     (FOLDER / f"{client}.tsv").write_text("\n".join(header + rows) + "\n")
     print(client, len(spells), "spells,", len(masks), "masks")
     sources = {f"{name} sha256": digest for name, digest in sorted(tables.used.items())}

@@ -272,17 +272,17 @@ fn create_secure_consumer_addon(root: &tempfile::TempDir) -> PathBuf {
     .unwrap();
     std::fs::write(
         addon.join("Core.lua"),
-        "assert(LatePublicAccessor('unit') == 'unit:published'); \
-         assert(PreservedValue == 'secure'); \
-         ObservedValue = LatePublicAccessor('unit')",
+        "assert(LatePublicAccessor == nil and PreservedValue == 'secure'); \
+         ObservedValue = 'loaded'",
     )
     .unwrap();
     addon.join("SecureConsumer.toc")
 }
 
+/// The secure environment has no `__index` to `_G` (VERIFIED, clean-room answers 374 and 706).
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn secure_consumer_sees_late_public_globals_without_overwriting_secure_values() {
+fn a_secure_addon_does_not_see_a_public_global() {
     use wow_ui_sim::loader;
     let root = tempfile::tempdir().unwrap();
     let toc = create_secure_consumer_addon(&root);
@@ -297,7 +297,7 @@ fn secure_consumer_sees_late_public_globals_without_overwriting_secure_values() 
     assert_eq!(
         env.eval::<String>("return rawget(__secureenv, 'ObservedValue')")
             .unwrap(),
-        "unit:published"
+        "loaded"
     );
     assert_eq!(
         env.eval::<String>("return rawget(__secureenv, 'PreservedValue')")

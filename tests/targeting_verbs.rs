@@ -748,3 +748,95 @@ fn target_nearest_cycles_through_enemies_and_party_members() {
     )
     .unwrap();
 }
+
+/// See `docs/specs/soft-targets.md`.
+#[cfg(modern_retail_api)]
+mod soft_targets {
+    use super::env;
+
+    const SETUP: &str = r##"
+        A_Admin.SetPartySize(1)
+        ClearTarget()
+        for _, kind in ipairs({ "Enemy", "Friend", "Interact" }) do
+            C_CVar.SetCVar("SoftTarget" .. kind, "2")
+        end
+        C_CVar.SetCVar("SoftTargetForce", "0")
+        seen = {}
+        local watcher = CreateFrame("Frame")
+        for _, event in ipairs({ "PLAYER_TARGET_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED",
+                                 "PLAYER_SOFT_FRIEND_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED" }) do
+            watcher:RegisterEvent(event)
+        end
+        watcher:SetScript("OnEvent", function(_, event, ...)
+            local short = event:gsub("PLAYER_", ""):gsub("_CHANGED", "")
+            seen[#seen + 1] = short .. select("#", ...)
+            lastOld, lastNew = ...
+        end)
+        function expectEvents(wanted)
+            local found = table.concat(seen, " ")
+            assert(found == wanted, found)
+            seen = {}
+        end
+    "##;
+
+    fn run(body: &str) {
+        let env = env();
+        env.exec(SETUP).expect("soft target setup");
+        env.exec(body).expect("soft targets");
+    }
+
+    #[test]
+    fn a_refresh_selects_three_units_and_tells_only_the_changes() {
+        run(r#"
+            A_Admin.SetSoftTargets("enemy1", "party1", "party1")
+            expectEvents("SOFT_INTERACT2 SOFT_ENEMY0 SOFT_FRIEND0")
+            assert(UnitIsUnit("softfriend", "party1") and UnitIsUnit("softinteract", "party1"))
+            assert(UnitExists("softenemy") and UnitName("softenemy") == "Hogger")
+            assert(UnitCanAttack("player", "softenemy"))
+            assert(not UnitExists("target") and not UnitExists("softtarget"))
+            A_Admin.SetSoftTargets("enemy1", "party1", nil)
+            assert(lastOld == UnitGUID("party1") and lastNew == nil)
+            expectEvents("SOFT_INTERACT2")
+            A_Admin.SetSoftTargets("party1", "enemy1", nil)
+            expectEvents("SOFT_ENEMY0 SOFT_FRIEND0")
+            assert(not UnitExists("softenemy") and not UnitExists("softfriend"))
+        "#);
+    }
+
+    #[test]
+    fn the_settings_allow_a_kind_for_the_input_device() {
+        run(r#"
+            C_CVar.SetCVar("SoftTargetEnemy", "1")
+            A_Admin.SetSoftTargets("enemy1", "party1", nil)
+            assert(not UnitExists("softenemy") and UnitExists("softfriend"))
+            A_Admin.SetUsingGamepad(true)
+            A_Admin.SetSoftTargets("enemy1", "party1", nil)
+            assert(UnitExists("softenemy") and not UnitExists("softfriend"))
+            A_Admin.SetUsingGamepad(false)
+            C_CVar.SetCVar("SoftTargetWithLocked", "0")
+            TargetUnit("party1")
+            A_Admin.SetSoftTargets(nil, "party1", nil)
+            assert(not UnitExists("softfriend"))
+        "#);
+    }
+
+    #[test]
+    fn a_forced_soft_target_is_loose_until_the_player_chooses_it() {
+        run(r#"
+            C_CVar.SetCVar("SoftTargetForce", "3")
+            A_Admin.SetSoftTargets("enemy1", "party1", nil)
+            expectEvents("TARGET0 SOFT_ENEMY0 SOFT_FRIEND0")
+            assert(IsTargetLoose() and UnitName("target") == "Hogger")
+            assert(UnitCanAttack("player", "softenemy"))
+            assert(UnitHealth("softenemy") == UnitHealth("target"))
+            TargetToggle()
+            assert(not IsTargetLoose() and UnitName("target") == "Hogger")
+            TargetUnit("softfriend")
+            assert(not IsTargetLoose() and UnitIsUnit("target", "party1"))
+            A_Admin.SetSoftTargets("enemy1", nil, nil)
+            assert(UnitIsUnit("target", "party1"))
+            TargetToggle()
+            assert(UnitName("target") == "Hogger")
+        "#);
+    }
+}

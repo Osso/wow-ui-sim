@@ -416,7 +416,7 @@ Tests: `tests/character_creation_customization_rules.rs`, `customize_step_of_*` 
 
 - `ZoomCamera(amount, time, force)` cuts the amount to an integer. The getter gives the target at once. Without `force` the zoom stays in 0..100 and a changed zoom counts as a zoom of the player; with `force` it has no limit and does not count as one. An equal zoom changes nothing.
 - `SetPaidService` stores its flag. The simulator has no race or class limits that it could lift.
-- `CreateAuxModel` returns the lowest free index, from 0. `DestroyAuxModel` frees the index at the next timer pass. A changed race, an accepted class (also the same one) and each sex call remove all models. The models are not rendered (permanent gap). Known gap: an unknown positive display ID gets an index; the client gives nil.
+- `CreateAuxModel` returns the lowest free index, from 0. `DestroyAuxModel` frees the index at the next timer pass. A changed race, an accepted class (also the same one) and each sex call remove all models. The models are not rendered (permanent gap). A display ID that the client does not have gives one nil and no model (VERIFIED, clean room answer 717; `data/creature_displays/`).
 
 #### Barber choices
 

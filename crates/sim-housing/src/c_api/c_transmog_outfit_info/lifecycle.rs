@@ -1,5 +1,6 @@
 //! Catalog creation, metadata edits and displayed selection.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::borrow_state_mut;
@@ -66,6 +67,9 @@ fn read_metadata(state: &LuaState, index: i32) -> LuaResult<(String, i64)> {
 }
 
 fn add_new_outfit(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let (name, icon) = read_metadata(state, 1)?;
     let id = insert_outfit(state, name, icon)?;
     dispatch_event_now(state, "TRANSMOG_OUTFITS_CHANGED", &[Val::Num(id as f64)])?;
@@ -110,6 +114,9 @@ fn append_outfit_entry(entries: &mut Vec<OutfitEntry>, name: String, icon: i64) 
 }
 
 fn commit_outfit_info(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let id = i64::from_stack(state, 1)?;
     let (name, icon) = read_metadata(state, 2)?;
     {
@@ -134,6 +141,9 @@ fn is_valid_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn change_displayed_outfit(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let id = i64::from_stack(state, 1)?;
     let _trigger = i32::from_stack(state, 2)?;
     let toggle_lock = bool::from_stack(state, 3)?;
@@ -161,6 +171,9 @@ fn change_displayed_outfit(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn clear_displayed_outfit(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let _trigger = i32::from_stack(state, 1)?;
     let toggle_lock = bool::from_stack(state, 2)?;
     {

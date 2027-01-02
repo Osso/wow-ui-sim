@@ -71,6 +71,13 @@ impl CatalogSpell {
         (self.level > player.level && self.is_for(&catalog().tabs, player)).then_some(self.level)
     }
 
+    /// The level of a spell that the player can learn, now or later. VERIFIED (clean room answer
+    /// 705): a spell without a level has no row, and one at or below the player level has one.
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) fn future_level(&self, player: &PlayerFilter) -> Option<i32> {
+        (self.level > 0 && self.is_for(&catalog().tabs, player)).then_some(self.level)
+    }
+
     #[cfg(classic_client_api)]
     pub fn is_new_at(&self, level: i32, tabs: &[Tab], player: &PlayerFilter) -> bool {
         self.level == level && self.is_for(tabs, player)
@@ -84,6 +91,18 @@ impl CatalogSpell {
             && (self.race_mask == 0 || self.race_mask & player.race_bit != 0)
             && (self.class_mask == 0 || self.class_mask & player.class_bit != 0)
     }
+}
+
+/// Whether the player knows a later rank of the spell, over any number of ranks.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn knows_later_rank(sim: &SimState, spell_id: u32) -> bool {
+    let later = catalog()
+        .successors
+        .iter()
+        .filter(|(_, old)| *old == spell_id);
+    later
+        .map(|&(new, _)| new)
+        .any(|new| sim.known_spells.contains(&new) || knows_later_rank(sim, new))
 }
 
 pub struct PlayerFilter {
@@ -101,6 +120,9 @@ pub struct Catalog {
     by_id: HashMap<u32, usize>,
     /// `(new, old)`: a player with the new spell does not have the old one. Mists only.
     replacements: Vec<(u32, u32)>,
+    /// `(next rank, rank before it)`.
+    #[cfg(feature = "client-wowforever")]
+    successors: Vec<(u32, u32)>,
     /// Spells that the client does not put in the book.
     #[cfg(feature = "client-mists")]
     hidden: HashSet<u32>,
@@ -124,6 +146,8 @@ fn parse(rows: &'static str) -> Catalog {
                 catalog.spells.push(spell);
             }
             ["R", new, old] => catalog.replacements.push((number(new), number(old))),
+            #[cfg(feature = "client-wowforever")]
+            ["U", new, old] => catalog.successors.push((number(new), number(old))),
             #[cfg(feature = "client-mists")]
             ["H", id] => {
                 catalog.hidden.insert(number(id));

@@ -33,7 +33,7 @@ fn test_preloaded_talent_textures_cover_active_class_atlas_entries() {
     }
     let mut mgr = TextureManager::new();
 
-    mgr.preload_talent_textures(790);
+    mgr.preload_talent_textures(2);
     mgr.preload_talent_panel_textures("Paladin");
 
     // The 70707 Camelot trait catalog supplies no hero subtrees. The shared
@@ -131,13 +131,15 @@ fn test_preloaded_talent_icons_are_cached() {
         return;
     }
     let mut mgr = TextureManager::new();
-    let tree_ids: &[u32] = if cfg!(feature = "client-wowforever") {
-        &[1100, 1112] // Paladin and Mage 70707 class trees
+    const PALADIN: i32 = 2;
+    const MAGE: i32 = 8;
+    let trees = if cfg!(feature = "client-wowforever") {
+        [(PALADIN, 1100), (MAGE, 1112)]
     } else {
-        &[790]
+        [(PALADIN, 790), (MAGE, 658)]
     };
-    for &tree_id in tree_ids {
-        mgr.preload_talent_textures(tree_id);
+    for (class_index, tree_id) in trees {
+        mgr.preload_talent_textures(class_index);
         let missing = find_uncached_talent_icons(&mgr, tree_id);
         assert!(
             missing.is_empty(),

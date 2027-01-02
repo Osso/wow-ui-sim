@@ -5,6 +5,7 @@
 //! `tools/spell_amounts.py` writes the rows and the curves. INFERRED: Wrath, Era and Anniversary have the rules of Mists.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::combat_ratings::Rating;
 #[cfg(feature = "client-mists")]
 use crate::item_effect_texts::row;
 use crate::item_effect_texts::{AMOUNTS, CURVES, find_line};
@@ -233,7 +234,7 @@ fn power_bonus(fields: Fields, power: Power) -> f32 {
 /// for the class or the specialization of the player (VERIFIED on Mists, answer 326, D). A pet spell has no such part.
 fn mastery_bonus(fields: Fields, power: Power) -> f32 {
     if power.has_modifiers && power.pet.is_none() {
-        power.player.stats.mastery_pct() as f32 * fields.number("mastery")
+        power.player.rating_percent(Rating::Mastery) as f32 * fields.number("mastery")
     } else {
         0.0
     }
@@ -265,6 +266,12 @@ fn low_rank_factor(fields: Fields, player_level: i32) -> f32 {
     1.0 - 0.9 * above as f32 / (LOWEST - FULL) as f32
 }
 
+/// Whether the amount is one of an effect that applies no aura. Only the rows of spells with an aura have the mark.
+pub(crate) fn is_direct(key: AmountKey) -> bool {
+    key.row()
+        .is_some_and(|(_, fields)| fields.text("direct").is_some())
+}
+
 /// Whether the client does not have a spell that a raw text names.
 pub fn is_missing_spell(spell_id: u32) -> bool {
     AmountKey::Effect(spell_id, 0)
@@ -272,14 +279,83 @@ pub fn is_missing_spell(spell_id: u32) -> bool {
         .is_some_and(|(kind, _)| kind == "missing")
 }
 
-/// The duration, in seconds, of a spell that a raw text names. 0 or -0.001 for a spell without an end (VERIFIED, answer
+/// The duration, in seconds, of a spell that a raw text names, without the changes of the player. 0 or -0.001 for a spell without an end (VERIFIED, answer
 /// 394, 6); none for a spell without a row.
-pub fn duration(spell_id: u32) -> Option<f64> {
+pub(crate) fn duration(spell_id: u32) -> Option<f64> {
     let (kind, fields) = AmountKey::Effect(spell_id, 0).row()?;
     match kind {
         "endless" | "lasts" => Some(f64::from(fields.number("d"))),
         _ => None,
     }
+}
+
+/// What changes the duration of a spell: see `tools/duration_changes.py`.
+pub(crate) struct DurationChanges {
+    pub has_haste: bool,
+    /// Also in the text of an aura of another unit.
+    pub is_foreign: bool,
+    pub modifiers: TimeModifiers,
+}
+
+/// The milliseconds between two ticks of an effect, and what changes them: see `tools/duration_changes.py`.
+pub(crate) struct Period {
+    pub milliseconds: f32,
+    /// The spell has one tick more than its duration gives.
+    pub is_longer: bool,
+    pub has_haste: bool,
+    pub modifiers: TimeModifiers,
+}
+
+/// The effects that change a duration or a period.
+pub(crate) struct TimeModifiers {
+    flat: &'static str,
+    percent: &'static str,
+}
+
+impl TimeModifiers {
+    fn of(fields: Fields) -> Self {
+        Self {
+            flat: fields.text("flat").unwrap_or_default(),
+            percent: fields.text("percent").unwrap_or_default(),
+        }
+    }
+
+    /// The effects whose amounts are milliseconds.
+    pub fn flat(&self) -> impl Iterator<Item = AmountKey> {
+        effect_keys(self.flat)
+    }
+
+    /// The effects whose amounts are percent.
+    pub fn percent(&self) -> impl Iterator<Item = AmountKey> {
+        effect_keys(self.percent)
+    }
+}
+
+fn effect_keys(list: &'static str) -> impl Iterator<Item = AmountKey> {
+    list.split_terminator(',').map(|key| {
+        AmountKey::parse(key).unwrap_or_else(|| panic!("not the key of an effect: {key}"))
+    })
+}
+
+pub(crate) fn duration_changes(spell_id: u32) -> Option<DurationChanges> {
+    let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
+    Some(DurationChanges {
+        has_haste: fields.text("haste").is_some(),
+        is_foreign: fields.text("foreign").is_some(),
+        modifiers: TimeModifiers::of(fields),
+    })
+}
+
+/// None for an effect whose number of ticks the player does not change.
+pub(crate) fn changing_period(key: AmountKey) -> Option<Period> {
+    let (_, fields) = key.row()?;
+    fields.text("every")?;
+    Some(Period {
+        milliseconds: fields.number("every"),
+        is_longer: fields.text("longer").is_some(),
+        has_haste: fields.text("haste").is_some(),
+        modifiers: TimeModifiers::of(fields),
+    })
 }
 
 /// The seconds of `$proccooldown` of a spell that a raw text names. 0 for a spell that has none (VERIFIED, answer 460, 3);
@@ -301,9 +377,12 @@ pub fn bonus_coefficient(spell_id: u32, effect: u32) -> Option<f64> {
 }
 
 /// The three amounts, three argument spells, level limits, seconds and item level limits of a spell's enchant.
-pub fn enchant(spell_id: u32) -> Option<[i32; 11]> {
+/// A recipe has one for each item that it makes; `item_id` selects it. Without such an item it is the default one.
+pub fn enchant(spell_id: u32, item_id: Option<u32>) -> Option<[i32; 11]> {
     let (_, fields) = AmountKey::Effect(spell_id, 0).row()?;
-    fields.list("ec")
+    item_id
+        .and_then(|item_id| fields.list(&format!("ec{item_id}")))
+        .or_else(|| fields.list("ec"))
 }
 
 /// The factor of `$mas` from a mastery spell. None: the data has no row for the spell.

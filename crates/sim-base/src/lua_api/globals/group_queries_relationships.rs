@@ -1,6 +1,7 @@
 use super::super::unit_api::active_group_member_index;
 use super::super::unit_api::canonical_unit;
-use super::{is_friendly_unit, unit_exists_in_state, visible_party_member};
+use super::super::unit_reaction::relation_to_player;
+use super::visible_party_member;
 use crate::lua_api::globals::real::protected_globals::refused_inside;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
@@ -10,8 +11,9 @@ use rilua::vm::state::LuaState;
 /// The combat lockdown closes a range check only for a unit that exists and has the relation
 /// that the client asks for (VERIFIED, clean room 554). INFERRED: the relation is "friendly".
 pub fn range_refused(state: &mut LuaState, function: &str, unit: &str) -> LuaResult<bool> {
-    let exists = unit_exists_in_state(&*borrow_state(state)?, unit);
-    Ok(exists && is_friendly_unit(state, unit)? && refused_inside(state, function)?)
+    let relation = relation_to_player(&*borrow_state(state)?, unit);
+    let is_friend = relation.is_some_and(|relation| relation.is_friend());
+    Ok(is_friend && refused_inside(state, function)?)
 }
 
 pub fn is_group_leader(st: &crate::lua_api::state::SimState, unit: &str) -> bool {

@@ -2,6 +2,8 @@
 
 use crate::c_api::crafting_input::read_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
+#[cfg(not(feature = "client-wrath"))]
+use crate::lua_api::globals::missing_surface::transmog_collection::source_row;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
@@ -610,44 +612,20 @@ pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
         .get(&(set_id, slot))
         .cloned()
         .unwrap_or_default();
-    let sources = {
-        let sim = borrow_state(state)?;
-        ids.iter()
-            .filter_map(|&id| {
-                crate::c_api::c_transmog_collection::read_source_info(&sim, id)
-                    .map(|source| (id, source))
-            })
-            .collect::<Vec<_>>()
-    };
     let array = create_table(state);
     let Val::Table(table) = array else {
         unreachable!()
     };
-    for (index, (id, source)) in sources.iter().enumerate() {
-        let row = build_slot_source(state, *id, source);
-        table_set_num(state, table, (index + 1) as f64, row);
+    let rows = ids.into_iter().filter_map(|id| i32::try_from(id).ok());
+    let mut index = 0;
+    for id in rows {
+        if let Some(row) = source_row(state, id) {
+            index += 1;
+            table_set_num(state, table, f64::from(index), row);
+        }
     }
     state.push(Val::Table(table));
     Ok(1)
-}
-
-#[cfg(not(feature = "client-wrath"))]
-fn build_slot_source(
-    state: &mut LuaState,
-    id: i64,
-    source: &crate::c_api::c_transmog_collection::AppearanceSourceInfo,
-) -> Val {
-    let row =
-        crate::c_api::c_transmog_collection::appearance_sources::build_source_table(state, source);
-    // AppearanceSourceDocumentation.lua declares both selectors for this array.
-    table_set(state, row, "sourceID", Val::Num(id as f64));
-    table_set(
-        state,
-        row,
-        "visualID",
-        Val::Num(source.item_appearance_id as f64),
-    );
-    row
 }
 
 #[cfg(any(feature = "retail-12-0-0", modern_retail_api))]

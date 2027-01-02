@@ -278,6 +278,7 @@ pub mod container_preferences;
 pub mod container_purchase;
 pub mod container_quest;
 pub mod creature_family;
+pub mod creature_type;
 pub mod engraving_inputs;
 pub mod external_event_url;
 pub mod forever_startup;
@@ -342,6 +343,8 @@ pub mod mists_r88ai;
 pub mod reputation_model;
 #[cfg(not(feature = "client-wrath"))]
 pub mod secure_transfer;
+#[cfg(modern_retail_api)]
+pub mod specialization_overrides;
 pub mod spell_overrides;
 #[cfg(modern_retail_api)]
 pub mod spell_reagent_inventory;

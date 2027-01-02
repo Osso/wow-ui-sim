@@ -46,12 +46,7 @@ pub fn unit_record<'a>(
     token: &str,
 ) -> Option<Cow<'a, TargetInfo>> {
     let token = token.to_ascii_lowercase();
-    let token = if token == "softinteract" {
-        st.soft_interact_target.as_deref()?
-    } else {
-        &token
-    };
-    match super::unit_api::canonical_unit(st, token) {
+    match super::unit_api::canonical_unit(st, &token) {
         "player" | "self" => Some(Cow::Owned(player_target_info(st))),
         "target" => st.current_target.as_ref().map(Cow::Borrowed),
         "focus" => st.current_focus.as_ref().map(Cow::Borrowed),
@@ -108,7 +103,8 @@ fn resolve_enemy_token<'a>(
     st: &'a crate::lua_api::state::SimState,
     token: &str,
 ) -> Option<Cow<'a, TargetInfo>> {
-    let idx = token
+    let listed = st.soft_targets.unit(token).unwrap_or(token);
+    let idx = listed
         .strip_prefix("enemy")
         .and_then(|rest| rest.parse::<usize>().ok())
         .and_then(|n| n.checked_sub(1))?;
@@ -116,6 +112,11 @@ fn resolve_enemy_token<'a>(
         return Some(Cow::Borrowed(enemy));
     }
     (idx == 0).then(|| Cow::Owned(default_enemy_target_info()))
+}
+
+/// The GUID of `enemyN`, or of a soft unit that is only in the list of enemies.
+pub fn listed_enemy_guid(st: &crate::lua_api::state::SimState, token: &str) -> Option<String> {
+    resolve_enemy_token(st, token).map(|enemy| enemy.guid.clone())
 }
 
 fn default_enemy_target_info() -> TargetInfo {

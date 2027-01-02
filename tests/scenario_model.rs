@@ -172,6 +172,39 @@ fn the_spells_are_always_those_of_the_current_step() {
     .unwrap();
 }
 
+/// A paladin has no Frostbolt and no Fireball.
+#[test]
+fn cast_spell_by_id_accepts_the_spells_of_the_current_step() {
+    let env = scenario_env();
+    env.exec(
+        r#"
+        function SetSpells(stepID, ...)
+            A_Admin.SetScenarioCriteria(
+                { stepID = stepID, title = "", description = "", scenarioID = 48, spells = { ... } }, {})
+        end
+        function CheckCast(spellID, expected)
+            A_Admin.SetGCD(0)
+            CastSpellByID(spellID)
+            assert(UnitCastingInfo("player") == expected, tostring(UnitCastingInfo("player")))
+            SpellStopCasting()
+        end
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        A_Admin.SetTarget("Boss", 63, 1, true)
+        CheckCast(116, nil)
+        SetSpells(1, 116)
+        CheckCast(116, "Frostbolt")
+        CheckCast(133, nil)
+        assert(not C_SpellBook.IsSpellKnown(116), "not known")
+        SetSpells(2, 133)
+        CheckCast(116, nil)
+        CheckCast(133, "Fireball")
+        A_Admin.ClearChallengeRun()
+        CheckCast(133, nil)
+        "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn a_step_argument_follows_the_number_rule_of_lua() {
     let env = scenario_env();

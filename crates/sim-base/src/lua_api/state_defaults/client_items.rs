@@ -5,8 +5,11 @@ use super::{DEFAULT_HEIRLOOMS, DEFAULT_WARBAND_SCENES, HeirloomSeed, WarbandScen
 use crate::client_profile::{ACTIVE, ClientProfile};
 
 pub(in crate::lua_api) struct ClientItems {
-    /// Inventory slot and item.
-    pub worn: &'static [(i32, u32)],
+    /// Inventory slot and item of the default Paladin, without the hands. `class_outfits` has the
+    /// items of the other classes.
+    pub armor: &'static [(i32, u32)],
+    /// Slot and item of the hands. A Protection Paladin needs a shield for his spells.
+    pub hands: &'static [(i32, u32)],
     /// Bags 1 to 4.
     pub carried_bags: [u32; 4],
     /// Item and whether the player collected it.
@@ -27,7 +30,9 @@ pub(in crate::lua_api) static CLIENT_ITEMS: &ClientItems = match ACTIVE {
 };
 
 static RETAIL: ClientItems = ClientItems {
-    worn: RETAIL_PLATE,
+    armor: RETAIL_PLATE,
+    // Earthen Landlubber's Sword and Shield
+    hands: &[(16, 229169), (17, 229174)],
     carried_bags: [4500, 21841, 4500, 21841],
     toys: RETAIL_TOYS,
     heirlooms: &DEFAULT_HEIRLOOMS,
@@ -37,7 +42,8 @@ static RETAIL: ClientItems = ClientItems {
 };
 
 static FOREVER: ClientItems = ClientItems {
-    worn: FOREVER_OUTFIT,
+    armor: FOREVER_OUTFIT,
+    hands: &[(16, 2848), (17, 2217)], // Bronze Mace, Rectangular Shield
     carried_bags: [4500; 4],
     toys: &[],
     // The Heirloom and WarbandScene tables of this client have no rows.
@@ -48,14 +54,15 @@ static FOREVER: ClientItems = ClientItems {
 };
 
 static MISTS: ClientItems = ClientItems {
-    worn: JUDGEMENT,
+    hands: &[(16, 17075), (17, 17106)], // Vis'kag the Bloodletter, Malistar's Defender
     toys: MISTS_TOYS,
     heirlooms: &MISTS_HEIRLOOMS,
     ..ERA_AND_WRATH
 };
 
 static ERA_AND_WRATH: ClientItems = ClientItems {
-    worn: JUDGEMENT,
+    armor: JUDGEMENT,
+    hands: &[(16, 17182)], // Sulfuras, Hand of Ragnaros
     carried_bags: [4500; 4],
     toys: &[],
     heirlooms: &[],
@@ -131,7 +138,6 @@ const RETAIL_PLATE: &[(i32, u32)] = &[
     (13, 218715), // Forged Gladiator's Emblem
     (14, 236914), // Unbound Vision Journal
     (15, 211988), // Entombed Seraph's Greatcloak
-    (16, 229181), // Ordained Forge Maul
 ];
 
 /// The Paladin set of level 60, with items of the same raids.
@@ -150,7 +156,6 @@ const JUDGEMENT: &[(i32, u32)] = &[
     (13, 19406), // Drake Fang Talisman
     (14, 11815), // Hand of Justice
     (15, 19436), // Cloak of Draconic Might
-    (16, 17182), // Sulfuras, Hand of Ragnaros
 ];
 
 /// Authored level-20 Paladin outfit, also the outfit of the shipped scenario.
@@ -161,8 +166,6 @@ const FOREVER_OUTFIT: &[(i32, u32)] = &[
     (7, 2865),  // Rough Bronze Leggings
     (9, 2854),  // Runed Copper Bracers
     (15, 5314), // Boar Hunter's Cape
-    (16, 2848), // Bronze Mace
-    (17, 2217), // Rectangular Shield
 ];
 
 const RETAIL_TOYS: &[(u32, bool)] = &[

@@ -18,6 +18,7 @@ pub(crate) use sim_base::c_api::item_spell::item_equip::parse_owned_tooltip_guid
 pub(crate) use sim_base::c_api::item_spell::item_equip::set_lock_reason;
 pub(crate) mod dialogs;
 pub mod settle;
+use crate::c_api::ammo_slot;
 use crate::c_api::item_location::ItemSlot;
 use crate::c_api::item_spell::cursor_slot_compatibility::equipment_slots;
 use crate::lua_api::globals::missing_surface::professions::primary_profession_skill_lines;
@@ -412,6 +413,18 @@ pub fn equip_used_bag_item(
 ) -> rilua::LuaResult<bool> {
     let primaries = primary_profession_skill_lines(state);
     let source = ItemSlot::Bag(bag, slot);
+    let ammo = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        source
+            .item_id(&sim)
+            .filter(|&item_id| ammo_slot::takes(&sim, item_id))
+    };
+    if ammo.is_some() {
+        if !is_locked_at(&*crate::lua_api::methods::borrow_state(state)?, source) {
+            ammo_slot::select(state, ammo)?;
+        }
+        return Ok(true);
+    }
     let staged = {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
         let Some(item_id) = source.item_id(&sim).filter(|_| sim.player.present) else {

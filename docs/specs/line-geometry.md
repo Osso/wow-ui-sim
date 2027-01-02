@@ -143,7 +143,8 @@ found.
   Line or a MaskTexture. Another object gives a warning, not a Lua error.
 - [ ] VERIFIED (clean-room 132, 136; 188 for Retail and Mists, INFERRED for the
   other clients): a region takes at most three masks, hidden ones included. The
-  count is checked before a duplicate.
+  count is checked before a duplicate. The own mask of `SetMask` or of the XML
+  attribute `mask` does not count (answer 456), before or after the other masks.
 - [ ] INFERRED (clean-room 188): a fourth `AddMaskTexture` is the Lua error
   `Texture already has the maximum number of mask textures (3)` and attaches
   nothing. A successful call returns nothing.
@@ -151,8 +152,8 @@ found.
   the same limit applies. No XML of the Retail, PTR, Mists, Era, Anniversary and WoW
   Forever caches gives a texture more than two masks (checked 2026-12-24).
 - [ ] UNKNOWN: the native result of a fourth XML mask.
-- [ ] INFERRED: the renderer applies each of the three masks of a line or texture,
-  and their coverages multiply.
+- [ ] INFERRED: the renderer applies each of the three masks of a line or texture
+  and its own mask, and their coverages multiply.
 - [ ] VERIFIED (clean-room 188, Retail and Mists; INFERRED for the other
   clients): a mask after its own `Hide()` does not cut, at any position in the
   list. The masks after it still cut.

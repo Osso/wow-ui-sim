@@ -3,6 +3,7 @@ pub use sim_base::lua_api::globals::spellbook_data::SkillLineData;
 pub use sim_base::lua_api::globals::spellbook_data::SpellBookEntry;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::catalogue_for_lua;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::find_catalogue_slot;
+pub(crate) use sim_base::lua_api::globals::spellbook_data::flyouts;
 use sim_base::lua_api::globals::spellbook_data::has_no_book_item;
 use sim_base::lua_api::globals::spellbook_data::is_of_abandoned_profession;
 #[cfg(feature = "retail-12-1-5")]
@@ -10,6 +11,7 @@ pub(crate) use sim_base::lua_api::globals::spellbook_data::learned_level;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::line_at;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::line_offset;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::player_catalogue;
+pub(crate) use sim_base::lua_api::globals::spellbook_data::player_item;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::player_knows_spell;
 pub(crate) use sim_base::lua_api::globals::spellbook_data::player_slot;
 pub use sim_base::lua_api::globals::spellbook_data::profession_skill_line_for_spell;
@@ -62,7 +64,7 @@ fn held_book_spells(sim: &crate::lua_api::state::SimState) -> impl Iterator<Item
     lines
         .filter(|line| line.off_spec_id.is_none())
         .flat_map(|line| line.spells)
-        .filter(|entry| !entry.is_future())
+        .filter(|entry| !entry.is_future() && !entry.is_flyout())
         .map(|entry| entry.spell_id)
         .filter(move |&spell_id| !is_of_abandoned_profession(sim, spell_id))
 }
@@ -79,7 +81,13 @@ pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u3
     {
         return false;
     }
-    is_held || has_unlisted_item(sim, spell_id)
+    is_held || has_hidden_item(sim, spell_id) || has_unlisted_item(sim, spell_id)
+}
+
+/// A known spell of a flyout has an item that the book of Retail hides, and the book list ignores that
+/// (VERIFIED, clean room answer 712).
+fn has_hidden_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    flyouts::is_member(spell_id) && !has_no_book_item(sim, spell_id)
 }
 
 /// Retail and PTR have a fixed catalogue with the chosen talents: a learned spell that no line lists
@@ -89,8 +97,14 @@ pub(crate) fn book_has_spell(sim: &crate::lua_api::state::SimState, spell_id: u3
 fn has_unlisted_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     !crate::client_profile::LEARNS_FROM_CLASS_DATA
         && !has_no_book_item(sim, spell_id)
-        && find_catalogue_slot(player_catalogue(sim), spell_id).is_none()
+        && !book_shows_spell(sim, spell_id)
         && sim.known_spells.contains(&spell_id)
+}
+
+/// Whether the book has the spell in any item, also in a flyout.
+pub(crate) fn book_shows_spell(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    let lines = player_catalogue(sim);
+    find_catalogue_slot(lines, spell_id).is_some() || flyouts::slot_with(lines, spell_id).is_some()
 }
 
 /// The slot of the spell in the player's book, if the book shows it as his: see

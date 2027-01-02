@@ -161,6 +161,97 @@ fn some_spells_stay_off_the_bars() {
     .replace("MOUNT", mount));
 }
 
+/// Warband Map to Everywhere All At Once (431280) and Warband Bank Distance Inhibitor (460905)
+/// belong to the flyout 235.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_warband_spell_is_placed_as_its_flyout_only_once() {
+    run(r#"
+        A_Admin.SetSpellFlyouts({ {
+            flyoutID = 235, name = "Warbands", description = "", isKnown = true,
+            slots = {
+                { spellID = 460905, overrideSpellID = 460905, isKnown = true },
+                { spellID = 431280, overrideSpellID = 431280, isKnown = true },
+            },
+        } })
+        clearPageOne()
+        A_Admin.SetActionSlot(1, 853)
+        record()
+        local onFlyout = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("SPELL_PUSHED_TO_FLYOUT_ON_ACTIONBAR")
+        frame:SetScript("OnEvent", function(_, _, ...)
+            table.insert(onFlyout, table.concat({...}, ","))
+        end)
+
+        A_Admin.LearnSpell(431280)
+        expect(pushed, "431280,2,2")
+        finishIntro(431280, 2)
+        expect(changed, "2")
+        local kind, id = GetActionInfo(2)
+        assert(kind == "flyout" and id == 235, tostring(kind) .. " " .. tostring(id))
+        expect(onFlyout, "")
+
+        C_CVar.SetCVar("AutoPushSpellToActionBar", "0") -- does not stop the event of a flyout
+        A_Admin.LearnSpell(460905)
+        expect(pushed, "431280,2,2")
+        expect(onFlyout, "460905,2,2")
+    "#);
+}
+
+/// Delver's Dirigible (mount 2144, spell 446052) asks for a slot, also with the setting off.
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_new_mount_with_the_push_flag_is_placed() {
+    let env = WowLuaEnv::new().expect("environment");
+    {
+        let mut sim = env.state().borrow_mut();
+        let mut dirigible = sim.world.mounts[0].clone();
+        (dirigible.mount_id, dirigible.spell_id) = (2144, 446052);
+        dirigible.is_collected = false;
+        sim.world.mounts.push(dirigible);
+    }
+    env.exec(HELPERS).expect("helpers");
+    env.exec(
+        r#"
+        C_CVar.SetCVar("AutoPushSpellToActionBar", "0")
+        clearPageOne()
+        A_Admin.SetMountCollected(6, false)
+        record()
+        A_Admin.SetMountCollected(6, true)
+        expect(pushed, "")
+        A_Admin.SetMountCollected(2144, true)
+        expect(pushed, "446052,1,1")
+        finishIntro(446052, 1)
+        expect(changed, "1")
+        A_Admin.SetMountCollected(2144, true) -- not new
+        A_Admin.SetMountCollected(2144, false)
+        A_Admin.SetMountCollected(2144, true) -- on a bar
+        expect(pushed, "446052,1,1")
+        "#,
+    )
+    .expect("mount placement");
+}
+
+/// The talent Frostfire Bolt (431044) replaces Frostbolt (116).
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[test]
+fn a_talent_spell_is_not_placed_beside_the_spell_that_it_replaces() {
+    run(r#"
+        clearPageOne()
+        A_Admin.SetActionSlot(40, 116)
+        record()
+        A_Admin.LearnSpell(431044)
+        expect(pushed, "")
+    "#);
+    run(r#"
+        clearPageOne()
+        record()
+        A_Admin.LearnSpell(431044)
+        expect(pushed, "431044,1,1")
+    "#);
+}
+
 /// The Retail paladin knows Hammer of Justice from the class catalogue.
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]

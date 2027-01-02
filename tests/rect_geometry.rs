@@ -1014,7 +1014,7 @@ fn fontstring_max_lines_keeps_the_rect_valid() {
 }
 
 #[test]
-fn fontstring_spacing_updates_height_without_replacing_the_resolved_rect() {
+fn fontstring_spacing_changes_the_height_at_the_next_resolve() {
     centered_fontstring()
         .exec(
             r#"
@@ -1022,9 +1022,12 @@ fn fontstring_spacing_updates_height_without_replacing_the_resolved_rect() {
         local _, _, w, h = Text:GetScaledRect()
         Text:SetSpacing(5)
         assert(Text:IsRectValid(), 'spacing invalidated the rectangle')
-        assert(Text:GetHeight() == h + 5 and Text:GetWidth(true) == w)
+        assert(Text:GetHeight() == h and Text:GetWidth(true) == w)
+        assert(math.abs(Text:GetStringHeight() - h - 5) < .001, 'the string height kept the old spacing')
         local _, _, rw, rh = Text:GetScaledRect()
         assert(rw == w and rh == h, 'spacing replaced the resolved rectangle')
+        Text:SetPoint('CENTER', 1, 0)
+        assert(math.abs(Text:GetHeight() - h - 5) < .001, 'the resolve kept the old height')
     "#,
         )
         .unwrap();

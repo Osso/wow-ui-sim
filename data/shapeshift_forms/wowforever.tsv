@@ -1,9 +1,9 @@
 # Stance bar spells: spell, order, form, bar offset, active icon, cancel refused, replaced spell, shows a buff
-# Client build 1.60.1.70707, https://wago.tools/db2
-# SkillLineAbility sha256 9b95719f671226611e35dfb9d0e0e60003b68e0d861fe4fd18638799a3479ae7
-# SpellEffect sha256 119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec
-# SpellMisc sha256 927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5
-# SpellShapeshift sha256 1c0d64ff6f5f87394953839a9cb2e4e49f408daf100c075ba33b177aed3d7dc5
+# Client build 1.60.1.71619, https://wago.tools/db2
+# SkillLineAbility sha256 daaf05cbf00eeabc75701fbfb294bc679734a046bbcf13a1e3fd1881ead41603
+# SpellEffect sha256 fb676144a6abfbfa233d99daecbd91b0200f9678d08ad90bd739a3abf2e54306
+# SpellMisc sha256 4e7104b26dfced8df41ae42e5d92f47a6753ce67a84d6408477dfb4107663b70
+# SpellShapeshift sha256 022247fb52b0b63233bf9520259c7e4aaf09fe2c8b35e8ea861412d530e1129e
 # SpellShapeshiftForm sha256 3b3cf8eed89b35c298962b19cfdea1d676962c40d33ee73ef9527f0a1c05fa56
 71	1	18	2	1	1	0	0
 465	0	0	0	1	0	0	1

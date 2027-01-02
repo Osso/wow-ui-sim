@@ -161,6 +161,41 @@ fn the_spells_that_a_talent_teaches_are_known_and_in_the_book() {
     "#);
 }
 
+/// Two talents of the Restoration Shaman teach Healing Stream Totem 5394, two of the Brewmaster
+/// Fortifying Brew 115203: one talent of the class and one of the specialization, here with its node.
+/// The item is in the tab of the class, also with the second talent alone (INFERRED, answer 716).
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn a_spell_that_two_talents_teach_has_one_row_in_the_tab_of_the_class() {
+    run(r#"
+        local function tabs(spell)
+            local found = {}
+            for index = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+                local line = C_SpellBook.GetSpellBookSkillLineInfo(index)
+                for slot = line.itemIndexOffset + 1, line.itemIndexOffset + line.numSpellBookItems do
+                    local item = C_SpellBook.GetSpellBookItemInfo(slot, Enum.SpellBookSpellBank.Player)
+                    if not line.offSpecID and item.actionID == spell then
+                        table.insert(found, index)
+                    end
+                end
+            end
+            return table.concat(found, " ")
+        end
+        local CLASS_TAB = "2"
+        for _, case in ipairs({ { 7, 3, 5394, 81022 }, { 10, 1, 115203, 101068 } }) do
+            local class, spec, spell, node = unpack(case)
+            A_Admin.SetPlayerClass(class)
+            A_Admin.SetSpec(spec)
+            assert(tabs(spell) == CLASS_TAB, spell .. " with both: " .. tabs(spell))
+            A_Admin.ResetTalents()
+            assert(tabs(spell) == "", spell .. " with none: " .. tabs(spell))
+            A_Admin.SetTalentRank(node, 1)
+            assert(C_Traits.CommitConfig(C_ClassTalents.GetActiveConfigID()))
+            assert(tabs(spell) == CLASS_TAB, spell .. " with one: " .. tabs(spell))
+        end
+    "#);
+}
+
 /// A condition grants Auras of the Resolute (node 81600) to each Paladin. It teaches Devotion Aura, Crusader Aura and
 /// Concentration Aura. No talent teaches Retribution Aura.
 #[cfg(feature = "retail-12-1-5")]

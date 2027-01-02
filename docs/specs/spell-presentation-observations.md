@@ -6,7 +6,7 @@ VERIFIED: Forever `SpellDocumentation.lua:139`, `362`, `659` declares modified a
 
 - [x] INFERRED: `A_Admin.SetSpellModifiedAppearances(spellID, jsonIDs)` supplies the ordered appearance IDs; the original `TalentFrameBaseMixin:GetItemModifiedAppearanceIDs` (Forever `Blizzard_SharedTalentFrame.lua:956–963`) projects the distinct rows. An absent row yields an empty array.
 - [x] INFERRED: `A_Admin.SetSpellToggled(unitToken, spellID, active)` supplies active spell membership. The original Camelot `GamepadFlyoutPopupButtonMixin:UpdateState` (`FlyoutRadial.lua:171–175`) changes the check mark and overlay. The optional unit defaults to player or pet for pet spells.
-- [x] INFERRED: for a known spell, the original `SpellMixin:GetSpellDescriptionForItemLocation` (`Blizzard_ObjectAPI/Mainline/Spell.lua:57–59`) returns the existing description model. An unknown spell has zero results. Item scaling remains unmodeled.
+- [x] INFERRED: for a known spell, the original `SpellMixin:GetSpellDescriptionForItemLocation` (`Blizzard_ObjectAPI/Mainline/Spell.lua:57–59`) returns the existing description model. An unknown spell has zero results. VERIFIED on Retail (answer 482): for a recipe spell the item selects the enchant of the text, so the two scrolls of one recipe have their own amounts; INFERRED: by its item ID, and so on PTR. Another item gives the default enchant. Forever has no such rows. Test: `the_item_selects_the_enchant_of_a_recipe_text`.
 
 ## How it works
 

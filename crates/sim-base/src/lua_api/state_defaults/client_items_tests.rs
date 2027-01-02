@@ -5,7 +5,8 @@ use crate::items::get_item;
 #[test]
 fn each_default_item_has_a_row_on_the_active_client() {
     let items = CLIENT_ITEMS;
-    let ids = (items.worn.iter().map(|&(_, id)| id))
+    let worn = items.armor.iter().chain(items.hands);
+    let ids = (worn.map(|&(_, id)| id))
         .chain(items.carried_bags)
         .chain(items.toys.iter().map(|&(id, _)| id))
         .chain(items.heirlooms.iter().map(|seed| seed.item_id))
@@ -35,7 +36,7 @@ fn the_default_character_can_wear_its_items() {
         ClientProfile::WowForever => 20, // The level of the shipped scenario.
         _ => DEFAULT_MAX_PLAYER_LEVEL,
     };
-    for &(slot, id) in CLIENT_ITEMS.worn {
+    for &(slot, id) in CLIENT_ITEMS.armor.iter().chain(CLIENT_ITEMS.hands) {
         let item = get_item(id).unwrap();
         let types: &[u8] = match slot {
             5 => &[5, 20],
@@ -53,5 +54,29 @@ fn the_default_character_can_wear_its_items() {
         );
         let level = i32::from(item.required_level);
         assert!(level <= level_cap, "{}: level {level}", item.name);
+    }
+}
+
+/// The item tables have no proficiencies; `tests/class_outfits.rs` checks the spells that need a weapon.
+#[test]
+fn each_class_item_fits_its_slot() {
+    use super::super::class_outfits::outfit;
+    use crate::c_api::item_spell::cursor_slot_compatibility::equipment_slots;
+    let mut sim = crate::lua_api::SimState::default();
+    for (class, spec) in (1..=13).flat_map(|class| (1..=4).map(move |spec| (class, spec))) {
+        let items = outfit(class, spec);
+        sim.player.class_index = class;
+        sim.player.active_spec_index = spec;
+        // A Fury Warrior holds a two-hand weapon in each hand.
+        sim.item_equip.offhand_two_hand_marker = (class, spec) == (1, 2);
+        assert!(items.contains_key(&16), "class {class} has no weapon");
+        for (slot, id) in items {
+            let item = get_item(id).unwrap_or_else(|| panic!("item {id} on {ACTIVE:?}"));
+            assert!(
+                equipment_slots(&sim, id, [Some(spec), None]).any(|fitting| fitting == slot),
+                "{} in slot {slot} of class {class}",
+                item.name
+            );
+        }
     }
 }

@@ -199,7 +199,7 @@ fn resolved_interaction_state_drives_vendor_icon_branches() {
     "#,
     )
     .unwrap();
-    env.state().borrow_mut().soft_interact_target = Some("target".into());
+    env.state().borrow_mut().soft_targets.interact = Some("target".into());
     env.exec("assert(UnitExists('softinteract')); assert(UnitIsInteractable('softinteract'))")
         .unwrap();
     env.state()
@@ -250,7 +250,7 @@ fn focus_snapshot_queries_are_read_only_and_aliases_follow_selection() {
         interaction.interactable = true;
         interaction.in_range = true;
         state.current_focus = state.current_target.clone();
-        state.soft_interact_target = Some("focus".into());
+        state.soft_targets.interact = Some("focus".into());
         state.current_target = None;
     }
     env.exec(

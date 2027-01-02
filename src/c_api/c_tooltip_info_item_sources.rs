@@ -6,12 +6,15 @@ use crate::c_api::quest_readiness::active_dialog_quest_id;
 use crate::c_api::tooltip_getter_args::{
     one_based_index, optional_bool, optional_signed, slot_number,
 };
-use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context;
+use crate::items::ItemInfo;
+use crate::lua_api::globals::missing_surface::tooltip_info::{
+    tooltip_for_item_context, tooltip_for_quest_item,
+};
 use crate::lua_api::globals::real::quest_reward_reads::quest_item_id;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::FromStack;
-use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_items::c_api::c_tooltip_info_item_sources::GUILD_BANK_USAGE;
 use sim_items::c_api::c_tooltip_info_item_sources::QUEST_ITEM_USAGE;
@@ -29,7 +32,7 @@ pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
         let Some(item_id) = required_item_id(state, index)? else {
             return Ok(0);
         };
-        return publish_item_tooltip(state, item_id);
+        return publish_item_tooltip(state, item_id, tooltip_for_quest_item);
     }
     let Some(quest_id) = active_dialog_quest_id(state)? else {
         return Ok(0);
@@ -37,7 +40,7 @@ pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(item_id) = quest_item_id(state, quest_id, &selector, index + 1)? else {
         return Ok(0);
     };
-    publish_item_tooltip(state, item_id)
+    publish_item_tooltip(state, item_id, tooltip_for_quest_item)
 }
 
 pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -60,7 +63,7 @@ pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(item_id) = quest_item_id(state, quest_id, &selector, index + 1)? else {
         return Ok(0);
     };
-    publish_item_tooltip(state, item_id)
+    publish_item_tooltip(state, item_id, tooltip_for_quest_item)
 }
 
 pub(crate) fn get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -71,14 +74,20 @@ pub(crate) fn get_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
         .get(&(tab, slot))
         .map(|item| item.item_id);
     let Some(item_id) = item_id else { return Ok(0) };
-    publish_item_tooltip(state, item_id)
+    publish_item_tooltip(state, item_id, |state, item_id, item| {
+        tooltip_for_item_context(state, item_id, Some(item))
+    })
 }
 
-fn publish_item_tooltip(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
+fn publish_item_tooltip(
+    state: &mut LuaState,
+    item_id: u32,
+    build: fn(&mut LuaState, u32, &ItemInfo) -> Val,
+) -> LuaResult<u32> {
     let Some(item) = borrow_state(state)?.item_info(item_id) else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
-    let tooltip = tooltip_for_item_context(state, item_id, Some(item));
+    let tooltip = build(state, item_id, item);
     state.push(tooltip);
     Ok(1)
 }

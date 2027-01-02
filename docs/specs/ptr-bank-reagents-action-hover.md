@@ -31,6 +31,7 @@ R39.2: Forever 1.60.1.70707 and PTR 12.1.7.70668 use the same decision over `Cra
 
 ### Bank reagents
 
+- [ ] Forever: the reagent count of a spell includes the bank only while `ReagentsFromBankAllowed` is true. INFERRED (clean room 403). Retail and PTR use bit 32 of the item record. Test: `tests/forever_bank_reagents.rs`.
 - [ ] Publish the global on PTR and through Forever's Game installer; return exactly one Boolean. Forever calls read no arguments.
 - [ ] No player object returns false. A present player returns true when
   CraftFromBankRestricted is absent/inactive; with that rule active it returns

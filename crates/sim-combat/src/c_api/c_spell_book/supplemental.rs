@@ -67,7 +67,15 @@ pub(super) fn spells_learned_at(sim: &SimState, level: u32) -> Vec<u32> {
     (1..=3)
         .filter_map(|index| spellbook_data::line_at(spellbook_data::player_catalogue(sim), index))
         .flat_map(|line| line.spells)
-        .map(|entry| entry.spell_id)
+        .flat_map(
+            |entry| match spellbook_data::flyouts::flyout(entry.flyout_id) {
+                Some(flyout) => {
+                    let known = |id: &u32| spellbook_data::player_knows_spell(sim, *id);
+                    flyout.spells.iter().copied().filter(known).collect()
+                }
+                None => vec![entry.spell_id],
+            },
+        )
         .filter(|&id| level != 0 && spell_level_learned(sim, id) == f64::from(level))
         .collect()
 }

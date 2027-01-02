@@ -11,6 +11,7 @@ A template that is declared in `<ScopedModifier forbidden="true">` or `<ScopedMo
 - [ ] `CreateFrameWithOptions` uses the same rule with its own name in the text. Its taint line is INFERRED on R and F.
 - [ ] The template list is split at spaces and commas. All names are tested before the frame is made, and the marks of all names are combined. VERIFIED.
 - [ ] Only the templates that the call names count; `inherits` is not followed. So an unmarked template that inherits a marked one is not refused, and its frame is not forbidden. The first part is VERIFIED, the result INFERRED.
+- [ ] A template also keeps `addToSecureEnv` and `hideFromGlobalEnv`. They say where the name of a frame that `CreateFrame` makes from it goes: also to the secure environment, and not to `_G`. INFERRED: they count for the named children of the template too. Test: `a_template_keeps_the_name_marks_of_its_scope`.
 - [ ] An XML frame has the marks of the scope around itself, not those of its template (request 85, INFERRED).
 
 ## How it works

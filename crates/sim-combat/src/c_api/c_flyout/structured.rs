@@ -1,3 +1,4 @@
+use crate::lua_api::globals::spellbook_data::flyouts;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_api::state::SpellFlyoutSlot;
 use crate::lua_bridge::FromStack;
@@ -6,10 +7,7 @@ use rilua::{LuaResult, Val};
 
 pub fn flyout_texture(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let texture_id = borrow_state(state)?
-        .spell_flyouts
-        .get(&id)
-        .and_then(|info| info.texture_id);
+    let texture_id = flyouts::icon(&*borrow_state(state)?, id);
     let Some(texture_id) = texture_id else {
         return Ok(0);
     };
@@ -19,7 +17,7 @@ pub fn flyout_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn flyout_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let info = borrow_state(state)?.spell_flyouts.get(&id).cloned();
+    let info = crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, id);
     let Some(info) = info else { return Ok(0) };
     let row = create_table(state);
     state.push(row);
@@ -35,17 +33,11 @@ pub fn flyout_info(state: &mut LuaState) -> LuaResult<u32> {
 pub fn flyout_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let index = u32::from_stack(state, 2)?;
-    let slot = {
-        let sim = borrow_state(state)?;
-        sim.spell_flyouts
-            .get(&id)
-            .and_then(|info| {
-                index
-                    .checked_sub(1)
-                    .and_then(|i| info.slots.get(i as usize))
-            })
-            .cloned()
-    };
+    let info = crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, id);
+    let slot = info.and_then(|info| {
+        let index = index.checked_sub(1)?;
+        info.slots.get(index as usize).cloned()
+    });
     let Some(slot) = slot else { return Ok(0) };
     push_slot(state, slot);
     Ok(1)

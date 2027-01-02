@@ -2,6 +2,8 @@
 //! class, filled from the known spells. Mists also has the spells above the player level.
 //! See `docs/specs/spell-usability.md`.
 
+#[cfg(feature = "client-wowforever")]
+use super::flyouts;
 use super::{BLACKSMITHING_LINE, MINING_LINE, SkillLineData, SpellBookEntry, passive, spell};
 use crate::class_spellbook::{self, CatalogSpell, PlayerFilter, Tab};
 use crate::lua_api::state::SimState;
@@ -16,6 +18,8 @@ struct Line {
     spec_id: Option<i32>,
     off_spec_id: Option<i32>,
     spells: Vec<Item>,
+    /// The ID of each flyout and the number of spells before it.
+    flyouts: Vec<(usize, u32)>,
 }
 
 /// A spell ID and its `FUTURESPELL` level; 0 for a `SPELL`.
@@ -23,7 +27,7 @@ type Item = (u32, i32);
 
 /// The book of the last query and what it was built from.
 struct LastBook {
-    player: (i32, i32, usize, i32),
+    player: BookPlayer,
     known_spells: HashSet<u32>,
     book: &'static [SkillLineData],
 }
@@ -32,14 +36,21 @@ thread_local! {
     static LAST_BOOK: RefCell<Option<LastBook>> = const { RefCell::new(None) };
 }
 
+/// Class, specialization, race, level, and whether the book has future spells of the skill lines.
+type BookPlayer = (i32, i32, usize, i32, bool);
+
 /// What a book reads besides the known spells.
-fn book_player(sim: &SimState) -> (i32, i32, usize, i32) {
+fn book_player(sim: &SimState) -> BookPlayer {
     let player = &sim.player;
     (
         player.class_index,
         player.active_spec_index,
         player.race_index,
         player.level,
+        #[cfg(feature = "client-wowforever")]
+        shows_future_spells(sim),
+        #[cfg(not(feature = "client-wowforever"))]
+        false,
     )
 }
 
@@ -87,11 +98,17 @@ fn book_lines(sim: &SimState) -> Vec<Line> {
     add_unlisted_spells(sim, &mut lines);
     lines.append(&mut off_spec_lines);
     #[cfg(feature = "client-wowforever")]
-    for line in &mut lines {
-        line.spells.retain(|&(id, _)| !super::has_no_book_row(id));
+    {
+        drop_hidden_spells(&mut lines);
+        put_in_forever_order(&mut lines, sim.player.level);
+        add_flyouts(sim, &mut lines);
     }
     #[cfg(feature = "client-mists")]
     {
+        for line in &mut lines {
+            line.spells
+                .retain(|&(id, _)| !class_spellbook::is_hidden(id));
+        }
         put_in_mists_order(&mut lines, sim.player.level);
         // VERIFIED (answer 640): a specialization without spells has no tab.
         lines.retain(|line| line.spec_id.is_none() || !line.spells.is_empty());
@@ -128,15 +145,65 @@ fn is_passive(id: u32) -> bool {
     class_spellbook::spell(id).is_some_and(|known| known.passive)
 }
 
-/// Drops the hidden spells of each tab and moves, in the name order that the tab has,
-/// future spells last, then spells above the player level by level, then passive spells.
-/// VERIFIED (answer 274); INFERRED for a spell of an off specialization. Not modeled: the
-/// player flag that turns the level key off.
+/// A future spell has a row also with the attribute 7:0x10000 (VERIFIED, answer 701).
+#[cfg(feature = "client-wowforever")]
+fn drop_hidden_spells(lines: &mut [Line]) {
+    for line in lines {
+        line.spells
+            .retain(|&(id, future_level)| !super::is_hidden_in_book(id, future_level != 0));
+    }
+}
+
+/// The CVar stops the future spells of the skill lines, which are all that Forever has here. It is
+/// on by default (VERIFIED, clean room answer 705).
+#[cfg(feature = "client-wowforever")]
+fn shows_future_spells(sim: &SimState) -> bool {
+    !sim.cvars.get_bool("spellBookHideFutureSpells")
+}
+
+#[cfg(feature = "client-wowforever")]
+fn put_in_forever_order(lines: &mut [Line], player_level: i32) {
+    for line in lines {
+        line.spells.sort_by_key(|item| {
+            let level = class_spellbook::spell(item.0).map_or(0, |spell| spell.level);
+            super::book_order(&entry(item), level, player_level)
+        });
+    }
+}
+
+/// A flyout sorts as an active spell with its name (VERIFIED, answer 712).
+#[cfg(feature = "client-wowforever")]
+fn add_flyouts(sim: &SimState, lines: &mut [Line]) {
+    let player_level = sim.player.level;
+    let order = |entry: &SpellBookEntry| {
+        let level = class_spellbook::spell(entry.spell_id).map_or(0, |spell| spell.level);
+        super::book_order(entry, level, player_level)
+    };
+    let mut earlier = std::collections::HashSet::new();
+    for line in lines.iter_mut().filter(|line| line.off_spec_id.is_none()) {
+        let known = line.spells.iter().filter(|(_, level)| *level == 0);
+        let known: Vec<u32> = known.map(|&(id, _)| id).collect();
+        let mut activated = flyouts::activated(sim, &known, &mut earlier);
+        activated.sort_by_key(|flyout| flyout.name);
+        let place = |flyout: &flyouts::Flyout| {
+            let key = order(&flyouts::item(flyout));
+            let before = line
+                .spells
+                .iter()
+                .take_while(|&spell| order(&entry(spell)) < key);
+            (before.count(), flyout.id)
+        };
+        let places = activated.into_iter().map(place).collect();
+        line.flyouts = places;
+    }
+}
+
+/// Moves, in the name order that the tab has, future spells last, then spells above the player
+/// level by level, then passive spells. VERIFIED (answer 274); INFERRED for a spell of an off
+/// specialization. Not modeled: the player flag that turns the level key off.
 #[cfg(feature = "client-mists")]
 fn put_in_mists_order(lines: &mut [Line], player_level: i32) {
     for line in lines {
-        line.spells
-            .retain(|&(id, _)| !class_spellbook::is_hidden(id));
         line.spells.sort_by_key(|&(id, future_level)| {
             let level = class_spellbook::spell(id).map_or(0, |spell| spell.level);
             let later_level = if level > player_level { level } else { 0 };
@@ -152,6 +219,7 @@ fn line(tab: &Tab, spells: impl Iterator<Item = Item>) -> Line {
         spec_id: tab.spec_id,
         off_spec_id: None,
         spells: sorted_by_name(spells),
+        flyouts: Vec::new(),
     }
 }
 
@@ -168,14 +236,20 @@ fn known_line(
 }
 
 /// A known spell is `SPELL`. On Mists, a spell above the player level that is not
-/// known is `FUTURESPELL`. Era and Anniversary: UNKNOWN, so they have none.
+/// known is `FUTURESPELL`, and on Forever each one that is not known. Era and Anniversary: UNKNOWN,
+/// so they have none.
 fn held_item(sim: &SimState, player: &PlayerFilter, spell: &CatalogSpell) -> Option<Item> {
     if sim.known_spells.contains(&spell.id) {
         return Some((spell.id, 0));
     }
     #[cfg(feature = "client-mists")]
     return spell.later_level(player).map(|level| (spell.id, level));
-    #[cfg(not(feature = "client-mists"))]
+    #[cfg(feature = "client-wowforever")]
+    return spell
+        .future_level(player)
+        .filter(|_| shows_future_spells(sim) && !class_spellbook::knows_later_rank(sim, spell.id))
+        .map(|level| (spell.id, level));
+    #[cfg(not(any(feature = "client-mists", feature = "client-wowforever")))]
     {
         let _ = player;
         None
@@ -251,12 +325,20 @@ fn entry(&(spell_id, available_level): &Item) -> SpellBookEntry {
     };
     SpellBookEntry {
         available_level,
+        flyout_id: 0,
         ..entry
     }
 }
 
 fn skill_line(line: &Line) -> SkillLineData {
-    let spells: Vec<_> = line.spells.iter().map(entry).collect();
+    let mut spells: Vec<_> = line.spells.iter().map(entry).collect();
+    for &(index, flyout_id) in line.flyouts.iter().rev() {
+        let item = SpellBookEntry {
+            flyout_id,
+            ..spell(0)
+        };
+        spells.insert(index, item);
+    }
     SkillLineData {
         name: line.name,
         icon_id: line.icon_id,

@@ -129,6 +129,37 @@ fn a_merchant_purchase_without_room_changes_nothing() {
     assert_eq!(money(&env), MONEY);
 }
 
+/// INFERRED: a full bag and a used slot refuse a held offer with the error of the server.
+#[test]
+fn a_dropped_offer_without_room_is_refused_with_an_error() {
+    let env = env_with_hearthstone();
+    open_water_merchant(&env);
+    fill_bags(&env);
+    let before = bag_contents(&env);
+    env.exec(
+        r##"
+        Errors = {}
+        local frame = CreateFrame("Frame")
+        frame:RegisterEvent("UI_ERROR_MESSAGE")
+        frame:SetScript("OnEvent", function(_, _, ...)
+            Errors[#Errors + 1] = select(select("#", ...), ...)
+        end)
+        local pickup = C_Container and C_Container.PickupContainerItem or PickupContainerItem
+        PickupMerchantItem(1)
+        assert(GetCursorInfo() == "merchant")
+        PutItemInBackpack()
+        assert(#Errors == 1 and Errors[1] == ERR_BAG_FULL, tostring(Errors[1]))
+        assert(GetCursorInfo() == nil, "the cursor is empty")
+        PickupMerchantItem(1)
+        pickup(0, 1)
+        assert(#Errors == 2 and Errors[2] == ERR_CANT_STACK, tostring(Errors[2]))
+        "##,
+    )
+    .unwrap();
+    assert_eq!(bag_contents(&env), before);
+    assert_eq!(money(&env), MONEY);
+}
+
 /// Container -1 is the keyring on Forever and a bank on the other clients.
 const BANK_CONTAINER: i32 = if cfg!(feature = "client-wowforever") {
     6

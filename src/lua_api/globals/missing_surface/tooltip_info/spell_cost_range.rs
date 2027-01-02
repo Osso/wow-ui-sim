@@ -10,7 +10,7 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
 use crate::spell_power::{MANA_POWER_TYPE, SpellPowerCost, get_spell_power};
 use crate::spell_ranges::SpellRangeRule;
-use crate::spell_ranges::spell_range;
+use crate::spell_ranges::{player_range, spell_range};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 pub(crate) use sim_items::lua_api::globals::missing_surface::tooltip_info::spell_cost_range::CostRangeRow;
@@ -53,7 +53,10 @@ fn range_texts(state: &mut LuaState, spell_id: u32) -> LuaResult<Vec<String>> {
         let shown = input.ranges.into_iter().filter(|text| !text.is_empty());
         return Ok(shown.collect());
     }
-    let range = spell_range(spell_id);
+    let range = player_range(&*borrow_state(state)?, spell_id);
+    if range.has(SpellRangeRule::HidesRange) {
+        return Ok(Vec::new());
+    }
     if range.has(SpellRangeRule::Melee) {
         return Ok(global_text(state, "MELEE_RANGE").into_iter().collect());
     }

@@ -19,3 +19,5 @@ pub use sim_system::lua_api::game_data::XP_LEVELS;
 pub use sim_system::lua_api::game_data::tick_party_health;
 mod empower;
 pub use empower::EmpowerTiming;
+pub(crate) use sim_base::lua_api::game_data::WithoutRecipient;
+pub(crate) use sim_base::lua_api::game_data::spell_takes_place;

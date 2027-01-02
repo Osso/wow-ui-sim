@@ -29,6 +29,31 @@ fn learned((class, specialization): (i32, i32), node: u32, rank: u32) -> SimStat
     sim
 }
 
+/// Death's Reach adds 10 yards to the 30 of Death Grip; Flame Throwing adds yards to the 35 of Fireball by its rank.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_learned_talent_changes_the_range_of_a_spell() {
+    use crate::spell_ranges::{info_range, player_range};
+    let (class, node, spell, wanted): (_, _, _, &[u16]) = if cfg!(feature = "client-wowforever") {
+        ((8, 2), 105_793, 133, &[35, 38, 41])
+    } else {
+        ((6, 1), 76_064, 49_576, &[30, 40])
+    };
+    for (rank, yards) in (0..).zip(wanted) {
+        let sim = learned(class, node, rank);
+        assert_eq!(player_range(&sim, spell).hostile.maximum, *yards, "{rank}");
+        assert_eq!(info_range(&sim, spell), (0.0, f32::from(*yards)), "{rank}");
+        assert_eq!(
+            resolve_text(&Reader::new(&sim), spell, "$r"),
+            yards.to_string()
+        );
+    }
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 mod retail {
     use super::*;
@@ -147,8 +172,8 @@ mod retail {
 fn each_rank_sets_the_amount() {
     for rank in 1..=5 {
         let part = format!("Agility by {}%", 3 * rank);
-        assert_part(&at_rank(19_168, 134_447, rank, ""), &part);
-        let hunter = learned((3, 1), 104_982, rank);
+        assert_part(&at_rank(19_168, 142_605, rank, ""), &part);
+        let hunter = learned((3, 1), 110_859, rank);
         assert_part(
             &resolve_tooltip_description(&hunter, 19_168, false).text,
             &part,

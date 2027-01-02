@@ -17,7 +17,7 @@ fn register_secret_helper(
     name: &str,
     function: rilua::RustFn,
 ) -> LuaResult<()> {
-    if crate::client_profile::is_active_retail_12_1_5() {
+    if crate::client_profile::has_secure_publication_table() {
         crate::c_api::register_global_function_if_missing_from_r88y(lua, name, function)
     } else {
         LuaApiMut::register_function(lua, name, function)

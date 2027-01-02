@@ -727,6 +727,7 @@ macro_rules! build_empty_sim_state {
             mouseover: Default::default(),
             pointer_focus_stale: false,
             active_drag_frame: $runtime.active_drag_frame,
+            active_motion_frame: $runtime.active_motion_frame,
             active_slider_thumb_drag_frame: $runtime.active_slider_thumb_drag_frame,
             mouse_buttons: $runtime.mouse_buttons,
             #[cfg(feature = "simulated-mouse-input")]
@@ -754,6 +755,7 @@ macro_rules! build_empty_sim_state {
             current_target: $runtime.current_target,
             target_is_loose: false,
             unit_target_guids: HashMap::new(),
+            heal_prediction: Default::default(),
             unit_threats: HashMap::new(),
             threat_palette: Default::default(),
             #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -771,7 +773,7 @@ macro_rules! build_empty_sim_state {
             current_focus: $runtime.current_focus,
             #[cfg(feature = "retail-12-0-5")]
             npc_follower_guids: HashSet::new(),
-            soft_interact_target: None,
+            soft_targets: Default::default(),
             preferred_gamepad_interact_guid: None,
             last_interacted_guid: None,
             #[cfg(modern_retail_api)]
@@ -1852,6 +1854,7 @@ struct EmptyRuntimeState {
     mouse_position: Option<(f32, f32)>,
     hovered_frame: Option<u64>,
     active_drag_frame: Option<u64>,
+    active_motion_frame: Option<u64>,
     active_slider_thumb_drag_frame: Option<u64>,
     mouse_buttons: MouseButtons,
     next_report_token: i64,
@@ -1918,6 +1921,7 @@ macro_rules! build_empty_runtime_state {
             mouse_position: None,
             hovered_frame: None,
             active_drag_frame: None,
+            active_motion_frame: None,
             active_slider_thumb_drag_frame: None,
             mouse_buttons: MouseButtons::default(),
             next_report_token: $next_report_token,
@@ -2177,6 +2181,12 @@ impl SimState {
 
     pub fn set_active_drag_frame(&mut self, frame_id: Option<u64>) {
         self.active_drag_frame = frame_id;
+    }
+
+    /// The mouse button that holds the drag is up, or a new press begins.
+    pub fn end_mouse_drag(&mut self) {
+        self.active_drag_frame = None;
+        self.active_motion_frame = None;
     }
 
     pub fn set_active_slider_thumb_drag_frame(&mut self, frame_id: Option<u64>) {

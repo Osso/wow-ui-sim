@@ -136,7 +136,7 @@ fn catalog_entry(state: &LuaState, usage: &str) -> LuaResult<Option<CatalogEntry
     Ok(if bank == 0 {
         i32::try_from(slot)
             .ok()
-            .and_then(|slot| spellbook_data::player_slot(state, slot))
+            .and_then(|slot| spellbook_data::player_item(state, slot))
     } else {
         None
     })
@@ -176,7 +176,10 @@ fn catalog_passive(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn catalog_spell_id(state: &LuaState, usage: &str) -> LuaResult<Option<u32>> {
-    Ok(catalog_entry(state, usage)?.map(|(_, entry, _)| entry.spell_id))
+    let entry = catalog_entry(state, usage)?.map(|(_, entry, _)| entry);
+    Ok(entry
+        .filter(|entry| !entry.is_flyout())
+        .map(|entry| entry.spell_id))
 }
 
 // INFERRED R88h83: resolve the slot and bank to the spell before reading its
@@ -610,13 +613,23 @@ pub(super) fn shown_spell(
     Ok(replacement(&*borrow_state(state)?, entry.spell_id))
 }
 
+/// Name, subtext and icon of an item.
+fn item_texts(
+    state: &LuaState,
+    entry: &spellbook_data::SpellBookEntry,
+) -> LuaResult<Option<(&'static str, &'static str, u32)>> {
+    if let Some(flyout) = spellbook_data::flyouts::flyout(entry.flyout_id) {
+        return Ok(Some((flyout.name, "", flyout.icon_id)));
+    }
+    Ok(spellbook_data::spell_metadata(shown_spell(state, entry)?))
+}
+
 fn c_spell_book_get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_item(state, slot) else {
         return Ok(0);
     };
-    let spell_id = shown_spell(state, entry)?;
-    let Some((name, subtext, _)) = spellbook_data::spell_metadata(spell_id) else {
+    let Some((name, subtext, _)) = item_texts(state, entry)? else {
         return Ok(0);
     };
     let name = create_string_static(state, name);
@@ -637,12 +650,16 @@ fn c_spell_book_get_spell_book_item_info(state: &mut LuaState) -> LuaResult<u32>
 
 fn c_spell_book_get_spell_book_item_type(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_item(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let spell_id = shown_spell(state, entry)?;
     state.push(Val::Num(spell_book_item_type(entry)));
+    if entry.is_flyout() {
+        state.push(Val::Num(f64::from(entry.flyout_id)));
+        return Ok(2);
+    }
+    let spell_id = shown_spell(state, entry)?;
     state.push(Val::Num(entry.spell_id as f64));
     state.push(Val::Num(spell_id as f64));
     Ok(3)
@@ -692,18 +709,22 @@ fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaRes
 /// The PTR book has no spell levels, so the scenario supplies the result.
 #[cfg(feature = "client-ptr")]
 fn is_supplied_low_rank(state: &mut LuaState) -> LuaResult<u32> {
-    read_spell_book_item_flag(state, |sim| &sim.spellbook_low_rank)
+    read_spell_book_item_flag(state, |sim, id| sim.spellbook_low_rank.contains(&id))
 }
 
 #[cfg(modern_retail_api)]
 fn is_spell_book_item_loose_flyout_member(state: &mut LuaState) -> LuaResult<u32> {
-    read_spell_book_item_flag(state, |sim| &sim.spellbook_loose_flyout_members)
+    read_spell_book_item_flag(state, |sim, id| {
+        let is_known_member =
+            spellbook_data::flyouts::is_member(id) && spellbook_data::player_knows_spell(sim, id);
+        is_known_member || sim.spellbook_loose_flyout_members.contains(&id)
+    })
 }
 
 #[cfg(modern_retail_api)]
 fn read_spell_book_item_flag(
     state: &mut LuaState,
-    select: fn(&crate::lua_api::state::SimState) -> &std::collections::HashSet<u32>,
+    has_flag: fn(&SimState, u32) -> bool,
 ) -> LuaResult<u32> {
     let slot = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let bank = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
@@ -715,7 +736,7 @@ fn read_spell_book_item_flag(
     let spell_id = resolve_player_spellbook_entry(state, slot, bank);
     let has_flag = {
         let sim = borrow_state(state)?;
-        spell_id.is_some_and(|id| select(&sim).contains(&id))
+        spell_id.is_some_and(|id| has_flag(&sim, id))
     };
     state.push(Val::Bool(has_flag));
     Ok(1)
@@ -1008,12 +1029,11 @@ mod cooldown_query {
 
 fn c_spell_book_get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_item(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let spell_id = shown_spell(state, entry)?;
-    let (_, _, icon_id) = spellbook_data::spell_metadata(spell_id).unwrap_or_default();
+    let (_, _, icon_id) = item_texts(state, entry)?.unwrap_or_default();
     state.push(Val::Num(icon_id as f64));
     Ok(1)
 }
@@ -1210,10 +1230,11 @@ fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32
 }
 
 fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    let _spell_id = read_untainted_signed32_argument(state, 1, FIND_FLYOUT_SLOT_USAGE)?;
-    // The simulator has no flyout-candidate list or flyout-kind book rows.
+    let spell_id = read_untainted_signed32_argument(state, 1, FIND_FLYOUT_SLOT_USAGE)?;
     // R88j.10 verifies that the normal miss path publishes one numeric zero.
-    state.push(Val::Num(0.0));
+    let lines = spellbook_data::catalogue_for_lua(state);
+    let slot = spellbook_data::flyouts::slot_with(lines, spell_id as u32);
+    state.push(Val::Num(f64::from(slot.unwrap_or(0))));
     Ok(1)
 }
 
@@ -1324,9 +1345,17 @@ fn c_spell_book_is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_spell_book_pickup_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_item(state, slot) else {
         return Ok(0);
     };
+    if entry.is_flyout() {
+        let flyout_id = entry.flyout_id;
+        crate::lua_api::globals::real::cursor_model::place(
+            state,
+            CursorInfo::Flyout { flyout_id },
+        )?;
+        return Ok(0);
+    }
     place_spell_on_cursor(state, entry.spell_id)?;
     Ok(0)
 }
@@ -1342,14 +1371,35 @@ pub(crate) fn place_spell_on_cursor(state: &mut LuaState, spell_id: u32) -> LuaR
 
 /// Slot and bank, or nothing (`SpellBookDocumentation.lua`). The original `GoToSpell` needs both.
 /// VERIFIED (Retail and PTR, answer 285 parts 4 and 5): the search uses the base spell.
+/// VERIFIED (Retail and Forever, answer 712): the first item in slot order that the options permit.
+/// Known gap: a hidden item of Retail has no slot here, so `includeHidden` changes nothing.
 #[cfg(modern_retail_api)]
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = super::c_spell::read_spell_number_or_name(state)?;
     let spell_id = super::spell_base::player_base_spell(&*borrow_state(state)?, spell_id);
     let lines = spellbook_data::catalogue_for_lua(state);
-    let Some((slot, bank)) = spellbook_data::find_catalogue_slot(lines, spell_id) else {
+    let includes = |index, default| {
+        Option::<bool>::from_stack(state, index).map(|value| value.unwrap_or(default))
+    };
+    let (flyouts, future, off_spec) =
+        (includes(3, true)?, includes(4, false)?, includes(5, false)?);
+    let matches = |line: &spellbook_data::SkillLineData, entry: &spellbook_data::SpellBookEntry| {
+        let kind_fits = if entry.is_flyout() {
+            flyouts
+        } else {
+            future || !entry.is_future()
+        };
+        kind_fits
+            && (off_spec || line.off_spec_id.is_none())
+            && spellbook_data::flyouts::shows(entry, spell_id)
+    };
+    let mut items = lines
+        .iter()
+        .flat_map(|line| line.spells.iter().map(move |entry| (line, entry)));
+    let Some(index) = items.position(|(line, entry)| matches(line, entry)) else {
         return Ok(0);
     };
+    let (slot, bank) = (index as i32 + 1, PLAYER_SPELL_BANK);
     state.push(Val::Num(f64::from(slot)));
     state.push(Val::Num(f64::from(bank)));
     Ok(2)
@@ -1477,9 +1527,7 @@ pub(crate) fn get_flyout_info(state: &mut LuaState) -> LuaResult<u32> {
 pub fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let spell = u32::from_stack(state, 2)?;
-    let found = borrow_state(state)?
-        .spell_flyouts
-        .get(&id)
+    let found = crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, id)
         .map(|info| info.slots.iter().any(|slot| slot.spell_id == spell));
     match found {
         Some(found) => {
@@ -1494,7 +1542,10 @@ pub fn flyout_has_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn spell_flyout_info(state: &mut LuaState, flyout_id: u32) -> LuaResult<Option<SpellFlyoutInfo>> {
-    Ok(borrow_state(state)?.spell_flyouts.get(&flyout_id).cloned())
+    Ok(crate::c_api::flyout_info::flyout_info(
+        &*borrow_state(state)?,
+        flyout_id,
+    ))
 }
 
 fn push_flyout_info(state: &mut LuaState, flyout: SpellFlyoutInfo) {
@@ -1531,11 +1582,10 @@ fn spell_flyout_slot(
     slot_index: usize,
 ) -> LuaResult<Option<SpellFlyoutSlot>> {
     let index = slot_index.saturating_sub(1);
-    Ok(borrow_state(state)?
-        .spell_flyouts
-        .get(&flyout_id)
-        .and_then(|flyout| flyout.slots.get(index))
-        .cloned())
+    Ok(
+        crate::c_api::flyout_info::flyout_info(&*borrow_state(state)?, flyout_id)
+            .and_then(|flyout| flyout.slots.get(index).cloned()),
+    )
 }
 
 fn push_flyout_slot_info(state: &mut LuaState, slot: SpellFlyoutSlot) {
@@ -1555,22 +1605,33 @@ fn push_empty_flyout_slot(state: &mut LuaState) {
     state.push(Val::Num(0.0));
 }
 
-/// `Enum.SpellBookItemType`: `Spell`, or `FutureSpell` as the legacy functions say.
+/// `Enum.SpellBookItemType`: `Spell`, `FutureSpell` or `Flyout`.
 fn spell_book_item_type(entry: &spellbook_data::SpellBookEntry) -> f64 {
-    if entry.is_future() { 2.0 } else { 1.0 }
+    if entry.is_flyout() {
+        4.0
+    } else if entry.is_future() {
+        2.0
+    } else {
+        1.0
+    }
 }
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
-    let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
+    let (skill_line_index, entry, skill_line) = spellbook_data::player_item(state, slot)?;
     let spell_id = shown_spell(state, entry).ok()?;
     // `SpellBookItemMixin:UpdateSubName` shows the subtext, and "Passive" itself if it is empty.
-    let (name, sub_name, icon_id) = spellbook_data::spell_metadata(spell_id).unwrap_or_default();
+    let (name, sub_name, icon_id) = item_texts(state, entry).ok()?.unwrap_or_default();
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, sub_name);
 
     let info = create_table_with_capacity(state, SPELLBOOK_ITEM_INFO_HASH_FIELDS);
-    table_set_static(state, info, "actionID", Val::Num(entry.spell_id as f64));
-    table_set_static(state, info, "spellID", Val::Num(spell_id as f64));
+    let action_id = if entry.is_flyout() {
+        entry.flyout_id
+    } else {
+        table_set_static(state, info, "spellID", Val::Num(spell_id as f64));
+        entry.spell_id
+    };
+    table_set_static(state, info, "actionID", Val::Num(f64::from(action_id)));
     let item_type = Val::Num(spell_book_item_type(entry));
     table_set_static(state, info, "itemType", item_type);
     table_set_static(state, info, "name", name_val);

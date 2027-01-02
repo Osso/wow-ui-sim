@@ -5,7 +5,7 @@
 //! models: level delta, quality, requirement, stats and the level/curve family.
 //! Rows whose verified destination is a scaling record are resolved from the
 //! pinned tables. Unknown curve types and absent records raise named errors.
-//! Types 4/5/6/7/10/12/16–23/28/29/31/33/34/35/37–47 affect fields this
+//! Types 4/5/7/10/16–23/28/29/31/33/34/35/37–42/44–47 affect fields this
 //! tooltip layer does not model (sockets, effects, title suffixes, flags); they
 //! are recorded here as gaps rather than silently reinterpreted.
 
@@ -75,6 +75,11 @@ pub struct Accumulator {
     squish: Selected<[i32; 4]>,
     fixed_priority: i32,
     modes: Modes,
+    pvp_level: Selected<i32>,
+    /// Type 12: the item is disenchanted without a rank.
+    pub(super) frees_disenchant: bool,
+    /// Type 15: the stats of the item are not chosen yet.
+    pub(super) has_random_stats: bool,
 }
 
 impl Accumulator {
@@ -109,6 +114,9 @@ impl Accumulator {
                 tuning_clamp: false,
                 offset: 0,
             },
+            pvp_level: Selected::new(),
+            frees_disenchant: false,
+            has_random_stats: false,
         }
     }
 
@@ -136,6 +144,11 @@ impl Accumulator {
 
     pub(super) fn pre_conversion(&self) -> i32 {
         self.pre_conversion.value.unwrap_or(0)
+    }
+
+    /// The item level in PvP before the curves of the eras, 0 without one.
+    pub(super) fn pvp_level(&self) -> i32 {
+        self.pvp_level.value.unwrap_or(0)
     }
 
     pub(super) fn family_curve(&self) -> u32 {
@@ -308,10 +321,15 @@ fn apply_row(
         3 => apply_quality(row, accumulator),
         6 => return Ok(apply_sockets(row, accumulator)),
         8 => apply_required_level_add(row, accumulator),
+        12 => accumulator.frees_disenchant |= row.values[0] != 0,
+        15 => accumulator.has_random_stats = true,
         18 => apply_required_level_min(row, accumulator),
         11 | 13 => offer_player_curve(row, accumulator),
         27 => offer_fixed(row, accumulator),
         42 => apply_base_level(row, accumulator),
+        43 => accumulator
+            .pvp_level
+            .offer(row.values[1], row.values[0] & 0xffff),
         48 => offer_offset_family(row, accumulator),
         49 | 51 => apply_family_config_row(row, accumulator)?,
         50 => return apply_nested_list(row, accumulator, depth),

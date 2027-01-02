@@ -954,6 +954,9 @@ pub struct SimState {
     pub pointer_focus_stale: bool,
     pub mouseover: Box<crate::lua_api::mouseover::MouseoverState>,
     pub active_drag_frame: Option<u64>,
+    /// The frame that `StartMoving` or `StartSizing` moves with the mouse. It can differ from the
+    /// frame that has the drag.
+    pub active_motion_frame: Option<u64>,
     pub active_slider_thumb_drag_frame: Option<u64>,
     pub next_report_token: i64,
     pub party_members: Vec<PartyMember>,
@@ -985,6 +988,7 @@ pub struct SimState {
     pub target_is_loose: bool,
     /// Supplied target GUIDs for target, focus, and party unit tokens.
     pub unit_target_guids: HashMap<String, String>,
+    pub heal_prediction: crate::lua_api::globals::real::heal_prediction::HealPredictionState,
     pub unit_threats:
         HashMap<(String, String), crate::lua_api::globals::real::unit_threat::ThreatEntry>,
     pub threat_palette: crate::lua_api::globals::real::unit_threat::ThreatStatusPalette,
@@ -1008,8 +1012,7 @@ pub struct SimState {
     /// INFERRED: no followers until host input; does not change human identity.
     #[cfg(feature = "retail-12-0-5")]
     pub npc_follower_guids: std::collections::HashSet<String>,
-    /// Soft interaction selection aliases an existing target/focus/enemy token.
-    pub soft_interact_target: Option<String>,
+    pub soft_targets: crate::lua_api::globals::real::soft_targets::SoftTargets,
     /// Preferred gamepad interaction identity; independent of target aliases.
     pub preferred_gamepad_interact_guid: Option<String>,
     pub last_interacted_guid: Option<String>,
@@ -2159,6 +2162,8 @@ impl SimState {
     /// The stats follow the equipped items. Forever keeps supplied dodge, parry and defense
     /// inputs (ui63).
     pub fn recompute_player_stats(&mut self) {
+        // A change of the worn items can change the usability of a spell.
+        self.usability_watch.mark_dirty();
         let character = self.player.character();
         let player = &mut self.player;
         #[cfg(feature = "client-wowforever")]

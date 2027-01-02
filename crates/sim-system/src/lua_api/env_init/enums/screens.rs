@@ -4,7 +4,7 @@
 //! Native has one Lua state per screen kind. We have one state that can change its screen, so
 //! the tables of the other screen kind wait in the registry.
 
-use crate::client_profile::{ACTIVE, ClientProfile, is_active_retail_12_1_5};
+use crate::client_profile::{ACTIVE, ClientProfile, has_secure_publication_table};
 use crate::lua_api::methods::{registry_get, registry_table_or_create, table_get, table_set};
 use crate::screen::ScreenKind;
 use rilua::Val;
@@ -51,7 +51,7 @@ pub fn publish_enums_for_screen(state: &mut LuaState, screen: ScreenKind) {
     let secure_env = registry_get(state, "__secureenv");
     let secure = table_get(state, secure_env, "Enum");
     exchange_tables(state, ordinary, WAITING_ENUMS, screen);
-    if is_active_retail_12_1_5() {
+    if has_secure_publication_table() {
         exchange_tables(state, secure, WAITING_SECURE_ENUMS, screen);
     } else {
         copy_tables(state, ordinary, secure);

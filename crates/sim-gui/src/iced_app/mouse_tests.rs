@@ -403,6 +403,36 @@ const DELEGATED_DRAG_SETUP_LUA: &str = r#"
     end)
 "#;
 
+/// The drag belongs to the frame that got `OnDragStart`, also while another frame moves.
+#[test]
+fn the_source_of_a_drag_is_dragging_while_another_frame_moves() {
+    let mut app = build_test_app(ScreenKind::Game);
+    app.env
+        .borrow()
+        .exec(DELEGATED_DRAG_SETUP_LUA)
+        .expect("delegated drag frame setup should succeed");
+    let dragging = |app: &App| {
+        app.env
+            .borrow()
+            .eval::<(bool, bool)>(
+                "return DelegatedDragSelection:IsDragging(), DelegatedDragParent:IsDragging()",
+            )
+            .expect("dragging query should succeed")
+    };
+    drag_from_to(&mut app, 120.0, 140.0);
+    assert_eq!(dragging(&app), (true, false));
+    app.env
+        .borrow()
+        .exec("DelegatedDragParent:StopMovingOrSizing()")
+        .expect("stop should succeed");
+    assert_eq!(dragging(&app), (true, false), "the button is still down");
+    app.handle_mouse_move(Point::new(180.0, 180.0));
+    let (.., x, _) = read_moving_drag_point(&app, "DelegatedDragParent");
+    assert_eq!(x, 120.0, "the frame stays after the stop");
+    app.handle_mouse_up(Point::new(180.0, 180.0));
+    assert_eq!(dragging(&app), (false, false));
+}
+
 #[test]
 fn drag_start_on_child_moves_parent_started_by_handler() {
     let mut app = build_test_app(ScreenKind::Game);

@@ -6,7 +6,7 @@
 //! - The active spec
 //! - The two other specs (off-spec)
 
-use crate::c_api::action_macros::{is_mount_spell, known_mount_spells};
+use crate::c_api::action_macros::{is_book_mount, is_mount_spell, known_mount_spells};
 use crate::client_profile::ACTIVE;
 use sim_data_profile::spell_table::SpellFlag;
 
@@ -15,11 +15,18 @@ use sim_data_profile::spell_table::SpellFlag;
 pub struct SpellBookEntry {
     pub spell_id: u32,
     pub is_passive: bool,
-    /// The level of a `FUTURESPELL`; 0 for a `SPELL`. Only the Mists book has future spells.
+    /// The level of a `FUTURESPELL`; 0 for a `SPELL`. The books of Era and Wrath have no future
+    /// spells.
     pub available_level: i32,
+    /// The flyout that this item is, or 0 for a spell. A flyout has `spell_id` 0.
+    pub flyout_id: u32,
 }
 
 impl SpellBookEntry {
+    pub fn is_flyout(&self) -> bool {
+        self.flyout_id != 0
+    }
+
     pub fn is_future(&self) -> bool {
         self.available_level > 0
     }
@@ -40,6 +47,7 @@ const fn spell(spell_id: u32) -> SpellBookEntry {
         spell_id,
         is_passive: false,
         available_level: 0,
+        flyout_id: 0,
     }
 }
 
@@ -48,6 +56,7 @@ const fn passive(spell_id: u32) -> SpellBookEntry {
         spell_id,
         is_passive: true,
         available_level: 0,
+        flyout_id: 0,
     }
 }
 
@@ -62,6 +71,7 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(25
 #[cfg(not(feature = "retail-12-1-5"))]
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2656), spell(2575), passive(2576), spell(2657)];
 
+pub mod flyouts;
 #[cfg(feature = "retail-12-1-5")]
 mod race_book;
 #[cfg(feature = "retail-12-1-5")]
@@ -110,9 +120,9 @@ pub type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
 
 pub fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
     #[cfg(feature = "retail-12-1-5")]
-    let rows = race_book::of_player(sim, retail_catalogue(sim), BookRows::Shown);
+    let with_talents = talent_items::with_talents(sim, retail_catalogue(sim));
     #[cfg(feature = "retail-12-1-5")]
-    let book = talent_items::with_talents(sim, rows);
+    let book = race_book::of_player(sim, with_talents, BookRows::Shown);
     #[cfg(not(feature = "retail-12-1-5"))]
     let book = class_book::player_book(sim);
     book
@@ -129,22 +139,28 @@ fn retail_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLin
     ])
 }
 
-/// Active spells of the class tab that the player knows, then those of the specialization tab.
-/// The chosen talents have their places in both.
+/// Active spells of the class tab that the player knows, then those of the specialization tab, in
+/// the order of the catalogue. The chosen talents follow in both.
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) fn starter_class_actions(
     sim: &crate::lua_api::state::SimState,
 ) -> impl Iterator<Item = u32> + '_ {
-    let lines = player_catalogue(sim);
+    let lines = talent_items::with_talents(sim, retail_catalogue(sim));
     let class_line = lines.get(1).filter(|line| line.spec_id.is_none());
     let spec_line = lines
         .get(2)
         .filter(|line| line.spec_id.is_some() && line.off_spec_id.is_none());
     let own_lines = class_line.into_iter().chain(spec_line);
+    let shown = player_catalogue(sim);
+    let is_shown = move |spell_id: u32| {
+        let mut entries = shown.iter().flat_map(|line| line.spells);
+        entries.any(|entry| flyouts::shows(entry, spell_id))
+    };
     own_lines
         .flat_map(|line| line.spells)
         .filter(|entry| !entry.is_passive)
         .map(|entry| entry.spell_id)
+        .filter(move |&spell_id| is_shown(spell_id))
         .filter(move |&spell_id| player_knows_spell(sim, spell_id))
 }
 
@@ -165,7 +181,14 @@ pub fn slot_at(lines: &'static [SkillLineData], slot: i32) -> Option<SpellbookSl
     None
 }
 
+/// The spell in a slot. A flyout gives none: the queries that want a spell have no result for it
+/// (clean room answers 272 and 328).
 pub fn player_slot(state: &rilua::vm::state::LuaState, slot: i32) -> Option<SpellbookSlot> {
+    player_item(state, slot).filter(|(_, entry, _)| !entry.is_flyout())
+}
+
+/// The spell or the flyout in a slot.
+pub fn player_item(state: &rilua::vm::state::LuaState, slot: i32) -> Option<SpellbookSlot> {
     slot_at(catalogue_for_lua(state), slot)
 }
 
@@ -227,16 +250,28 @@ fn is_found_by_name(spell_id: u32) -> bool {
 /// The client knows the spell and gives it no row (VERIFIED on Retail and Forever, clean room
 /// answer 701). Mists has the list of
 /// `class_spellbook`; the tables of Era and Wrath do not have the attributes.
-fn has_no_book_row(spell_id: u32) -> bool {
+pub fn has_no_book_row(spell_id: u32) -> bool {
     crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
         || crate::spell_lookup::has_flag(spell_id, SpellFlag::NoBookRow)
 }
 
-/// A recipe, a mount or a hidden spell is known and has no item in the book. Known gap: the `Mount` record flag
-/// 0x100, which gives an item, is not in the mount data.
+/// [`has_no_book_row`]; a spell that is not learned yet tests only the first attribute (VERIFIED on
+/// Retail and Forever, clean room answer 701).
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn is_hidden_in_book(spell_id: u32, is_future: bool) -> bool {
+    if is_future {
+        crate::spell_lookup::has_flag(spell_id, SpellFlag::NotFoundByName)
+    } else {
+        has_no_book_row(spell_id)
+    }
+}
+
+/// A recipe, a mount or a hidden spell is known and has no item in the book. Some mounts have one.
 pub fn has_no_book_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     ACTIVE.separates_known_and_book_spells()
-        && (is_recipe(spell_id) || is_mount_spell(sim, spell_id) || has_no_book_row(spell_id))
+        && (is_recipe(spell_id)
+            || is_mount_spell(sim, spell_id) && !is_book_mount(spell_id)
+            || has_no_book_row(spell_id))
 }
 
 /// The known spells of the book lines that `known_spells` does not hold: the catalogue of Retail
@@ -281,9 +316,36 @@ pub fn is_of_abandoned_profession(sim: &crate::lua_api::state::SimState, spell_i
 
 #[cfg(feature = "retail-12-1-5")]
 fn level_is_reached(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
+    spell_level(sim, spell_id).is_none_or(|level| level <= sim.player.level)
+}
+
+/// The order in a tab: known spells, then future ones; a spell above the player level by level;
+/// active before passive; name; number of the rank on Forever; subtext. VERIFIED (clean room answer
+/// 705). Not modeled: the attribute that turns the passive key off, and the player flag that turns
+/// the level key off.
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn book_order(
+    entry: &SpellBookEntry,
+    level: i32,
+    player_level: i32,
+) -> (bool, i32, bool, &'static str, i32, &'static str) {
+    let flyout = flyouts::flyout(entry.flyout_id).map(|flyout| (flyout.name, ""));
+    let spell = || spell_metadata(entry.spell_id).map(|(name, subtext, _)| (name, subtext));
+    let (name, subtext) = flyout.or_else(spell).unwrap_or_default();
+    #[cfg(feature = "client-wowforever")]
+    let rank = crate::class_spellbook::parse_rank(subtext);
+    #[cfg(not(feature = "client-wowforever"))]
+    let rank = 0;
+    let later_level = if level > player_level { level } else { 0 };
+    let passive = entry.is_passive;
+    (entry.is_future(), later_level, passive, name, rank, subtext)
+}
+
+/// The learn level of the spell: the one that the host gives, or the one of the table.
+#[cfg(feature = "retail-12-1-5")]
+fn spell_level(sim: &crate::lua_api::state::SimState, spell_id: u32) -> Option<i32> {
     let supplied = sim.spell_learn_levels.get(&spell_id).copied();
-    let level = supplied.or_else(|| learned_level(spell_id));
-    level.is_none_or(|level| i64::from(level) <= i64::from(sim.player.level))
+    i32::try_from(supplied.or_else(|| learned_level(spell_id))?).ok()
 }
 
 #[cfg(not(feature = "retail-12-1-5"))]

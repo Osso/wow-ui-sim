@@ -111,9 +111,6 @@ impl WowLuaEnv {
         session_wtf_path: Option<std::path::PathBuf>,
         bootstrap_screen: crate::screen::ScreenKind,
     ) -> Result<Self> {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            crate::forever_spell_runtime::initialize().map_err(crate::Error::Other)?;
-        }
         crate::logging::eprintln_elapsed("[Startup] WowLuaEnv::new begin");
         let state = timed_startup_phase("SimState::default complete", || {
             Rc::new(RefCell::new(match session_wtf_path {

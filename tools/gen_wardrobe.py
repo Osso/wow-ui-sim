@@ -22,7 +22,7 @@ BUILDS = {
     "mists": "5.5.4.70268",
     "retail": "12.1.5.70783",
     "ptr": "12.1.7.70493",
-    "wowforever": "1.60.1.70707",
+    "wowforever": "1.60.1.71619",
 }
 SOURCE_TABLES = ["ItemModifiedAppearance", "ItemAppearance", "Item", "ItemSparse"]
 SET_TABLES = ["TransmogSet", "TransmogSetItem", "TransmogSetGroup", "ItemNameDescription"]

@@ -4,8 +4,11 @@ use super::super::LINE_TYPE_SPELL_NAME;
 use super::super::set_table_array;
 use super::item_collection_lines::append_container_line;
 use super::item_detail_lines::append_description_line;
-use super::item_detail_lines::append_open_hint;
+use super::item_detail_lines::append_use_hint;
+use super::item_state_lines::append_creator;
+use super::item_state_lines::append_profession_gear_line;
 use crate::c_api::c_paper_doll_info::temporary_enchant;
+use crate::c_api::container_purchase::live_purchase;
 use crate::c_api::item_descriptor::ParsedItemLink;
 use crate::c_api::item_descriptor::instance_socket_extra;
 use crate::c_api::item_location::ItemSlot;
@@ -46,7 +49,7 @@ pub(super) use sim_base::lua_api::globals::missing_surface::tooltip_info::builde
 pub(crate) use sim_base::lua_api::globals::missing_surface::tooltip_info::builders::format_text;
 pub(super) use sim_base::lua_api::globals::missing_surface::tooltip_info::builders::stamp_data_instance;
 pub(super) use sim_base::lua_api::globals::missing_surface::tooltip_info::builders::uses_modern_tooltip_data;
-use sim_inventory::ItemSocketProjectionRow;
+use sim_inventory::{AppliedTransmog, ItemSocketProjectionRow};
 
 const ITEM_CLASS_PROJECTILE: u8 = 6;
 /// The class and the subclass of an item that teaches a mount.
@@ -489,6 +492,14 @@ pub fn push_item_equip_slot_line(
     next_index: &mut i64,
 ) {
     let kind = items::detailed_item_kind(item);
+    match append_profession_gear_line(state, tooltip, kind) {
+        Ok(false) => {}
+        result => {
+            report_line_error(state, result.map(|_| ()));
+            *next_index += 1;
+            return;
+        }
+    }
     let slot = equip_slot_text(state, kind.class, kind.inventory_type);
     let right = shown_item_type(item_id, kind);
     let color = Some(tooltip_detail_color(state));
@@ -648,10 +659,10 @@ pub fn item_row(state: &LuaState, item_id: u32) -> Option<&'static items::ItemIn
 pub struct OwnedPresentation {
     /// Rows that the host supplied; they win over the sockets of the item.
     supplied_sockets: Vec<ItemSocketProjectionRow>,
-    gems: [u32; 4],
-    bonus_lists: Vec<u32>,
-    /// Permanent enchantment, 0 without one.
-    enchantment: u32,
+    link: Option<ParsedItemLink>,
+    pub applied_transmog: Option<AppliedTransmog>,
+    /// The seconds in which the player can give the item back.
+    pub refund_seconds: Option<i64>,
     pub temporary_enchant: Option<WeaponEnchant>,
     pub level: Option<u32>,
     pub charges_left: u32,
@@ -686,6 +697,7 @@ impl OwnedPresentation {
         Self {
             is_bound: is_bound_at(sim, place),
             durability,
+            refund_seconds: live_purchase(sim, place).map(|(_, _, seconds)| seconds),
             temporary_enchant: match place {
                 ItemSlot::Bag(..) => None,
                 ItemSlot::Equipment(slot) => temporary_enchant(sim, slot).cloned(),
@@ -702,9 +714,9 @@ impl OwnedPresentation {
     ) -> Self {
         Self {
             supplied_sockets: sim.inventory().owned_socket_rows(identity).to_vec(),
-            gems: worn.map(EquippedItem::gem_ids).unwrap_or_default(),
-            bonus_lists: worn.map(EquippedItem::bonus_lists).unwrap_or_default(),
-            enchantment: worn.map_or(0, EquippedItem::enchant_id),
+            link: worn.and_then(EquippedItem::parsed_link),
+            applied_transmog: worn.and_then(|worn| worn.applied_transmog),
+            refund_seconds: None,
             temporary_enchant: None,
             level: crate::c_api::item_upgrade_preview::owned_level_by_identity(sim, identity),
             charges_left: charges_left(sim, item_id, identity),
@@ -717,8 +729,11 @@ impl OwnedPresentation {
     fn sockets_of(&self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         if self.supplied_sockets.is_empty() {
             // INFERRED: the host gives the enchantment that adds a socket in the place of the permanent one.
-            let added = instance_socket_extra(0, self.enchantment as i32);
-            socket_rows(item, self.gems, added)
+            let link = self.link.as_ref();
+            let enchantment = link.map_or(0, |link| link.enchant_id);
+            let added = instance_socket_extra(0, enchantment as i32);
+            let gems = link.map(ParsedItemLink::gem_ids).unwrap_or_default();
+            socket_rows(item, gems, added)
         } else {
             self.supplied_sockets.clone()
         }
@@ -737,6 +752,8 @@ pub fn with_owned_item_level(item: &items::ItemInfo, level: Option<u32>) -> item
 #[derive(Clone, Copy)]
 pub enum ItemSource<'a> {
     Catalog,
+    /// An item of the quest window or the quest log.
+    Quest,
     Owned(&'a OwnedPresentation),
     Link(&'a ParsedItemLink),
 }
@@ -745,29 +762,30 @@ impl<'a> ItemSource<'a> {
     pub fn owned(self) -> Option<&'a OwnedPresentation> {
         match self {
             ItemSource::Owned(owned) => Some(owned),
-            ItemSource::Catalog | ItemSource::Link(_) => None,
+            ItemSource::Catalog | ItemSource::Quest | ItemSource::Link(_) => None,
         }
     }
 
-    pub fn enchantment(self) -> u32 {
+    pub fn link(self) -> Option<&'a ParsedItemLink> {
         match self {
-            ItemSource::Catalog => 0,
-            ItemSource::Owned(owned) => owned.enchantment,
-            ItemSource::Link(link) => link.enchant_id,
+            ItemSource::Catalog | ItemSource::Quest => None,
+            ItemSource::Owned(owned) => owned.link.as_ref(),
+            ItemSource::Link(link) => Some(link),
         }
+    }
+
+    /// Permanent enchantment, 0 without one.
+    pub fn enchantment(self) -> u32 {
+        self.link().map_or(0, |link| link.enchant_id)
     }
 
     pub fn bonus_lists(self) -> &'a [u32] {
-        match self {
-            ItemSource::Catalog => &[],
-            ItemSource::Owned(owned) => &owned.bonus_lists,
-            ItemSource::Link(link) => link.bonus_lists(),
-        }
+        self.link().map_or(&[], ParsedItemLink::bonus_lists)
     }
 
     pub fn sockets(self, item: &items::ItemInfo) -> Vec<ItemSocketProjectionRow> {
         match self {
-            ItemSource::Catalog => socket_rows(item, [0; 4], 0),
+            ItemSource::Catalog | ItemSource::Quest => socket_rows(item, [0; 4], 0),
             ItemSource::Owned(owned) => owned.sockets_of(item),
             ItemSource::Link(link) => socket_rows(item, link.gem_ids(), 0),
         }
@@ -852,16 +870,18 @@ fn format_global_string(
     format_text(state, &format, args)
 }
 
-/// The description, and how the item opens.
+/// The description, the creator, and what a right click does.
 pub fn append_closing_lines(
     state: &mut LuaState,
     tooltip: Val,
     item_id: u32,
     item: &items::ItemInfo,
+    source: ItemSource<'_>,
 ) {
     append_description_line(state, tooltip, item_id, item);
-    let open_hint = append_open_hint(state, tooltip, item_id);
-    report_line_error(state, open_hint);
+    let rows = append_creator(state, tooltip, source.link())
+        .and_then(|()| append_use_hint(state, tooltip, item_id, source.owned().is_some()));
+    report_line_error(state, rows);
 }
 
 /// An error in one group of rows does not take the other rows away.

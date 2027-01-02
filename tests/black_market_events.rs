@@ -107,3 +107,31 @@ fn the_same_npc_sends_a_new_list_and_another_npc_opens_again() {
     let reopened: Vec<&str> = CLOSE.into_iter().chain(OPEN).collect();
     assert_eq!(set_market(&env, true), reopened);
 }
+
+/// The client has no list before the first answer, and keeps it during the next request (INFERRED).
+#[test]
+fn the_list_is_known_after_the_answer() {
+    let env = env();
+    let item = r#"{"marketID":7,"itemID":6948,"name":"Hearthstone","texture":"","quantity":1,"itemType":"","usable":true,
+        "level":1,"levelType":"","sellerName":"","minBid":1,"minIncrement":1,"currBid":0,"youHaveHighBid":false,
+        "numBids":0,"timeLeft":3,"link":"","quality":1}"#;
+    env.exec(&format!(
+        r#"
+        function known()
+            local byID, hot = C_BlackMarket.GetItemInfoByID(7), C_BlackMarket.GetHotItem()
+            return C_BlackMarket.GetNumItems() == 1 and byID ~= nil and hot ~= nil
+                and C_BlackMarket.GetItemInfoByIndex(1) ~= nil
+        end
+        A_Admin.SetBlackMarketState([[{{"items":[{item}],"hotItemMarketID":7,"viewOnly":false}}]])
+        assert(C_BlackMarket.GetNumItems() == 0 and not C_BlackMarket.GetHotItem())
+        assert(not C_BlackMarket.GetItemInfoByID(7) and not C_BlackMarket.GetItemInfoByIndex(1))
+        C_BlackMarket.RequestItems()
+        assert(not known(), "the request is not answered")
+        A_Admin.AdvanceTime(2)
+        assert(known(), "after the answer")
+        C_BlackMarket.RequestItems()
+        assert(known(), "during the next request")
+        "#
+    ))
+    .unwrap();
+}

@@ -2,7 +2,6 @@ use super::super::real::unit_secret_predicates::finish_identity_restricted;
 use super::super::unit_api::{
     active_group_member_index, canonical_unit, is_raid_group, raid_roster_index,
 };
-use super::is_friendly_unit;
 use super::visible_party_member;
 use crate::lua_api::game_data::class_roles;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -438,16 +437,6 @@ pub(super) fn unit_faction_group(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     Ok(2)
-}
-
-/// `UnitCanCooperate(unit1, unit2)` — true when both units are friendly
-/// (simple same-faction proxy for the sim).
-pub(super) fn unit_can_cooperate(state: &mut LuaState) -> LuaResult<u32> {
-    let unit1 = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let unit2 = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
-    let cooperate = is_friendly_unit(state, &unit1)? && is_friendly_unit(state, &unit2)?;
-    state.push(Val::Bool(cooperate));
-    Ok(1)
 }
 
 /// `UnitIsGroupLeader(unit)` — resolves unit to party index, then matches

@@ -3,7 +3,7 @@
 
 Retail sources are ``../data/{CurrencyCategory,CurrencyTypes}.csv`` (relative
 to this repository); Forever sources are the pinned
-``data/db2/wowforever-1.60.1.70707/`` exports in this repository. Generated
+``data/db2/wowforever-1.60.1.71619/`` exports in this repository. Generated
 headers record each source file's SHA-256 and claim no Retail build, because
 none is proven for those files here.
 """
@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = REPO / "crates/sim-items/src/c_api/item_spell/c_currency/categories"
 PROFILES = (
     ("retail", REPO.parent / "data", "../data"),
-    ("forever", REPO / "data/db2/wowforever-1.60.1.70707", "data/db2/wowforever-1.60.1.70707"),
+    ("forever", REPO / "data/db2/wowforever-1.60.1.71619", "data/db2/wowforever-1.60.1.71619"),
 )
 
 

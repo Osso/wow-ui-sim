@@ -1,9 +1,10 @@
-//! Next55 host inputs; 180 rating/percentage point is INFERRED, not native evidence.
+//! Host inputs. The ratings for one percent are the ones of level 90 in `data/combat_ratings.tsv`.
 #![cfg(feature = "retail-12-0-5")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const ASSERTIONS: &str = r#"
+RatingPerPercent = {[14] = 11.50016416, [17] = 69.00098495, [21] = 36.80052531}
 function TertiaryPack(...) return {n = select('#', ...), ...} end
 function AssertTertiaryResult(query, expected, restricted, ...)
     local results = TertiaryPack(pcall(query, ...))
@@ -22,7 +23,7 @@ function AssertTertiarySnapshot(avoidance, lifesteal, speed, restricted)
     }
     for _, fixture in ipairs(fixtures) do
         local query, index, rating = unpack(fixture)
-        local percent = math.max(rating / 180, 0)
+        local percent = math.max(rating / RatingPerPercent[index], 0)
         AssertTertiaryResult(query, percent, restricted)
         AssertTertiaryResult(GetCombatRating, rating, restricted, index)
         AssertTertiaryResult(GetCombatRatingBonus, percent, restricted, index)
@@ -33,13 +34,14 @@ end
 fn fixture_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     replace_ratings(&env, 2250, 585, 1395);
-    env.state().borrow_mut().player.stats.crit_rating = 360;
+    env.state().borrow_mut().player.stats.crit_rating = 92;
     env.exec(ASSERTIONS).unwrap();
     env
 }
 
 fn replace_ratings(env: &WowLuaEnv, avoidance: i32, leech: i32, speed: i32) {
     let mut state = env.state().borrow_mut();
+    state.player.level = 90;
     state.player.stats.avoidance_rating = avoidance;
     state.player.stats.leech_rating = leech;
     state.player.stats.speed_rating = speed;
@@ -63,9 +65,9 @@ fn rating_snapshot(env: &WowLuaEnv) -> (i32, i32, i32, i32, i32, i32, i32) {
 fn avoidance_reads_existing_rating_21_and_shared_bonus() {
     let env = fixture_env();
     env.exec(
-        "AssertTertiaryResult(GetAvoidance, 12.5, false); \
+        "AssertTertiaryResult(GetAvoidance, 2250 / RatingPerPercent[21], false); \
          AssertTertiaryResult(GetCombatRating, 2250, false, 21); \
-         AssertTertiaryResult(GetCombatRatingBonus, 12.5, false, 21)",
+         AssertTertiaryResult(GetCombatRatingBonus, 2250 / RatingPerPercent[21], false, 21)",
     )
     .unwrap();
 }
@@ -74,9 +76,9 @@ fn avoidance_reads_existing_rating_21_and_shared_bonus() {
 fn lifesteal_reads_existing_leech_rating_17_and_shared_bonus() {
     let env = fixture_env();
     env.exec(
-        "AssertTertiaryResult(GetLifesteal, 3.25, false); \
+        "AssertTertiaryResult(GetLifesteal, 585 / RatingPerPercent[17], false); \
          AssertTertiaryResult(GetCombatRating, 585, false, 17); \
-         AssertTertiaryResult(GetCombatRatingBonus, 3.25, false, 17)",
+         AssertTertiaryResult(GetCombatRatingBonus, 585 / RatingPerPercent[17], false, 17)",
     )
     .unwrap();
 }
@@ -85,9 +87,9 @@ fn lifesteal_reads_existing_leech_rating_17_and_shared_bonus() {
 fn speed_reads_rating_14_and_shared_bonus() {
     let env = fixture_env();
     env.exec(
-        "AssertTertiaryResult(GetSpeed, 7.75, false); \
+        "AssertTertiaryResult(GetSpeed, 1395 / RatingPerPercent[14], false); \
          AssertTertiaryResult(GetCombatRating, 1395, false, 14); \
-         AssertTertiaryResult(GetCombatRatingBonus, 7.75, false, 14)",
+         AssertTertiaryResult(GetCombatRatingBonus, 1395 / RatingPerPercent[14], false, 14)",
     )
     .unwrap();
 }
@@ -268,7 +270,7 @@ fn authentic_getter_secrets_keep_rooted_identity_after_gc_and_trusted_recovery()
     env.exec(
         r#"
         TertiaryRoots = {GetAvoidance(), GetLifesteal(), GetSpeed()}
-        TertiaryExpected = {12.5, 3.25, 7.75}
+        TertiaryExpected = {2250 / RatingPerPercent[21], 585 / RatingPerPercent[17], 1395 / RatingPerPercent[14]}
         TertiaryAliases = {unpack(TertiaryRoots)}
         collectgarbage('collect')
         collectgarbage('collect')
@@ -344,15 +346,15 @@ fn explicit_ratio_queries_preserve_existing_crit_and_unknown_index_controls() {
     env.exec(
         r#"
         AssertTertiarySnapshot(2250, 585, 1395, false)
-        for _, fixture in ipairs({{21, 2250, 12.5}, {17, 585, 3.25}, {14, 1395, 7.75}}) do
+        for _, fixture in ipairs({{21, 2250, 2250 / RatingPerPercent[21]}, {17, 585, 585 / RatingPerPercent[17]}, {14, 1395, 1395 / RatingPerPercent[14]}}) do
             AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, fixture[3], false,
                                  fixture[1], fixture[2])
             AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 0, false,
                                  fixture[1], -fixture[2])
         end
-        AssertTertiaryResult(GetCombatRating, 360, false, 9)
+        AssertTertiaryResult(GetCombatRating, 92, false, 9)
         AssertTertiaryResult(GetCombatRatingBonus, 2, false, 9)
-        AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 2, false, 9, 360)
+        AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 2, false, 9, 92)
         AssertTertiaryResult(GetCombatRating, 0, false, 999)
         AssertTertiaryResult(GetCombatRatingBonus, 0, false, 999)
         AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 2, false, 999, 360)
@@ -363,12 +365,12 @@ fn explicit_ratio_queries_preserve_existing_crit_and_unknown_index_controls() {
     env.exec(
         r#"
         AssertTertiarySnapshot(2250, 585, 1395, true)
-        AssertTertiaryResult(GetCombatRating, 360, true, 9)
+        AssertTertiaryResult(GetCombatRating, 92, true, 9)
         AssertTertiaryResult(GetCombatRatingBonus, 2, true, 9)
         AssertTertiaryResult(GetCombatRating, 0, true, 999)
         AssertTertiaryResult(GetCombatRatingBonus, 0, true, 999)
         -- Explicit-value conversion is outside the output-restriction annotation.
-        AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 12.5, false, 21, 2250)
+        AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 2250 / RatingPerPercent[21], false, 21, 2250)
         AssertTertiaryResult(GetCombatRatingBonusForCombatRatingValue, 2, false, 999, 360)
         "#,
     )

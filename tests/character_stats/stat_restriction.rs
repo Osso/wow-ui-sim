@@ -30,7 +30,7 @@ fn seed_player_stats(env: &WowLuaEnv) {
     player.stats.crit_rating = 360;
     player.stats.haste_rating = 510;
     player.stats.mastery_rating = 520;
-    player.stats.versatility_rating = 1025;
+    player.stats.versatility_bonus_pct = 2.0;
     #[cfg(feature = "client-retail")]
     {
         player.movement.moving = true;

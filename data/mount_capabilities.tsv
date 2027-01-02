@@ -385,7 +385,7 @@ ptr	type	448	227	226
 ptr	type	450	524	227	226
 ptr	type	451	531	227	226
 ptr	type	478	562
-# wowforever build 1.60.1.70532, sha256 533b4618519a7b2fd2dc2b4218524082a5ac1e5821615cbef4ff6076de8690fe
+# wowforever build 1.60.1.71619, sha256 4cc8102aaeb0505dadf5c0e0383eef99e38165d2e9285c15942a4a3dc376c471
 wowforever	capability	258	17	150	0	0	531	0	100	0	0
 wowforever	capability	315	17	0	0	0	-1	0	0	0	0
 wowforever	capability	537	17	75	0	824	-1	0	60	0	0
@@ -411,7 +411,8 @@ wowforever	capability	556	17	0	0	0	-1	0	100	0	0
 wowforever	capability	557	17	150	0	1285849	-1	0	100	0	0
 wowforever	capability	558	17	75	0	1285849	-1	0	60	0	0
 wowforever	capability	563	145	0	0	0	-1	0	0	0	0
-wowforever	capability	570	17	0	0	0	-1	0	100	0	0
+wowforever	capability	570	17	150	0	0	-1	0	100	0	0
+wowforever	capability	571	17	150	0	0	-1	0	100	0	0
 wowforever	type	241	258
 wowforever	type	283	315
 wowforever	type	453	553
@@ -441,6 +442,7 @@ wowforever	type	476	554
 wowforever	type	479	563
 wowforever	type	485	554	553
 wowforever	type	487	570
+wowforever	type	488	571
 # mists build 5.5.4.70268, sha256 b8ef4a729bcd881a6bfe28bf5350a36d939d33dc9a5048ed9ad9a2f1bccb069a
 mists	capability	202	29	0	0	0	-1	0	0	0	0
 mists	capability	203	7	0	0	0	-1	0	0	0	0

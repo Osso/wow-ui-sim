@@ -37,7 +37,7 @@ pub fn republish_db2_global_strings_for_screen(
         return Ok(());
     }
     let global = Val::Table(state.global);
-    let secure_global = retail_secure_env(state)?;
+    let secure_global = published_secure_env(state)?;
     clear_db2_global_strings(state, global, secure_global);
     publish_db2_global_strings(state, global, secure_global, screen_kind);
     record_applied_global_string_mask(state, screen_kind);
@@ -57,7 +57,7 @@ fn register_ui_strings(
 ) -> crate::Result<()> {
     let state = lua.state_mut();
     let global = Val::Table(state.global);
-    let secure_global = retail_secure_env(state)?;
+    let secure_global = published_secure_env(state)?;
     publish_db2_global_strings(state, global, secure_global, screen_kind);
     record_applied_global_string_mask(state, screen_kind);
     register_integer_constants(state, global, secure_global);
@@ -66,9 +66,10 @@ fn register_ui_strings(
     Ok(())
 }
 
-/// Only Retail also publishes GlobalStrings to the secure environment.
-fn retail_secure_env(state: &mut LuaState) -> crate::Result<Option<Val>> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+/// Clients with a secure publication table also publish GlobalStrings to the secure environment:
+/// VERIFIED on Retail, INFERRED on Forever, whose secure stock files read them.
+fn published_secure_env(state: &mut LuaState) -> crate::Result<Option<Val>> {
+    if !crate::client_profile::has_secure_publication_table() {
         return Ok(None);
     }
     let table = crate::lua_api::globals::security::secure_env_table(state)?;
@@ -186,7 +187,7 @@ fn register_float_constants(state: &mut LuaState, global: Val) {
 fn register_string_constants(state: &mut LuaState, global: Val) {
     for defs in STRING_DEFS {
         for &(name, value) in defs.iter() {
-            if crate::client_profile::is_active_retail_12_1_5()
+            if crate::client_profile::has_secure_publication_table()
                 && crate::global_strings::GLOBAL_STRINGS.contains_key(name)
             {
                 continue;

@@ -52,15 +52,15 @@
     "source": "https://wago.tools/db2"
   },
   "wowforever": {
-    "build": "1.60.1.70707",
+    "build": "1.60.1.71619",
     "sha256": {
-      "ChrRaces": "5e595ec3d19a134d5ea9145a66ecb4c8dd25e8001a704da9ac145630aafcc51c",
-      "Faction": "8d83f21f58cd2835a49085d58fab481305220d1d26c5e99d148583a48a137d6c",
+      "ChrRaces": "8d61c45ec7d23535c3916642ae4b3a8341e38ac0cdca817144536b954488bd23",
+      "Faction": "e2751652e3c5047fb872796e695f5eeb6688acdcd6816d3ccb9cd1df3d6fd538",
       "ItemSet": "227cea07f3595d34662640c5c761e56c6a3ea2867b84ec5ef53cceccab3298db",
-      "ItemSparse": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
-      "SkillLine": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7",
-      "SpellItemEnchantment": "5cab2410297859ad6f7a679af477c14b34c3754716d612e28fd9fabe30f68095",
-      "SpellName": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14"
+      "ItemSparse": "b77a6e6d12f484bb5f46d40ee8afd432e2e7751d8a3c43a35edad22ad00b92bc",
+      "SkillLine": "f3867d43ab42d1f5278e6e5028d0151bc06e4ef8e5cbd790a20df6ee57aa654d",
+      "SpellItemEnchantment": "db390a54d90b7087488662056fff663a58bc80294cdfed6171972073fe488432",
+      "SpellName": "3df83e98df82e4cdc55b6a62c4e932aa3b74b7f11d268a5409dd4240290a430f"
     },
     "source": "https://wago.tools/db2"
   },

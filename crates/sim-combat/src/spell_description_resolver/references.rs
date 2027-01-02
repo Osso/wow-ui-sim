@@ -10,6 +10,7 @@ use crate::lua_api::globals::real::modifier_keys::holds_a_modifier;
 use crate::lua_api::state::SimState;
 use crate::spell_lookup::{get_spell_icon, get_spell_name, spell_exists};
 use sim_base::c_api::c_input_interface_style::STYLE_CVAR;
+use sim_base::combat_ratings::Rating;
 
 /// VERIFIED: a text below this number of other texts is empty.
 const MAX_DEPTH: u32 = 50;
@@ -145,8 +146,10 @@ fn player_text(reader: &Reader, name: Name) -> String {
         }
         Name::ClassSpec => specialization_name(conditions::active_specialization(reader)),
         Name::LootSpec => specialization_name(conditions::loot_specialization(reader)),
-        Name::VersatilityDamage => percent_text(player.stats.versatility_pct()),
-        Name::VersatilityReduction => percent_text(player.stats.versatility_reduction_pct()),
+        Name::VersatilityDamage => percent_text(player.versatility_percent(Rating::Versatility)),
+        Name::VersatilityReduction => {
+            percent_text(player.versatility_percent(Rating::VersatilityReduction))
+        }
         _ => String::new(),
     }
 }

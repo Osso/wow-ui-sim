@@ -2,7 +2,7 @@
 
 `gen_item_effect_texts.py` uses this module: each effect that such a text names needs a row in
 `data/item_effect_texts/<client>-amounts.tsv`. The texts are in Rust sources, except the ones that
-Forever reads from its spell cache and the aura texts.
+Forever reads for the spells of a fixed list and the aura texts.
 """
 
 import collections
@@ -20,13 +20,13 @@ FOREVER = (
     "crates/sim-combat/src/forever_starter_spells.rs",
     "crates/sim-combat/src/c_api/forever_talents/spell_catalog.rs",
 )
-FOREVER_CACHE_IDS = "data/forever-spell-ids.txt"
+FOREVER_SPELL_IDS = "data/forever-spell-ids.txt"
 BOOK = "crates/sim-base/src/lua_api/globals/spellbook_data.rs"
 RETAIL_BOOK = "crates/sim-base/src/lua_api/globals/spellbook_data/retail.rs"
 # The auras that the simulator applies itself: the buffs and debuffs of the seeded units, and the seeded mounts.
 SEEDED_AURAS = "crates/sim-base/src/lua_api/game_data/seeded_auras.rs"
 SEEDED_MOUNTS = "crates/sim-base/src/lua_api/state_defaults.rs"
-FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.70707/MountRows.tsv"
+FOREVER_MOUNTS = "data/db2/wowforever-1.60.1.71619/MountRows.tsv"
 
 RUST_TEXT = r'(?:r(?P<hashes>#*)"(?P<raw>.*?)"(?P=hashes)|"(?P<text>(?:[^"\\]|\\.)*)")'
 SHARED_ENTRY = re.compile(r"\(\s*(\d+),\s*" + RUST_TEXT, re.S)
@@ -98,7 +98,7 @@ def forever_texts(tables):
         yield from entries(path, MATCH_ARM)
         yield from constant_entries(path)
     rows = tables.by_id("Spell")
-    for spell in map(int, (ROOT / FOREVER_CACHE_IDS).read_text().split()):
+    for spell in map(int, (ROOT / FOREVER_SPELL_IDS).read_text().split()):
         yield spell, rows[spell]["Description_lang"]
 
 
@@ -109,7 +109,7 @@ def seeded_auras(client):
     mounts = [spell or older for spell, older in SEEDED_MOUNT.findall(read(SEEDED_MOUNTS))]
     if client in ("era", "wowforever"):
         mounts = [row.split("\t")[1] for row in read(FOREVER_MOUNTS).splitlines() if row[:1].isdigit()]
-    cached = read(FOREVER_CACHE_IDS).split() if client == "wowforever" else []
+    cached = read(FOREVER_SPELL_IDS).split() if client == "wowforever" else []
     return set(map(int, auras + mounts + cached))
 
 

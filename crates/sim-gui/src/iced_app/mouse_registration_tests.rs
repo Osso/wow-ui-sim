@@ -515,6 +515,54 @@ fn a_right_press_on_the_world_ends_the_targeting_cursor() {
     assert!(!is_targeting(&app));
 }
 
+/// Clean room answer 718, A: a frame gets no mouse script while Blizzard waits for its place.
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+#[test]
+fn a_ground_spell_takes_the_click_above_a_frame() {
+    let mut app = build_test_app(ScreenKind::Game);
+    let spell = if cfg!(feature = "client-wowforever") {
+        10
+    } else {
+        190356
+    };
+    let script = format!(
+        r#"
+        A_Admin.SetPlayerClass(8)
+        A_Admin.SetPlayerPower(100000, 100000, 0)
+        A_Admin.LearnSpell({spell})
+        COVER_SCRIPTS = ""
+        local cover = CreateFrame("Button", nil, UIParent)
+        cover:SetSize(100, 100)
+        cover:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
+        for _, name in ipairs({{"OnEnter", "OnMouseDown", "OnMouseUp", "OnClick"}}) do
+            cover:SetScript(name, function() COVER_SCRIPTS = COVER_SCRIPTS .. name .. " " end)
+        end
+        CastSpellByID({spell})
+        "#
+    );
+    app.env.borrow().exec(&script).expect("start the cursor");
+    rebuild_hittable_cache(&app);
+    let read = |app: &App| -> (bool, String) {
+        let env = app.env.borrow();
+        env.eval("return SpellIsTargeting(), COVER_SCRIPTS")
+            .expect("read the cursor and the scripts")
+    };
+    let cover = Point::new(150.0, 150.0);
+
+    app.update_hovered_frame(cover, true);
+    app.handle_mouse_down(cover);
+    assert_eq!(read(&app), (true, String::new()));
+    app.handle_mouse_up(cover);
+    assert_eq!(read(&app), (false, "OnEnter ".to_owned()));
+    app.handle_mouse_down(cover);
+    app.handle_mouse_up(cover);
+    assert!(read(&app).1.ends_with("OnClick "));
+}
+
 #[test]
 fn double_click_on_title_button_opens_content_on_second_release() {
     let mut app = build_test_app(ScreenKind::Game);

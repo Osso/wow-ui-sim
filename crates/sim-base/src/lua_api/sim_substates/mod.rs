@@ -316,6 +316,8 @@ pub struct PetState {
     /// Supplied CreatureFamily ID of the summoned pet; the simulator has no
     /// creature model to resolve it. Drives `C_PetInfo.GetPetTalentTree`.
     pub creature_family_id: Option<u32>,
+    /// Supplied CreatureType ID of the summoned pet. `None`: not known.
+    pub creature_type_id: Option<u32>,
     /// Supplied `UnitSex` value of the summoned pet (3 is female); zero is
     /// unknown. Drives `C_PetInfo.GetPetTalentTree`.
     pub sex: i32,

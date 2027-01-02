@@ -31,7 +31,7 @@ pub fn read_unit_name_token(state: &LuaState) -> LuaResult<String> {
     };
     let token = normalize_unit_token(&token);
     let sim = borrow_state(state)?;
-    Ok(super::unit_api::resolve_mouseover(&sim, &token).to_owned())
+    Ok(super::unit_api::resolve_pointer(&sim, &token).to_owned())
 }
 
 pub fn normalize_unit_token(unit: &str) -> std::borrow::Cow<'_, str> {
@@ -63,7 +63,7 @@ pub fn unit_identity_is_secret_in_state(
 }
 
 pub fn existing_guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> Option<String> {
-    let unit = super::unit_api::resolve_mouseover(sim, unit);
+    let unit = super::unit_api::resolve_pointer(sim, unit);
     let resolved = if super::group_queries::unit_exists_in_state(sim, unit) {
         let guid = if let Some(base) = unit.strip_suffix("target") {
             sim.unit_target_guids
@@ -93,6 +93,7 @@ pub fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> Strin
     }
     match unit {
         "player" => sim.player.guid.clone(),
+        "pet" if sim.pet.is_present() => pet_guid(&sim.pet),
         "npc" => npc_guid(sim.current_npc.as_ref()),
         "questnpc" => npc_guid(sim.quest_npc.as_ref()),
         "target" => target_guid(sim),
@@ -101,8 +102,18 @@ pub fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> Strin
             .or_else(|| super::unit_api::parse_party_index(other))
             .and_then(|index| sim.party_members.get(index))
             .map(|member| member.guid.clone())
+            .or_else(|| super::targeting_verbs::listed_enemy_guid(sim, other))
             .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
     }
+}
+
+/// The state has no spawn of the pet: pets with different names have different GUIDs, and the
+/// creature ID is 0 (not known).
+fn pet_guid(pet: &crate::lua_api::state::PetState) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    pet.name.hash(&mut hasher);
+    format!("Pet-0-0-0-0-0-{:010X}", hasher.finish() >> 24)
 }
 
 fn npc_guid(npc: Option<&crate::lua_api::state::CurrentNpc>) -> String {
@@ -166,7 +177,9 @@ pub fn unit_token_for_guid(sim: &crate::lua_api::state::SimState, guid: &str) ->
     if guid == sim.player.guid {
         return Some("player".to_string());
     }
+    let is_pet = existing_guid_for_unit(sim, "pet").as_deref() == Some(guid);
     target_or_focus_token_from_guid(sim, guid)
+        .or(is_pet.then_some("pet"))
         .map(str::to_string)
         .or_else(|| party_token_from_guid(sim, guid))
 }

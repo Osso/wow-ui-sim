@@ -7,12 +7,14 @@ pub mod link;
 mod plain;
 pub mod scaling;
 pub mod tables;
+mod tooltip_traits;
 pub mod trees;
 
 pub use detailed::detailed_level;
 pub use link::ParsedItemLink;
 pub(crate) use link::{LinkCharacter, parse_bounded_item_link};
 pub(crate) use plain::plain_level;
+pub use tooltip_traits::{TooltipTraits, tooltip_traits};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ItemDescriptor {

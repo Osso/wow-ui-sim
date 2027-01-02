@@ -696,6 +696,7 @@ fn test_unit_is_enemy() {
 #[test]
 fn test_unit_is_friend() {
     let env = env();
+    env.exec("TargetUnit('player')").unwrap();
     let val: bool = env.eval("return UnitIsFriend('player', 'target')").unwrap();
     assert!(val);
 }
@@ -712,6 +713,7 @@ fn test_unit_can_attack() {
 #[test]
 fn test_unit_can_assist() {
     let env = env();
+    env.exec("TargetUnit('player')").unwrap();
     let val: bool = env
         .eval("return UnitCanAssist('player', 'target')")
         .unwrap();
@@ -1071,8 +1073,20 @@ fn test_unit_classification() {
 #[test]
 fn test_unit_creature_type() {
     let env = env();
-    let val: String = env.eval("return UnitCreatureType('target')").unwrap();
-    assert_eq!(val, "Humanoid");
+    env.exec(
+        r#"
+        assert(UnitCreatureType("pet") == nil and UnitCreatureType("target") == nil)
+        local pet = { icon = "icon", name = "Fang", level = 10, healthMax = 100 }
+        A_Admin.SetPet(pet)
+        assert(UnitCreatureType("pet") == nil)
+        pet.creatureTypeID = 1
+        A_Admin.SetPet(pet)
+        assert(UnitCreatureType("pet") == "Beast" and UnitCreatureType("player") == "Humanoid")
+        pet.creatureTypeID = 99
+        assert(not pcall(A_Admin.SetPet, pet))
+        "#,
+    )
+    .unwrap();
 }
 
 #[test]

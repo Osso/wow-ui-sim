@@ -6,16 +6,16 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::combat_ratings::attribute_crit_percent;
 
 const AGILITY_STAT: i32 = 2;
 const INTELLECT_STAT: i32 = 4;
-const ATTRIBUTE_POINTS_PER_CRIT_FRACTION: f64 = 10_000.0;
 const HEALTH_REGEN_PER_SPIRIT: f64 = 0.2;
 const MANA_REGEN_PER_SPIRIT: f64 = 0.1;
 
 fn crit_fraction(stat: i32, value: f64, contributing_stat: i32) -> f64 {
     if stat == contributing_stat {
-        value.max(0.0) / ATTRIBUTE_POINTS_PER_CRIT_FRACTION
+        attribute_crit_percent(value) / 100.0
     } else {
         0.0
     }

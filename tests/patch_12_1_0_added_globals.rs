@@ -199,6 +199,29 @@ fn spell_description_for_item_location_uses_spell_text() {
     );
 }
 
+/// Recipe 1236057 makes the scrolls 243952 (enchant 7962) and 243953 (enchant 7963).
+#[cfg(feature = "retail-12-1-0")]
+#[test]
+fn the_item_selects_the_enchant_of_a_recipe_text() {
+    let env = WowLuaEnv::new().unwrap();
+    eval_ok(
+        &env,
+        r#"
+        A_Admin.ClearBags()
+        local function text(item)
+            A_Admin.AddBagItem(0, 1, item, 1)
+            return C_Spell.GetSpellDescriptionForItemLocation(1236057, { bagID = 0, slotIndex = 1 })
+        end
+        local default = C_Spell.GetSpellDescription(1236057)
+        local low, high, other = text(243952), text(243953), text(6948)
+        if low ~= default or other ~= default then return "default: " .. low .. " / " .. other end
+        if not low:find("15", 1, true) or low:find("19", 1, true) then return "low: " .. low end
+        if not high:find("19", 1, true) or high:find("15", 1, true) then return "high: " .. high end
+        return "ok"
+        "#,
+    );
+}
+
 #[test]
 fn cancel_aura_by_instance_id_removes_player_buff_and_fires_unit_aura() {
     let env = WowLuaEnv::new().unwrap();

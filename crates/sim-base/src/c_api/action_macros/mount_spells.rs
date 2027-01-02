@@ -33,6 +33,31 @@ pub(crate) fn is_mount_spell(sim: &SimState, spell_id: u32) -> bool {
     mounts.any(|mount| mount.spell_id == spell_id)
 }
 
+/// The mounts with the flag 0x100 of their `Mount` row: the chargers of the paladin and Soar.
+/// Source: Retail 12.1.5.70575 and PTR 12.1.7.70493, the same rows; Forever has none.
+const BOOK_MOUNT_SPELLS: &[u32] = &[
+    205656, 221883, 221885, 221886, 221887, 254471, 254472, 254473, 254474, 276111, 276112, 363608,
+    430747, 430833,
+];
+
+/// The mounts with the flag 0x200 and without 0x100. Source: as above.
+const PUSHED_MOUNT_SPELLS: &[u32] = &[
+    200175, 360954, 368893, 368896, 368899, 368901, 371571, 412088, 413409, 417548, 417552, 417554,
+    417556, 425338, 431049, 431050, 439138, 446052, 466133, 1224048,
+];
+
+/// Whether the client puts the newly learned mount on the action bar (VERIFIED, clean-room 717).
+/// INFERRED: a mount with the flag 0x100 is no companion mount and is left out.
+pub(crate) fn is_pushed_mount(spell_id: u32) -> bool {
+    cfg!(feature = "retail-12-1-5") && PUSHED_MOUNT_SPELLS.binary_search(&spell_id).is_ok()
+}
+
+/// Whether the mount has an item in the spell book (VERIFIED, clean-room 300). The same flag takes
+/// it out of the companions (VERIFIED, clean-room 717).
+pub(crate) fn is_book_mount(spell_id: u32) -> bool {
+    cfg!(feature = "retail-12-1-5") && BOOK_MOUNT_SPELLS.binary_search(&spell_id).is_ok()
+}
+
 /// Read from the mount journal state. Its mounts have no faction, so none is left out for it.
 pub(crate) fn collected_mounts(sim: &SimState) -> impl Iterator<Item = &MountData> {
     let mounts = sim.world.mounts.iter();

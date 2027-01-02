@@ -1,5 +1,6 @@
 //! Tests for character stats: base + gear computation, stat API queries.
 
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "retail-12-0-5")]
@@ -19,14 +20,22 @@ fn env() -> WowLuaEnv {
 }
 
 #[test]
-fn combat_rating_value_converts_with_crit_divisor() {
+fn the_level_gives_the_crit_rating_for_one_percent() {
     let env = env();
-
-    let bonus: f64 = env
-        .eval("return GetCombatRatingBonusForCombatRatingValue(9, 360)")
-        .unwrap();
-
-    assert_eq!(bonus, 2.0);
+    let per_percent = match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Ptr => {
+            [(10, 3.056530805), (11, 3.056530805), (90, 46.0)]
+        }
+        ClientProfile::WowForever => [(1, 14.0), (20, 14.0), (60, 14.0)],
+        _ => [(1, 180.0), (20, 180.0), (60, 180.0)],
+    };
+    for (level, rating) in per_percent {
+        env.state().borrow_mut().player.level = level;
+        let bonus: f64 = env
+            .eval("return GetCombatRatingBonusForCombatRatingValue(9, 360)")
+            .unwrap();
+        assert_eq!(bonus, 360.0 / rating, "level {level}");
+    }
 }
 
 // ============================================================================
@@ -153,15 +162,23 @@ fn test_combat_rating_versatility_positive() {
     feature = "client-anniversary"
 )))]
 #[test]
-fn versatility_gives_half_as_much_damage_reduction() {
+fn the_client_has_one_rating_for_versatility_done_and_one_for_taken() {
     let env = env();
-    env.state().borrow_mut().player.stats.versatility_rating = 410;
+    let (rating, expected) = match ACTIVE {
+        ClientProfile::WowForever => (20, (2.0, 2.0, 2.0)),
+        _ => (108, (2.0, 1.0, 1.0)),
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.level = 90;
+        sim.player.stats.versatility_rating = rating;
+    }
     let bonuses: (f64, f64, f64) = env
-        .eval("return GetCombatRatingBonus(29), GetCombatRatingBonus(31), GetCombatRatingBonusForCombatRatingValue(31, 820)")
+        .eval("return GetCombatRatingBonus(29), GetCombatRatingBonus(31), GetCombatRatingBonusForCombatRatingValue(31, GetCombatRating(29))")
         .unwrap();
-    assert_eq!(bonuses, (2.0, 1.0, 2.0));
-    let rating: i32 = env.eval("return GetCombatRating(31)").unwrap();
-    assert_eq!(rating, 410);
+    assert_eq!(bonuses, expected);
+    let shown: i32 = env.eval("return GetCombatRating(31)").unwrap();
+    assert_eq!(shown, rating);
 }
 
 #[test]
@@ -206,11 +223,43 @@ fn test_get_mastery_effect_two_values() {
     assert_eq!(total, 8.0 + rating_bonus * coefficient);
 }
 
+#[cfg(modern_retail_api)]
 #[test]
-fn test_get_versatility_bonus_positive() {
+fn the_versatility_bonus_has_no_rating_part() {
     let env = env();
-    let vers: f64 = env.eval("return GetVersatilityBonus(1)").unwrap();
-    assert!(vers > 0.0, "vers bonus={vers}");
+    let bonus = |index: i32| -> f64 {
+        env.eval(&format!("return GetVersatilityBonus({index})"))
+            .unwrap()
+    };
+    assert_eq!((bonus(29), bonus(31)), (0.0, 0.0));
+    env.state().borrow_mut().player.stats.versatility_bonus_pct = 3.0;
+    let taken = if cfg!(feature = "client-wowforever") {
+        3.0
+    } else {
+        1.5
+    };
+    assert_eq!((bonus(29), bonus(31), bonus(9)), (3.0, taken, 0.0));
+}
+
+#[cfg(modern_retail_api)]
+#[test]
+fn the_attributes_give_crit_only_on_forever() {
+    let env = env();
+    {
+        let stats = &mut env.state().borrow_mut().player.stats;
+        stats.crit_rating = 0;
+        stats.agility = 200.0;
+        stats.intellect = 300.0;
+    }
+    let crit: (f64, f64, f64) = env
+        .eval("return GetCritChance(), GetRangedCritChance(), GetSpellCritChance(2)")
+        .unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        (7.0, 7.0, 8.0)
+    } else {
+        (5.0, 5.0, 5.0)
+    };
+    assert_eq!(crit, expected);
 }
 
 #[test]

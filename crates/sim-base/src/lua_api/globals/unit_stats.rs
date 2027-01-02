@@ -23,13 +23,12 @@ pub struct UnitStats {
     pub intellect: f64,
     pub attack_speed: f64,
     pub offhand_attack_speed: Option<f64>,
-    pub reaction: i32,
     pub xp: i64,
     pub xp_max: i64,
 }
 
 /// The Default impl is the "unit doesn't exist" fallback: zero for
-/// numerics, friendly (5) for reaction. Retail returns 0 from stat
+/// numerics. Retail returns 0 from stat
 /// probes when the unit token is unknown.
 impl Default for UnitStats {
     fn default() -> Self {
@@ -46,7 +45,6 @@ impl Default for UnitStats {
             intellect: 0.0,
             attack_speed: 0.0,
             offhand_attack_speed: None,
-            reaction: 4, // neutral
             xp: 0,
             xp_max: 0,
         }
@@ -71,7 +69,6 @@ fn player_stats(player: &PlayerState) -> UnitStats {
         intellect: player.stats.intellect,
         attack_speed: player.stats.attack_speed,
         offhand_attack_speed: player.stats.offhand_attack_speed,
-        reaction: 5, // friendly to self
         xp: player.xp,
         xp_max: player.xp_max,
     }
@@ -80,7 +77,7 @@ fn player_stats(player: &PlayerState) -> UnitStats {
 /// The stats of the player at the level that `UnitLevel("pet")` returns.
 pub fn pet_stats(sim: &SimState) -> UnitStats {
     let stats = player_stats(&sim.player);
-    let level = sim.pet.vitals.as_ref().map_or(stats.level, |pet| pet.level);
+    let level = super::group_queries::pet_level(sim);
     UnitStats { level, ..stats }
 }
 
@@ -100,7 +97,6 @@ fn target_stats(target: &TargetInfo) -> UnitStats {
         intellect: level_f * 8.0,
         attack_speed: SYNTHETIC_ATTACK_SPEED,
         offhand_attack_speed: None,
-        reaction: target.reaction,
         xp: 0,
         xp_max: 0,
     }
@@ -122,7 +118,6 @@ fn party_stats(member: &PartyMember) -> UnitStats {
         intellect: level_f * 10.0,
         attack_speed: SYNTHETIC_ATTACK_SPEED,
         offhand_attack_speed: None,
-        reaction: 5, // friendly
         xp: 0,
         xp_max: 0,
     }
@@ -146,11 +141,6 @@ pub fn lookup_unit_stats(sim: &SimState, unit: &str) -> UnitStats {
             .map(party_stats)
             .unwrap_or_default(),
     }
-}
-
-/// The simulator's `UnitReaction` value for `unit`.
-pub fn unit_reaction_in_state(sim: &SimState, unit: &str) -> i32 {
-    lookup_unit_stats(sim, unit).reaction
 }
 
 /// Powers that a unit has next to its main power.

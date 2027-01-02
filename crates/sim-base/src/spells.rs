@@ -12,20 +12,8 @@ pub struct SpellInfo {
     pub implicit_target: u8,
 }
 
-/// The spell of the Forever cache that the host supplies, else the row of the client table.
-/// `None`: the client does not have the spell.
+/// The row of the client table. `None`: the client does not have the spell.
 pub fn get_spell(id: u32) -> Option<SpellInfo> {
-    supplied_spell(id).copied().or_else(|| client_spell(id))
-}
-
-fn supplied_spell(id: u32) -> Option<&'static SpellInfo> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-        return None;
-    }
-    crate::forever_spell_runtime::spell(id)
-}
-
-fn client_spell(id: u32) -> Option<SpellInfo> {
     let row = sim_data_profile::spell_table::client_table().row(id)?;
     Some(SpellInfo {
         name: row.name,

@@ -190,18 +190,12 @@ fn allows_class(mask: u16, class: i32) -> bool {
     (1..=16).contains(&class) && mask & (1 << (class - 1)) != 0
 }
 
-/// VERIFIED (clean room answer 587): level 1 is no requirement.
-pub fn append_level_line(state: &mut LuaState, tooltip: Val, level: u32) -> LuaResult<()> {
-    if level <= 1 {
-        return Ok(());
-    }
-    let is_met = i64::from(borrow_state(state)?.player.level) >= i64::from(level);
-    let text = super::format_global_numeric(state, "ITEM_MIN_LEVEL", f64::from(level))?;
-    append_requirement(state, tooltip, &text, is_met);
-    Ok(())
-}
-
-pub(super) fn append_requirement(state: &mut LuaState, tooltip: Val, text: &str, is_met: bool) {
+pub(super) fn append_requirement(
+    state: &mut LuaState,
+    tooltip: Val,
+    text: &str,
+    is_met: bool,
+) -> Val {
     let color = condition_color(state, is_met);
     append_line(
         state,
@@ -209,7 +203,7 @@ pub(super) fn append_requirement(state: &mut LuaState, tooltip: Val, text: &str,
         LINE_TYPE_USAGE_REQUIREMENT,
         text,
         Some(color),
-    );
+    )
 }
 
 pub fn condition_color(state: &mut LuaState, is_met: bool) -> (f64, f64, f64) {
@@ -220,13 +214,25 @@ pub fn condition_color(state: &mut LuaState, is_met: bool) -> (f64, f64, f64) {
     }
 }
 
-/// INFERRED: the position, the green, and that a container with a lock has no row; the simulator does
-/// not know whether a lock was opened.
-pub(super) fn append_open_hint(state: &mut LuaState, tooltip: Val, item_id: u32) -> LuaResult<()> {
-    if !item_details(item_id).opens() {
+/// What a right click does: the item opens, else the player reads it. INFERRED: a container with a lock
+/// has no row; the simulator does not know whether a lock was opened.
+pub(super) fn append_use_hint(
+    state: &mut LuaState,
+    tooltip: Val,
+    item_id: u32,
+    is_owned: bool,
+) -> LuaResult<()> {
+    let details = item_details(item_id);
+    let key = if details.opens() {
+        "ITEM_OPENABLE"
+    } else if !details.is_readable() {
         return Ok(());
-    }
-    let text = required_text(state, "ITEM_OPENABLE")?;
+    } else if is_owned {
+        "ITEM_READABLE"
+    } else {
+        "ITEM_CAN_BE_READ"
+    };
+    let text = required_text(state, key)?;
     let green = friendly_green(state);
     append_line(state, tooltip, LINE_TYPE_NONE, &text, Some(green));
     Ok(())

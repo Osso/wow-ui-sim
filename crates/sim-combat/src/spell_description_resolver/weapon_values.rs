@@ -137,7 +137,8 @@ mod tests {
         let mace = crate::lua_api::state::EquippedItem::new(2848);
         sim.player.equipped_items.insert(MAIN_HAND_SLOT, mace);
         let (low, high) = match crate::client_profile::ACTIVE {
-            ClientProfile::Retail | ClientProfile::Ptr => (4.0, 6.0),
+            // At item level 11: the row has 14, before the level squish (docs/specs/item-levels.md).
+            ClientProfile::Retail | ClientProfile::Ptr => (3.0, 4.0),
             ClientProfile::Era | ClientProfile::Anniversary => (18.0, 34.0),
             _ => (20.0, 38.0),
         };

@@ -3,7 +3,7 @@ use crate::c_api::item_descriptor::{ParsedItemLink, parse_bounded_item_link};
 use crate::lua_api::state::{BagItem, EquippedItem};
 
 impl EquippedItem {
-    fn parsed_link(&self) -> Option<ParsedItemLink> {
+    pub fn parsed_link(&self) -> Option<ParsedItemLink> {
         parse_bounded_item_link(self.hyperlink.as_deref()?)
     }
 

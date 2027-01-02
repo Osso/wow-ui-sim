@@ -94,7 +94,7 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
             .or(runtime_inherits);
     args.name = resolve_frame_name(state, args.name.take(), parent_id, parent_explicit)?;
     let forbidden = args.forbidden || scope.forbidden;
-    let frame_id = template_scope::with_forbidden_creation(state, forbidden, |state| {
+    let create = |state: &mut LuaState| {
         let frame_id = register_runtime_frame(state, &args, parent_id, parent_explicit)?;
         if fire_on_load {
             record_creation_site(state, frame_id)?;
@@ -104,6 +104,9 @@ fn create_frame_from_args_inner(state: &mut LuaState, mut args: CreateFrameArgs)
         let inherits = runtime_inherits.as_deref();
         initialize_runtime_frame(state, frame_id, inherits, fire_on_load, &args)?;
         Ok(frame_id)
+    };
+    let frame_id = template_scope::with_forbidden_creation(state, forbidden, |state| {
+        template_scope::with_name_marks(state, scope, create)
     })?;
     write_frame_id_again(state, frame_id, args.id)?;
     let frame_val = frame_ref(state, frame_id)?;

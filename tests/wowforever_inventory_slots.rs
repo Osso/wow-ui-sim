@@ -158,6 +158,70 @@ fn forever_slot_zero_reads_the_ammo_of_the_player_with_rule_177() {
     WowLuaEnv::new().unwrap().exec(SLOT_ZERO).unwrap();
 }
 
+const AMMO_CLICKS: &str = r#"
+    local ARROW, SWORD = 2512, 19019
+    local function results(...) return select('#', ...), ... end
+    local function ammo(id) assert(GetInventoryItemID('player', 0) == id, 'ammo ' .. tostring(GetInventoryItemID('player', 0))) end
+    local function stack()
+        local info = C_Container.GetContainerItemInfo(0, 1)
+        return info.stackCount == 200 and not info.isLocked
+    end
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, ARROW, 200)
+    A_Admin.AddBagItem(0, 2, SWORD, 1)
+
+    assert(results(GetInventoryItemLink('player', 0)) == 0)
+    local count, quality = results(GetInventoryItemQuality('player', 0))
+    assert(count == 1 and quality == nil, 'no ammo has no quality')
+    C_Container.UseContainerItem(0, 1)
+    ammo(ARROW)
+    assert(stack(), 'the stack stays in its bag')
+    assert(GetInventoryItemQuality('player', 0) == C_Item.GetItemQualityByID(ARROW))
+    assert(results(GetInventoryItemLink('player', 0)) == 0)
+    local number, start, duration, enable, last = results(GetInventoryItemCooldown('player', 0))
+    assert(number == 4 and start == 0 and duration == 0 and enable == 0 and last == false)
+    assert(results(UseInventoryItem(0)) == 0)
+    ammo(ARROW)
+
+    PickupInventoryItem(0)
+    ammo(0)
+    assert(stack() and not CursorHasItem(), 'the cursor holds no stack')
+    assert(C_PaperDollInfo.CursorCanGoInSlot(0), 'the picked up ammo fits')
+    PickupInventoryItem(0)
+    ammo(ARROW)
+    assert(not C_PaperDollInfo.CursorCanGoInSlot(0), 'the cursor is empty')
+
+    A_Admin.UnequipItem(0)
+    PickupInventoryItem(0)
+    assert(not C_PaperDollInfo.CursorCanGoInSlot(0), 'an empty slot gives nothing')
+    for _, drop in ipairs({PickupInventoryItem, EquipCursorItem}) do
+        C_Container.PickupContainerItem(0, 1)
+        assert(C_PaperDollInfo.CursorCanGoInSlot(0))
+        drop(0)
+        ammo(ARROW)
+        assert(stack() and not CursorHasItem(), 'the cursor gives the stack back')
+        A_Admin.UnequipItem(0)
+    end
+    C_Container.PickupContainerItem(0, 2)
+    assert(not C_PaperDollInfo.CursorCanGoInSlot(0), 'a sword is no ammo')
+    PickupInventoryItem(0)
+    ammo(0)
+    ClearCursor()
+
+    A_Admin.SetGameRule('EnableAmmoSystem', nil)
+    for _, query in ipairs({GetInventoryItemLink, GetInventoryItemQuality, GetInventoryItemCooldown}) do
+        assert(results(query('player', 0)) == 0, 'without the rule slot 0 gives no values')
+    end
+    C_Container.UseContainerItem(0, 1)
+    A_Admin.SetGameRule('EnableAmmoSystem', true)
+    ammo(0)
+"#;
+
+#[test]
+fn forever_clicks_select_and_pick_up_the_ammo_without_its_stack() {
+    WowLuaEnv::new().unwrap().exec(AMMO_CLICKS).unwrap();
+}
+
 #[test]
 fn the_character_window_shows_the_ammo_slot_only_to_classes_that_use_ammo() {
     use crate::common::panel_fixtures::recorded_lua_errors;

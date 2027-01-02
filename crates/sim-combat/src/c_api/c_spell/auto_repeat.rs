@@ -45,6 +45,14 @@ pub(crate) fn start_auto_repeat(state: &mut LuaState, spell_id: u32) -> LuaResul
     Ok(())
 }
 
+const SHOOT: u32 = 5019;
+
+/// Another spell of the player ends Shoot, and Auto Shot goes on. INFERRED; the place of the event
+/// after the send too.
+pub(crate) fn stop_shoot(state: &mut LuaState) -> LuaResult<()> {
+    stop_if_active(state, SHOOT).map(drop)
+}
+
 /// A client without the cursor rules has another cast order, which has no auto repeat here.
 pub(crate) fn can_repeat(id: u32) -> bool {
     targeting_cursor::HAS_CURSOR && spell_lookup::has_flag(id, SpellFlag::AutoRepeat)

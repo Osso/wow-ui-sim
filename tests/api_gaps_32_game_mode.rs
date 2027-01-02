@@ -36,3 +36,18 @@ const CASE: &str = r#"
     frame:OnRealmListCancel()
     assert(b:IsSelected() and not a:IsSelected())
 "#;
+
+/// Without a value of the CVar, Forever has its own mode.
+#[test]
+fn the_current_mode_without_a_cvar_value_is_the_mode_of_the_client() {
+    let mode = WowLuaEnv::new()
+        .unwrap()
+        .eval::<i32>("return C_GameRules.GetCurrentGameModeRecordID()")
+        .unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        15
+    } else {
+        -1
+    };
+    assert_eq!(mode, expected);
+}

@@ -87,17 +87,15 @@ mod classic {
             "#,
         )
         .unwrap();
-        {
-            const PET_GUID: &str = "Pet-0-0000-00000000-00000-00000";
-            let state = env.state();
-            let mut sim = state.borrow_mut();
-            sim.unit_guid_overrides
-                .insert("pet".into(), PET_GUID.into());
-            sim.current_target.as_mut().unwrap().guid = PET_GUID.into();
-        }
+        let pet: String = env.eval("return UnitGUID('pet')").unwrap();
+        env.state()
+            .borrow_mut()
+            .current_target
+            .as_mut()
+            .unwrap()
+            .guid = pet;
         env.exec(
             r#"
-            assert(UnitGUID('pet') == 'Pet-0-0000-00000000-00000-00000', tostring(UnitGUID('pet')))
             assert(UnitGUID('target') == UnitGUID('pet'), tostring(UnitGUID('target')))
             checkSkills('target', 50, 0, 50, 0, 50, 0)
             checkDefense('target', 50, 0)

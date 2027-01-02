@@ -13,9 +13,9 @@ const CHECK: &str = r#"
             local line = GameTooltip:GetLeftLine(i):GetText()
             assert(line ~= aura, name .. ': aura text in cast tooltip')
             -- The tooltip chooses the word, the getter keeps the code.
-            if line == cast:gsub('|4hour:hrs;', 'hour') then found = true end
+            if cast and line == cast:gsub('|4hour:hrs;', 'hour') then found = true end
         end
-        assert(cast == '' or found, name .. ': missing cast line')
+        assert(cast == nil or found, name .. ': missing cast line')
         A_Admin.ClearBuffs()
         A_Admin.AddBuff(spell, name, 135987, 30, 1, 'player')
         local id = assert(C_UnitAuras.GetUnitAuraBySpellID('player', spell)).auraInstanceID
@@ -39,7 +39,7 @@ fn forever_fix66_breathing_and_cenarion_cast_and_aura_text() {
         local breath = 'Allows the target to breathe underwater for 10 min.'
         check(131, breath, 'Waterbreathing.')
         check(5697, breath, 'Underwater Breathing.')
-        check(30754, '', 'Increases Cenarion Circle reputation gained from killing monsters by 25%.')
+        check(30754, nil, 'Increases Cenarion Circle reputation gained from killing monsters by 25%.')
     "#,
     );
 }

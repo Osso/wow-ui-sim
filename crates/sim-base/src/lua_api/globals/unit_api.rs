@@ -62,7 +62,7 @@ pub fn pet_name(sim: &SimState) -> String {
 /// GetRaidRosterInfo. `target` and `focus` name `player` or `partyN` while the selected unit is
 /// the player or a group member. A named unit gets its lowercase spelling.
 pub fn canonical_unit<'a>(sim: &'a SimState, unit: &'a str) -> &'a str {
-    let unit = resolve_mouseover(sim, unit);
+    let unit = resolve_pointer(sim, unit);
     if is_raid_group(sim) && parse_raid_index(unit) == Some(0) {
         return "player";
     }
@@ -120,6 +120,17 @@ fn raid_token(sim: &SimState, own: &str) -> Option<String> {
     (token != own).then_some(token)
 }
 
+/// The client token of a soft unit. A unit that is only in the list of enemies has none.
+fn own_soft_token<'a>(sim: &SimState, soft: &'a str) -> Option<&'a str> {
+    let Some(guid) = super::targeting_verbs::listed_enemy_guid(sim, soft) else {
+        return Some(soft);
+    };
+    let target = sim.current_target.as_ref();
+    target
+        .is_some_and(|target| target.guid == guid)
+        .then_some("target")
+}
+
 pub fn raid_roster_index(sim: &SimState, unit: &str) -> Option<usize> {
     if !is_raid_group(sim) {
         return None;
@@ -130,11 +141,15 @@ pub fn raid_roster_index(sim: &SimState, unit: &str) -> Option<usize> {
     active_group_member_index(sim, unit).map(|index| index + 2)
 }
 
-/// The unit that `mouseover` names now. It stays `mouseover`, a token with no unit, when the last
-/// scan found no unit under the pointer. Other tokens do not change.
-pub fn resolve_mouseover<'a>(sim: &'a SimState, unit: &'a str) -> &'a str {
-    if !unit.eq_ignore_ascii_case("mouseover") {
-        return unit;
-    }
-    sim.mouseover.unit().unwrap_or(unit)
+/// The unit that `mouseover` or a soft token names now. The token stays, as one with no unit, when the
+/// pointer or the client selects nothing. Other tokens do not change.
+pub fn resolve_pointer<'a>(sim: &'a SimState, unit: &'a str) -> &'a str {
+    let pointed = if unit.eq_ignore_ascii_case("mouseover") {
+        sim.mouseover.unit()
+    } else {
+        sim.soft_targets
+            .unit(unit)
+            .and_then(|soft| own_soft_token(sim, soft))
+    };
+    pointed.unwrap_or(unit)
 }

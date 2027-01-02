@@ -13,6 +13,8 @@ The target mask and the unit of a cast are in [spell class](spell-class.md).
 - [ ] VERIFIED on Mists: the form, the range, a cooldown, the power and combat are checked before the start. If one fails, no cursor starts. INFERRED: their order. A cooldown that ends inside the queue window does not stop the cursor (VERIFIED on Forever and Mists).
 - [ ] The use of an item waits in the same way. The item is not spent before the click.
 
+- [ ] On Retail and PTR a spell for a garrison follower or a mission waits too, and no click in the world ends it ([contract](garrison-spell-targets.md)).
+
 ## A spell for an item
 
 - [ ] A spell whose target mask has an item (0x4010) waits for an item, and an upgrade of an heirloom (0x200000) for the ID of one. Neither looks at the target. `SpellCanTargetItem` and `SpellCanTargetItemID` tell which one waits.
@@ -42,7 +44,8 @@ Corrections of answer 335 to answer 333, B2:
 This order is VERIFIED on Forever and Mists. On Retail and PTR, the steps 2 to 5 are VERIFIED, and the list of the checks in step 4 is INFERRED.
 
 - [ ] 1. The toggle: the click on an active spell cancels it and casts nothing. The old cursor stays. `!Name` has no toggle.
-- [ ] 2. The same spell ends without an event if it is cast or waits, and if the greater of its cooldown and the rest of the running cast is longer than the queue window. The old cursor stays. INFERRED: a repeated use of an item during its cast ends here too, without a look at the window.
+- [ ] 2. The limit of one macro run (VERIFIED on Retail and Forever, answer 710, which narrows answer 335; INFERRED on the other clients): after one sent spell with a global cooldown, a second one in the same run ends without an event, for example with two `/cast` lines. The next run starts new, also while the cooldown runs, and a key and a mouse button do the same. INFERRED: each sent spell of this kind counts, and a refused one does not. A cast outside a macro has no such limit. Test: `tests/targeting_cursor.rs::one_macro_run_sends_one_spell_with_a_global_cooldown`.
+- [ ] 2b. The same spell ends without an event if it is cast or waits, and if the greater of its cooldown and the rest of the running cast is longer than the queue window. The old cursor stays. INFERRED: a repeated use of an item during its cast ends here too, without a look at the window.
 - [ ] 3. The old cast is cancelled with all its events.
 - [ ] 4. The other checks of the new cast. If one fails, the old cursor is gone.
 - [ ] 5. The unit, then the new cursor or the send.
@@ -70,7 +73,9 @@ Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRe
 - [ ] INFERRED: the global cooldown of the spell starts after `START_AUTOREPEAT_SPELL`.
 - [ ] A cast of the active auto repeat during a cooldown that is longer than the queue window: on Mists it ends without an event and the repeat goes on (VERIFIED; INFERRED on Era and Anniversary). On Retail, PTR and Forever it is an ordinary failure, which stops the repeat (INFERRED).
 - [ ] `IsAutoRepeatAction` is true for a slot whose spell, item or macro result is the active auto repeat ([contract](action-repeat-active.md)). The stock button then shows its check mark and flashes.
-- Not modelled: the shots, the need of a wand or a ranged weapon, and the stop of Shoot by another spell.
+- [ ] It needs its weapon, [as each other spell](spell-usability.md): a wand for Shoot, a bow, gun or crossbow for Auto Shot (`SpellEquippedItems`, `data/spell_requirements/`). Without it the cast ends with the error `SPELL_FAILED_EQUIPPED_ITEM_CLASS` and `UNIT_SPELLCAST_FAILED` (INFERRED).
+- [ ] Another spell of the player stops Shoot with `STOP_AUTOREPEAT_SPELL` after its send. Auto Shot goes on, and an item stops neither (INFERRED).
+- Not modelled: the shots.
 
 ## Click
 
@@ -82,13 +87,23 @@ Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRe
 - [ ] `SpellTargetUnit(unit)` is the click. The vendor `SECURE_ACTIONS.target` calls it for a unit button.
 - [ ] INFERRED from the vendor files: `CameraOrSelectOrMoveStop`, which the stock binding of the left button calls, gives the `mouseover` unit. The simulator has no units in the world, so this is the unit of the frame under the pointer. Without one the cast waits on.
 
+## Ground spells
+
+A ground spell has a place in its target mask (`SpellTargetRestrictions.Targets`, value 0x40), such as Blizzard, Rain of Fire and Distract. Retail, PTR and Forever have the bit in their tables.
+
+- [ ] VERIFIED on Mists, INFERRED on the other clients: the cast waits for the place with each target, also with an enemy. The events are `CURSOR_CHANGED`, `CURRENT_SPELL_CAST_CHANGED(false)`, then `UNIT_SPELLCAST_RETICLE_TARGET` with the unit, a nil cast GUID and the spell ID.
+- [ ] A left click on the world sends the cast, which has no unit. The stock functions `CameraOrSelectOrMoveStart` and `CameraOrSelectOrMoveStop` are this click for a script.
+- [ ] VERIFIED on Retail and Forever (answer 718, A): while the cast waits for a place, frames get no `OnMouseDown`, `OnMouseUp`, `OnClick` and `OnEnter`. INFERRED: the click on a frame goes to the world, a frame that has the pointer keeps it, and `OnLeave` comes as usual.
+- [ ] The cancel is the one of the other spells. A right press cancels also above a frame (INFERRED).
+- [ ] VERIFIED on Mists: the unit `cursor` sends the cast at once. INFERRED: `player` and the self-cast key do so too, at the place of the player, and each other unit keeps the cursor.
+
 ## Cancel
 
 - [ ] VERIFIED: `SpellStopTargeting()` returns true if a cast waited. The events are `UNIT_SPELLCAST_RETICLE_CLEAR`, `UNIT_SPELLCAST_FAILED_QUIET`, `CURRENT_SPELL_CAST_CHANGED(true)`, without an error.
 - [ ] INFERRED from the vendor files: Escape, a right click on a unit button and `/stopspelltarget` use it.
 - [ ] VERIFIED: a press of the right button on the world cancels the cast with the same events, and the press goes on. INFERRED: it is the press, not the release, and a frame over the world stops it. `TurnOrActionStop` alone does not cancel (INFERRED).
 - [ ] INFERRED: the legacy `SetSpecialization`, which ends the running cast, cancels the waiting one too.
-- [ ] VERIFIED on Mists and Retail: `UNIT_SPELLCAST_RETICLE_CLEAR` has a nil cast GUID and the spell ID. VERIFIED on Mists: the other events of the cast have one GUID, from the start of the cursor to the send or the end.
+- [ ] VERIFIED on Mists and Retail: `UNIT_SPELLCAST_RETICLE_CLEAR` has a nil cast GUID and the spell ID, and no cast bar ID. VERIFIED on Mists: the other events of the cast have one GUID, from the start of the cursor to the send or the end.
 
 ## Local failure
 
@@ -106,7 +121,8 @@ Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRe
 ## Not modelled
 
 - The limit of one spell with a global cooldown for each key press (VERIFIED on Forever and Mists).
-- Ground spells and `UNIT_SPELLCAST_RETICLE_TARGET`: the client table has no bit for a place.
+- Ground spells on Mists and Era: their client tables do not have the bit for a place yet, so these spells are sent at once.
+- The place itself: the simulator has no world, so each click gives a place, and no place is out of range.
 - Known difference: VERIFIED, a spell with the party-member bit fails locally on Retail, PTR and Forever, and starts the cursor on Mists. The spell table has no such bit. The only spell of a player catalogue with it is Fire Shield of the imp, which the pet casts.
 - Known difference: VERIFIED on Mists and Retail, bit 2048 of attribute word 5 lets a spell with an enemy and a friend in its mask start the cursor. No spell of the Era, Mists, Forever, Retail and PTR tables has the bit and both units.
 - [ ] VERIFIED on Mists (answer 333, B7), on Retail for the event: `CURSOR_CHANGED` comes before each `CURRENT_SPELL_CAST_CHANGED` of the cursor; at the click it comes before the send. VERIFIED on Retail, PTR, Forever and Mists (answer 539): its values are `true, 0, 0` and the present virtual ID, because no cursor content is held, and it comes only if the picture changes. INFERRED on Era and Anniversary.
@@ -121,7 +137,7 @@ Each client with the cursor rules has it, for each spell with `SpellFlag::AutoRe
 - `src/c_api/c_spell/auto_repeat.rs`
 - `src/lua_api/globals/real/shapeshift.rs`: `cancel_active_spell`, the toggle
 - `src/lua_api/globals/real/pet_bar.rs`: `register_world_click`
-- `crates/sim-gui/src/iced_app/mouse.rs`: `press_right_on_world`
+- `crates/sim-gui/src/iced_app/mouse.rs`: `press_right_on_world`, `click_left_on_world`, `frames_ignore_mouse`
 
 ## Tests asserting this spec
 

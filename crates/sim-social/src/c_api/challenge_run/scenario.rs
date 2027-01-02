@@ -1,8 +1,8 @@
-use super::inputs::{array, field};
+use super::inputs::{array, decode, field};
 use crate::client_profile::ACTIVE;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
+    borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set_static,
 };
 use crate::lua_api::state::ScenarioStep;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -118,6 +118,7 @@ pub(super) fn set_criteria(state: &mut LuaState) -> LuaResult<u32> {
         .into_iter()
         .map(|row| decode_criterion(state, row))
         .collect::<LuaResult<Vec<_>>>()?;
+    let spells = decode_spells(state, row)?;
     let step = ScenarioStep {
         step_id: field(state, row, "stepID")?,
         title: field(state, row, "title")?,
@@ -131,6 +132,11 @@ pub(super) fn set_criteria(state: &mut LuaState) -> LuaResult<u32> {
     let old_scenario_id = borrow_state(state)?.scenario.scenario_id;
     update_scenario_metadata(state, row)?;
     let criteria_ids = criteria_ids(&criteria);
+    let has_spells = spells.is_some();
+    if let Some(spells) = spells {
+        let presentation = &mut borrow_state_mut(state)?.scenario_presentation;
+        presentation.step_spells.insert(step.step_id, spells);
+    }
     store_criteria(state, step, criteria)?;
     let criteria_reappear = show_criteria_of_new_scenario(state, old_scenario_id)?;
     let step_changed = active_step(state)? != old_step;
@@ -138,7 +144,21 @@ pub(super) fn set_criteria(state: &mut LuaState) -> LuaResult<u32> {
     if criteria_reappear {
         fire_criteria_shown(state, true)?;
     }
+    if has_spells {
+        dispatch_event_now(state, "SCENARIO_SPELL_UPDATE", &[])?;
+    }
     Ok(0)
+}
+
+/// The optional `spells` array of spell IDs; without it the step keeps its spells.
+fn decode_spells(state: &mut LuaState, row: Val) -> LuaResult<Option<Vec<u32>>> {
+    let value = table_get(state, row, "spells");
+    if value == Val::Nil {
+        return Ok(None);
+    }
+    let ids = array(state, value)?;
+    let ids = ids.into_iter().map(|id| decode(state, id));
+    ids.collect::<LuaResult<Vec<u32>>>().map(Some)
 }
 
 fn criteria_ids(criteria: &[Criterion]) -> Vec<f64> {

@@ -47,13 +47,12 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 fn camera_or_select_or_move_start(state: &mut LuaState) -> LuaResult<u32> {
-    crate::c_api::pet_orders::begin_screen_click(state)?;
+    super::super::combat_verbs::targeting_cursor::press_world(state)?;
     Ok(0)
 }
 
 fn camera_or_select_or_move_stop(state: &mut LuaState) -> LuaResult<u32> {
-    crate::c_api::pet_orders::confirm_screen_click(state)?;
-    super::super::combat_verbs::targeting_cursor::click_world(state)?;
+    super::super::combat_verbs::targeting_cursor::release_world(state)?;
     Ok(0)
 }
 

@@ -75,6 +75,7 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_cast_times::player_cast_time_ms;
 use crate::spell_description_resolver::{client_buffer, resolve_complete_description};
 use crate::spell_lookup as spells;
+use crate::spell_ranges::info_range;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 use sim_data_profile::spell_table::SpellFlag;
@@ -486,11 +487,16 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
 /// UNKNOWN here, so the text is not cut.
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::spell_description_resolver::resolve_description_for_item;
+    use sim_base::c_api::item_spell::c_item::location_item;
+
     let Some(spell_id) = resolve_spell_argument(state, 1).filter(|&id| spells::spell_exists(id))
     else {
         return Ok(0);
     };
-    let text = resolve_complete_description(&*borrow_state(state)?, spell_id);
+    let location = stack_val(state, 2);
+    let item_id = location_item(state, location).map(|(item_id, _)| item_id);
+    let text = resolve_description_for_item(&*borrow_state(state)?, spell_id, item_id);
     let Some(text) = text else {
         return Ok(0);
     };
@@ -539,11 +545,14 @@ pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32)
         return f64::from(*level);
     }
     #[cfg(feature = "retail-12-1-5")]
-    if spellbook_data::find_catalogue_slot(spellbook_data::player_catalogue(sim), spell_id)
-        .is_some()
+    if spellbook_data::book_shows_spell(sim, spell_id)
         && let Some(level) = spellbook_data::learned_level(spell_id)
     {
         return f64::from(level);
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(spell) = crate::class_spellbook::spell(spell_id) {
+        return f64::from(spell.level);
     }
     #[cfg(feature = "client-mists")]
     return crate::class_spellbook::spell(spell_id).map_or(0.0, |spell| f64::from(spell.level));
@@ -607,9 +616,9 @@ fn push_spell_info(state: &mut LuaState, name: &str, spell_id: u32) -> LuaResult
     table_set_static(state, info, "originalIconID", icon_value(spell_id));
     let cast_time = player_cast_time_ms(&*borrow_state(state)?, spell_id);
     table_set_static(state, info, "castTime", Val::Num(f64::from(cast_time)));
-    for field in ["minRange", "maxRange"] {
-        table_set_static(state, info, field, Val::Num(0.0));
-    }
+    let (minimum, maximum) = info_range(&*borrow_state(state)?, spell_id);
+    table_set_static(state, info, "minRange", Val::Num(f64::from(minimum)));
+    table_set_static(state, info, "maxRange", Val::Num(f64::from(maximum)));
     // Explicit simulator policy: presentation is public; resolved identity is not.
     let identity = if rilua::table_security::is_secret_value(state, stack_val(state, 1)) {
         rilua::table_security::wrap_host_secret_number(state, f64::from(spell_id))

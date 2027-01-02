@@ -10,6 +10,9 @@ The queries `IsUsableSpell`, `C_Spell.IsSpellUsable`, `C_SpellBook.IsSpellBookIt
 - [ ] Spell book: `C_SpellBook.IsSpellBookItemUsable` has no vendor caller. INFERRED: a catalogue spell above the level of the player (a future spell) is `(false,false)`, because the player cannot cast it from the book.
 - [ ] Power: a current pool holds less than the lowest price of an applicable cost. A power type without a pool (Holy Power) is never short.
 - [ ] Form: a spell that needs a [form](shapeshift-forms.md) is `(false,false)` while the player is in none of its forms (INFERRED). A change of the active form marks usability.
+- [ ] Combo points: with game rule 112 a finisher needs [the unit that holds the points](forever-combo-points.md) as the target.
+- [ ] Worn item: a spell that needs an item type (`SpellEquippedItems`, [`data/spell_requirements/`](tooltip-spell-requirements.md)) is `(false,false)` while the player wears none of the types, for example Backstab without a dagger. The cast ends with the error `SPELL_FAILED_EQUIPPED_ITEM_CLASS` and `UNIT_SPELLCAST_FAILED` (INFERRED). A change of the worn items marks usability. Test: `a_spell_needs_a_worn_item_of_its_types`.
+- [ ] The default Protection Paladin of Retail and Mists wears a shield, so his seeded bar is usable. A change of the class keeps the worn items: a hunter without a bow cannot use his shots.
 - [ ] A running spell, category or global cooldown does not change the result. INFERRED on Retail and Mists; PTR and Forever follow Retail.
 - [ ] Era, Anniversary and Wrath use the same rule. Native behaviour is UNKNOWN; INFERRED from vendor code: `ActionButton.lua` draws the result as icon color and the cooldown as a separate sweep, and the Wrath spell book grays an icon only for a disabled cooldown record.
 - [ ] A [supplied classification](action-usability-supplied.md) replaces the rule.
@@ -33,7 +36,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 - [ ] The player has three lists (clean room answers 287, 300, 303: VERIFIED on Retail and Mists, INFERRED on PTR and Forever). The known set is stored state: the spells of the class and specialization, committed talents, learned spells, collected mounts, professions and imported bar spells. `C_SpellBook.IsSpellKnown`, spell slots and usability read it. Tests: `tests/known_and_book_spells.rs`.
 - [ ] The name list is each known spell; Retail, PTR, Mists and Forever leave out recipes and the spells with `Attributes_4` value 0x8000, for example Dual Wield (674) and Parry (82242) on Retail (**VERIFIED** Retail and Forever, answer 701, and Mists, answer 275). A spell with only `Attributes_7` value 0x10000 is found (**VERIFIED**, same answers). `CastSpellByName`, macros and the name queries read it, on every client.
-- [ ] The book list is each known spell with a book item: no mount, recipe or imported bar spell, no spell with `Attributes_4` value 0x8000 or `Attributes_7` value 0x10000 (**VERIFIED** Retail and Forever, answer 701), and no spell that another known spell has as its override now. `C_SpellBook.IsSpellInSpellBook` reads it; with its default argument it also finds the current override of a book spell. `CastSpellByID` casts a spell of this list, with overrides, or of the pet, and else does nothing.
+- [ ] The book list is each known spell with a book item: no mount, recipe or imported bar spell, no spell with `Attributes_4` value 0x8000 or `Attributes_7` value 0x10000 (**VERIFIED** Retail and Forever, answer 701), and no spell that another known spell has as its override now. `C_SpellBook.IsSpellInSpellBook` reads it; with its default argument it also finds the current override of a book spell. `CastSpellByID` casts a spell of this list, with overrides, or of the pet, or a spell of the current scenario step (**VERIFIED** on Retail and Mists, answer 303; INFERRED on PTR and Forever), and else does nothing.
 - [ ] The end of a cast of a mount spell mounts the player, see [mount journal lifecycle](mount-journal-lifecycle.md). `CastSpellByName`, a macro line and `UseAction` with the active mount dismount the player without a cast (clean room answer 305: VERIFIED on Retail and Mists, INFERRED elsewhere and for the mount action of a slot). `!Name` and `CastSpellByID` do not make this test. Tests: `tests/known_and_book_spells.rs`.
 - [ ] Era, Anniversary and Wrath have the same known set. `CastSpellByID` has no list check there, and a name also finds a recipe; natively this was not examined.
 - [ ] The global `IsSpellKnown` is native only on Wrath. On the other clients the stock `Blizzard_DeprecatedSpellBook` defines it, together with `IsSpellKnownOrOverridesKnown` and `IsPlayerSpell`.
@@ -65,6 +68,16 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 - [ ] Mists, off specialization tabs: every spell of the specialization, also above the player level, is `SPELL` and `GetSpellAvailableLevel` gives 0 (VERIFIED).
 - [ ] Mists: a spell at or below the player level is known in this model, so no item gives the vendor text "See Trainer". An active specialization spell at or below the level that is not known has no item (INFERRED).
 - [ ] Mists: `GetSpellLevelLearned(spellID)` looks up the spell only, without a book, known spell or level check; without a record it gives 0 (VERIFIED). A supplied learn level is the record when the host gives one.
+- [ ] Retail, PTR, Forever: a spell of the class that the player does not know yet is a `FutureSpell` row with its learn level (`tests/future_spells.rs`):
+  - Each spell of the class with a level that the player does not know, also at or below his level (on Retail and PTR the player of this model knows all of these), and several ranks together; Retail and PTR also a spell of the active specialization above his level (**VERIFIED**, answer 705). The stock book writes "Level N" above the player level, and else "See your trainer".
+  - A spell has no future row when the player knows a later rank of it, over any number of ranks (**VERIFIED**, answer 705). No pair of Retail spells in this book is a case. The links are `SupercedesSpell` of the client table; many ranks of Forever have none.
+  - Forever: the CVar `spellBookHideFutureSpells`, "1" by default, hides all these rows; Retail has no such CVar (**VERIFIED**, answer 705). Its change sends `SPELLS_CHANGED` (**INFERRED**).
+  - The row exists also with `Attributes_7` value 0x10000; only `Attributes_4` value 0x8000 hides it (**VERIFIED**, answer 701).
+  - It is not known, no name finds it, `IsSpellInSpellBook` is false (**VERIFIED**, answers 275, 279, 285), and a cast from the book does nothing.
+  - `FindSpellBookSlotForSpell` finds it only with `includeFutureSpells` (`SpellBookDocumentation.lua`).
+  - Order in each tab, known rows too (**VERIFIED**, answer 705; `the_book_has_the_order_of_the_client`): known before future; a spell above the player level after the other ones, by level; active before passive; name; on Forever the number of the rank; subtext. A profession tab keeps the order of its table, with the opener first. The starting action bar keeps the order of the class table.
+  - A spell of another specialization is a normal row at each level (**VERIFIED** on Mists, answer 193; **INFERRED** here).
+- [ ] `GetSpellBookItemLevelLearned` and `GetSpellLevelLearned` on Forever read the class table, whether the spell is known or not.
 - [ ] Mists: a `FUTURESPELL` is not known, not on the seeded bar, not found by name (VERIFIED code, answer 275), and a cast by ID or slot is refused with `UNIT_SPELLCAST_FAILED` (INFERRED event).
 - [ ] Mists: `C_SpellBook.GetSpellBookItemInfo` and `GetSpellBookItemType` agree with the legacy function. Natively Mists does not register `GetSpellBookItemInfo` (VERIFIED); the simulator still does.
 - [ ] Wrath, Era, Anniversary, Retail, PTR, Forever: every spell book item is `SPELL` or `Spell`. UNKNOWN for Era and Anniversary.
@@ -81,8 +94,8 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 
 ## Known gaps
 
-- Retail, PTR and Forever have no `FutureSpell` rows here. Natively a spell that is not learned yet has a row also with `Attributes_7` value 0x10000, and only `Attributes_4` value 0x8000 hides it (VERIFIED, answer 701).
-- A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). The mount data has no flags, so the simulator leaves out every mount.
+- Retail, PTR, Forever: the book order does not model the spell attribute that turns the passive key off, nor the player flag that turns the level key off (answer 705).
+- [ ] A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). Retail and PTR have 14 of these spells (`action_macros/mount_spells.rs`), Forever has none.
 - The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
 - Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.
 - The override of a talent definition (`overrides_spell_id`) is not read, so a talent spell that replaces another one stays a book item of its own.

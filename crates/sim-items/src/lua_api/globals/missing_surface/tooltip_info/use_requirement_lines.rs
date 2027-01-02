@@ -103,7 +103,12 @@ pub(super) fn skill_text(
     }
 }
 
-fn named_text(state: &mut LuaState, key: &str, name: &str, rank: Option<u32>) -> LuaResult<String> {
+pub(super) fn named_text(
+    state: &mut LuaState,
+    key: &str,
+    name: &str,
+    rank: Option<u32>,
+) -> LuaResult<String> {
     let format = required_text(state, key)?;
     let mut values = vec![create_string(state, name)];
     values.extend(rank.map(|rank| Val::Num(f64::from(rank))));
@@ -115,8 +120,12 @@ pub fn has_skill(sim: &SimState, skill: &SkillRequirement) -> bool {
     if skill.is_riding {
         return has_riding_skill(sim, skill.rank.max(1));
     }
-    let rank = listed_rank(sim, skill).or_else(|| profession_rank(sim, skill.line));
-    rank.is_some_and(|rank| i64::from(rank) >= i64::from(skill.rank))
+    skill_rank(sim, skill).is_some_and(|rank| i64::from(rank) >= i64::from(skill.rank))
+}
+
+/// The rank of the player in a skill other than riding, `None` without the skill.
+pub(super) fn skill_rank(sim: &SimState, skill: &SkillRequirement) -> Option<i32> {
+    listed_rank(sim, skill).or_else(|| profession_rank(sim, skill.line))
 }
 
 /// The rank in the skill list of the character.

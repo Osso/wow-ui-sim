@@ -26,6 +26,7 @@
 //! - `HasNeverActivatedAnyEssences() → bool`
 //! - `GetEssenceHyperlink(essenceID, rank) → string|nil`
 
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::c_api::{ensure_namespace, global_val};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::call_function_state;
@@ -34,7 +35,7 @@ use crate::lua_api::methods::{
     table_set_num,
 };
 use crate::lua_api::state_types::{AzeriteEssenceInfo, AzeriteEssenceMilestoneInfo};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -126,8 +127,15 @@ fn ordered_essences(state: &LuaState) -> LuaResult<Vec<AzeriteEssenceInfo>> {
     Ok(out)
 }
 
+/// VERIFIED on Retail for `GetMilestoneEssence` (answer 350, 5): a signed 32-bit number. INFERRED for
+/// the other functions, which have the same documented type.
+fn read_id(state: &LuaState, index: i32, usage: &str) -> LuaResult<i32> {
+    Ok(read_usage_number(state, index, NumberKind::Int32, usage)? as i32)
+}
+
 fn get_essence_info(state: &mut LuaState) -> LuaResult<u32> {
-    let essence_id = i32::from_stack(state, 1)?;
+    const USAGE: &str = "Usage: local info = C_AzeriteEssence.GetEssenceInfo(essenceID)";
+    let essence_id = read_id(state, 1, USAGE)?;
     let Some(essence) = borrow_state(state)?
         .azerite_essence
         .essences
@@ -143,7 +151,9 @@ fn get_essence_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_milestone_essence(state: &mut LuaState) -> LuaResult<u32> {
-    let milestone_id = i32::from_stack(state, 1)?;
+    const USAGE: &str =
+        "Usage: local essenceID = C_AzeriteEssence.GetMilestoneEssence(milestoneID)";
+    let milestone_id = read_id(state, 1, USAGE)?;
     let active = {
         borrow_state(state)?
             .azerite_essence
@@ -157,7 +167,8 @@ fn get_milestone_essence(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_milestone_info(state: &mut LuaState) -> LuaResult<u32> {
-    let milestone_id = i32::from_stack(state, 1)?;
+    const USAGE: &str = "Usage: local info = C_AzeriteEssence.GetMilestoneInfo(milestoneID)";
+    let milestone_id = read_id(state, 1, USAGE)?;
     let Some(milestone) = find_milestone(state, milestone_id)? else {
         state.push(Val::Nil);
         return Ok(1);
@@ -168,7 +179,8 @@ fn get_milestone_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_milestone_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let milestone_id = i32::from_stack(state, 1)?;
+    const USAGE: &str = "Usage: local spellID = C_AzeriteEssence.GetMilestoneSpell(milestoneID)";
+    let milestone_id = read_id(state, 1, USAGE)?;
     let Some(milestone) = find_milestone(state, milestone_id)? else {
         state.push(Val::Nil);
         return Ok(1);
@@ -201,7 +213,8 @@ fn has_pending_activation_essence(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_pending_activation_essence(state: &mut LuaState) -> LuaResult<u32> {
-    let new_id = i32::from_stack(state, 1)?;
+    const USAGE: &str = "Usage: C_AzeriteEssence.SetPendingActivationEssence(essenceID)";
+    let new_id = read_id(state, 1, USAGE)?;
     let previous = {
         let mut sim = borrow_state_mut(state)?;
         let prev = sim.azerite_essence.pending_activation_essence;
@@ -241,8 +254,9 @@ fn fire_pending_changed(
 }
 
 fn activate_essence(state: &mut LuaState) -> LuaResult<u32> {
-    let essence_id = i32::from_stack(state, 1)?;
-    let milestone_id = i32::from_stack(state, 2)?;
+    const USAGE: &str = "Usage: C_AzeriteEssence.ActivateEssence(essenceID, milestoneID)";
+    let essence_id = read_id(state, 1, USAGE)?;
+    let milestone_id = read_id(state, 2, USAGE)?;
     let activation = try_activate_essence(state, essence_id, milestone_id)?;
     let Some(rank) = activation else {
         state.push(Val::Bool(false));
@@ -290,8 +304,10 @@ fn try_activate_essence(
 }
 
 fn can_activate_essence(state: &mut LuaState) -> LuaResult<u32> {
-    let essence_id = i32::from_stack(state, 1)?;
-    let milestone_id = i32::from_stack(state, 2)?;
+    const USAGE: &str =
+        "Usage: local canActivate = C_AzeriteEssence.CanActivateEssence(essenceID, milestoneID)";
+    let essence_id = read_id(state, 1, USAGE)?;
+    let milestone_id = read_id(state, 2, USAGE)?;
     let allowed = essence_activation_allowed(state, essence_id, milestone_id)?;
     state.push(Val::Bool(allowed));
     Ok(1)
@@ -355,7 +371,8 @@ fn hide_azerite_essence_panel(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn unlock_milestone(state: &mut LuaState) -> LuaResult<u32> {
-    let milestone_id = i32::from_stack(state, 1)?;
+    const USAGE: &str = "Usage: C_AzeriteEssence.UnlockMilestone(milestoneID)";
+    let milestone_id = read_id(state, 1, USAGE)?;
     let unlocked = {
         let mut sim = borrow_state_mut(state)?;
         match sim
@@ -392,8 +409,9 @@ fn has_never_activated_any_essences(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_essence_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
-    let essence_id = i32::from_stack(state, 1)?;
-    let rank = i32::from_stack(state, 2)?;
+    const USAGE: &str = "Usage: local link = C_AzeriteEssence.GetEssenceHyperlink(essenceID, rank)";
+    let essence_id = read_id(state, 1, USAGE)?;
+    let rank = read_id(state, 2, USAGE)?;
     let Some(essence) = borrow_state(state)?
         .azerite_essence
         .essences

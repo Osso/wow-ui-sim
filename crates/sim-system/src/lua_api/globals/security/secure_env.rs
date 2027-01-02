@@ -4,8 +4,8 @@
 //! 39-name native base, then `mark_secure` retargets secure addon chunks to it.
 //! Table-valued base entries are shallow-copied. This is not a full `_G` copy
 //! or a live overlay; later globals need secure registration or secure file
-//! execution to appear in the table. Only Retail 12.1.5 keeps this strict
-//! base; other profiles then receive master's temporary `_G` snapshot
+//! execution to appear in the table. Retail 12.1.5 and Forever keep this
+//! strict base; other profiles then receive master's temporary `_G` snapshot
 //! (`workarounds::temporary::secure_env_global_snapshot`).
 
 use rilua::vm::state::LuaState;
@@ -243,15 +243,15 @@ pub fn log_secure_nil_reads(lua: &mut rilua::Lua) -> LuaResult<()> {
     lua.exec(LOG_SECURE_NIL_READS_LUA)
 }
 
-/// Create the temporary full-snapshot proxy used by Retail 12.1.5 secure replays
+/// Create the temporary full-snapshot proxy used by the secure replays of Retail 12.1.5 and Forever
 /// and generated chunks. Other profiles use `__secureenv` directly.
 ///
 /// Non-control reads prefer live secureenv values. Names absent there retain
 /// snapshot behavior; assignments publish to the strict secure environment.
-// temporary: lt-635e. Retail 12.1.5 only; other profiles replay directly in
+// temporary: lt-635e. Retail 12.1.5 and Forever only; other profiles replay directly in
 // secureenv, as on master (their native behavior is UNKNOWN).
 pub fn create_secure_replay_environment(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return Ok(());
     }
     if matches!(
@@ -277,11 +277,11 @@ pub fn create_secure_replay_environment(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 /// Environment for secure replays and generated secure chunks: the lt-635e
-/// replay proxy on Retail 12.1.5, `__secureenv` itself elsewhere (master).
+/// replay proxy on Retail 12.1.5 and Forever, `__secureenv` itself elsewhere (master).
 pub fn secure_replay_env_table(
     state: &mut LuaState,
 ) -> LuaResult<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::has_secure_publication_table() {
         return secure_env_table(state);
     }
     match registry_get(state, "__secureenv_replay") {

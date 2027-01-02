@@ -1,6 +1,7 @@
 #![cfg(feature = "client-wowforever")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::BagItem;
 use wow_ui_sim::screen::ScreenKind;
 
 #[test]
@@ -45,4 +46,45 @@ fn forever_reagents_from_bank_allowed_reads_player_and_restriction_state() {
         "assert(ReagentsFromBankAllowed() == true, 'active restriction follows permission bit')",
     )
     .expect("active restriction allows the set permission bit");
+}
+
+const WATER_BREATHING: u32 = 131;
+const REAGENT: u32 = 31001;
+
+fn add_stack(env: &WowLuaEnv, bag: i32, stack_count: i32) {
+    let item = BagItem {
+        owned_identity: None,
+        item_id: REAGENT,
+        stack_count,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+    };
+    env.state().borrow_mut().bag_items.insert((bag, 1), item);
+}
+
+#[test]
+fn a_spell_counts_bank_reagents_only_while_the_player_can_use_them() {
+    let env = WowLuaEnv::new().unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.spell_cast_context_is_null = Some(false);
+        sim.bag_items.clear();
+        sim.spell_reagent_pairs
+            .insert(WATER_BREATHING, vec![(REAGENT as i32, 1)]);
+    }
+    add_stack(&env, 0, 2);
+    // The first tab of the character bank.
+    add_stack(&env, 6, 5);
+    let counts = || {
+        env.eval::<(bool, i32)>("return ReagentsFromBankAllowed(), C_Spell.GetSpellCastCount(131)")
+            .unwrap()
+    };
+    assert_eq!(counts(), (false, 2), "the start rules restrict the bank");
+    env.state().borrow_mut().bank_reagent_object = Some(true);
+    assert_eq!(counts(), (true, 7), "the player has the permission");
+    env.state().borrow_mut().bank_reagent_object = Some(false);
+    env.exec("A_Admin.SetGameRule('CraftFromBankRestricted', nil)")
+        .unwrap();
+    assert_eq!(counts(), (true, 7), "no rule restricts the bank");
 }

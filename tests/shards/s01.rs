@@ -449,6 +449,9 @@ mod forever_panel_state;
 #[path = "../forever_profession_quality_consumer.rs"]
 mod forever_profession_quality_consumer;
 
+#[path = "../forever_secure_publication.rs"]
+mod forever_secure_publication;
+
 #[path = "../forever_startup_services.rs"]
 mod forever_startup_services;
 
@@ -466,6 +469,9 @@ mod frame_level_helpers;
 
 #[path = "../friend_list_ignore_consumer.rs"]
 mod friend_list_ignore_consumer;
+
+#[path = "../future_spells.rs"]
+mod future_spells;
 
 #[path = "../garrison_combat_ally.rs"]
 mod garrison_combat_ally;
@@ -863,6 +869,9 @@ mod social_probes;
 
 #[path = "../spacing_roundtrip.rs"]
 mod spacing_roundtrip;
+
+#[path = "../spell_book_flyouts.rs"]
+mod spell_book_flyouts;
 
 #[path = "../spell_flyout_legacy_boundary.rs"]
 mod spell_flyout_legacy_boundary;

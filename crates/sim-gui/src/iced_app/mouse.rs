@@ -7,8 +7,8 @@ use rilua::{LuaApiMut, Val};
 use super::app::App;
 use super::hyperlink_input::PointedLink;
 use super::mouse_drag::{
-    SliderDragTrack, active_motion_drag_frame, apply_sizing, find_drag_script_target,
-    moving_drag_anchor_update, reanchor_moving_drag_frame, sizing_drag_update,
+    SliderDragTrack, apply_sizing, find_drag_script_target, moving_drag_anchor_update,
+    reanchor_moving_drag_frame, sizing_drag_update,
 };
 use super::state::SecondaryButton;
 pub(crate) use wow_ui_sim::widget::frame_click_registration_matches;
@@ -150,10 +150,9 @@ impl App {
     fn update_active_drag_motion(&self, dx: f32, dy: f32) -> bool {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
-        let Some(active_drag_id) = state.active_drag_frame else {
+        let Some(drag_id) = state.active_motion_frame else {
             return false;
         };
-        let drag_id = active_motion_drag_frame(&state, active_drag_id);
         let screen_size = self.screen_size.get();
 
         state.ensure_layout_rects();
@@ -182,11 +181,14 @@ impl App {
     }
 
     /// `motion` is true if the pointer moved, false for a hit test at rest.
-    fn update_hovered_frame(&mut self, pos: Point, motion: bool) {
+    pub(super) fn update_hovered_frame(&mut self, pos: Point, motion: bool) {
         self.sync_pointer_focus();
         self.links_stale.set(false);
-        let link = self.hovered_link_at(pos);
+        // A frame that has the pointer keeps it, and no other frame gets it.
+        let only_old = self.frames_ignore_mouse();
+        let link = self.hovered_link_at(pos).filter(|_| !only_old);
         let new_hovered = self.hover_target(pos, link.as_ref());
+        let new_hovered = new_hovered.filter(|id| !only_old || self.hovered_frame == Some(*id));
         if new_hovered != self.hovered_frame {
             self.fire_hover_transition(new_hovered, motion);
         }
@@ -270,6 +272,10 @@ impl App {
         self.sync_mouse_position(pos);
         self.set_mouse_button_state("LeftButton", true);
         let (hit_frame, on_link) = self.press_target(pos, 0, "LeftButton");
+        self.left_press_on_world = hit_frame.is_none() && !on_link;
+        if self.left_press_on_world {
+            self.click_left_on_world(true);
+        }
 
         // Focus/unfocus EditBox on click. A click on a link keeps the focus, so
         // that its handler can put the link in the focused chat line.
@@ -300,7 +306,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         if self.drag_button.is_none() {
-            state.set_active_drag_frame(None);
+            state.end_mouse_drag();
         }
         let slider = state
             .widgets
@@ -348,6 +354,9 @@ impl App {
         let (was_dragging, drag_source) = self.take_left_drag_state();
         let (link, released_on) = self.release_target(pos, "LeftButton");
         let had_cursor_item = self.cursor_holds_item();
+        if std::mem::take(&mut self.left_press_on_world) {
+            self.click_left_on_world(false);
+        }
 
         if was_dragging {
             self.last_button_click = None;
@@ -383,7 +392,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         if self.drag_button.is_none() {
-            state.set_active_drag_frame(None);
+            state.end_mouse_drag();
         }
         state.set_active_slider_thumb_drag_frame(None);
         (was_dragging, drag_source)
@@ -398,12 +407,15 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         let source = state.active_drag_frame;
-        state.set_active_drag_frame(None);
+        state.end_mouse_drag();
         (true, source)
     }
 
     fn dispatch_left_mouse_release(&mut self, click_target: Option<u64>) {
-        let Some(frame_id) = self.mouse_down_frame else {
+        let pressed = self
+            .mouse_down_frame
+            .filter(|_| !self.frames_ignore_mouse());
+        let Some(frame_id) = pressed else {
             self.last_button_click = None;
             return;
         };
@@ -446,6 +458,10 @@ impl App {
     /// The frame that takes the press of `button` at `pos`, and whether it is on
     /// a link. `slot` remembers that link for the release.
     fn press_target(&mut self, pos: Point, slot: usize, button: &str) -> (Option<u64>, bool) {
+        if self.frames_ignore_mouse() {
+            self.pressed_links[slot] = None;
+            return (None, false);
+        }
         let link = self.clicked_link_at(pos);
         self.pressed_links[slot] = link.as_ref().map(PointedLink::click_key);
         let target = self.button_target(link.as_ref(), pos, button, true);
@@ -459,7 +475,7 @@ impl App {
         pos: Option<Point>,
         button: &str,
     ) -> (Option<PointedLink>, Option<u64>) {
-        let Some(pos) = pos else {
+        let Some(pos) = pos.filter(|_| !self.frames_ignore_mouse()) else {
             return (None, None);
         };
         let link = self.clicked_link_at(pos);
@@ -634,6 +650,19 @@ impl App {
         self.fire_propagated_mouse_script(frame_id, &env, name, &button_val, true);
     }
 
+    /// A spell waits for a place on the ground: a click on a frame is a click on the ground below it. VERIFIED: the
+    /// frame gets no script (clean room answer 718, A); INFERRED: the world gets the click.
+    fn frames_ignore_mouse(&self) -> bool {
+        self.env.borrow().frames_ignore_mouse()
+    }
+
+    fn click_left_on_world(&mut self, down: bool) {
+        if let Err(error) = self.env.borrow().click_left_on_world(down) {
+            eprintln!("[mouse] left click on the world: {error}");
+        }
+        self.flush_post_script_updates();
+    }
+
     fn press_right_on_world(&mut self) {
         if let Err(error) = self.env.borrow().press_right_on_world() {
             eprintln!("[mouse] right press on the world: {error}");
@@ -678,7 +707,7 @@ impl App {
                 && self.frame_clicks_on_edge(frame_id, name, false)
         });
         let double_click = self.record_button_release(click, button.to_iced());
-        if let Some(frame_id) = pressed {
+        if let Some(frame_id) = pressed.filter(|_| !self.frames_ignore_mouse()) {
             self.fire_secondary_release(frame_id, name, click.map(|_| double_click));
         }
         self.click_link(link.filter(|_| can_click), button.link_slot(), name);

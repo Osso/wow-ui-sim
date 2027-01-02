@@ -16,10 +16,9 @@ const FLYOUTS: &str = r#"
 #[test]
 fn flyout_index_and_count_follow_supplied_order() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        "assert(C_Flyout.GetNumFlyouts() == 0); assert(select('#', C_Flyout.GetFlyoutID(1)) == 0)",
-    )
-    .unwrap();
+    // Without rows of the host the list has the flyouts of the client tables.
+    env.exec("count, first = C_Flyout.GetNumFlyouts(), C_Flyout.GetFlyoutID(1); assert(count > 2 and first)")
+        .unwrap();
     env.exec(FLYOUTS).unwrap();
     env.exec(
         r#"
@@ -28,7 +27,7 @@ fn flyout_index_and_count_follow_supplied_order() {
         assert(select('#', C_Flyout.GetFlyoutID(3)) == 0)
         assert(GetNumFlyouts() == 2 and GetFlyoutID(2) == 17 and select('#', GetFlyoutID(3)) == 0)
         A_Admin.SetSpellFlyouts({})
-        assert(C_Flyout.GetNumFlyouts() == 0 and C_Flyout.GetFlyoutID(1) == nil)
+        assert(C_Flyout.GetNumFlyouts() == count and C_Flyout.GetFlyoutID(1) == first)
     "#,
     )
     .unwrap();

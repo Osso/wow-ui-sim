@@ -239,7 +239,7 @@ fn reset_level(level: i32) -> i32 {
 }
 
 /// WM97b step 9: apply each following era curve through and including the target.
-fn convert_eras(
+pub(super) fn convert_eras(
     accumulator: &Accumulator,
     scaling: &ItemScaling,
     level: i32,

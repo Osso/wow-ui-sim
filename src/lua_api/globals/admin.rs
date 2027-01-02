@@ -738,6 +738,8 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
         builder
     };
     let builder = super::real::unit_threat::register_admin(builder)?;
+    let builder =
+        sim_combat::lua_api::globals::real::heal_prediction_inputs::register_admin(builder)?;
     #[cfg(any(feature = "client-wowforever", vanilla_client_api))]
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
@@ -906,6 +908,10 @@ fn register_targeting_party(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetTarget", set_target)?
         .set_function("SetTargetInteractable", set_target_interactable)?
         .set_function("SetTargetLoose", super::targeting_verbs::set_target_loose)?
+        .set_function(
+            "SetSoftTargets",
+            sim_combat::lua_api::globals::targeting_verbs::set_soft_targets,
+        )?
         .set_function("ClearTarget", clear_target)?
         .set_function("SetFocus", set_focus)?
         .set_function("ClearFocus", clear_focus)?
@@ -1355,6 +1361,7 @@ const COLLECTIONS_PVP_FUNCTIONS: &[(&str, RustFn)] = &[
     ("JoinGuild", join_guild),
     ("ClearGuild", super::guild_verbs::guild_leave),
     ("LeaveGuild", super::guild_verbs::guild_leave),
+    ("SignGuildCharter", sim_social::c_api::guild_charter::sign),
 ];
 
 fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {

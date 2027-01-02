@@ -29,6 +29,7 @@ pub const FIRST_TIER: i32 = 1;
 #[derive(Default)]
 struct Artifact {
     art: ArtifactArtInfo,
+    specialization: u32,
     category: i32,
     sets: Vec<ArtifactAppearanceSetInfo>,
     appearances: Vec<Appearance>,
@@ -99,6 +100,7 @@ fn read_artifact(cells: &[&str]) -> Artifact {
             spell_visual_kit_id: number(cells[10]),
             texture_kit: cells[11].to_string(),
         },
+        specialization: number(cells[6]),
         category: number(cells[8]),
         ..Artifact::default()
     }
@@ -179,6 +181,18 @@ pub fn view(item_id: u32, item: &ItemInfo, equipped: bool) -> Option<ViewedArtif
         relic_slots: relic_slots(item),
         ..ViewedArtifactState::default()
     })
+}
+
+/// The specialization that the artifact is for, `None` without one.
+pub fn required_specialization(artifact_id: u32) -> Option<u32> {
+    let artifact = CATALOG.artifacts.get(&artifact_id)?;
+    (artifact.specialization != 0).then_some(artifact.specialization)
+}
+
+/// Whether the client has disabled the artifact.
+pub fn is_disabled_artifact(artifact_id: u32) -> bool {
+    let artifact = CATALOG.artifacts.get(&artifact_id);
+    artifact.is_some_and(is_disabled)
 }
 
 fn is_disabled(artifact: &Artifact) -> bool {

@@ -14,14 +14,16 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use sim_items::c_api::c_tooltip_info_aura_instance::authenticate_arguments;
-#[cfg(ptr_forever_api)]
+#[cfg(feature = "client-ptr")]
 pub(crate) use sim_items::c_api::c_tooltip_info_aura_instance::link_secure_table;
 
 /// Publish getters into the profile's native `C_TooltipInfo` namespace.
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     match crate::client_profile::ACTIVE {
-        crate::client_profile::ClientProfile::Retail => {
-            // VERIFIED on Retail and PTR 12.1.7: the registration marks this getter secure-only.
+        crate::client_profile::ClientProfile::Retail
+        | crate::client_profile::ClientProfile::WowForever => {
+            // VERIFIED on Retail, Forever and PTR 12.1.7: the registration marks this getter
+            // secure-only.
             super::register_namespace_function_with_flags(
                 state,
                 "C_TooltipInfo",
@@ -30,8 +32,7 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
                 2,
             )?;
         }
-        crate::client_profile::ClientProfile::Ptr
-        | crate::client_profile::ClientProfile::WowForever => {
+        crate::client_profile::ClientProfile::Ptr => {
             let secure = super::ensure_secure_namespace(state, "C_TooltipInfo")?;
             table_set_rust_fn_unpaired(state, secure, "GetUnitPrivateAura", get_private_aura)?;
         }

@@ -1,5 +1,6 @@
 //! Catalog-backed active outfit selection shared by secure actions and /outfit.
 
+use crate::c_api::transmog_availability::stops_outfit_actions;
 #[cfg(feature = "retail-12-0-5")]
 use crate::lua_api::globals::security::resolve_cmd_option_with_explicit_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -29,6 +30,9 @@ fn get_active_outfit_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn change_to_outfit(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     let index = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let toggle = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     let Val::Num(index) = index else {
@@ -62,6 +66,9 @@ fn apply_outfit_index(state: &mut LuaState, index: f64, allow_remove: bool) -> L
 }
 
 fn clear_outfit(state: &mut LuaState) -> LuaResult<u32> {
+    if stops_outfit_actions(state)? {
+        return Ok(0);
+    }
     clear_active_outfit(state)?;
     Ok(0)
 }

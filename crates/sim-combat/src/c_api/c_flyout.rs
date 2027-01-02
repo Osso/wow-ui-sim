@@ -1,8 +1,11 @@
-//! The spell flyout catalog that the host supplies, with the count and the ID by index.
+//! The spell flyouts: those of the host, else those of the class tables. See
+//! `docs/specs/spell-book-flyouts.md`.
 
 #[cfg(ptr_forever_api)]
 pub mod structured;
 
+use crate::lua_api::SimState;
+use crate::lua_api::globals::spellbook_data::flyouts;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get, val_to_string};
 use crate::lua_api::state::{SpellFlyoutInfo, SpellFlyoutSlot};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
@@ -20,21 +23,28 @@ pub fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetSpellFlyouts", replace_catalog)
 }
 
+/// The flyouts of the host, else all rows of the table (INFERRED: also those of other classes, which
+/// are not known).
+fn order(sim: &SimState) -> Vec<u32> {
+    if sim.spell_flyout_order.is_empty() {
+        flyouts::all().iter().map(|flyout| flyout.id).collect()
+    } else {
+        sim.spell_flyout_order.clone()
+    }
+}
+
 pub fn num_flyouts(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.spell_flyout_order.len();
+    let count = order(&*borrow_state(state)?).len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
 
 pub fn flyout_id(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)?;
-    let id = {
-        let sim = borrow_state(state)?;
-        index
-            .checked_sub(1)
-            .and_then(|i| sim.spell_flyout_order.get(i as usize))
-            .copied()
-    };
+    let ids = order(&*borrow_state(state)?);
+    let id = index
+        .checked_sub(1)
+        .and_then(|i| ids.get(i as usize).copied());
     let Some(id) = id else { return Ok(0) };
     state.push(Val::Num(f64::from(id)));
     Ok(1)

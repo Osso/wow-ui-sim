@@ -8,6 +8,7 @@ use crate::c_api::classic_professions::list::{List, Row};
 use crate::c_api::classic_professions::trainer::{self, Filters};
 use crate::lua_api::state::SimState;
 use crate::spell_lookup::get_spell;
+use sim_base::spell_auto_place::Placement;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::LazyLock;
 
@@ -187,8 +188,8 @@ pub fn first_available(sim: &SimState) -> Option<u32> {
         .map(|entry| entry.spell)
 }
 
-/// Pay for an available service and learn its spell. Returns the slots of `learn_spell`.
-pub fn learn(sim: &mut SimState, entry: &ClassSpell) -> Option<Vec<u32>> {
+/// Pay for an available service and learn its spell. Returns the result of `learn_spell`.
+pub fn learn(sim: &mut SimState, entry: &ClassSpell) -> Option<Placement> {
     let price = i64::from(cost(entry));
     if service_type(sim, entry) != "available" || sim.player.money < price {
         return None;

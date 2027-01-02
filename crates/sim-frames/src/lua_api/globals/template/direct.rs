@@ -13,7 +13,7 @@ pub mod node_flags;
 pub mod xml_region_anchor;
 pub(crate) use node_flags::apply_node_flags;
 
-pub use frame_level::{apply_xml_frame_level, apply_xml_frame_strata};
+pub use frame_level::{apply_template_node_level, apply_xml_frame_level, apply_xml_frame_strata};
 
 use crate::lua_api::frame::methods::widgets::store_slider_step;
 use crate::lua_api::methods::{

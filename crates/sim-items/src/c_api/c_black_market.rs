@@ -12,11 +12,14 @@ use crate::c_api::c_player_interaction_manager::{
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 // INFERRED (R88em; native evidence pending): simulator bid-result codes.
+/// The answer to `RequestItems`.
+const LIST_EVENT: &str = "BLACK_MARKET_ITEM_UPDATE";
 const BID_RESULT_SUCCESS: u32 = 0;
 const BID_RESULT_BELOW_MINIMUM: u32 = 1;
 const BID_RESULT_MARKET_NOT_FOUND: u32 = 2;
@@ -58,7 +61,7 @@ fn set_black_market_state(state: &mut LuaState) -> LuaResult<u32> {
     })?;
     validate_state(&supplied)?;
     if replace_open_list(state, &supplied)? {
-        dispatch_event_now(state, "BLACK_MARKET_ITEM_UPDATE", &[])?;
+        dispatch_event_now(state, LIST_EVENT, &[])?;
         return Ok(0);
     }
     // INFERRED: another mode is another NPC. The client closes the first market before it opens
@@ -74,8 +77,7 @@ fn replace_open_list(state: &LuaState, supplied: &BlackMarketState) -> LuaResult
     if !market.interaction_open || market.view_only != supplied.view_only {
         return Ok(false);
     }
-    market.items.clone_from(&supplied.items);
-    market.hot_item_market_id = supplied.hot_item_market_id;
+    market.replace_list(supplied);
     Ok(true)
 }
 
@@ -116,8 +118,9 @@ fn close(state: &mut LuaState) -> LuaResult<u32> {
 fn request_items(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let now = sim.clock_elapsed();
-    if sim.black_market.accept_request(now) {
-        sim.events.push_simple("BLACK_MARKET_ITEM_UPDATE");
+    let answer_waits = answer_waits(&sim);
+    if sim.black_market.accept_request(now, answer_waits) {
+        sim.events.push_simple(LIST_EVENT);
     }
     Ok(0)
 }
@@ -198,13 +201,23 @@ fn is_view_only(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn answer_waits(sim: &SimState) -> bool {
+    let mut events = sim.events.pending().iter();
+    events.any(|event| event.name == LIST_EVENT)
+}
+
+/// The list that the client has. None: no open market.
+fn known_items(sim: &SimState) -> Option<&[BlackMarketItem]> {
+    let market = &sim.black_market;
+    market
+        .interaction_open
+        .then(|| market.known_items(answer_waits(sim)))
+}
+
 fn get_num_items(state: &mut LuaState) -> LuaResult<u32> {
-    let item_count = {
-        let market = &borrow_state(state)?.black_market;
-        if !market.interaction_open {
-            return Ok(0);
-        }
-        market.items.len()
+    let count = known_items(&*borrow_state(state)?).map(<[_]>::len);
+    let Some(item_count) = count else {
+        return Ok(0);
     };
     state.push(Val::Num(item_count as f64));
     Ok(1)
@@ -213,11 +226,8 @@ fn get_num_items(state: &mut LuaState) -> LuaResult<u32> {
 fn get_hot_item(state: &mut LuaState) -> LuaResult<u32> {
     let item = {
         let sim = borrow_state(state)?;
-        let market = &sim.black_market;
-        if !market.interaction_open {
-            return Ok(0);
-        }
-        market.hot_item().cloned()
+        let id = sim.black_market.hot_item_market_id;
+        find_known(&sim, |item| Some(item.market_id) == id)
     };
     let Some(item) = item else { return Ok(0) };
     push_item_info(state, &item);
@@ -226,18 +236,7 @@ fn get_hot_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_item_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let market_id = u32::from_stack(state, 1)?;
-    let item = {
-        let sim = borrow_state(state)?;
-        let market = &sim.black_market;
-        if !market.interaction_open {
-            return Ok(0);
-        }
-        market
-            .items
-            .iter()
-            .find(|item| item.market_id == market_id)
-            .cloned()
-    };
+    let item = find_known(&*borrow_state(state)?, |item| item.market_id == market_id);
     push_optional_item_info(state, item)
 }
 
@@ -245,16 +244,19 @@ fn get_item_info_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = u32::from_stack(state, 1)?;
     let item = {
         let sim = borrow_state(state)?;
-        let market = &sim.black_market;
-        if !market.interaction_open {
-            return Ok(0);
-        }
-        index
-            .checked_sub(1)
-            .and_then(|index| market.items.get(index as usize))
-            .cloned()
+        let place = index.checked_sub(1).map(|index| index as usize);
+        let items = known_items(&sim).unwrap_or_default();
+        place.and_then(|place| items.get(place)).cloned()
     };
     push_optional_item_info(state, item)
+}
+
+fn find_known(
+    sim: &SimState,
+    is_wanted: impl Fn(&BlackMarketItem) -> bool,
+) -> Option<BlackMarketItem> {
+    let items = known_items(sim).unwrap_or_default();
+    items.iter().find(|item| is_wanted(item)).cloned()
 }
 
 fn push_optional_item_info(state: &mut LuaState, item: Option<BlackMarketItem>) -> LuaResult<u32> {

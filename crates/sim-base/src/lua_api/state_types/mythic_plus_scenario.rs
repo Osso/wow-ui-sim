@@ -251,7 +251,26 @@ pub struct ProvingGroundsWave {
     pub duration_seconds: f64,
 }
 
+impl ScenarioPresentation {
+    /// The spells of the current step; none outside a scenario.
+    pub fn current_spells(&self, scenario: &ScenarioState) -> &[u32] {
+        let step = scenario.active_step();
+        step.and_then(|step| self.step_spells.get(&step.step_id))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
 impl ScenarioState {
+    /// The record of the current step; `None` outside a scenario.
+    pub fn active_step(&self) -> Option<&ScenarioStep> {
+        let current = self.in_scenario.then_some(self.current_step)?;
+        self.step(current)
+    }
+
+    pub fn step(&self, step_id: i32) -> Option<&ScenarioStep> {
+        self.steps.iter().find(|step| step.step_id == step_id)
+    }
+
     /// The stages in their order: the steps but the bonus steps, by step ID.
     pub fn stage_ids(&self) -> Vec<i32> {
         let stages = self.steps.iter().filter(|step| !step.is_bonus_step);

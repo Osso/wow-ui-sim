@@ -77,11 +77,19 @@ pub(crate) fn action_spell(
 
 /// The unit of a spell without a named unit, for the range and for the cast. VERIFIED on Retail,
 /// Mists, PTR and Forever (clean room answer 328, A): the key of the modified click `SELFCAST` gives a
-/// helpful spell to the player, also with a friendly target. `autoSelfCast` has no part in it.
+/// helpful spell to the player, also with a friendly target. Without a friendly target, the soft friend is
+/// before the other target. `autoSelfCast` has no part in it.
 pub(crate) fn default_unit(state: &mut LuaState, spell: u32) -> LuaResult<&'static str> {
-    let to_player =
-        spell_target_type(spell) == SpellTargetType::Helpful && is_self_cast_key_down(state)?;
-    Ok(if to_player { "player" } else { "target" })
+    if spell_target_type(spell) != SpellTargetType::Helpful {
+        return Ok("target");
+    }
+    if is_self_cast_key_down(state)? {
+        return Ok("player");
+    }
+    let sim = borrow_state(state)?;
+    let has_friend = unit_record(&sim, "target").is_some_and(|unit| !unit.is_enemy);
+    let takes_soft = !has_friend && unit_record(&sim, "softfriend").is_some();
+    Ok(if takes_soft { "softfriend" } else { "target" })
 }
 
 /// The answer of `IsSpellInRange`: the rule of [`checked_range`], but without a supplied value a unit
