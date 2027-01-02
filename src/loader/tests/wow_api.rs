@@ -441,6 +441,7 @@ fn test_expansion_name_globals() {
 #[test]
 fn test_character_select_map_scene_highlight_globals_exist() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(crate::screen::ScreenKind::CharacterSelect);
 
     let start_ty: String = env
         .eval("return type(MapSceneCharacterHighlightStart)")

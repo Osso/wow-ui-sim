@@ -6,6 +6,7 @@ mod tests {
     #[test]
     fn character_select_globals_setters_store_expected_flags_and_names() {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+        env.set_screen_mode(crate::screen::ScreenKind::CharacterSelect);
         let (initialized, in_character_select, model_name, map_scene_name): (
             bool,
             bool,

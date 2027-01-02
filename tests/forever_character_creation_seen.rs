@@ -28,6 +28,7 @@ fn category_with_new_choices() -> Category {
 #[test]
 fn only_marked_and_saved_choices_are_no_longer_new() {
     let env = WowLuaEnv::new().expect("create Forever environment");
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterCreate);
     env.state().borrow_mut().character_customizations = Some(vec![category_with_new_choices()]);
     env.exec(
         r#"

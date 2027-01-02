@@ -33,7 +33,6 @@ pub struct GlobalObservations {
     pub os_locale: String,
     pub parental_kick_seconds: Option<f64>,
     pub taxi_benchmark_mode: bool,
-    pub collision_enabled: bool,
     pub tournament_realm: bool,
     pub account_secured: Option<bool>,
     pub play_time_status: PlayTimeStatus,

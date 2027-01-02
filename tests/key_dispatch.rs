@@ -229,6 +229,7 @@ fn ctrl_q_control_character_without_modifier_requests_simulator_exit() {
 #[test]
 fn quit_game_global_requests_simulator_exit() {
     let env = env();
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Login);
 
     env.exec("QuitGame()").unwrap();
 

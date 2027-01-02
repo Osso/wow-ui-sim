@@ -15,7 +15,7 @@ assert(type(C_AddOns.GetAddOnMetadata) == "function")
 assert(not is_lua_function(C_AddOns.GetAddOnMetadata), "declared namespace API must be a C closure")
 local declared_ok, declared_value = pcall(C_AddOns.GetAddOnMetadata, "NoSuchAddon", "Title")
 assert(declared_ok and declared_value == nil, tostring(declared_value))
-assert(is_lua_function(C_SpectatingUI.IsSpectating), "a kept undeclared name must be a Lua closure")
+assert(not is_lua_function(C_SpectatingUI.IsSpectating), "an undeclared name that the client registers must be a C closure")
 "#;
 
 #[test]

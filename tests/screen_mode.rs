@@ -100,6 +100,7 @@ fn character_create_screen_updates_glue_login_state() {
 #[test]
 fn glue_login_permanent_defaults_remain_registered() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(ScreenKind::Login);
 
     let defaults: (bool, bool, Option<String>, bool, bool, bool, bool) = env
         .eval(

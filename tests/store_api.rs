@@ -283,6 +283,7 @@ fn store_disconnect_resets_verified_availability_and_list_readiness() {
 #[test]
 fn store_secure_vas_queries_and_stateful_actions_use_seeded_data() {
     let env = env();
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterSelect);
     crate::common::store_catalog_fixture::seed_vas_catalog(&env);
     crate::common::store_catalog_fixture::seed_store_vas_state(&env);
     env.exec("STORE_SECURE_VAS_RETAIL_CONTRACT = true")

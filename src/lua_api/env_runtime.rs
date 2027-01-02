@@ -13,6 +13,7 @@ use crate::screen::ScreenKind;
 use rilua::LuaApiMut;
 use rilua::Val;
 pub use sim_base::lua_api::env_runtime::UI_REFERENCE_HEIGHT;
+use sim_system::lua_api::env_init::screen_functions::select_screen_functions;
 use sim_system::lua_api::env_runtime::PIXEL_CONVERSION_LUA;
 use sim_system::lua_api::env_runtime::TimerReplySnapshot;
 pub(crate) use sim_system::lua_api::env_runtime::finalize_frame_metrics_state;
@@ -178,6 +179,7 @@ impl WowLuaEnv {
         self.republish_db2_global_strings(screen_kind);
         self.update_screen_mode_workarounds(screen_kind);
         self.update_screen_mode_registrations(screen_kind);
+        select_screen_functions(self.lua.borrow_mut().state_mut(), screen_kind);
     }
 
     /// Test-only Rust fixture seed for the Forever/PTR experience-preset

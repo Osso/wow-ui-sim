@@ -1,7 +1,7 @@
 -- Compatibility boundary between the simulator's registration helpers and
--- the product API declarations from wowless. Declared APIs must be C
--- closures. An undeclared global or member of a `C_*` or library table stays only
--- if the keep list names it, then as a Lua closure; each other one is removed.
+-- the product API declarations from wowless. Declared APIs, and kept names that the
+-- client registers, must be C closures. Another undeclared global or member of a `C_*` or
+-- library table stays only if the keep list names it, then as a Lua closure.
 -- The argument is the secure C_TooltipInfo of PTR, nil on the other clients.
 local secure_tooltip_info = ...
 local declared = __wow_api_declared
@@ -24,11 +24,12 @@ local function visit(prefix, tbl)
   for k, v in pairs(tbl) do
     if type(v) == 'function' and not (type(k) == 'string' and k:sub(1, 10) == '__wow_api_') then
       local full = prefix and (prefix .. '.' .. k) or k
-      if declared(full) then
+      local keep = keeps(full)
+      if declared(full) or keep == 'native' then
         if is_lua_function(v) then
           replacements[#replacements + 1] = { k, wrap_declared_lua(v) }
         end
-      elseif gated and not keeps(full) then
+      elseif gated and not keep then
         removed[#removed + 1] = k
       elseif not is_lua_function(v) then
         replacements[#replacements + 1] = { k, wrap_extra_function(v) }

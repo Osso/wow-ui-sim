@@ -649,6 +649,7 @@ fn launch_url_overwrites_previous_request() {
 #[test]
 fn test_map_scene_character_highlight_shims_track_guid() {
     let env = env();
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterSelect);
     env.eval::<()>(r#"MapSceneCharacterHighlightStart("Player-1-0000BEEF")"#)
         .unwrap();
     assert_eq!(

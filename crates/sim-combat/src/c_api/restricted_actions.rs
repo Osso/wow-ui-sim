@@ -1,6 +1,5 @@
 //! State supplied by the simulator for addon restriction queries.
 
-use crate::client_profile::ACTIVE;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
@@ -30,10 +29,6 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
     super::set_namespace_member(state, metadata, "NumValues", Val::Num(6.0))?;
     let namespace = super::ensure_namespace(state, "C_RestrictedActions")?;
     register_protected_check(state, namespace)?;
-    if ACTIVE.shares_retail_12_api() {
-        // RestrictedActionsDocumentation.lua:45 (Retail, Forever).
-        table_set_rust_fn_static(state, namespace, "InCombatLockdown", in_combat_lockdown)?;
-    }
     table_set_rust_fn_static(
         state,
         namespace,
@@ -56,12 +51,6 @@ fn register_protected_check(state: &mut LuaState, namespace: GcRef<Table>) -> Lu
         "CheckAllowProtectedFunctions",
         check_allow_protected_functions,
     )
-}
-
-fn in_combat_lockdown(state: &mut LuaState) -> LuaResult<u32> {
-    let locked = borrow_state(state)?.in_combat_lockdown();
-    state.push(Val::Bool(locked));
-    Ok(1)
 }
 
 fn check_allow_protected_functions(state: &mut LuaState) -> LuaResult<u32> {

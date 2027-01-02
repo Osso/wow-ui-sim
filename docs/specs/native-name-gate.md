@@ -5,6 +5,8 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 ## What it must do
 
 - [ ] Before the first stock Lua file, `_G`, `math`, `string`, `table` and each `C_*` table have only these functions: a name of the wowless list (`api_profile_<client>.rs`), a name of the keep list (`native_keep_<client>.rs`), or an internal name that starts with `__`. This applies to the login and character screens too.
+- [ ] `data/native-screens.csv` says where each client registers a name that wowless does not list: `G` only on the login and character screens, `W` only in the game, `B` on both, `N` nowhere. Such a name is a native function on its screens and nil on the others, also after a change of the screen in one environment; an `N` name does not exist. VERIFIED for Retail 70688 and Forever 70707 (clean room answer 724); the PTR column is INFERRED, except two names (the comment in `tools/gen_native_keep.py`). Test: `a_function_of_one_screen_is_native_there_and_absent_on_the_other`.
+- [ ] A kept name that no client registers (a stock Lua file defines it) is a Lua closure until that file runs.
 - [ ] A `C_*` table that is not in the wowless list and has no member left is removed.
 - [ ] Retail, PTR and Forever have each function that the wowless list names for `C_CatalogShop`, `C_NeighborhoodInitiative` and the `C_Hous*` namespaces. Test: `housing_and_shop_namespaces_have_each_native_function`.
 - [ ] Mists, Era, Anniversary and Wrath have no `C_TooltipInfo`, in `_G` or in the secure environment. VERIFIED for Mists (answer 492), INFERRED for the others. The `GameTooltip:Set...` methods work without it.
@@ -27,6 +29,7 @@ An add-on asks `if SomeFunction then` to find the client version. A function tha
 ## Limits
 
 - The absence of a removed name is INFERRED, not VERIFIED: the name is in neither the wowless list nor the census, and neither source is proved complete.
+- Retail keeps `AbandonSkill` in the game, although build 70688 does not register it: the wowless list of build 70783 has it, and the stock dialog calls it (`GameDialogDefs.lua:1015`).
 - The census (`data/secure-publication`, Retail 70688) proves that the client image registers a name. It does not prove that a normal game session has the name. PTR and Forever use the same census (INFERRED). The census is wrong for the eight event members of `C_CombatLog`: these builds do not register them.
 - The gate does not check the peer `C_*` tables that only the secure environment has, such as `C_CombatLogSecure`.
 - Mists has no gate, but it also lost one name: `C_TooltipInfo.GetEquipmentSet` (commit b93ca4280c). Source: the wowless list of its build 70268 (wowless commit 3f355e4d) has 3065 `C_*` functions and none of `C_TooltipInfo`. So its absence is INFERRED. `GameTooltip:SetEquipmentSet` shows the same summary without it.

@@ -57,7 +57,17 @@ fn register_character_select_frame_state(state: &mut LuaState) -> LuaResult<()> 
         "SetInCharacterSelect",
         set_in_character_select,
     )?;
-    Ok(())
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "UpdateSelectionCustomizationScene",
+        update_selection_customization_scene,
+    )
+}
+
+/// The characters of the scene are 3D models, which the simulator does not draw.
+fn update_selection_customization_scene(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
 }
 
 /// INFERRED: no hidden character is modeled, so every character is visible.

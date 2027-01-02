@@ -6,6 +6,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn glue_audio_requests_reach_the_host() {
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Login);
     env.exec(
         r#"
         PlayGlueMusic(701)

@@ -44,6 +44,14 @@ macro_rules! contract {
             WowLuaEnv::new().unwrap().exec($lua).unwrap();
         }
     };
+    (on_login $name:ident, $lua:literal) => {
+        #[test]
+        fn $name() {
+            let env = WowLuaEnv::new().unwrap();
+            env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Login);
+            env.exec($lua).unwrap();
+        }
+    };
 }
 
 contract!(
@@ -107,7 +115,7 @@ mod classic {
     );
     // CharacterSelect.lua:585, 770 and 1003 of these clients: product, state, errors.
     contract!(
-        store_glue_reads_the_purchase_and_the_logout_flags,
+        on_login store_glue_reads_the_purchase_and_the_logout_flags,
         "A_Admin.SetStoreGluePurchaseState('Player-1-a1', 2003, 3, {7, 8});
          local product, state, errors = C_StoreGlue.GetVASPurchaseStateInfo('Player-1-a1');
          assert(product == 2003 and state == 3 and #errors == 2 and errors[2] == 8);
@@ -120,7 +128,7 @@ mod classic {
     );
     // CharacterSelect.lua:591 and 601, GlueParent.lua:767 of these clients.
     contract!(
-        a_configuration_warning_is_listed_until_it_is_seen,
+        on_login a_configuration_warning_is_listed_until_it_is_seen,
         "local api = C_ConfigurationWarnings;
          assert(#api.GetConfigurationWarnings(true) == 0 and not HasCheckedSystemRequirements());
          A_Admin.SetConfigurationWarnings({{warning = 3, text = 'Blocked'}, {warning = 4, text = 'Old'}});

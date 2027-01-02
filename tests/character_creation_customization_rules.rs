@@ -34,6 +34,7 @@ const HELPERS: &str = r#"
 
 fn env_for(race: i64, class: i64, selection: &[(u32, u32)]) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterCreate);
     {
         let mut sim = env.state().borrow_mut();
         sim.character_create_selected_race_id = race;

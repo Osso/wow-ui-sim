@@ -13,7 +13,9 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("lua env should initialize")
+    let env = WowLuaEnv::new().expect("lua env should initialize");
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterCreate);
+    env
 }
 
 const IS_LUA_CLOSURE: &str = r#"
@@ -186,21 +188,15 @@ fn assert_catalog_race(env: &WowLuaEnv, race_id: i64, name: &str, file_name: &st
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn assert_game_race_surface(env: &WowLuaEnv) {
+fn assert_model_race_surface(env: &WowLuaEnv) {
     env.exec(&format!(
         r##"
         {IS_LUA_CLOSURE}
         local api = C_CharacterCreation
-        -- Game surface: the four unconditional lookups plus SetModelAlpha
-        -- are Rust functions. GetRaceIDFromName and GetModelAlpha are
-        -- Glue-only (VERIFIED Retail CSV) and absent in Game until the
-        -- screen switches to Glue below.
         for _, name in ipairs({{"GetAvailableRaces", "GetRaceDataByID",
             "GetFactionForRace", "GetNameForRace", "SetModelAlpha"}}) do
             assert(type(api[name]) == "function" and not isLuaClosure(api[name]), name)
         end
-        assert(api.GetRaceIDFromName == nil and api.GetModelAlpha == nil,
-            "Glue-only lookups must be absent in Game")
         local _, finternal = api.GetFactionForRace(2)
         assert(finternal == "Horde" and select("#", api.GetFactionForRace(2)) == 2)
         assert(select("#", api.GetFactionForRace(999999)) == 0)
@@ -252,7 +248,8 @@ fn assert_glue_lookups_absent_in_game(env: &WowLuaEnv) {
         r#"
         local api = C_CharacterCreation
         for _, name in ipairs({"GetRaceIDFromName", "GetModelAlpha", "GetClassIDFromName",
-            "FinalizeReincarnation", "SetCharacterTemplateSetID"}) do
+            "FinalizeReincarnation", "SetCharacterTemplateSetID", "GetAvailableRaces",
+            "GetRaceDataByID", "GetFactionForRace", "GetNameForRace", "SetModelAlpha"}) do
             assert(api[name] == nil, name .. " must be absent again in Game")
         end
         "#,
@@ -265,8 +262,7 @@ fn assert_glue_lookups_absent_in_game(env: &WowLuaEnv) {
 fn race_lookups_are_rust_backed_on_model_profiles() {
     let env = env();
     assert_race_rows(&env);
-    assert_game_race_surface(&env);
-    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterCreate);
+    assert_model_race_surface(&env);
     assert_glue_race_surface(&env);
     env.set_screen_mode(wow_ui_sim::screen::ScreenKind::Game);
     assert_glue_lookups_absent_in_game(&env);

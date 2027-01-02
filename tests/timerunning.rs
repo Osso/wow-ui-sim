@@ -15,6 +15,7 @@ fn timerunning_defaults_to_inactive() {
 #[test]
 fn legacy_timerunning_globals_follow_season_state_and_default_countdown() {
     let env = WowLuaEnv::new().expect("env");
+    env.set_screen_mode(wow_ui_sim::screen::ScreenKind::CharacterSelect);
 
     let (enabled, remaining_seconds): (bool, f64) = env
         .eval("return IsTimerunningEnabled(), GetRemainingTimerunningSeasonSeconds()")

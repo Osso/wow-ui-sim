@@ -806,20 +806,6 @@ end
 
 table = table or {}
 
-if unpack == nil then
-  function unpack(list, first, last)
-    if type(list) ~= "table" then
-      return nil
-    end
-    first = first or 1
-    last = last or #list
-    if first > last then
-      return
-    end
-    return list[first], unpack(list, first + 1, last)
-  end
-end
-
 format = format or string.format
 
 SlashCmdList = SlashCmdList or {}
@@ -935,7 +921,3 @@ if CopyTable == nil then
   end
 end
 
-if UpdateSelectionCustomizationScene == nil then
-  function UpdateSelectionCustomizationScene()
-  end
-end
