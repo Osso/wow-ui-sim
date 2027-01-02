@@ -335,17 +335,24 @@ fn cached_class_talent_spec_helpers_keep_real_ui_and_castbar_fields_clean() {
 fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
     for helper in ["SwitchToLoadoutByIndex", "SwitchToLoadoutByName"] {
         let env = load_helper_ui();
-        env.exec("A_Admin.ResetTalents()").unwrap();
+        // Only the shown window receives the events of a new loadout, and selects it.
+        env.exec(
+            r#"
+            A_Admin.ResetTalents()
+            PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
+            PlayerSpellsFrame:Show()
+            "#,
+        )
+        .unwrap();
         crate::common::save_loadout(&env, "First");
         crate::common::save_loadout(&env, "Second");
         env.exec(
             r#"
-            PlayerSpellsFrame:SetTab(PlayerSpellsFrame.talentTabID)
-            PlayerSpellsFrame:Show()
             local frame = PlayerSpellsFrame.TalentsFrame
             assert(frame.variablesLoaded and frame.configIDs and #frame.configIDs >= 2)
             assert(not frame:IsCommitInProgress() and not frame:IsSpecActivationInProgress())
-            TargetLoadoutID = frame.configIDs[2]
+            assert(frame.LoadSystem:GetSelectionID() == frame.configIDs[2], 'the new loadout is selected')
+            TargetLoadoutID = frame.configIDs[1]
             TargetLoadoutName = frame.configIDToName[TargetLoadoutID]
             assert(TargetLoadoutName and #TargetLoadoutName > 0)
             assert(C_ClassTalents.GetActiveConfigID() ~= TargetLoadoutID, 'nontrivial state transition')
@@ -358,7 +365,7 @@ fn cached_class_talent_loadout_helpers_keep_real_talent_fields_clean() {
             "#,
         ).expect("initialize actual loadout UI and choose a different seeded loadout");
         let argument = if helper.ends_with("ByIndex") {
-            "2"
+            "1"
         } else {
             "TargetLoadoutName"
         };
