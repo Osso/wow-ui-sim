@@ -9,6 +9,8 @@ use crate::lua_api::methods::table_get;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+#[cfg(not(feature = "client-wowforever"))]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// The number of tiers with an unlock level.
 const TIERS: i32 = 7;
@@ -50,7 +52,11 @@ fn get_talent_tier_info(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_talent_info(state: &mut LuaState) -> LuaResult<u32> {
     let query = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if !matches!(query, Val::Table(_)) {
-        return Err(rilua::runtime_error("GetTalentInfo requires a query table"));
+        return Err(usage_error(
+            state,
+            1,
+            "Usage: local result = C_SpecializationInfo.GetTalentInfo(query)",
+        ));
     }
     validate_talent_index(state, query, "groupIndex")?;
     let has_tier = validate_talent_index(state, query, "tier")?;

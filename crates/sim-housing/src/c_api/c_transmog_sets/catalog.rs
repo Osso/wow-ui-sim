@@ -267,7 +267,10 @@ fn new_sources_for_set(state: &LuaState, id: i32) -> LuaResult<Option<BTreeSet<i
 }
 
 fn get_set_new_sources(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "GetSetNewSources")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local sourceIDs = C_TransmogSets.GetSetNewSources(transmogSetID)",
+    )?;
     let Some(sources) = new_sources_for_set(state, id)? else {
         return Ok(0);
     };
@@ -275,14 +278,20 @@ fn get_set_new_sources(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_has_new_sources(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "SetHasNewSources")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local hasNewSources = C_TransmogSets.SetHasNewSources(transmogSetID)",
+    )?;
     let result = new_sources_for_set(state, id)?.is_some_and(|sources| !sources.is_empty());
     state.push(Val::Bool(result));
     Ok(1)
 }
 
 fn set_has_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "SetHasNewSourcesForSlot")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local hasNewSources = C_TransmogSets.SetHasNewSourcesForSlot(transmogSetID, slot)",
+    )?;
     let slot = i32::from_stack(state, 2)?;
     let result = {
         let sim = borrow_state(state)?;
@@ -301,7 +310,10 @@ fn set_has_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn clear_set_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "ClearSetNewSourcesForSlot")?;
+    let id = read_relation_id(
+        state,
+        "Usage: C_TransmogSets.ClearSetNewSourcesForSlot(transmogSetID, slot)",
+    )?;
     let slot = i32::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
     let sources = sim.transmog_sets.slot_sources.get(&(id, slot)).cloned();
@@ -312,7 +324,10 @@ fn clear_set_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "GetIsFavorite")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local isFavorite, isGroupFavorite = C_TransmogSets.GetIsFavorite(transmogSetID)",
+    )?;
     let favorite = {
         let sim = borrow_state(state)?;
         let entries = &sim.transmog_sets.entries;
@@ -331,7 +346,10 @@ fn get_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "SetIsFavorite")?;
+    let id = read_relation_id(
+        state,
+        "Usage: C_TransmogSets.SetIsFavorite(transmogSetID, isFavorite)",
+    )?;
     let favorite = bool::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
     let Some(entry) = sim
@@ -353,7 +371,10 @@ fn set_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_valid_class_for_set(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "GetValidClassForSet")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local classID = C_TransmogSets.GetValidClassForSet(transmogSetID)",
+    )?;
     let class = {
         let sim = borrow_state(state)?;
         let current = sim.player.class_index;
@@ -420,17 +441,8 @@ fn clear_latest_source(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn read_relation_id(state: &LuaState, api: &str) -> LuaResult<i32> {
-    crate::c_api::helpers::read_untainted_signed32_argument(state, 1, api, api)
-}
-
-// INFERRED R88h243: the Retail chat handler passes the decimal link field
-// through the original Wardrobe selection without converting it to a number.
-fn read_wardrobe_set_id(state: &LuaState, api: &str) -> LuaResult<i32> {
-    if ACTIVE.uses_retail_model() {
-        return read_relation_id(state, api);
-    }
-    i32::from_stack(state, 1)
+fn read_relation_id(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    crate::c_api::helpers::read_untainted_signed32_argument(state, 1, usage)
 }
 
 fn push_relation_ids(state: &mut LuaState, ids: impl IntoIterator<Item = i64>) -> LuaResult<u32> {
@@ -443,7 +455,10 @@ fn push_relation_ids(state: &mut LuaState, ids: impl IntoIterator<Item = i64>) -
 }
 
 fn all_source_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "GetAllSourceIDs")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local sources = C_TransmogSets.GetAllSourceIDs(transmogSetID)",
+    )?;
     let sources = {
         let sim = borrow_state(state)?;
         let catalog = &sim.transmog_sets;
@@ -458,7 +473,10 @@ fn all_source_ids(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn sets_containing_source(state: &mut LuaState) -> LuaResult<u32> {
-    let source = i64::from(read_relation_id(state, "GetSetsContainingSourceID")?);
+    let source = i64::from(read_relation_id(
+        state,
+        "Usage: local setIDs = C_TransmogSets.GetSetsContainingSourceID(sourceID)",
+    )?);
     let sets = {
         let sim = borrow_state(state)?;
         let catalog = &sim.transmog_sets;
@@ -526,7 +544,10 @@ pub(super) fn get_usable_sets(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED (R88cs pending): missing records retain the shim's zero result.
 pub(super) fn get_base_set_id(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_wardrobe_set_id(state, "GetBaseSetID")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local baseTransmogSetID = C_TransmogSets.GetBaseSetID(transmogSetID)",
+    )?;
     let base_id = borrow_state(state)?
         .transmog_sets
         .entries
@@ -539,7 +560,10 @@ pub(super) fn get_base_set_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_primary_appearances(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_wardrobe_set_id(state, "GetSetPrimaryAppearances")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local apppearances = C_TransmogSets.GetSetPrimaryAppearances(transmogSetID)",
+    )?;
     let appearances = borrow_state(state)?
         .transmog_sets
         .entries
@@ -737,7 +761,10 @@ fn build_set_info(state: &mut LuaState, entry: &TransmogSetInfo) -> Val {
 }
 
 pub(super) fn get_info(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_wardrobe_set_id(state, "GetSetInfo")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local set = C_TransmogSets.GetSetInfo(transmogSetID)",
+    )?;
     let entry = borrow_state(state)?
         .transmog_sets
         .entries
@@ -819,7 +846,10 @@ pub(super) fn filtered_base_set_counts(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn is_set_visible(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_relation_id(state, "IsSetVisible")?;
+    let id = read_relation_id(
+        state,
+        "Usage: local isVisible = C_TransmogSets.IsSetVisible(transmogSetID)",
+    )?;
     let visible = {
         let sim = borrow_state(state)?;
         let catalog = &sim.transmog_sets;

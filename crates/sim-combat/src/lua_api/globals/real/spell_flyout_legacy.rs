@@ -13,6 +13,8 @@ pub(crate) use sim_base::lua_api::globals::real::spell_flyout_legacy::numeric;
 #[cfg(modern_retail_api)]
 #[cfg(feature = "retail-12-1-5")]
 pub(crate) use sim_base::lua_api::globals::real::spell_flyout_legacy::signed_integer;
+#[cfg(not(feature = "client-wrath"))]
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
@@ -87,8 +89,8 @@ fn set_call_pet_spell_info(state: &mut LuaState) -> LuaResult<u32> {
 fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: GetCallPetSpellInfo(spellID)";
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))
-        .map_err(|_| rilua::runtime_error(USAGE))?;
-    let number = numeric(state, value).ok_or_else(|| rilua::runtime_error(USAGE))?;
+        .map_err(|_| plain_usage_error(state, USAGE))?;
+    let number = numeric(state, value).ok_or_else(|| plain_usage_error(state, USAGE))?;
     Ok(signed_integer(number)? as u32)
 }
 
@@ -99,8 +101,9 @@ fn read_call_pet_spell_id(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(value) if value.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&value) => {
             Ok(value as u32)
         }
-        _ => Err(rilua::runtime_error(
-            "GetCallPetSpellInfo expects a numeric spell ID",
+        _ => Err(plain_usage_error(
+            state,
+            "Usage: GetCallPetSpellInfo(spellID)",
         )),
     }
 }

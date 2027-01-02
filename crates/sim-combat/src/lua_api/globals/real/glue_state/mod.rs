@@ -2,6 +2,7 @@ use rilua::LuaResult;
 pub use sim_base::lua_api::globals::real::glue_state::GlueAudioHandle;
 pub use sim_base::lua_api::globals::real::glue_state::GlueAudioRequest;
 pub use sim_base::lua_api::globals::real::glue_state::GlueAudioState;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 mod account;
 mod audio;
@@ -15,9 +16,13 @@ const CLASSIC: bool = !cfg!(modern_retail_api);
 
 /// The Classic clients raise the plain usage text, without the argument number (VERIFIED Mists,
 /// answers 424 and 433).
-fn in_client_form<T>(result: LuaResult<T>, usage: &str) -> LuaResult<T> {
+fn in_client_form<T>(
+    state: &rilua::vm::state::LuaState,
+    result: LuaResult<T>,
+    usage: &str,
+) -> LuaResult<T> {
     if CLASSIC {
-        result.map_err(|_| rilua::runtime_error(usage.to_string()))
+        result.map_err(|_| plain_usage_error(state, usage))
     } else {
         result
     }

@@ -35,8 +35,8 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn update_registration(state: &mut LuaState) -> LuaResult<u32> {
-    let key = super::action_button_hover::read_converted_slot(state, FUNCTION, USAGE)?;
-    let enable = unknown_policy::read_enable(state, FUNCTION, USAGE)?;
+    let key = super::action_button_hover::read_converted_slot(state, USAGE)?;
+    let enable = unknown_policy::read_enable(state, USAGE)?;
     let rule_key =
         super::c_game_rules::key_from_name(state, "ActionCombatSpellHitIndicationEnabled");
     let mut sim = borrow_state_mut(state)?;

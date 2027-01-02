@@ -199,7 +199,7 @@ fn catalog_shop_show_and_hide_run_without_errors(env: &WowLuaEnv) {
     )
     .expect("CatalogShopFrame Hide should run");
 
-    let known_numeric_layout_error = "expected number, got nil at argument 1";
+    let known_numeric_layout_error = "(number expected, got n";
     let unexpected_errors: Vec<String> = env
         .state()
         .borrow()

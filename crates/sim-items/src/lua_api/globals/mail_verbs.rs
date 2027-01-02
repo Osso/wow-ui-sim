@@ -35,11 +35,12 @@ use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{BagItem, MailAttachment, MailDraftAttachment, PlayerState};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use sim_base::lua_api::globals::mail_verbs::MAIL_SELECTION_LOCK;
 use sim_base::lua_api::globals::mail_verbs::push_event;
 use sim_base::lua_api::globals::mail_verbs::release_letter;
 use sim_base::lua_api::globals::mail_verbs::unlock_attachment;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::collections::BTreeSet;
 
 fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
@@ -332,7 +333,7 @@ fn publish_error(state: &mut LuaState, text_global: &str) -> LuaResult<()> {
 
 fn read_claim_indices(state: &mut LuaState) -> LuaResult<Option<(usize, usize)>> {
     let mail_index = stack_i32(state, 1).ok_or_else(|| {
-        rilua::runtime_error("Usage: TakeInboxItem(messageIndex[, attachmentIndex])")
+        plain_usage_error(state, "Usage: TakeInboxItem(messageIndex, attachIndex)")
     })?;
     // VERIFIED (R88h174): nil, nonnumeric and zero select the first occupied slot.
     // The simulator stores only occupied slots; its first slot is always index 0.
@@ -669,8 +670,9 @@ fn empty_slot(state: &mut LuaState, slot: Option<usize>) -> LuaResult<bool> {
 /// Retail, Mists, Forever and PTR (clean room 281), INFERRED for the others. The slot is the one
 /// of the caller, not of the event; an empty or unknown slot also closes the request.
 fn respond_mail_lock_send_item(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = coerce_number(state, stack_val(state, 1))
-        .ok_or_else(|| runtime_error("Usage: RespondMailLockSendItem(slot, keepItem)"))?;
+    let slot = coerce_number(state, stack_val(state, 1)).ok_or_else(|| {
+        plain_usage_error(state, "Usage: RespondMailLockSendItem(slot, keepItem)")
+    })?;
     let keep_item = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
     let was_open = std::mem::take(&mut borrow_state_mut(state)?.player.mail_refund_request_open);
     if !was_open {

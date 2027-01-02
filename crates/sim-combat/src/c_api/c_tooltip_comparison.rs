@@ -4,8 +4,8 @@ pub mod change_rows;
 pub mod model;
 pub mod worn;
 
-use crate::c_api::helpers::bad_argument;
 use crate::c_api::helpers::parse_numeric_string;
+use crate::c_api::helpers::usage_error;
 use crate::c_api::item_spell::{item_guid_for_bag_slot, parse_item_guid};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, ensure_not_fully_locked_down,
@@ -45,25 +45,20 @@ impl Api {
         }
     }
 
-    fn argument_error(self, index: i32, reason: Option<&str>) -> rilua::LuaError {
+    fn argument_error(self, state: &LuaState, index: i32, reason: Option<&str>) -> rilua::LuaError {
         match reason {
-            Some(reason) => {
-                bad_argument(index, self.name(), &format!("{reason} - {}", self.usage()))
-            }
-            None => bad_argument(index, self.name(), self.usage()),
+            Some(reason) => usage_error(state, index, &format!("{reason} - {}", self.usage())),
+            None => usage_error(state, index, self.usage()),
         }
     }
 
     pub fn readable(self, state: &LuaState, value: Val, index: i32) -> LuaResult<Val> {
         unwrap_secret(state, value).map_err(|_| {
-            bad_argument(
-                index,
-                self.name(),
+            usage_error(state, index,
                 &format!(
                     "{}. Secret values are only allowed during untainted execution for this argument.",
                     self.usage()
-                ),
-            )
+                ))
         })
     }
 }
@@ -77,7 +72,7 @@ pub struct ComparisonItem {
 pub fn read_item(state: &mut LuaState, index: i32, api: Api) -> LuaResult<ComparisonItem> {
     let table = api.readable(state, stack_val(state, index), index)?;
     if !matches!(table, Val::Table(_)) {
-        return Err(api.argument_error(index, None));
+        return Err(api.argument_error(state, index, None));
     }
 
     let guid_value = table_get(state, table, "guid");
@@ -95,7 +90,7 @@ pub fn read_item(state: &mut LuaState, index: i32, api: Api) -> LuaResult<Compar
             let link_value = api.readable(state, link_value, index)?;
             let Some(link) = val_to_string(state, link_value).filter(|s| s.contains("item:"))
             else {
-                return Err(api.argument_error(index, None));
+                return Err(api.argument_error(state, index, None));
             };
             ItemIdentity::Hyperlink(link)
         }
@@ -145,20 +140,22 @@ fn read_frame(state: &LuaState, index: i32, tooltip: bool) -> LuaResult<()> {
     let api = Api::Compare;
     let value = stack_val(state, index);
     if value.is_nil() {
-        return Err(api.argument_error(index, None));
+        return Err(api.argument_error(state, index, None));
     }
     if !matches!(value, Val::Table(_)) {
         return Err(api.argument_error(
+            state,
             index,
             Some("Attempt to find 'this' in non-table object (used '.' instead of ':' ?)"),
         ));
     }
     let id = frame_id_from_stack_unrestricted(state, index)
-        .map_err(|_| api.argument_error(index, Some("Wrong object type for function")))?;
+        .map_err(|_| api.argument_error(state, index, Some("Wrong object type for function")))?;
     {
         let sim = borrow_state(state)?;
         let Some(frame) = sim.widgets.get(id) else {
             return Err(api.argument_error(
+                state,
                 index,
                 Some("Attempt to find 'this' in non-framescript object"),
             ));
@@ -175,7 +172,7 @@ fn read_frame(state: &LuaState, index: i32, tooltip: bool) -> LuaResult<()> {
             )
         };
         if !class_valid {
-            return Err(api.argument_error(index, Some("Wrong object type for function")));
+            return Err(api.argument_error(state, index, Some("Wrong object type for function")));
         }
     }
     crate::c_api::unit_aura_access::ensure_script_object_accessible(state, id)?;

@@ -4,6 +4,7 @@ use crate::lua_api::methods::{borrow_state, table_set, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const GET_USAGE: &str = "Usage: GetSelectBackgroundModel(index)";
 const SET_USAGE: &str = "Usage: SetCharSelectBackground(\"filename\" | file ID)";
@@ -80,8 +81,8 @@ fn bounded_integer(number: f64, function: &str) -> LuaResult<i32> {
 }
 
 fn get_background(state: &mut LuaState) -> LuaResult<u32> {
-    let number =
-        numeric_argument(state, stack_val(state, 1)).ok_or_else(|| runtime_error(GET_USAGE))?;
+    let number = numeric_argument(state, stack_val(state, 1))
+        .ok_or_else(|| plain_usage_error(state, GET_USAGE))?;
     let index = bounded_integer(number, "GetSelectBackgroundModel")?;
     let result = {
         let sim = borrow_state(state)?;
@@ -110,7 +111,7 @@ fn set_background(state: &mut LuaState) -> LuaResult<u32> {
         // into the omitted model path. The resolver policy is UNKNOWN.
         let _filename = val_to_string(state, value);
     } else {
-        return Err(runtime_error(SET_USAGE));
+        return Err(plain_usage_error(state, SET_USAGE));
     }
     // Do not retain a fake visual selection, change the roster override or emit
     // Forever's readiness event: its payload/timing/count remain UNKNOWN.

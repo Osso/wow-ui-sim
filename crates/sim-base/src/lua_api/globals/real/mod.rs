@@ -137,6 +137,7 @@ pub mod unit_roles_assignment;
 pub mod unit_secret_predicates;
 pub mod unit_server_values;
 pub mod unit_threat;
+pub mod usage_errors;
 pub mod vehicle_seats;
 #[cfg(not(feature = "client-wrath"))]
 pub mod war_games;

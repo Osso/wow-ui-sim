@@ -4,8 +4,9 @@ use super::{opt_string, val_to_f64};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stack};
 use crate::lua_bridge::{IntoStack, stack_val};
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub(in super::super) fn add_history_line(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -98,5 +99,8 @@ fn history_usage_error(state: &LuaState, id: u64, signature: &str) -> LuaResult<
         .get(id)
         .and_then(|frame| frame.name.as_deref())
         .unwrap_or("<unnamed>");
-    Err(runtime_error(format!("Usage: {name}:{signature}")))
+    Err(plain_usage_error(
+        state,
+        &format!("Usage: {name}:{signature}"),
+    ))
 }

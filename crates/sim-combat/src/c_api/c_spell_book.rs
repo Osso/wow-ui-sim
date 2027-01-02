@@ -8,8 +8,8 @@ mod supplemental;
 
 use crate::c_api::c_spell::{SpellTargeting, spell_targeting};
 use crate::c_api::ensure_namespace;
-use crate::c_api::helpers::{bad_argument, read_untainted_signed32_argument};
-use crate::c_api::number_argument::{NumberKind, read_number};
+use crate::c_api::helpers::{read_untainted_signed32_argument, usage_error};
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::c_api::spell_overrides::{base_spells, overridden_spell, replacement};
 use crate::lua_api::globals::{combat_verbs, spellbook_data};
 use crate::lua_api::methods::{
@@ -36,6 +36,7 @@ const IS_KNOWN_USAGE: &str =
     "Usage: local isKnown = C_SpellBook.IsSpellKnown(spellID [, spellBank])";
 const IS_IN_BOOK_USAGE: &str = "Usage: local isInSpellBook = C_SpellBook.IsSpellInSpellBook(spellID [, spellBank, includeOverrides])";
 const IS_KNOWN_OR_IN_BOOK_USAGE: &str = "Usage: local isKnownOrInSpellBook = C_SpellBook.IsSpellKnownOrInSpellBook(spellID [, spellBank, includeOverrides])";
+const LOSS_OF_CONTROL_USAGE: &str = "Usage: local lossOfControlInfo = C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo(spellBookItem)";
 const AUTO_CAST_USAGE: &str = "Usage: local autoCastAllowed, autoCastEnabled = C_SpellBook.GetSpellBookItemAutoCast(spellBookItem)";
 const SET_AUTO_CAST_USAGE: &str =
     "Usage: C_SpellBook.SetSpellBookItemAutoCastEnabled(spellBookItem, spellBank, enabled)";
@@ -130,8 +131,8 @@ type CatalogEntry = (
     &'static spellbook_data::SkillLineData,
 );
 
-fn catalog_entry(state: &LuaState) -> LuaResult<Option<CatalogEntry>> {
-    let (slot, bank) = read_spell_book_item_arguments(state, "C_SpellBook", "slot, bank")?;
+fn catalog_entry(state: &LuaState, usage: &str) -> LuaResult<Option<CatalogEntry>> {
+    let (slot, bank) = read_spell_book_item_arguments(state, usage)?;
     Ok(if bank == 0 {
         i32::try_from(slot)
             .ok()
@@ -142,31 +143,40 @@ fn catalog_entry(state: &LuaState) -> LuaResult<Option<CatalogEntry>> {
 }
 
 fn catalog_skill_line(state: &mut LuaState) -> LuaResult<u32> {
-    let value = catalog_entry(state)?.map_or(Val::Nil, |(line, _, _)| Val::Num(f64::from(line)));
+    const USAGE: &str =
+        "Usage: local skillLineIndex = C_SpellBook.GetSpellBookItemSkillLineIndex(spellBookItem)";
+    let value =
+        catalog_entry(state, USAGE)?.map_or(Val::Nil, |(line, _, _)| Val::Num(f64::from(line)));
     state.push(value);
     Ok(1)
 }
 
 fn catalog_auto_attack(state: &mut LuaState) -> LuaResult<u32> {
-    let value = catalog_entry(state)?.is_some_and(|(_, entry, _)| entry.spell_id == 6603);
+    const USAGE: &str =
+        "Usage: local isAutoAttack = C_SpellBook.IsAutoAttackSpellBookItem(spellBookItem)";
+    let value = catalog_entry(state, USAGE)?.is_some_and(|(_, entry, _)| entry.spell_id == 6603);
     state.push(Val::Bool(value));
     Ok(1)
 }
 
 fn catalog_off_spec(state: &mut LuaState) -> LuaResult<u32> {
-    let value = catalog_entry(state)?.is_some_and(|(_, _, line)| line.off_spec_id.is_some());
+    const USAGE: &str =
+        "Usage: local isOffSpec = C_SpellBook.IsSpellBookItemOffSpec(spellBookItem)";
+    let value = catalog_entry(state, USAGE)?.is_some_and(|(_, _, line)| line.off_spec_id.is_some());
     state.push(Val::Bool(value));
     Ok(1)
 }
 
 fn catalog_passive(state: &mut LuaState) -> LuaResult<u32> {
-    let value = catalog_entry(state)?.is_some_and(|(_, entry, _)| entry.is_passive);
+    const USAGE: &str =
+        "Usage: local isPassive = C_SpellBook.IsSpellBookItemPassive(spellBookItem)";
+    let value = catalog_entry(state, USAGE)?.is_some_and(|(_, entry, _)| entry.is_passive);
     state.push(Val::Bool(value));
     Ok(1)
 }
 
-fn catalog_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
-    let entry = catalog_entry(state)?.map(|(_, entry, _)| entry);
+fn catalog_spell_id(state: &LuaState, usage: &str) -> LuaResult<Option<u32>> {
+    let entry = catalog_entry(state, usage)?.map(|(_, entry, _)| entry);
     Ok(entry
         .filter(|entry| !entry.is_flyout())
         .map(|entry| entry.spell_id))
@@ -176,7 +186,9 @@ fn catalog_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
 // learned-level metadata. Retail SpellBookDocumentation.lua:287; Forever/PTR:307.
 #[cfg(modern_retail_api)]
 fn catalog_learn_level(state: &mut LuaState) -> LuaResult<u32> {
-    let id = catalog_spell_id(state)?;
+    const USAGE: &str =
+        "Usage: local levelLearned = C_SpellBook.GetSpellBookItemLevelLearned(spellBookItem)";
+    let id = catalog_spell_id(state, USAGE)?;
     let level = id
         .map(|id| borrow_state(state).map(|sim| super::c_spell::spell_level_learned(&sim, id)))
         .transpose()?
@@ -213,7 +225,9 @@ fn set_spell_learn_level(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED (answer 383, c): one empty text after a failed token.
 fn catalog_description(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = catalog_spell_id(state)? else {
+    const USAGE: &str =
+        "Usage: local description = C_SpellBook.GetSpellBookItemDescription(spellBookItem)";
+    let Some(id) = catalog_spell_id(state, USAGE)? else {
         return Ok(0);
     };
     let text = {
@@ -227,8 +241,11 @@ fn catalog_description(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn catalog_link(state: &mut LuaState) -> LuaResult<u32> {
+    const USAGE: &str =
+        "Usage: local spellLink = C_SpellBook.GetSpellBookItemLink(spellBookItem [, glyphID])";
     let _glyph = rilua::table_security::unwrap_secret(state, stack_val(state, 3))?;
-    let Some(link) = catalog_spell_id(state)?.and_then(super::item_spell::spell_link_for_id) else {
+    let Some(link) = catalog_spell_id(state, USAGE)?.and_then(super::item_spell::spell_link_for_id)
+    else {
         return Ok(0);
     };
     let value = create_string(state, &link);
@@ -237,7 +254,9 @@ fn catalog_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn catalog_trade_link(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(id) = catalog_spell_id(state)? else {
+    const USAGE: &str =
+        "Usage: local spellLink = C_SpellBook.GetSpellBookItemTradeSkillLink(spellBookItem)";
+    let Some(id) = catalog_spell_id(state, USAGE)? else {
         return Ok(0);
     };
     let Some(link) = borrow_state(state)?
@@ -253,17 +272,29 @@ fn catalog_trade_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn catalog_helpful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_targeting(state, SpellTargeting::Helpful)
+    catalog_targeting(
+        state,
+        SpellTargeting::Helpful,
+        "Usage: local isHelpful = C_SpellBook.IsSpellBookItemHelpful(spellBookItem)",
+    )
 }
 
 fn catalog_harmful(state: &mut LuaState) -> LuaResult<u32> {
-    catalog_targeting(state, SpellTargeting::Harmful)
+    catalog_targeting(
+        state,
+        SpellTargeting::Harmful,
+        "Usage: local isHarmful = C_SpellBook.IsSpellBookItemHarmful(spellBookItem)",
+    )
 }
 
 /// INFERRED: the class of `C_Spell.IsSpellHelpful` and `IsSpellHarmful`. The stock file
 /// `11_0_0_SpellBookAPITransitionGuide.lua` puts both pairs in the place of one old pair.
-fn catalog_targeting(state: &mut LuaState, expected: SpellTargeting) -> LuaResult<u32> {
-    let id = catalog_spell_id(state)?;
+fn catalog_targeting(
+    state: &mut LuaState,
+    expected: SpellTargeting,
+    usage: &str,
+) -> LuaResult<u32> {
+    let id = catalog_spell_id(state, usage)?;
     let sim = borrow_state(state)?;
     let targeting = id.and_then(|id| spell_targeting(&sim, id));
     drop(sim);
@@ -829,12 +860,12 @@ fn c_spell_book_get_spell_book_item_cooldown_duration(state: &mut LuaState) -> L
 ))]
 mod cooldown_query {
     use super::{
-        LuaResult, LuaState, Val, cooldown_spell_for_book_entry, read_spell_book_item_arguments,
+        LOSS_OF_CONTROL_USAGE, LuaResult, LuaState, Val, cooldown_spell_for_book_entry,
+        read_spell_book_item_arguments,
     };
 
     const COOLDOWN_API: &str = "C_SpellBook.GetSpellBookItemCooldown";
     const LOSS_OF_CONTROL_API: &str = "C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo";
-    const LOSS_OF_CONTROL_USAGE: &str = "Usage: local lossOfControlInfo = C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo(spellBookItem)";
 
     fn authenticate_book_selector(state: &LuaState, position: i32, api: &str) -> LuaResult<Val> {
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, position))
@@ -882,8 +913,7 @@ mod cooldown_query {
 
     pub(super) fn get_loss_of_control(state: &mut LuaState) -> LuaResult<u32> {
         let (slot, bank) = if crate::client_profile::ACTIVE.uses_retail_model() {
-            let (slot, bank) =
-                read_spell_book_item_arguments(state, LOSS_OF_CONTROL_API, LOSS_OF_CONTROL_USAGE)?;
+            let (slot, bank) = read_spell_book_item_arguments(state, LOSS_OF_CONTROL_USAGE)?;
             (Val::Num(f64::from(slot)), Val::Num(f64::from(bank)))
         } else {
             (
@@ -907,7 +937,6 @@ mod cooldown_query {
     any(feature = "profile-retail", feature = "client-ptr")
 )))]
 mod cooldown_query {
-    use super::FromStack;
     #[cfg(not(all(
         any(feature = "profile-retail", feature = "client-ptr"),
         feature = "retail-12-0-5"
@@ -964,6 +993,8 @@ mod cooldown_query {
 
     #[cfg(not(feature = "client-wowforever"))]
     pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
+        use super::FromStack;
+
         let slot = i32::from_stack(state, 1)?;
         if spellbook_data::player_slot(state, slot).is_none() {
             state.push(Val::Nil);
@@ -980,8 +1011,8 @@ mod cooldown_query {
     }
 
     pub(super) fn get_loss_of_control(state: &mut LuaState) -> LuaResult<u32> {
-        let slot = i32::from_stack(state, 1)?;
-        if spellbook_data::player_slot(state, slot).is_none() {
+        let (slot, _) = super::read_spell_book_item_arguments(state, super::LOSS_OF_CONTROL_USAGE)?;
+        if spellbook_data::player_slot(state, slot as i32).is_none() {
             state.push(Val::Nil);
             return Ok(1);
         }
@@ -1023,8 +1054,7 @@ pub fn register_admin(
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
-    let id =
-        read_untainted_u32_argument(state, 1, "A_Admin.SetSpellTradeSkillLink", "spellID, link")?;
+    let id = read_untainted_u32_argument(state, 1, "spellID, link")?;
     let link = Option::<String>::from_stack(state, 2)?;
     if !spell_exists(id) {
         return Err(rilua::runtime_error("unknown spell in trade skill link"));
@@ -1042,7 +1072,6 @@ fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
 fn set_spell_book_item_auto_cast(state: &mut LuaState) -> LuaResult<u32> {
     let (slot, bank) = read_spell_book_item_arguments(
         state,
-        "A_Admin.SetSpellBookItemAutoCast",
         "Usage: A_Admin.SetSpellBookItemAutoCast(slot, bank, allowed, enabled)",
     )?;
     let flags = SpellBookItemAutoCast {
@@ -1067,11 +1096,7 @@ fn set_spell_book_item_auto_cast(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn c_spell_book_get_spell_book_item_auto_cast(state: &mut LuaState) -> LuaResult<u32> {
     if supports_spell_book_auto_cast() {
-        let (slot, bank) = read_spell_book_item_arguments(
-            state,
-            "C_SpellBook.GetSpellBookItemAutoCast",
-            AUTO_CAST_USAGE,
-        )?;
+        let (slot, bank) = read_spell_book_item_arguments(state, AUTO_CAST_USAGE)?;
         let Some(flags) = read_auto_cast_flags(state, slot, bank)? else {
             return Ok(0);
         };
@@ -1134,22 +1159,14 @@ fn read_supplied_pet_auto_cast_flags(
 }
 
 fn c_spell_book_set_auto_cast_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let (slot, bank) = read_spell_book_item_arguments(
-        state,
-        "C_SpellBook.SetSpellBookItemAutoCastEnabled",
-        SET_AUTO_CAST_USAGE,
-    )?;
+    let (slot, bank) = read_spell_book_item_arguments(state, SET_AUTO_CAST_USAGE)?;
     let enabled = bool::from_stack(state, 3)?;
     update_auto_cast_enabled(state, slot, bank, enabled)?;
     Ok(0)
 }
 
 fn c_spell_book_toggle_auto_cast(state: &mut LuaState) -> LuaResult<u32> {
-    let (slot, bank) = read_spell_book_item_arguments(
-        state,
-        "C_SpellBook.ToggleSpellBookItemAutoCast",
-        TOGGLE_AUTO_CAST_USAGE,
-    )?;
+    let (slot, bank) = read_spell_book_item_arguments(state, TOGGLE_AUTO_CAST_USAGE)?;
     let Some(flags) = read_auto_cast_flags(state, slot, bank)? else {
         return Ok(0);
     };
@@ -1175,22 +1192,18 @@ pub(super) fn update_auto_cast_enabled(
     Ok(())
 }
 
-fn read_spell_book_item_arguments(
-    state: &LuaState,
-    function: &str,
-    usage: &str,
-) -> LuaResult<(u32, i32)> {
-    let slot = read_untainted_u32_argument(state, 1, function, usage)?;
-    Ok((slot, read_spell_bank_argument(state, function, usage)?))
+fn read_spell_book_item_arguments(state: &LuaState, usage: &str) -> LuaResult<(u32, i32)> {
+    let slot = read_untainted_u32_argument(state, 1, usage)?;
+    Ok((slot, read_spell_bank_argument(state, usage)?))
 }
 
 /// The second argument of a book query: the player bank (0) or the pet bank (1).
-fn read_spell_bank_argument(state: &LuaState, function: &str, usage: &str) -> LuaResult<i32> {
-    let bank = read_untainted_signed32_argument(state, 2, function, usage)?;
+fn read_spell_bank_argument(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    let bank = read_untainted_signed32_argument(state, 2, usage)?;
     if !matches!(bank, 0 | 1) {
-        return Err(bad_argument(
+        return Err(usage_error(
+            state,
             2,
-            function,
             &format!(
                 "Invalid spellBank value {bank}. Must be an Enum.SpellBookSpellBank value. - {usage}"
             ),
@@ -1199,23 +1212,12 @@ fn read_spell_bank_argument(state: &LuaState, function: &str, usage: &str) -> Lu
     Ok(bank)
 }
 
-fn read_untainted_u32_argument(
-    state: &LuaState,
-    index: i32,
-    function: &str,
-    usage: &str,
-) -> LuaResult<u32> {
-    read_number(state, index, function, NumberKind::Uint32, usage)
-        .map(|number| number.trunc() as u32)
+fn read_untainted_u32_argument(state: &LuaState, index: i32, usage: &str) -> LuaResult<u32> {
+    read_usage_number(state, index, NumberKind::Uint32, usage).map(|number| number.trunc() as u32)
 }
 
 fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "FindSpellOverrideByID",
-        FIND_SPELL_OVERRIDE_USAGE,
-    )?;
+    let spell_id = read_untainted_signed32_argument(state, 1, FIND_SPELL_OVERRIDE_USAGE)?;
     // R88m.4: no override link preserves the parsed ID, then Spell membership
     // determines one signed number or one nil.
     let spell_id = replacement(&*borrow_state(state)?, spell_id as u32) as i32;
@@ -1228,12 +1230,7 @@ fn c_spell_book_find_spell_override_by_id(state: &mut LuaState) -> LuaResult<u32
 }
 
 fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "FindFlyoutSlotBySpellID",
-        FIND_FLYOUT_SLOT_USAGE,
-    )?;
+    let spell_id = read_untainted_signed32_argument(state, 1, FIND_FLYOUT_SLOT_USAGE)?;
     // R88j.10 verifies that the normal miss path publishes one numeric zero.
     let lines = spellbook_data::catalogue_for_lua(state);
     let slot = spellbook_data::flyouts::slot_with(lines, spell_id as u32);
@@ -1242,8 +1239,7 @@ fn c_spell_book_find_flyout_slot_by_spell_id(state: &mut LuaState) -> LuaResult<
 }
 
 fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id =
-        read_untainted_signed32_argument(state, 1, "FindBaseSpellByID", FIND_BASE_SPELL_USAGE)?;
+    let spell_id = read_untainted_signed32_argument(state, 1, FIND_BASE_SPELL_USAGE)?;
     // R88m.4: the no-link path retains the input before the final record test.
     let base = overridden_spell(&*borrow_state(state)?, spell_id as u32);
     let spell_id = base.map_or(spell_id, |base| base as i32);
@@ -1274,11 +1270,11 @@ const KNOWN_IS_IN_BOOK_SPELL: u32 = 2641;
 
 /// `spellID` and `spellBank`, the player bank by default. VERIFIED for Retail, Mists and Forever
 /// (clean room 279): a missing ID and each bank but 0 and 1 are errors. INFERRED for the others.
-fn read_spell_and_bank(state: &LuaState, function: &str, usage: &str) -> LuaResult<(u32, i32)> {
-    let spell_id = read_untainted_u32_argument(state, 1, function, usage)?;
+fn read_spell_and_bank(state: &LuaState, usage: &str) -> LuaResult<(u32, i32)> {
+    let spell_id = read_untainted_u32_argument(state, 1, usage)?;
     let bank = match stack_val(state, 2) {
         Val::Nil => PLAYER_SPELL_BANK,
-        _ => read_spell_bank_argument(state, function, usage)?,
+        _ => read_spell_bank_argument(state, usage)?,
     };
     Ok((spell_id, bank))
 }
@@ -1333,11 +1329,7 @@ fn is_in_book(state: &LuaState, spell_id: u32, bank: i32) -> LuaResult<bool> {
 
 /// The known test is for the given spell only, not for its base spells.
 fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
-    let (spell_id, bank) = read_spell_and_bank(
-        state,
-        "C_SpellBook.IsSpellKnownOrInSpellBook",
-        IS_KNOWN_OR_IN_BOOK_USAGE,
-    )?;
+    let (spell_id, bank) = read_spell_and_bank(state, IS_KNOWN_OR_IN_BOOK_USAGE)?;
     let known = bank_knows_spell(&*borrow_state(state)?, spell_id, bank);
     let present = known || is_in_book(state, spell_id, bank)?;
     state.push(Val::Bool(present));
@@ -1345,7 +1337,7 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_spell_book_is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
-    let (spell_id, bank) = read_spell_and_bank(state, "C_SpellBook.IsSpellKnown", IS_KNOWN_USAGE)?;
+    let (spell_id, bank) = read_spell_and_bank(state, IS_KNOWN_USAGE)?;
     let known = bank_knows_spell(&*borrow_state(state)?, spell_id, bank);
     state.push(Val::Bool(known));
     Ok(1)
@@ -1439,8 +1431,7 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_spell_book_is_spell_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
-    let (spell_id, bank) =
-        read_spell_and_bank(state, "C_SpellBook.IsSpellInSpellBook", IS_IN_BOOK_USAGE)?;
+    let (spell_id, bank) = read_spell_and_bank(state, IS_IN_BOOK_USAGE)?;
     let present = is_in_book(state, spell_id, bank)?;
     state.push(Val::Bool(present));
     Ok(1)

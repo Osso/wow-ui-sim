@@ -6,7 +6,7 @@ pub mod native_enum;
 mod queries;
 pub mod register;
 
-use super::helpers::bad_argument;
+use super::helpers::usage_error;
 use crate::client_profile::ACTIVE;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
@@ -36,11 +36,7 @@ pub(crate) fn read_rule_key(state: &mut LuaState) -> Option<GameRuleKey> {
 /// The rule id of argument 1. Numeric strings convert and fractions truncate. Every other
 /// value, and an id that the client does not know, raises on argument 1: VERIFIED on Forever
 /// (item 73, addendum) and PTR (item 78 B, also the text), INFERRED on Retail.
-pub(super) fn read_rule_id(
-    state: &mut LuaState,
-    function: &str,
-    usage: &str,
-) -> LuaResult<GameRuleKey> {
+pub(super) fn read_rule_id(state: &mut LuaState, usage: &str) -> LuaResult<GameRuleKey> {
     let value = stack_val(state, 1);
     #[cfg(feature = "retail-12-1-0")]
     let value = rilua::table_security::unwrap_secret(state, value)?;
@@ -51,7 +47,7 @@ pub(super) fn read_rule_id(
         }
         _ => None,
     }
-    .ok_or_else(|| bad_argument(1, function, usage))?;
+    .ok_or_else(|| usage_error(state, 1, usage))?;
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
         return Err(rilua::runtime_error(format!(
             "integer overflow attempting to store {number:.6}"
@@ -61,7 +57,7 @@ pub(super) fn read_rule_id(
     let rejected = ACTIVE.uses_retail_model() && id == NO_MULTIBOXING_RULE_ID;
     key_from_id(state, id)
         .filter(|_| !rejected)
-        .ok_or_else(|| bad_argument(1, function, usage))
+        .ok_or_else(|| usage_error(state, 1, usage))
 }
 
 pub(crate) fn read_rule_text(

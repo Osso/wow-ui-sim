@@ -1,6 +1,7 @@
 //! Addon messages of `C_Commentator`.
 
 use super::*;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const COMMENTATOR_PREFIX_BYTE_LIMIT: usize = 15;
 const LOCKDOWN: u32 = 11;
@@ -95,7 +96,7 @@ fn read_commentator_string(state: &LuaState, index: i32, usage: &str) -> LuaResu
     match stack_val(state, index) {
         Val::Str(reference) => string_bytes(state, reference, index),
         Val::Num(number) => Ok(format_number_argument(number)),
-        _ => Err(rilua::runtime_error(usage)),
+        _ => Err(usage_error(state, index, usage)),
     }
 }
 

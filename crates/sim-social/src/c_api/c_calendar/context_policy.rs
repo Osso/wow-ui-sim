@@ -5,7 +5,8 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -33,13 +34,13 @@ fn read_coordinates(state: &mut LuaState, name: &str) -> LuaResult<Option<(i32, 
     );
     let offset = civil::numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && *n >= f64::from(i32::MIN) && *n <= f64::from(i32::MAX))
-        .ok_or_else(|| runtime_error(usage.clone()))? as i32;
+        .ok_or_else(|| usage_error(state, 1, &usage))? as i32;
     let day = civil::numeric_argument(state, 2)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| runtime_error(usage.clone()))?;
+        .ok_or_else(|| usage_error(state, 2, &usage))?;
     let index = civil::numeric_argument(state, 3)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| runtime_error(usage))?;
+        .ok_or_else(|| usage_error(state, 3, &usage))?;
     let day = (day - 1.0) as i64;
     let index = (index - 1.0) as i64;
     if !(-1..=1).contains(&offset) || day < 0 || index < 0 {

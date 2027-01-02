@@ -132,7 +132,7 @@ impl<A: FrameArena + 'static> FromStack for FrameRef<A> {
     fn from_stack(state: &LuaState, index: i32) -> LuaResult<Self> {
         let val = stack_val(state, index);
         let Val::Table(table_ref) = val else {
-            return Err(type_error("frame-backed table", val.type_name(), index));
+            return Err(type_error(state, index, "frame-backed table"));
         };
 
         let backing = state
@@ -142,7 +142,7 @@ impl<A: FrameArena + 'static> FromStack for FrameRef<A> {
             .and_then(|table| {
                 frame_identity_backing(state, table.get_int(0)).or_else(|| table.backing())
             })
-            .ok_or_else(|| type_error("frame-backed table", "table", index))?;
+            .ok_or_else(|| type_error(state, index, "frame-backed table"))?;
 
         let frame_ref = Self {
             index: backing.0,
@@ -228,7 +228,7 @@ impl FromStack for f64 {
     /// No range test: the callers store doubles as well as client floats.
     fn from_stack(state: &LuaState, index: i32) -> LuaResult<Self> {
         let value = stack_val(state, index);
-        coerce_number(state, value).ok_or_else(|| type_error("number", value.type_name(), index))
+        coerce_number(state, value).ok_or_else(|| type_error(state, index, "number"))
     }
 }
 
@@ -246,10 +246,10 @@ impl FromStack for f32 {
 /// The number of an argument in the range of its type. The fraction stays for the caller to cut.
 fn checked_number(state: &LuaState, value: Val, index: i32, kind: NumberKind) -> LuaResult<f64> {
     if value.is_nil() {
-        return Err(type_error("number", value.type_name(), index));
+        return Err(type_error(state, index, "number"));
     }
     kind.check(coerce_number(state, value))
-        .map_err(|reason| runtime_error(format!("bad argument #{index} to '?' ({reason})")))
+        .map_err(|reason| argument_error(state, index, &reason))
 }
 
 impl FromStack for i64 {
@@ -257,9 +257,7 @@ impl FromStack for i64 {
         let number = f64::from_stack(state, index)?.trunc();
         let integer = number as i64;
         if integer as f64 != number {
-            return Err(runtime_error(format!(
-                "expected integer, got {number} at argument {index}"
-            )));
+            return Err(type_error(state, index, "integer"));
         }
         Ok(integer)
     }
@@ -302,7 +300,7 @@ impl FromStack for String {
                     runtime_error(format!("string at argument {index} is not valid UTF-8"))
                 })
             }
-            got => Err(type_error("string", got.type_name(), index)),
+            _ => Err(type_error(state, index, "string")),
         }
     }
 }
@@ -355,10 +353,13 @@ impl<A: FromStack, B: FromStack, C: FromStack, D: FromStack> FromStack for (A, B
 // Error helpers
 // ---------------------------------------------------------------------------
 
-fn type_error(expected: &str, got: &str, index: i32) -> LuaError {
-    runtime_error(format!(
-        "expected {expected}, got {got} at argument {index}"
-    ))
+/// The native `luaL_typerror` of the argument at `index`.
+fn type_error(state: &LuaState, index: i32, expected: &str) -> LuaError {
+    rilua::stdlib::type_error(state, abs_index(state, index) - state.base, expected)
+}
+
+fn argument_error(state: &LuaState, index: i32, reason: &str) -> LuaError {
+    rilua::stdlib::arg_error(state, abs_index(state, index) - state.base + 1, reason)
 }
 
 fn runtime_error(msg: impl Into<String>) -> LuaError {
@@ -397,7 +398,7 @@ mod tests {
             assert!(f32::from_stack(state, index).is_err());
         }
         let error = u32::from_stack(state, 2).unwrap_err().to_string();
-        let text = "bad argument #2 to '?' (outside of expected range 0 to 4294967295)";
+        let text = "bad argument #2 (outside of expected range 0 to 4294967295)";
         assert!(error.contains(text), "{error}");
     }
 

@@ -84,17 +84,14 @@ pub type SpellScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
 
 const SPELL_INFO_HASH_FIELDS: usize = 7;
 const SPELL_COOLDOWN_HASH_FIELDS: usize = 5;
-#[cfg(not(feature = "client-wrath"))]
-const SPELL_PASSIVE_API: &str = "C_Spell.IsSpellPassive";
+
 #[cfg(not(feature = "client-wrath"))]
 const SPELL_PASSIVE_USAGE: &str =
     "Usage: local isPassive = C_Spell.IsSpellPassive(spellIdentifier)";
-const VISIBILITY_API: &str = "C_Spell.GetVisibilityInfo";
 const SELF_BUFF_USAGE: &str = "Usage: local hasSelfEffectsOnly = C_Spell.IsSelfBuff(spellID)";
 const PRIORITY_AURA_USAGE: &str = "Usage: local isHighPriority = C_Spell.IsPriorityAura(spellID)";
 const VISIBILITY_USAGE: &str = "Usage: local hasCustom, alwaysShowMine, showForMySpec = C_Spell.GetVisibilityInfo(spellID, visibilityType)";
-#[cfg(not(feature = "client-wrath"))]
-const RANGED_AUTO_ATTACK_API: &str = "C_Spell.IsRangedAutoAttackSpell";
+
 #[cfg(not(feature = "client-wrath"))]
 const RANGED_AUTO_ATTACK_USAGE: &str =
     "Usage: local isRangedAutoAttack = C_Spell.IsRangedAutoAttackSpell(spellIdentifier)";
@@ -420,7 +417,7 @@ fn set_spell_override(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 496, Q1): a bit of the spell record, not a
 /// list of the client and not a flag of the aura. INFERRED on the other clients.
 fn is_priority_aura(state: &mut LuaState) -> LuaResult<u32> {
-    let id = read_plain_spell_id(state, "IsPriorityAura", PRIORITY_AURA_USAGE)?;
+    let id = read_plain_spell_id(state, PRIORITY_AURA_USAGE)?;
     state.push(Val::Bool(id.is_some_and(crate::priority_auras::contains)));
     Ok(1)
 }
@@ -1208,8 +1205,6 @@ fn is_spell_data_cached(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-const SPELL_DISABLED_API: &str = "C_Spell.IsSpellDisabled";
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 const SPELL_DISABLED_USAGE: &str =
     "Usage: local disabled = C_Spell.IsSpellDisabled(spellIdentifier)";
 
@@ -1217,7 +1212,7 @@ const SPELL_DISABLED_USAGE: &str =
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn is_spell_disabled(state: &mut LuaState) -> LuaResult<u32> {
     let identifier = stack_val(state, 1);
-    read_retail_spell_identifier(state, identifier, SPELL_DISABLED_API, SPELL_DISABLED_USAGE)?;
+    read_retail_spell_identifier(state, identifier, SPELL_DISABLED_USAGE)?;
     state.push(Val::Bool(false));
     Ok(1)
 }
@@ -1227,12 +1222,7 @@ fn is_spell_disabled(state: &mut LuaState) -> LuaResult<u32> {
 /// missing spell. INFERRED on Era and Anniversary.
 #[cfg(not(feature = "client-wrath"))]
 fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_retail_spell_identifier(
-        state,
-        stack_val(state, 1),
-        SPELL_PASSIVE_API,
-        SPELL_PASSIVE_USAGE,
-    )?;
+    let spell_id = read_retail_spell_identifier(state, stack_val(state, 1), SPELL_PASSIVE_USAGE)?;
     let is_passive = match spell_id {
         Some(spell_id) if spells::spell_exists(spell_id) => {
             has_passive_attribute(&*borrow_state(state)?, spell_id)
@@ -1246,12 +1236,8 @@ fn is_spell_passive(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED on Retail, PTR, Forever and Mists (clean room answer 324, D): the one stored ID, also 0.
 #[cfg(not(feature = "client-wrath"))]
 pub fn is_ranged_auto_attack_spell(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_retail_spell_identifier(
-        state,
-        stack_val(state, 1),
-        RANGED_AUTO_ATTACK_API,
-        RANGED_AUTO_ATTACK_USAGE,
-    )?;
+    let spell_id =
+        read_retail_spell_identifier(state, stack_val(state, 1), RANGED_AUTO_ATTACK_USAGE)?;
     let matches_shared_id = match spell_id {
         Some(spell_id) => borrow_state(state)?.ranged_auto_attack_spell_id == spell_id,
         None => false,
@@ -1264,22 +1250,16 @@ pub fn is_ranged_auto_attack_spell(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn read_retail_spell_identifier(
     state: &LuaState,
     value: Val,
-    api: &str,
     usage: &str,
 ) -> LuaResult<Option<u32>> {
     match value {
         Val::Num(_) | Val::Str(_) => Ok(resolve_spell_identifier(state, value)),
-        _ => Err(super::helpers::bad_argument(1, api, usage)),
+        _ => Err(super::helpers::usage_error(state, 1, usage)),
     }
 }
 
 pub fn get_visibility_info(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = super::helpers::read_untainted_signed32_argument(
-        state,
-        1,
-        VISIBILITY_API,
-        VISIBILITY_USAGE,
-    )?;
+    let spell_id = super::helpers::read_untainted_signed32_argument(state, 1, VISIBILITY_USAGE)?;
     let visibility_type = read_visibility_type(state)?;
     let result = {
         let sim = borrow_state(state)?;
@@ -1318,17 +1298,13 @@ fn visibility_result(
 fn read_visibility_type(state: &LuaState) -> LuaResult<u8> {
     let value = stack_val(state, 2);
     if value == Val::Nil {
-        return Err(super::helpers::bad_argument(
-            2,
-            VISIBILITY_API,
-            VISIBILITY_USAGE,
-        ));
+        return Err(super::helpers::usage_error(state, 2, VISIBILITY_USAGE));
     }
     if rilua::table_security::is_secret_value(state, value) {
         let reason = format!(
             "{VISIBILITY_USAGE}. Secret values are only allowed during untainted execution for this argument."
         );
-        return Err(super::helpers::bad_argument(2, VISIBILITY_API, &reason));
+        return Err(super::helpers::usage_error(state, 2, &reason));
     }
     let number = match value {
         Val::Num(number) => Some(number),
@@ -1342,15 +1318,11 @@ fn read_visibility_type(state: &LuaState) -> LuaResult<u8> {
     .unwrap_or(0.0);
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
         let reason = format!("integer overflow attempting to store {number}");
-        return Err(super::helpers::bad_argument(2, VISIBILITY_API, &reason));
+        return Err(super::helpers::usage_error(state, 2, &reason));
     }
     let visibility_type = (number.trunc() as i32) as u8;
     if visibility_type > MAX_VISIBILITY_TYPE {
-        return Err(super::helpers::bad_argument(
-            2,
-            VISIBILITY_API,
-            VISIBILITY_USAGE,
-        ));
+        return Err(super::helpers::usage_error(state, 2, VISIBILITY_USAGE));
     }
     Ok(visibility_type)
 }
@@ -1359,7 +1331,7 @@ fn read_visibility_type(state: &LuaState) -> LuaResult<u8> {
 ///
 /// Returns true when `implicit_target == 1` (TARGET_UNIT_CASTER / Self).
 fn is_self_buff(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_plain_spell_id(state, "IsSelfBuff", SELF_BUFF_USAGE)?;
+    let spell_id = read_plain_spell_id(state, SELF_BUFF_USAGE)?;
     // implicit_target == 1 is TARGET_UNIT_CASTER (self-only cast target).
     let is_self = spell_id
         .and_then(spells::get_spell)
@@ -1439,12 +1411,8 @@ fn spell_id_of_number(number: f64) -> Option<u32> {
 
 /// The reader of the functions that document a plain `spellID`: a number outside int32 and a text
 /// that is no number are errors (clean room answer 347, part 3). `None` is a negative ID.
-pub(super) fn read_plain_spell_id(
-    state: &LuaState,
-    function: &str,
-    usage: &str,
-) -> LuaResult<Option<u32>> {
-    let id = super::helpers::read_untainted_signed32_argument(state, 1, function, usage)?;
+pub(super) fn read_plain_spell_id(state: &LuaState, usage: &str) -> LuaResult<Option<u32>> {
+    let id = super::helpers::read_untainted_signed32_argument(state, 1, usage)?;
     Ok(u32::try_from(id).ok())
 }
 

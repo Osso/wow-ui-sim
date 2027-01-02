@@ -3,7 +3,6 @@ use rilua::LuaResult;
 #[cfg(classic_client_api)]
 use rilua::Val;
 use rilua::vm::state::LuaState;
-pub(crate) use sim_base::c_api::helpers::bad_argument;
 pub(crate) use sim_base::c_api::helpers::checked;
 pub(crate) use sim_base::c_api::helpers::ensure_enum_table;
 pub(crate) use sim_base::c_api::helpers::ensure_namespace;
@@ -24,7 +23,7 @@ pub(crate) use sim_base::c_api::helpers::push_nil;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use sim_base::c_api::helpers::read_input;
 pub(crate) use sim_base::c_api::helpers::read_untainted_signed32_argument;
-#[cfg(all(community_api, not(feature = "client-wowforever")))]
+#[cfg(community_api)]
 pub(crate) use sim_base::c_api::helpers::read_untainted_string_argument;
 pub(crate) use sim_base::c_api::helpers::read_untainted_truthy_argument;
 #[cfg(any(classic_client_api, not(feature = "client-wrath")))]
@@ -44,6 +43,7 @@ pub(super) use sim_base::c_api::helpers::require_untainted_value;
 pub(crate) use sim_base::c_api::helpers::set_global_val;
 pub(crate) use sim_base::c_api::helpers::set_namespace_member;
 pub(crate) use sim_base::c_api::helpers::set_table_array;
+pub(crate) use sim_base::c_api::helpers::usage_error;
 #[cfg(not(feature = "client-wrath"))]
 #[cfg(modern_retail_api)]
 pub(crate) use sim_base::c_api::helpers::usage_number;
@@ -56,11 +56,10 @@ pub(crate) use sim_base::c_api::helpers::validate_supplied_relation_id;
 pub(crate) fn read_low_byte_enum_argument(
     state: &LuaState,
     index: i32,
-    function: &str,
     usage: &str,
     max: u8,
 ) -> LuaResult<u8> {
-    let (value, marked) = read_untainted_value(state, index, function, usage)?;
+    let (value, marked) = read_untainted_value(state, index, usage)?;
     let number = match value {
         Val::Num(number) => Some(number),
         Val::Str(reference) if !marked => state
@@ -70,15 +69,15 @@ pub(crate) fn read_low_byte_enum_argument(
             .and_then(|string| parse_numeric_string(string.data())),
         _ => None,
     };
-    let number = number.ok_or_else(|| bad_argument(index, function, usage))?;
+    let number = number.ok_or_else(|| usage_error(state, index, usage))?;
     let within_i32_range = (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number);
     if !number.is_finite() || !within_i32_range {
         let error = format!("integer overflow attempting to store {number:.6}");
-        return Err(bad_argument(index, function, &error));
+        return Err(usage_error(state, index, &error));
     }
     let low_byte = (number.trunc() as i32) as u8;
     if low_byte > max {
-        return Err(bad_argument(index, function, usage));
+        return Err(usage_error(state, index, usage));
     }
     Ok(low_byte)
 }

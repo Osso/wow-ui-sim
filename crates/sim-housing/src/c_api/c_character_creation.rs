@@ -3,7 +3,7 @@
 use super::number_argument::{NumberKind, read_usage_number};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 use crate::c_api::ensure_namespace;
-use crate::c_api::helpers::bad_argument;
+use crate::c_api::helpers::usage_error;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
@@ -852,7 +852,7 @@ fn starting_zone_choice_table(
 fn set_blur_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let argument = stack_val(state, 1);
     if matches!(argument, Val::Nil) {
-        return Err(bad_argument(1, "SetBlurEnabled", SET_BLUR_ENABLED_USAGE));
+        return Err(usage_error(state, 1, SET_BLUR_ENABLED_USAGE));
     }
 
     borrow_state_mut(state)?.character_create_blur_enabled = !matches!(argument, Val::Bool(false));
@@ -872,7 +872,6 @@ pub(super) fn set_camera_zoom_level(state: &mut LuaState) -> LuaResult<u32> {
     let zoom = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "SetCameraZoomLevel",
         SET_CAMERA_ZOOM_LEVEL_USAGE,
     )?;
     let keep_custom_zoom = !matches!(stack_val(state, 2), Val::Nil | Val::Bool(false));
@@ -891,11 +890,7 @@ pub(super) fn set_camera_zoom_level(state: &mut LuaState) -> LuaResult<u32> {
 fn set_model_dress_state(state: &mut LuaState) -> LuaResult<u32> {
     let argument = stack_val(state, 1);
     if matches!(argument, Val::Nil) {
-        return Err(bad_argument(
-            1,
-            "SetModelDressState",
-            SET_MODEL_DRESS_STATE_USAGE,
-        ));
+        return Err(usage_error(state, 1, SET_MODEL_DRESS_STATE_USAGE));
     }
 
     // The value selects unsupported 3D model work, so only validation is observable here.
@@ -910,11 +905,7 @@ fn set_selected_preview_gear_type(state: &mut LuaState) -> LuaResult<u32> {
 fn validate_selected_preview_gear_type(state: &LuaState) -> LuaResult<()> {
     let argument = stack_val(state, 1);
     if matches!(argument, Val::Nil) {
-        return Err(bad_argument(
-            1,
-            "SetSelectedPreviewGearType",
-            SET_SELECTED_PREVIEW_GEAR_TYPE_USAGE,
-        ));
+        return Err(usage_error(state, 1, SET_SELECTED_PREVIEW_GEAR_TYPE_USAGE));
     }
 
     let selected_gear = selected_preview_gear_byte(state, argument);
@@ -922,11 +913,7 @@ fn validate_selected_preview_gear_type(state: &LuaState) -> LuaResult<()> {
         return Ok(());
     }
 
-    Err(bad_argument(
-        1,
-        "SetSelectedPreviewGearType",
-        SET_SELECTED_PREVIEW_GEAR_TYPE_USAGE,
-    ))
+    Err(usage_error(state, 1, SET_SELECTED_PREVIEW_GEAR_TYPE_USAGE))
 }
 
 fn selected_preview_gear_byte(state: &LuaState, argument: Val) -> u8 {
@@ -957,11 +944,7 @@ fn get_character_create_facing(state: &mut LuaState) -> LuaResult<u32> {
 fn set_viewing_altered_form(state: &mut LuaState) -> LuaResult<u32> {
     let argument = stack_val(state, 1);
     if matches!(argument, Val::Nil) {
-        return Err(bad_argument(
-            1,
-            "SetViewingAlteredForm",
-            SET_VIEWING_ALTERED_FORM_USAGE,
-        ));
+        return Err(usage_error(state, 1, SET_VIEWING_ALTERED_FORM_USAGE));
     }
 
     let has_altered_model = selected_race_has_altered_model_value(state)?;
@@ -1057,7 +1040,7 @@ fn read_selected_character_create_id(state: &mut LuaState, name: &str) -> Option
 fn set_in_character_create(state: &mut LuaState) -> LuaResult<u32> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
     if matches!(value, Val::Nil) {
-        return Err(rilua::runtime_error(SET_IN_CHARACTER_CREATE_USAGE));
+        return Err(usage_error(state, 1, SET_IN_CHARACTER_CREATE_USAGE));
     }
 
     let entering = !matches!(value, Val::Bool(false));

@@ -4,6 +4,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::{LuaResult, Val, vm::state::LuaState};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::ffi::{CStr, CString};
 
 const MAX_MANUAL_WATCHES: usize = 25;
@@ -98,7 +99,7 @@ fn get_num_quest_watches(state: &mut LuaState) -> LuaResult<u32> {
 
 fn is_quest_watched(state: &mut LuaState) -> LuaResult<u32> {
     let row = numeric_argument(state)
-        .ok_or_else(|| rilua::runtime_error("Usage: IsQuestWatched(index)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: IsQuestWatched(index)"))?;
     let watched = {
         let sim = borrow_state(state)?;
         quest_id_at_row(&sim, row)
@@ -110,7 +111,7 @@ fn is_quest_watched(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_quest_index_for_watch(state: &mut LuaState) -> LuaResult<u32> {
     let watch = numeric_argument(state)
-        .ok_or_else(|| rilua::runtime_error("Usage: GetQuestIndexForWatch(index)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetQuestIndexForWatch(index)"))?;
     let row = {
         let sim = borrow_state(state)?;
         sim.quest_log_entries

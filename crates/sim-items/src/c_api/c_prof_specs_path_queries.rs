@@ -44,15 +44,13 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetEntryIDForPerk", get_entry_id_for_perk)
 }
 
-fn read_path_id(state: &LuaState, api: &str, usage: &str) -> LuaResult<i32> {
-    super::helpers::read_untainted_signed32_argument(state, 1, api, usage)
+fn read_path_id(state: &LuaState, usage: &str) -> LuaResult<i32> {
+    super::helpers::read_untainted_signed32_argument(state, 1, usage)
 }
 
 fn read_state_arguments(state: &LuaState) -> LuaResult<(i32, i32)> {
-    let path_id =
-        super::helpers::read_untainted_signed32_argument(state, 1, "GetStateForPath", STATE_USAGE)?;
-    let config_id =
-        super::helpers::read_untainted_signed32_argument(state, 2, "GetStateForPath", STATE_USAGE)?;
+    let path_id = super::helpers::read_untainted_signed32_argument(state, 1, STATE_USAGE)?;
+    let config_id = super::helpers::read_untainted_signed32_argument(state, 2, STATE_USAGE)?;
     Ok((path_id, config_id))
 }
 
@@ -66,15 +64,15 @@ fn get_state_for_path(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_spend_entry(state: &mut LuaState) -> LuaResult<u32> {
-    push_entry_id(state, "GetSpendEntryForPath", SPEND_ENTRY_USAGE, true)
+    push_entry_id(state, SPEND_ENTRY_USAGE, true)
 }
 
 fn get_unlock_entry(state: &mut LuaState) -> LuaResult<u32> {
-    push_entry_id(state, "GetUnlockEntryForPath", UNLOCK_ENTRY_USAGE, false)
+    push_entry_id(state, UNLOCK_ENTRY_USAGE, false)
 }
 
-fn push_entry_id(state: &mut LuaState, api: &str, usage: &str, spend: bool) -> LuaResult<u32> {
-    let path_id = read_path_id(state, api, usage)?;
+fn push_entry_id(state: &mut LuaState, usage: &str, spend: bool) -> LuaResult<u32> {
+    let path_id = read_path_id(state, usage)?;
     let entry_id = {
         let state_ref = borrow_state(state)?;
         let inputs = &state_ref.profession_spec_inputs;
@@ -90,7 +88,7 @@ fn push_entry_id(state: &mut LuaState, api: &str, usage: &str, spend: bool) -> L
 }
 
 fn get_spend_currency(state: &mut LuaState) -> LuaResult<u32> {
-    let path_id = read_path_id(state, "GetSpendCurrencyForPath", SPEND_CURRENCY_USAGE)?;
+    let path_id = read_path_id(state, SPEND_CURRENCY_USAGE)?;
     let currency_id = borrow_state(state)?
         .profession_spec_inputs
         .path_spend_currency_ids
@@ -101,7 +99,7 @@ fn get_spend_currency(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_perks_for_path(state: &mut LuaState) -> LuaResult<u32> {
-    let path_id = read_path_id(state, "GetPerksForPath", PERKS_USAGE)?;
+    let path_id = read_path_id(state, PERKS_USAGE)?;
     let perks = borrow_state(state)?
         .profession_spec_inputs
         .perks_for_path(path_id);
@@ -126,23 +124,13 @@ fn get_state_for_perk(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_perk_state_arguments(state: &LuaState) -> LuaResult<(i32, i32)> {
-    let perk_id = super::helpers::read_untainted_signed32_argument(
-        state,
-        1,
-        "GetStateForPerk",
-        PERK_STATE_USAGE,
-    )?;
-    let config_id = super::helpers::read_untainted_signed32_argument(
-        state,
-        2,
-        "GetStateForPerk",
-        PERK_STATE_USAGE,
-    )?;
+    let perk_id = super::helpers::read_untainted_signed32_argument(state, 1, PERK_STATE_USAGE)?;
+    let config_id = super::helpers::read_untainted_signed32_argument(state, 2, PERK_STATE_USAGE)?;
     Ok((perk_id, config_id))
 }
 
 fn get_unlock_rank_for_perk(state: &mut LuaState) -> LuaResult<u32> {
-    let perk_id = read_path_id(state, "GetUnlockRankForPerk", PERK_UNLOCK_RANK_USAGE)?;
+    let perk_id = read_path_id(state, PERK_UNLOCK_RANK_USAGE)?;
     let rank = borrow_state(state)?
         .profession_spec_inputs
         .perk_unlock_ranks
@@ -153,7 +141,7 @@ fn get_unlock_rank_for_perk(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_entry_id_for_perk(state: &mut LuaState) -> LuaResult<u32> {
-    let perk_id = read_path_id(state, "GetEntryIDForPerk", PERK_ENTRY_USAGE)?;
+    let perk_id = read_path_id(state, PERK_ENTRY_USAGE)?;
     let entry_id = borrow_state(state)?
         .profession_spec_inputs
         .perk_entry_ids

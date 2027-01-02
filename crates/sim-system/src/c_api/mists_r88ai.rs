@@ -11,9 +11,7 @@ use rilua::{LuaResult, Val};
 use sim_base::c_api::mists_r88ai::MAX_SETTING;
 use sim_base::c_api::mists_r88ai::SLOT_COUNT;
 
-const GET_API: &str = "C_CombatAudioAlert.GetSpecSetting";
 const GET_USAGE: &str = "Usage: local value = C_CombatAudioAlert.GetSpecSetting(setting)";
-const SET_API: &str = "C_CombatAudioAlert.SetSpecSetting";
 const SET_USAGE: &str = "Usage: local success = C_CombatAudioAlert.SetSpecSetting(setting, newVal)";
 const FALLBACK_SLOT: usize = SLOT_COUNT - 1;
 
@@ -24,15 +22,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn get_spec_setting(state: &mut LuaState) -> LuaResult<u32> {
-    let setting = read_low_byte_enum_argument(state, 1, GET_API, GET_USAGE, MAX_SETTING)?;
+    let setting = read_low_byte_enum_argument(state, 1, GET_USAGE, MAX_SETTING)?;
     let value = loaded_value(&*borrow_state(state)?, setting);
     state.push(Val::Num(f64::from(value)));
     Ok(1)
 }
 
 fn set_spec_setting(state: &mut LuaState) -> LuaResult<u32> {
-    let setting = read_low_byte_enum_argument(state, 1, SET_API, SET_USAGE, MAX_SETTING)?;
-    let value = read_untainted_signed32_argument(state, 2, SET_API, SET_USAGE)?;
+    let setting = read_low_byte_enum_argument(state, 1, SET_USAGE, MAX_SETTING)?;
+    let value = read_untainted_signed32_argument(state, 2, SET_USAGE)?;
     let stored = store_value(&mut *borrow_state_mut(state)?, setting, value);
     state.push(Val::Bool(stored));
     Ok(1)

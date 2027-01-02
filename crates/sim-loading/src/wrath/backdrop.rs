@@ -2,6 +2,7 @@
 //!
 //! `SetBackdrop` and the XML `<Backdrop>` element write the same widget state.
 
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -17,7 +18,7 @@ use crate::xml::{BackdropXml, FrameXml};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 const WHITE: Color = Color {
     r: 1.0,
@@ -90,7 +91,12 @@ fn set_backdrop(state: &mut LuaState) -> LuaResult<u32> {
     let backdrop = match stack_val(state, 2) {
         Val::Nil => Backdrop::default(),
         info @ Val::Table(_) => read_backdrop(state, info),
-        _ => return Err(runtime_error("Usage: SetBackdrop(backdropTable or nil)")),
+        _ => {
+            return Err(plain_usage_error(
+                state,
+                "Usage: SetBackdrop(backdropTable or nil)",
+            ));
+        }
     };
     if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut_visual(id) {
         frame.backdrop = backdrop;

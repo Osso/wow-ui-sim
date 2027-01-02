@@ -14,6 +14,7 @@ pub use sim_base::lua_api::frame::methods::methods_helpers::frame_blocks_protect
 pub(crate) use sim_base::lua_api::frame::methods::methods_helpers::lockdown_covers_frame;
 pub(crate) use sim_base::lua_api::frame::methods::methods_helpers::numeric_f32;
 pub(crate) use sim_base::lua_api::frame::methods::methods_helpers::numeric_f64;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn set_all_points_anchors_pub(frame: &mut Frame, parent_id: u64) {
     frame.anchors.push(Anchor {
@@ -49,7 +50,7 @@ pub(crate) fn texture_object_argument(state: &mut LuaState, usage: &str) -> LuaR
     match asset {
         Val::Num(_) | Val::Str(_) => Ok(None),
         Val::Nil if state.top - state.base >= 2 => Ok(None),
-        _ => Err(rilua::runtime_error(format!("Usage: {usage}"))),
+        _ => Err(usage_error(state, 2, &format!("Usage: {usage}"))),
     }
 }
 

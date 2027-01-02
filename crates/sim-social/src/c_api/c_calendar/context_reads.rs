@@ -6,7 +6,8 @@ use super::{
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -36,7 +37,7 @@ fn guild_event_selection(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local info = C_Calendar.GetGuildEventSelectionInfo(index)";
     let index = civil::numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| runtime_error(USAGE))?;
+        .ok_or_else(|| usage_error(state, 1, USAGE))?;
     let index = (index - 1.0) as i64;
     let info = {
         let host = borrow_state(state)?;

@@ -12,6 +12,7 @@ use rilua::vm::value::Userdata;
 use rilua::{LuaResult, Val, runtime_error};
 use sim_base::c_api::c_function_containers::FIELDS;
 pub(crate) use sim_base::c_api::c_function_containers::public_fields;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const BRIDGE: &str = "__wow_function_containers";
 const METHODS: &str = "methods";
@@ -112,7 +113,7 @@ fn create_callback(state: &mut LuaState) -> LuaResult<u32> {
 fn validate_callback(state: &LuaState) -> LuaResult<Val> {
     let callback = stack_val(state, 1);
     let Val::Function(function) = callback else {
-        return Err(invalid_callback());
+        return Err(invalid_callback(state));
     };
     let valid = state
         .gc
@@ -120,13 +121,13 @@ fn validate_callback(state: &LuaState) -> LuaResult<Val> {
         .get(function)
         .is_some_and(|closure| closure.is_lua());
     if !valid {
-        return Err(invalid_callback());
+        return Err(invalid_callback(state));
     }
     Ok(callback)
 }
 
-fn invalid_callback() -> rilua::LuaError {
-    runtime_error("Usage: C_FunctionContainers.CreateCallback(func)")
+fn invalid_callback(state: &LuaState) -> rilua::LuaError {
+    plain_usage_error(state, "Usage: C_FunctionContainers.CreateCallback(func)")
 }
 
 fn read_backing(state: &mut LuaState) -> LuaResult<Val> {

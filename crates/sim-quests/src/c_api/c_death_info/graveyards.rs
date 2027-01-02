@@ -23,8 +23,11 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn query(state: &mut LuaState) -> LuaResult<u32> {
-    let id =
-        read_untainted_signed32_argument(state, 1, "GetGraveyardsForMap", "expected a map ID")?;
+    let id = read_untainted_signed32_argument(
+        state,
+        1,
+        "Usage: local graveyards = C_DeathInfo.GetGraveyardsForMap(uiMapID)",
+    )?;
     let rows = {
         let sim = borrow_state(state)?;
         u32::try_from(id)

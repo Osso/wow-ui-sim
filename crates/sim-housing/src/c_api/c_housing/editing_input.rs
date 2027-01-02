@@ -6,7 +6,7 @@
 use super::editor::{MODE_BASIC, MODE_EXPERT, MODE_LAYOUT};
 use super::exterior::EXTERIOR_CUSTOMIZATION_MODE;
 use super::placed_decor::remove_selected;
-use crate::c_api::helpers::{bad_argument, ensure_namespace};
+use crate::c_api::helpers::{ensure_namespace, usage_error};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
@@ -231,10 +231,7 @@ fn zoom_camera(state: &mut LuaState) -> LuaResult<u32> {
 /// limits the reset to the active submode. The model has unsaved movement only for the rotation.
 fn reset_precision(state: &mut LuaState) -> LuaResult<u32> {
     let active_only = match stack_val(state, 1) {
-        Val::Nil => {
-            let function = "ResetPrecisionChanges";
-            return Err(bad_argument(1, function, "boolean expected, got nil"));
-        }
+        Val::Nil => return Err(usage_error(state, 1, "boolean expected, got nil")),
         value => value != Val::Bool(false),
     };
     let mut sim = borrow_state_mut(state)?;

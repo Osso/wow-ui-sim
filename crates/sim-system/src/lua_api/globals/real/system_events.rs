@@ -3,7 +3,8 @@
 use crate::lua_api::methods::{create_string, frame_ref, val_to_string};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetFramesRegisteredForEvent", registered_frames)?;
@@ -14,7 +15,7 @@ fn text_argument(state: &mut LuaState, usage: &'static str) -> LuaResult<Val> {
     match stack_val(state, 1) {
         value @ Val::Str(_) => Ok(value),
         Val::Num(number) => Ok(create_string(state, &number.to_string())),
-        _ => Err(runtime_error(usage)),
+        _ => Err(plain_usage_error(state, usage)),
     }
 }
 

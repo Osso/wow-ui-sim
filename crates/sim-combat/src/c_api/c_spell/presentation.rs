@@ -31,9 +31,8 @@ fn supply_appearances(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_modified_appearances(state: &mut LuaState) -> LuaResult<u32> {
-    const NAME: &str = "GetItemModifiedAppearancesApplied";
     const USAGE: &str = "Usage: local itemModifiedAppearanceIDs = C_Spell.GetItemModifiedAppearancesApplied(spellID)";
-    let spell = super::read_plain_spell_id(state, NAME, USAGE)?;
+    let spell = super::read_plain_spell_id(state, USAGE)?;
     let ids = {
         let sim = borrow_state(state)?;
         spell

@@ -4,7 +4,8 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const TYPE_USAGE: &str = "Usage: local isBNet = C_AccountInfo.IsGUIDBattleNetAccountType(guid)";
 const ID_USAGE: &str = "Usage: local battleNetAccountID = C_AccountInfo.GetIDFromBattleNetAccountGUID(battleNetAccountGUID)";
@@ -42,7 +43,7 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn guid_argument(state: &LuaState, usage: &str) -> LuaResult<Option<Vec<u8>>> {
     let argument = rilua::table_security::unwrap_secret(state, stack_val(state, 1)).map_err(|_| {
-        runtime_error(format!(
+        usage_error(state, 1, &format!(
             "{usage}. Secret values are only allowed during untainted execution for this argument."
         ))
     })?;
@@ -54,7 +55,7 @@ fn guid_argument(state: &LuaState, usage: &str) -> LuaResult<Option<Vec<u8>>> {
             .map(|value| value.data().to_vec())),
         // Converting a number to text cannot produce a GUID prefix.
         Val::Num(_) => Ok(None),
-        _ => Err(runtime_error(usage)),
+        _ => Err(usage_error(state, 1, usage)),
     }
 }
 

@@ -34,7 +34,7 @@ fn altered_form_methods_are_glue_only_and_use_lua_truthiness() {
         local isViewing = rawget(C_CharacterCreation, 'IsViewingAlteredForm')
         assert(type(set) == 'function' and type(isViewing) == 'function')
         assert(select('#', isViewing()) == 1 and isViewing() == false)
-        local usage = "bad argument #1 to 'SetViewingAlteredForm' (Usage: C_CharacterCreation.SetViewingAlteredForm(isViewingAlteredForm))"
+        local usage = "bad argument #1 to 'set' (Usage: C_CharacterCreation.SetViewingAlteredForm(isViewingAlteredForm))"
         for _, call in ipairs({
             function() set() end,
             function() set(nil) end,
@@ -104,26 +104,35 @@ fn set_orc_altered_form_model(env: &WowLuaEnv, available: bool) {
 }
 
 fn assert_rebuild_without_model_clears_altered_form(env: &WowLuaEnv, rebuild: &str) {
-    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)").unwrap();
+    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)")
+        .unwrap();
     set_orc_altered_form_model(env, false);
     env.exec(rebuild).unwrap();
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
+        .unwrap();
     set_orc_altered_form_model(env, true);
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
+        .unwrap();
 }
 
 fn assert_creation_entry_clears_altered_form(env: &WowLuaEnv) {
-    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)").unwrap();
+    env.exec("C_CharacterCreation.SetViewingAlteredForm(true)")
+        .unwrap();
     env.set_screen_mode(ScreenKind::CharacterCreate);
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
+        .unwrap();
     env.exec("C_CharacterCreation.SetViewingAlteredForm(true); C_CharacterCreation.SetInCharacterCreate(true)").unwrap();
-    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)").unwrap();
+    env.exec("assert(C_CharacterCreation.IsViewingAlteredForm() == false)")
+        .unwrap();
 }
 
 #[test]
 fn altered_form_state_tracks_character_create_screen_and_selection_setters() {
     let env = character_create_env();
-    env.state().borrow_mut().character_create_altered_form_races.extend([1, 2]);
+    env.state()
+        .borrow_mut()
+        .character_create_altered_form_races
+        .extend([1, 2]);
     env.exec(ALTERED_FORM_WITH_MODELS).unwrap();
     env.state().borrow_mut().character_create_reset.races = vec![2];
     for rebuild in [

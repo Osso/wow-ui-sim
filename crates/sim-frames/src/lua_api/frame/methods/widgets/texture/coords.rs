@@ -8,6 +8,7 @@ use crate::lua_bridge::{IntoStack, stack_val};
 use crate::widget::Frame;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn set_blend_mode(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
@@ -378,7 +379,7 @@ pub(super) fn get_vert_tile(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_texel_snapping_bias(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let bias = opt_f32(state, 2)
-        .ok_or_else(|| rilua::runtime_error("Usage: self:SetTexelSnappingBias(bias)"))?;
+        .ok_or_else(|| usage_error(state, 2, "Usage: self:SetTexelSnappingBias(bias)"))?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut_visual(id) {
         frame.texel_snapping_bias = bias.clamp(0.0, 1.0);

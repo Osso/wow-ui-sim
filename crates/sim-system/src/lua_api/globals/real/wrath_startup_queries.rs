@@ -8,6 +8,7 @@ use rilua::LuaResult;
 use rilua::Val;
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const OFFHAND_SLOT: i32 = 17;
 const SIMULATED_RAID_MIN_COMPANIONS: usize = 6;
@@ -80,7 +81,7 @@ pub fn is_raid_leader(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_bag_name(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Num(index) = stack_val(state, 1) else {
-        return Err(runtime_error("Usage: GetBagName(index)"));
+        return Err(plain_usage_error(state, "Usage: GetBagName(index)"));
     };
     if index == 0.0 {
         let key = state.gc.intern_string(b"BACKPACK_TOOLTIP");
@@ -129,7 +130,7 @@ fn read_unit_tap_flag(
     select: impl FnOnce(crate::lua_api::state::WrathUnitTapState) -> bool,
 ) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Str(_)) {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     }
     let unit = String::from_stack(state, 1)?;
     let flag = {
@@ -168,7 +169,7 @@ pub fn unit_is_tapped_by_all_threat_list(state: &mut LuaState) -> LuaResult<u32>
 
 pub fn unit_is_party_leader(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Str(_)) {
-        return Err(runtime_error("Usage: UnitIsPartyLeader(unit)"));
+        return Err(plain_usage_error(state, "Usage: UnitIsPartyLeader(unit)"));
     }
     let unit = String::from_stack(state, 1)?;
     let leader = {

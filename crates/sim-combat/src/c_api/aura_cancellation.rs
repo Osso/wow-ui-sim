@@ -109,7 +109,6 @@ fn cancel_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     let id = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "CancelSpellByID",
         "Usage: C_Spell.CancelSpellByID(spellID)",
     )?;
     cancel_matching(state, |aura| aura.spell_id == id)

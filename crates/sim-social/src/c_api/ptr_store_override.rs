@@ -1,6 +1,6 @@
 //! PTR R75 rewards override and host-supplied catalog interaction state.
 
-use crate::c_api::helpers::{bad_argument, ensure_namespace};
+use crate::c_api::helpers::{ensure_namespace, usage_error};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -41,7 +41,7 @@ fn is_rewards_shop_override_enabled(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Resolve optional Lua string/number inputs without lossy UTF-8 conversion.
 fn read_optional_session(state: &LuaState) -> LuaResult<Option<Vec<u8>>> {
-    let argument_error = || bad_argument(1, "ValidateOverrideShopInteraction", VALIDATE_USAGE);
+    let argument_error = || usage_error(state, 1, VALIDATE_USAGE);
     match stack_val(state, 1) {
         Val::Nil => Ok(None),
         value @ Val::Num(_) => Ok(Some(value.to_string().into_bytes())),

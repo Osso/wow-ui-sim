@@ -13,6 +13,9 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
+#[cfg(modern_retail_api)]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     let functions: &[(&'static str, rilua::RustFn)] = &[
@@ -66,7 +69,7 @@ fn text_or_usage(state: &mut LuaState, usage: &str) -> LuaResult<String> {
     match value {
         Val::Num(_) => Ok(value.to_string()),
         _ => val_to_string(state, value)
-            .ok_or_else(|| rilua::runtime_error(format!("Usage: {usage}"))),
+            .ok_or_else(|| plain_usage_error(state, &format!("Usage: {usage}"))),
     }
 }
 
@@ -75,7 +78,9 @@ fn text_or_usage(state: &mut LuaState, usage: &str) -> LuaResult<String> {
 pub(crate) fn check_recent_ally(state: &mut LuaState) -> LuaResult<u32> {
     match stack_val(state, 1) {
         Val::Str(_) => Ok(0),
-        _ => Err(rilua::runtime_error(
+        _ => Err(usage_error(
+            state,
+            1,
             "Usage: C_BattleNet.BNCheckBattleTagInviteToRecentAlly(recentAllyGUID)",
         )),
     }

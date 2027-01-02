@@ -12,9 +12,9 @@ use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::LuaResult;
 use rilua::Val;
-use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 pub(crate) use sim_base::lua_api::globals::real::companions::mount_spells;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum CompanionKind {
@@ -28,7 +28,7 @@ pub fn read_kind(state: &LuaState, usage: &'static str) -> LuaResult<CompanionKi
     match text.to_ascii_uppercase().as_str() {
         "MOUNT" => Ok(CompanionKind::Mount),
         "CRITTER" => Ok(CompanionKind::Critter),
-        _ => Err(runtime_error(usage)),
+        _ => Err(plain_usage_error(state, usage)),
     }
 }
 
@@ -43,7 +43,7 @@ pub(super) fn read_position(state: &LuaState, usage: &'static str) -> LuaResult<
     };
     match index {
         Some(index) if index != 0.0 => Ok((index as usize).checked_sub(1)),
-        _ => Err(runtime_error(usage)),
+        _ => Err(plain_usage_error(state, usage)),
     }
 }
 

@@ -1,5 +1,6 @@
 //! `GetItemStats` and `GetItemStatDelta`: the stats that a host supplied for a link, or those of the client.
 
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::collections::HashMap;
 
 use super::helpers::ensure_namespace;
@@ -110,7 +111,10 @@ fn supplied_table(state: &LuaState) -> LuaResult<Option<GcRef<Table>>> {
     match stack_val(state, 2) {
         Val::Nil => Ok(None),
         Val::Table(table) => Ok(Some(table)),
-        _ => Err(runtime_error("Usage: GetItemStats(itemLink[, statTable])")),
+        _ => Err(plain_usage_error(
+            state,
+            "Usage: GetItemStats(itemLink[, statTable])",
+        )),
     }
 }
 

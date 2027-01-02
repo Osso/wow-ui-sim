@@ -3,7 +3,8 @@ use super::{civil, day_event_projection::publish_time, day_event_record::Calenda
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(
     state: &mut LuaState,
@@ -49,21 +50,21 @@ fn usage_for(method: &str) -> &'static str {
 fn read_offset(state: &mut LuaState, usage: &str) -> LuaResult<i32> {
     let offset = civil::numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && *n >= f64::from(i32::MIN) && *n <= f64::from(i32::MAX))
-        .ok_or_else(|| runtime_error(usage.to_owned()))? as i32;
+        .ok_or_else(|| usage_error(state, 1, usage))? as i32;
     Ok(offset)
 }
 
 fn read_day(state: &mut LuaState, usage: &str) -> LuaResult<i64> {
     let day = civil::numeric_argument(state, 2)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| runtime_error(usage.to_owned()))?;
+        .ok_or_else(|| usage_error(state, 2, usage))?;
     Ok((day - 1.0) as i64)
 }
 
 fn read_index(state: &mut LuaState, usage: &str) -> LuaResult<i64> {
     let index = civil::numeric_argument(state, 3)?
         .filter(|n| n.is_finite() && *n >= 0.0 && *n <= f64::from(u32::MAX))
-        .ok_or_else(|| runtime_error(usage.to_owned()))?;
+        .ok_or_else(|| usage_error(state, 3, usage))?;
     Ok((index - 1.0) as i64)
 }
 

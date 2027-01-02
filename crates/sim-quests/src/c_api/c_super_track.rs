@@ -1,5 +1,5 @@
 use super::helpers::{
-    bad_argument, ensure_namespace, parse_numeric_string, validate_supplied_relation_id,
+    ensure_namespace, parse_numeric_string, usage_error, validate_supplied_relation_id,
 };
 use super::number_argument::{NumberKind, checked_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -38,8 +38,6 @@ const METHODS: &[(&str, RustFn)] = &[
 const MAP_PIN_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedMapPin(type, typeID)";
 const VIGNETTE_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedVignette(vignetteGUID)";
 const QUEST_USAGE: &str = "Usage: C_SuperTrack.SetSuperTrackedQuestID(questID)";
-
-const USER_WAYPOINT_SET_FUNCTION: &str = "C_SuperTrack.SetSuperTrackedUserWaypoint";
 const USER_WAYPOINT_SET_USAGE: &str =
     "Usage: C_SuperTrack.SetSuperTrackedUserWaypoint(superTracked)";
 
@@ -234,11 +232,7 @@ fn publish_change(state: &mut LuaState) -> LuaResult<u32> {
 fn set_quest(state: &mut LuaState) -> LuaResult<u32> {
     // R88j.8 verifies parsing and the changed-result path, but not sufficient
     // conditions across all validator routes. Keep existing ID acceptance.
-    let id = if ACTIVE.uses_retail_model() {
-        read_required_id(state, 1, QUEST_USAGE)?
-    } else {
-        supplied_id(state, 1)?
-    };
+    let id = read_required_id(state, 1, QUEST_USAGE)?;
     super_track_quest(state, id)
 }
 
@@ -343,7 +337,7 @@ fn set_vignette(state: &mut LuaState) -> LuaResult<u32> {
             Some(text) => text,
             None => return Ok(0), // Unmodeled GUID input, not a known empty GUID.
         },
-        _ => return Err(setter_argument_error(state, 1, VIGNETTE_USAGE)),
+        _ => return Err(usage_error(state, 1, VIGNETTE_USAGE)),
     };
     if ACTIVE == ClientProfile::WowForever {
         return set_forever_vignette(state, text);
@@ -401,24 +395,17 @@ fn read_argument(state: &LuaState, index: usize, usage: &str) -> LuaResult<Val> 
     let value = stack_val(state, index as i32);
     // AllowedWhenUntainted is the access mode available in the simulator.
     let value = rilua::table_security::unwrap_secret(state, value).map_err(|_| {
-        setter_argument_error(
+        usage_error(
             state,
-            index,
+            index as i32,
             &format!("{usage}. Secret values are only allowed during untainted execution for this argument."),
         )
     })?;
     if value.is_nil() {
-        Err(setter_argument_error(state, index, usage))
+        Err(usage_error(state, index as i32, usage))
     } else {
         Ok(value)
     }
-}
-
-fn setter_argument_error(state: &LuaState, index: usize, detail: &str) -> rilua::LuaError {
-    if rilua::vm::debug_info::getfuncname(state, state.ci, &state.gc.string_arena).is_none() {
-        return rilua::runtime_error(format!("bad argument #{index} ({detail})"));
-    }
-    rilua::stdlib::arg_error(state, index, detail)
 }
 
 fn numeric_argument(state: &LuaState, value: Val) -> Option<f64> {
@@ -440,7 +427,7 @@ fn read_required_id(state: &LuaState, index: usize, usage: &str) -> LuaResult<i3
     let value = read_argument(state, index, usage)?;
     checked_number(state, value, NumberKind::Int32, usage)
         .map(|number| number.trunc() as i32)
-        .map_err(|reason| setter_argument_error(state, index, &reason))
+        .map_err(|reason| usage_error(state, index as i32, &reason))
 }
 
 fn read_map_pin_kind(state: &LuaState) -> LuaResult<i32> {
@@ -453,7 +440,7 @@ fn read_map_pin_kind(state: &LuaState) -> LuaResult<i32> {
     }
     let kind = number.trunc() as i32;
     if !(0..=4).contains(&kind) {
-        return Err(setter_argument_error(state, 1, MAP_PIN_USAGE));
+        return Err(usage_error(state, 1, MAP_PIN_USAGE));
     }
     Ok(kind)
 }
@@ -551,24 +538,20 @@ fn read_user_waypoint_flag(state: &LuaState) -> LuaResult<bool> {
     if rilua::table_security::is_secret_value(state, value)
         && !rilua::table_security::can_access_secrets(state)
     {
-        return Err(user_waypoint_secret_argument_error());
+        return Err(user_waypoint_secret_argument_error(state));
     }
     let value = rilua::table_security::unwrap_secret(state, value)
-        .map_err(|_| user_waypoint_secret_argument_error())?;
+        .map_err(|_| user_waypoint_secret_argument_error(state))?;
     if matches!(value, Val::Nil) {
-        return Err(bad_argument(
-            1,
-            USER_WAYPOINT_SET_FUNCTION,
-            USER_WAYPOINT_SET_USAGE,
-        ));
+        return Err(usage_error(state, 1, USER_WAYPOINT_SET_USAGE));
     }
     Ok(!matches!(value, Val::Bool(false)))
 }
 
-fn user_waypoint_secret_argument_error() -> rilua::LuaError {
-    bad_argument(
+fn user_waypoint_secret_argument_error(state: &LuaState) -> rilua::LuaError {
+    usage_error(
+        state,
         1,
-        USER_WAYPOINT_SET_FUNCTION,
         &format!(
             "{USER_WAYPOINT_SET_USAGE}. Secret values are only allowed during untainted execution for this argument."
         ),

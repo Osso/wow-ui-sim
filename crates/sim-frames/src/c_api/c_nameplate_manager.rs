@@ -1,9 +1,5 @@
 //! Per-type configuration only; no world plate bounds or hit testing exist.
 
-#[cfg(any(
-    feature = "nameplate-configuration",
-    feature = "nameplate-hit-test-insets"
-))]
 use super::ensure_namespace;
 #[cfg(any(
     feature = "nameplate-configuration",
@@ -45,6 +41,11 @@ use rilua::table_security::unwrap_secret;
     feature = "nameplate-hit-test-insets"
 ))]
 use rilua::vm::state::LuaState;
+#[cfg(any(
+    feature = "nameplate-configuration",
+    feature = "nameplate-hit-test-insets"
+))]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 #[cfg(feature = "nameplate-configuration")]
 pub fn register_configuration(state: &mut LuaState) -> LuaResult<()> {
@@ -152,12 +153,14 @@ pub mod hit_test {
         Ok(4)
     }
 
+    const HIT_TEST_INSETS_USAGE: &str =
+        "Usage: C_NamePlateManager.SetNamePlateHitTestInsets(type, left, right, top, bottom)";
     const UI_UNIT_SCALE: f32 = 1.0_f32 / 1024.0_f32;
     const NAMEPLATE_INSET_SCALE: f32 = 0.8_f32;
 
     fn parse_set_name_plate_type(state: &LuaState, value: Val) -> LuaResult<usize> {
         if matches!(value, Val::Nil) {
-            return Err(rilua::runtime_error("NamePlateType is required"));
+            return Err(usage_error(state, 1, HIT_TEST_INSETS_USAGE));
         }
         let Some(number) = coerce_number(state, value) else {
             return Ok(0);
@@ -215,11 +218,8 @@ pub mod hit_test {
     }
 
     fn read_inset(state: &LuaState, index: i32) -> LuaResult<f32> {
-        let value = coerce_number(state, stack_val(state, index)).ok_or_else(|| {
-            rilua::runtime_error(format!(
-                "SetNamePlateHitTestInsets argument {index} must be a number",
-            ))
-        })?;
+        let value = coerce_number(state, stack_val(state, index))
+            .ok_or_else(|| usage_error(state, index, HIT_TEST_INSETS_USAGE))?;
         let value = value as f32;
         Ok(value * UI_UNIT_SCALE * NAMEPLATE_INSET_SCALE)
     }

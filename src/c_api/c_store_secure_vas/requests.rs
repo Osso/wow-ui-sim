@@ -15,7 +15,7 @@ pub(super) fn validate_bnet_transfer(state: &mut LuaState) -> LuaResult<u32> {
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let account_name = read_text_bytes(state, 1, VALIDATE_BNET)?;
+    let account_name = read_text_bytes(state, 1)?;
     let sequence = advance_request_sequence(state)?;
     let request = StoreVasRequest::BnetTransferValidation {
         sequence,
@@ -30,7 +30,7 @@ pub(super) fn request_realm_guild_master_info(state: &mut LuaState) -> LuaResult
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let realm_address = read_realm_address(state, 1, REQUEST_REALM_GUILD)?;
+    let realm_address = read_realm_address(state, 1)?;
     let request = realm_guild_request(state, realm_address)?;
     submit_if_connected(state, request)?;
     pending_error(state, REQUEST_REALM_GUILD)?;
@@ -41,8 +41,8 @@ pub(super) fn request_character_guild_follow_info(state: &mut LuaState) -> LuaRe
     if c_store_glue::restricted_call(state)? {
         return Ok(0);
     }
-    let guid = read_guid(state, 1, REQUEST_CHARACTER_FOLLOW)?;
-    let realm_address = read_realm_address(state, 2, REQUEST_CHARACTER_FOLLOW)?;
+    let guid = read_guid(state, 1)?;
+    let realm_address = read_realm_address(state, 2)?;
     let request = StoreVasRequest::CharacterGuildFollowInfo {
         guid,
         realm_address,

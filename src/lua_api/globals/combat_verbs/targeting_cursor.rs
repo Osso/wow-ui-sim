@@ -17,7 +17,7 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, stack_val};
 use crate::spell_requirements::item_fits_spell;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::HAS_CURSOR;
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::TargetCheck;
 use sim_base::lua_api::globals::combat_verbs::targeting_cursor::announce_heirloom_upgrade;
@@ -29,6 +29,7 @@ use sim_base::lua_api::globals::combat_verbs::targeting_cursor::take_waiting;
 pub(crate) use sim_base::lua_api::globals::combat_verbs::targeting_cursor::waiting_spell;
 use sim_base::lua_api::globals::combat_verbs::targeting_cursor::waits_for_garrison;
 use sim_base::lua_api::globals::combat_verbs::targeting_cursor::waits_for_item;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 pub(super) use sim_frames::lua_api::globals::combat_verbs::targeting_cursor::spell_can_target_item;
 pub(super) use sim_frames::lua_api::globals::combat_verbs::targeting_cursor::spell_can_target_item_id;
 pub(super) use sim_frames::lua_api::globals::combat_verbs::targeting_cursor::spell_is_targeting;
@@ -121,7 +122,7 @@ pub(super) fn spell_target_item(state: &mut LuaState) -> LuaResult<u32> {
     }
     let Some(item_id) = spell_target_item_id(state, stack_val(state, 1))? else {
         let usage = r#"Usage: SpellTargetItem(itemID|"name"|"itemlink")"#;
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     };
     take_item(state, item_id)?;
     Ok(0)

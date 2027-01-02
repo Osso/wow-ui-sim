@@ -4,7 +4,8 @@
 use crate::lua_api::methods::{borrow_state_mut, extract_frame_id};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "StoreSecureReference", store_secure_reference)?;
@@ -13,8 +14,9 @@ pub fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn store_secure_reference(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Str(_) | Val::Num(_)) {
-        return Err(runtime_error(
-            "Usage: StoreSecureReference(\"name\", obj)".to_string(),
+        return Err(plain_usage_error(
+            state,
+            "Usage: StoreSecureReference(\"name\", obj)",
         ));
     }
     let name = String::from_stack(state, 1)?;

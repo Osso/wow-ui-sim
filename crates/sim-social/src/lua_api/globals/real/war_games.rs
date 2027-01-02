@@ -16,7 +16,8 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string_static};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use sim_base::lua_api::globals::real::war_games::Line;
 use sim_data_profile::battleground_row::WarGameRow;
 use sim_data_profile::war_games::WAR_GAMES;
@@ -203,7 +204,7 @@ fn request_by_name(_state: &mut LuaState) -> LuaResult<u32> {
 /// The answer goes to the server and gives no local event.
 fn respond(state: &mut LuaState) -> LuaResult<u32> {
     match stack_val(state, 1) {
-        Val::Nil => Err(runtime_error("Usage: WarGameRespond(accept)")),
+        Val::Nil => Err(plain_usage_error(state, "Usage: WarGameRespond(accept)")),
         _ => Ok(0),
     }
 }

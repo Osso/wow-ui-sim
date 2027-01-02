@@ -9,12 +9,15 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// Base and modifier.
 pub(super) fn unit_defense_skill(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     if !matches!(value, Val::Str(_) | Val::Num(_)) {
-        return Err(rilua::runtime_error(
+        return Err(usage_error(
+            state,
+            1,
             "Usage: local base, modifier = UnitDefenseSkill(unit)",
         ));
     }

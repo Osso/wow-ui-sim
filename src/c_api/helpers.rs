@@ -1,4 +1,3 @@
-pub(crate) use sim_base::c_api::helpers::bad_argument;
 #[cfg(any(feature = "client-mists", modern_retail_api))]
 pub(crate) use sim_base::c_api::helpers::checked;
 pub(crate) use sim_base::c_api::helpers::ensure_global_table;
@@ -16,6 +15,7 @@ pub(crate) use sim_base::c_api::helpers::register_namespace_function_with_flags;
 #[cfg(test)]
 pub(crate) use sim_base::c_api::helpers::register_namespace_value_with_flags;
 pub(crate) use sim_base::c_api::helpers::set_global_val;
+pub(crate) use sim_base::c_api::helpers::usage_error;
 pub(crate) use sim_system::c_api::helpers::register_unknown_namespace_function;
 #[cfg(test)]
 mod tests {

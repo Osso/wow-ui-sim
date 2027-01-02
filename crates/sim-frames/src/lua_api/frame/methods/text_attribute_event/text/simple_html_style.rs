@@ -18,7 +18,8 @@ use crate::lua_api::simple_html::{TEXT_TYPES, TextStyle, text_type};
 use crate::lua_bridge::stack_val;
 use crate::widget::{Color, FontFlags, FontProperties};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// The text type of a call and the stack index of the argument after it.
 /// INFERRED: Wrath uses "p" for a call without one, because its
@@ -28,7 +29,7 @@ fn text_type_argument(state: &LuaState, usage: &str) -> LuaResult<(&'static str,
     match named {
         Some(text_type) => Ok((text_type, 3)),
         None if ACTIVE == ClientProfile::Wrath => Ok(("p", 2)),
-        None => Err(runtime_error(format!("Usage: {usage}"))),
+        None => Err(usage_error(state, 2, &format!("Usage: {usage}"))),
     }
 }
 

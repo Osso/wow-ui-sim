@@ -12,10 +12,9 @@
 
 use super::lookups::{guid_matches, set_bool, set_optional_text};
 use crate::c_api::c_store_glue::Member;
-use crate::c_api::helpers::{bad_argument, lua_text_bytes, require_untainted_value};
+use crate::c_api::helpers::{lua_text_bytes, require_untainted_value, usage_error};
 use crate::c_api::number_argument::{NumberKind, number_or_reason};
 use crate::c_api::store_guid::Outcome;
-use crate::lua_api::globals::real::stdlib_arguments::usage_error;
 use crate::lua_api::methods::{borrow_state, create_table};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -36,7 +35,7 @@ pub fn get_guild_follow_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     // The client names no function in this error and gives no position.
-    let guid = read_guid(state, FOLLOW_USAGE).map_err(|reason| bad_argument(1, "?", &reason))?;
+    let guid = read_guid(state, FOLLOW_USAGE).map_err(|reason| usage_error(state, 1, &reason))?;
     let info = borrow_state(state)?
         .store_glue
         .store_secure

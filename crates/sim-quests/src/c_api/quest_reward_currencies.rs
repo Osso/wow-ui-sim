@@ -98,9 +98,9 @@ pub(crate) fn push_currency_rewards(state: &mut LuaState, quest_id: i32) -> LuaR
 
 pub(super) fn indexed_currency_reward(state: &mut LuaState) -> LuaResult<u32> {
     use super::helpers::read_untainted_signed32_argument;
-    let api = "GetQuestRewardCurrencyInfo";
-    let id = read_untainted_signed32_argument(state, 1, api, "questID")?;
-    let index = read_untainted_signed32_argument(state, 2, api, "currencyIndex")?;
+    const USAGE: &str = "Usage: local questRewardCurrencyInfo = C_QuestLog.GetQuestRewardCurrencyInfo(questID, currencyIndex, isChoice)";
+    let id = read_untainted_signed32_argument(state, 1, USAGE)?;
+    let index = read_untainted_signed32_argument(state, 2, USAGE)?;
     let choice = bool::from_stack(state, 3)?;
     let reward = read_indexed_currency(state, id, index, choice)?;
     let value = reward.map_or(Val::Nil, |(row, icon, quality)| {

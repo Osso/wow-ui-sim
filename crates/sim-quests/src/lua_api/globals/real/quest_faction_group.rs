@@ -5,6 +5,7 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const USAGE: &str = "Usage: GetQuestFactionGroup(questID";
 pub const FUNCTION_NAME: &str = "GetQuestFactionGroup";
@@ -49,7 +50,7 @@ fn read_quest_id(state: &LuaState) -> LuaResult<i32> {
             .and_then(|string| parse_numeric_string(string.data())),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error(USAGE))?;
+    .ok_or_else(|| plain_usage_error(state, USAGE))?;
 
     let is_outside_range = number < f64::from(i32::MIN) || number > f64::from(i32::MAX);
     if !number.is_finite() || is_outside_range {

@@ -12,7 +12,8 @@ use crate::lua_api::state::{FactionEntry, SimState};
 use crate::lua_api::timer_layout::defer_rust_event;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const FUNCTIONS: &[(&str, RustFn)] = &[
     ("CollapseFactionHeader", collapse_faction_header),
@@ -111,7 +112,7 @@ fn get_num_factions(state: &mut LuaState) -> LuaResult<u32> {
 /// if the list has it.
 fn get_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Num(_)) {
-        return Err(runtime_error("Usage: GetFactionInfo(index)"));
+        return Err(plain_usage_error(state, "Usage: GetFactionInfo(index)"));
     }
     let row = row_argument(state)?;
     let faction = {
@@ -281,7 +282,10 @@ fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
 /// (clean room answer 175); the next timer pass stands for the change by the server.
 fn set_watched_faction_index(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(stack_val(state, 1), Val::Num(_)) {
-        return Err(runtime_error("Usage: SetWatchedFactionIndex(index)"));
+        return Err(plain_usage_error(
+            state,
+            "Usage: SetWatchedFactionIndex(index)",
+        ));
     }
     let row = row_argument(state)?;
     {

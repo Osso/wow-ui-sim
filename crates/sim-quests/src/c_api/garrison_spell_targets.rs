@@ -16,9 +16,10 @@ use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 use sim_base::c_api::garrison_catalogue::target_spell;
 use sim_base::c_api::item_spell::item_effects::selected_use_spell;
+use sim_base::lua_api::globals::real::usage_errors::{plain_usage_error, usage_error};
 use sim_data::garrison_followers::{Ability, TargetSpell};
 
 /// The codes of the follower query. The client has no names for them.
@@ -161,7 +162,8 @@ fn check_effect(effect: u32, value: u32, follower: Option<&Owned>) -> f64 {
 /// `SpellCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)`. The follower ID is not checked.
 fn spell_follower_ability(state: &mut LuaState) -> LuaResult<u32> {
     let Some(current) = numeric(state, 2) else {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: SpellCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)",
         ));
     };
@@ -229,7 +231,8 @@ fn spell_mission(state: &mut LuaState) -> LuaResult<u32> {
 fn item_follower_ability(state: &mut LuaState) -> LuaResult<u32> {
     let current = numeric(state, 2).filter(|_| numeric(state, 1).is_some());
     let Some(current) = current else {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: ItemCanTargetGarrisonFollowerAbility(followerID, garrAbilityID)",
         ));
     };
@@ -315,7 +318,7 @@ fn can_add_ability(state: &mut LuaState) -> LuaResult<u32> {
 fn follower_argument(state: &LuaState, usage: &'static str) -> LuaResult<u64> {
     let id = id_argument(state, 1).unwrap_or(NO_FOLLOWER);
     if id == NO_FOLLOWER {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, 1, usage));
     }
     Ok(id)
 }
@@ -329,7 +332,8 @@ pub fn follower_cast_target(state: &LuaState) -> LuaResult<Option<FollowerTarget
 /// The target of `CastSpellOnFollowerAbility(followerID, abilityID)`. The ability is checked before the follower.
 pub fn ability_cast_target(state: &LuaState) -> LuaResult<Option<FollowerTarget>> {
     let id = follower_argument(state, ABILITY_CAST_USAGE)?;
-    let ability_id = numeric(state, 2).ok_or_else(|| runtime_error(ABILITY_CAST_USAGE))?;
+    let ability_id =
+        numeric(state, 2).ok_or_else(|| plain_usage_error(state, ABILITY_CAST_USAGE))?;
     target_of(state, id, Some(ability_id))
 }
 

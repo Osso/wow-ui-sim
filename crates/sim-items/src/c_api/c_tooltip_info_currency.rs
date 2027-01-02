@@ -13,6 +13,7 @@ use rilua::{LuaResult, Val, runtime_error};
 pub use sim_base::c_api::c_tooltip_info_currency::CurrencyTooltipInputs;
 pub(super) use sim_base::c_api::c_tooltip_info_currency::FLAGS_0_ACCOUNT_WIDE;
 pub(crate) use sim_base::c_api::c_tooltip_info_currency::base_currency_tooltip_inputs;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const TOOLTIP_TYPE_CURRENCY: f64 = 5.0;
 const CURRENCY_HUNDREDTHS_PER_UNIT: i32 = 100;
@@ -213,7 +214,8 @@ pub(crate) fn get_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
 
 /// INFERRED: `GetQuestCurrency` reads the active NPC dialog's supplied source row.
 pub(crate) fn get_quest_currency(state: &mut LuaState) -> LuaResult<u32> {
-    let selector = String::from_stack(state, 1).map_err(|_| runtime_error(QUEST_CURRENCY_USAGE))?;
+    let selector =
+        String::from_stack(state, 1).map_err(|_| usage_error(state, 1, QUEST_CURRENCY_USAGE))?;
     let source_index = one_based_index(state, 2, QUEST_CURRENCY_USAGE)?;
     let Some(source_index) = source_index else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
@@ -287,8 +289,8 @@ fn active_npc_dialog_quest(state: &LuaState) -> LuaResult<Option<i32>> {
 /// button IDs from separate item/currency counters), and required rows by
 /// required ordinal. A miss returns no values.
 pub(crate) fn get_quest_log_currency(state: &mut LuaState) -> LuaResult<u32> {
-    let selector =
-        String::from_stack(state, 1).map_err(|_| runtime_error(QUEST_LOG_CURRENCY_USAGE))?;
+    let selector = String::from_stack(state, 1)
+        .map_err(|_| usage_error(state, 1, QUEST_LOG_CURRENCY_USAGE))?;
     let source_index = one_based_index(state, 2, QUEST_LOG_CURRENCY_USAGE)?;
     let requested_quest = optional_signed(state, 3, QUEST_LOG_CURRENCY_USAGE)?;
     let selector = selector.to_ascii_lowercase();

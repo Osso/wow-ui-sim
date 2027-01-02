@@ -2,6 +2,8 @@
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use rilua::{LuaResult, Val, vm::state::LuaState};
+#[cfg(modern_retail_api)]
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn prepare_selected_reward_factions(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
@@ -38,8 +40,9 @@ pub(super) fn push_reward_faction(state: &mut LuaState, index: Option<usize>) ->
 pub fn get_reward_faction_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
     let argument = crate::lua_bridge::stack_val(state, 1);
-    let index = coerce_number(state, argument)
-        .ok_or_else(|| rilua::runtime_error("Usage: GetQuestLogRewardFactionInfo(questIndex)"))?;
+    let index = coerce_number(state, argument).ok_or_else(|| {
+        plain_usage_error(state, "Usage: GetQuestLogRewardFactionInfo(questIndex)")
+    })?;
     push_reward_faction(state, usize::try_from((index - 1.0) as i64).ok())
 }
 

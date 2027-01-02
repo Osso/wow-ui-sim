@@ -25,6 +25,7 @@ use crate::widget::AnchorPoint;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 mod burst;
 pub mod eligibility;
@@ -166,7 +167,7 @@ fn read_error_text(state: &LuaState) -> LuaResult<String> {
         Val::Num(_) => Some(value.to_string()),
         _ => None,
     };
-    text.ok_or_else(|| runtime_error("Usage: C_PingSecure.DisplayError(error)"))
+    text.ok_or_else(|| usage_error(state, 1, "Usage: C_PingSecure.DisplayError(error)"))
 }
 
 fn set_pending_ping_off_screen_callback(state: &mut LuaState) -> LuaResult<u32> {

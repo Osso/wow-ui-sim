@@ -6,6 +6,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_inventory::AppliedTransmog;
 
 fn index(value: Val) -> Option<i32> {
@@ -71,10 +72,10 @@ fn own_look(state: &LuaState, item_id: u32) -> LuaResult<AppliedTransmog> {
 }
 
 fn located_item(state: &mut LuaState, function: &str) -> LuaResult<LocatedItem> {
-    let usage = || runtime_error(format!("Usage: local info = C_Item.{function}(itemLoc)"));
+    let usage = format!("Usage: local info = C_Item.{function}(itemLoc)");
     let location = stack_val(state, 1);
     if !matches!(location, Val::Table(_)) {
-        return Err(usage());
+        return Err(usage_error(state, 1, &usage));
     }
     let equipment = index(table_get(state, location, "equipmentSlotIndex"));
     let bag = index(table_get(state, location, "bagID"));
@@ -96,7 +97,7 @@ fn located_item(state: &mut LuaState, function: &str) -> LuaResult<LocatedItem> 
     } else {
         None
     };
-    item.ok_or_else(usage)
+    item.ok_or_else(|| usage_error(state, 1, &usage))
 }
 
 fn push_look(state: &mut LuaState, look: AppliedTransmog) -> LuaResult<u32> {

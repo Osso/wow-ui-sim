@@ -15,7 +15,8 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn get_num_stationeries(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.player.stationery_catalog.len();
@@ -303,7 +304,7 @@ fn push_stationery_images(state: &mut LuaState, mail: &MailMessage) {
 
 fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = coerce_number(state, stack_val(state, 1))
-        .ok_or_else(|| runtime_error("Usage: GetInboxText(index)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetInboxText(index)"))?;
     let Some(mail) = read_inbox_body(state, raw_index) else {
         return Ok(0);
     };

@@ -318,7 +318,7 @@ prefork_full_ui_case! {
                 || message.contains("'fanfareActor'")
                 || message.contains("'playerActor'")
                 || message.contains("PerksProgramFrame: not a function")
-                || message.contains("expected string, got number at argument 2");
+                || message.contains("(string expected, got number)");
             !touches_model_scene_gap
         })
         .cloned()
@@ -334,7 +334,7 @@ prefork_full_ui_case! {
          empty so the deref nil-crashes. PartyPoseUI dodges the same pattern by \
          wrapping every actor deref in `if (actor) then ...`. The cascading \
          `[OnLoad] PerksProgramFrame: not a function` and \
-         `[OnLoad] ?: expected string, got number at argument 2` come out of the same \
+         `[OnLoad] ?: (string expected, got number)` come out of the same \
          OnLoad chain after the actor crash leaves the frame in a partially-built \
          state):\n  {}",
         load_errors.join("\n  ")

@@ -82,7 +82,7 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 
 #[cfg(modern_retail_api)]
 fn get_system_id(state: &mut LuaState) -> LuaResult<u32> {
-    let tree = read_untainted_signed32_argument(state, 1, "GetSystemIDByTreeID", "treeID")?;
+    let tree = read_untainted_signed32_argument(state, 1, "treeID")?;
     let Some(system) = u32::try_from(tree).ok().and_then(system_id) else {
         return Ok(0);
     };

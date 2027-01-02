@@ -13,6 +13,8 @@ use rilua::{LuaResult, Val};
 #[cfg(not(feature = "client-wrath"))]
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) use sim_base::c_api::c_texture::is_texture;
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 use super::helpers::{copy_mixin, set_global_val};
 
@@ -210,8 +212,10 @@ fn set_url_texture(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     let texture = stack_val(state, 1);
     if !is_texture(state, texture)? {
-        return Err(rilua::runtime_error(
-            "bad argument #1 to 'SetURLTexture' (Usage: C_Texture.SetURLTexture(texture, url))",
+        return Err(usage_error(
+            state,
+            1,
+            "Usage: C_Texture.SetURLTexture(texture, url)",
         ));
     }
     String::from_stack(state, 2)?;

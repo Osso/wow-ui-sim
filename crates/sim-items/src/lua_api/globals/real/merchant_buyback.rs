@@ -7,6 +7,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaError, LuaResult, RuntimeError, Val};
 pub use sim_base::lua_api::globals::real::merchant_buyback::BuybackItem;
 pub(crate) use sim_base::lua_api::globals::real::merchant_buyback::buyback_at;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn unknown_item(item_id: u32) -> LuaError {
     LuaError::Runtime(RuntimeError {
@@ -65,14 +66,13 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 pub fn add_buyback_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     use crate::lua_api::methods::borrow_state_mut;
-    use rilua::runtime_error;
 
     let usage = "Usage: A_Admin.AddBuybackItem(itemID, quantity, price, isUsable, isBound)";
     let item_id = u32::from_stack(state, 1)?;
     let quantity = u32::from_stack(state, 2)?;
     let price = f64::from_stack(state, 3)?;
     if borrow_state(state)?.item_info(item_id).is_none() || quantity == 0 || !(price >= 0.0) {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     }
     let entry = BuybackItem {
         owned_item: None,

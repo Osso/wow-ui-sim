@@ -46,7 +46,7 @@ mod documented {
         for argument in std::iter::once(String::new()).chain(arguments.map(|a| format!(", {a}"))) {
             env.exec(&format!(
                 r#"local ok, message = pcall(ScaleProbe.SetIconScale, ScaleProbe{argument})
-                assert(not ok and message:find("Usage: Minimap:SetIconScale(scale)", 1, true), message)"#
+                assert(not ok and message:find("Usage: self:SetIconScale(scale)", 1, true), message)"#
             ))
             .expect(&argument);
             assert_eq!(stored_scale(&env), 2.0, "{argument}");

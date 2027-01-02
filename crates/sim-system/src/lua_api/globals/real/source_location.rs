@@ -7,10 +7,10 @@ use crate::lua_bridge::stack_val;
 use crate::xml::FrameXml;
 use rilua::LuaResult;
 use rilua::Val;
-use rilua::runtime_error;
 use rilua::table_security::{can_access_secrets, is_secret_value, unwrap_secret};
 use rilua::vm::closure::Closure;
 use rilua::vm::state::LuaState;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub const ADD_SOURCE_LOCATION_EXCLUDE: &str = "AddSourceLocationExclude";
 const ADD_SOURCE_LOCATION_EXCLUDE_USAGE: &str = "Usage: AddSourceLocationExclude(fileName)";
@@ -78,12 +78,16 @@ fn read_exclusion_argument(state: &LuaState) -> LuaResult<Vec<u8>> {
 fn read_untainted_exclusion_argument(state: &LuaState) -> LuaResult<Val> {
     let value = stack_val(state, 1);
     if is_secret_value(state, value) && !can_access_secrets(state) {
-        return Err(exclusion_argument_error(
+        return Err(usage_error(
+            state,
+            1,
             "Secret values are only allowed during untainted execution for this argument.",
         ));
     }
     unwrap_secret(state, value).map_err(|_| {
-        exclusion_argument_error(
+        usage_error(
+            state,
+            1,
             "Secret values are only allowed during untainted execution for this argument.",
         )
     })
@@ -96,16 +100,10 @@ fn convert_exclusion_value(state: &LuaState, value: Val) -> LuaResult<Vec<u8>> {
             .string_arena
             .get(string)
             .map(|string| string.data().to_vec())
-            .ok_or_else(|| runtime_error(ADD_SOURCE_LOCATION_EXCLUDE_USAGE)),
+            .ok_or_else(|| usage_error(state, 1, ADD_SOURCE_LOCATION_EXCLUDE_USAGE)),
         Val::Num(_) => Ok(format!("{value}").into_bytes()),
-        _ => Err(exclusion_argument_error(ADD_SOURCE_LOCATION_EXCLUDE_USAGE)),
+        _ => Err(usage_error(state, 1, ADD_SOURCE_LOCATION_EXCLUDE_USAGE)),
     }
-}
-
-fn exclusion_argument_error(reason: &str) -> rilua::LuaError {
-    runtime_error(format!(
-        "bad argument #1 to '{ADD_SOURCE_LOCATION_EXCLUDE}' ({reason})"
-    ))
 }
 
 /// Select the first non-excluded Lua file frame at the creation site.

@@ -104,7 +104,9 @@ fn skill_line_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_class_talent(state: &mut LuaState) -> LuaResult<u32> {
-    let id = catalog_spell_id(state)?;
+    const USAGE: &str =
+        "Usage: local isClassTalent = C_SpellBook.IsClassTalentSpellBookItem(spellBookItem)";
+    let id = catalog_spell_id(state, USAGE)?;
     let flag = {
         let sim = borrow_state(state)?;
         id.is_some_and(|id| sim.spellbook_class_talents.contains(&id))
@@ -114,7 +116,9 @@ fn is_class_talent(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
-    let id = catalog_spell_id(state)?;
+    const USAGE: &str =
+        "Usage: local isPvPTalent = C_SpellBook.IsPvPTalentSpellBookItem(spellBookItem)";
+    let id = catalog_spell_id(state, USAGE)?;
     let flag = {
         let sim = borrow_state(state)?;
         id.is_some_and(|id| {
@@ -129,14 +133,16 @@ fn is_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_ranged_auto_attack(state: &mut LuaState) -> LuaResult<u32> {
-    let id = catalog_spell_id(state)?;
+    const USAGE: &str = "Usage: local isRangedAutoAttack = C_SpellBook.IsRangedAutoAttackSpellBookItem(spellBookItem)";
+    let id = catalog_spell_id(state, USAGE)?;
     let flag = id == Some(borrow_state(state)?.ranged_auto_attack_spell_id);
     state.push(Val::Bool(flag));
     Ok(1)
 }
 
 fn has_range(state: &mut LuaState) -> LuaResult<u32> {
-    let id = catalog_spell_id(state)?;
+    const USAGE: &str = "Usage: local hasRange = C_SpellBook.SpellBookItemHasRange(spellBookItem)";
+    let id = catalog_spell_id(state, USAGE)?;
     let flag = {
         let sim = borrow_state(state)?;
         id.and_then(|id| sim.action_spell_ranges.get(&id))
@@ -150,11 +156,13 @@ fn has_range(state: &mut LuaState) -> LuaResult<u32> {
 /// on Retail, PTR and Forever, clean room answers 328, D and 329, A; INFERRED: the name of the flag of
 /// the specialization). The catalogue has no flyout.
 fn is_in_range(state: &mut LuaState) -> LuaResult<u32> {
-    let (slot, bank) = read_spell_book_item_arguments(state, "C_SpellBook", "slot, bank")?;
+    const USAGE: &str =
+        "Usage: local inRange = C_SpellBook.IsSpellBookItemInRange(spellBookItem [, targetUnit])";
+    let (slot, bank) = read_spell_book_item_arguments(state, USAGE)?;
     let id = if bank == PET_SPELL_BANK {
         book_spell(&*borrow_state(state)?, slot)
     } else {
-        catalog_entry(state)?
+        catalog_entry(state, USAGE)?
             .filter(|(_, entry, line)| !entry.is_future() && line.off_spec_id.is_none())
             .map(|(_, entry, _)| entry.spell_id)
     };
@@ -165,7 +173,8 @@ fn is_in_range(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_usable(state: &mut LuaState) -> LuaResult<u32> {
-    let entry = catalog_entry(state)?;
+    const USAGE: &str = "Usage: local isUsable, insufficientPower = C_SpellBook.IsSpellBookItemUsable(spellBookItem)";
+    let entry = catalog_entry(state, USAGE)?;
     let usability = match entry {
         Some((_, entry, line)) if !entry.is_passive && line.off_spec_id.is_none() => {
             member_spell_usability(&*borrow_state(state)?, entry.spell_id)

@@ -160,11 +160,7 @@ fn skill_line_for_gear(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: local skillLineID = C_TradeSkillUI.GetSkillLineForGear(itemInfo)";
     let value = super::tooltip_getter_args::allowed_when_untainted(state, 1, API)?;
     if !matches!(value, Val::Num(_) | Val::Str(_)) {
-        return Err(super::helpers::bad_argument(
-            1,
-            "GetSkillLineForGear",
-            USAGE,
-        ));
+        return Err(super::helpers::usage_error(state, 1, USAGE));
     }
     let item_id = super::item_spell::parse_item_id_key(state, value);
     let sim = borrow_state(state)?;

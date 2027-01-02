@@ -23,7 +23,8 @@ use crate::lua_api::state::RatedQueue;
 use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, SimState};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -148,7 +149,7 @@ fn report_status(state: &mut LuaState, index: i32) -> LuaResult<()> {
 /// The native slot changes with the answer of the server; the simulator changes it here.
 fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 1)
-        .ok_or_else(|| runtime_error("Usage: AcceptBattlefieldPort(id, accept)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: AcceptBattlefieldPort(id, accept)"))?;
     let accept = stack_truthy(state, 2);
     let answered = {
         let mut sim = borrow_state_mut(state)?;

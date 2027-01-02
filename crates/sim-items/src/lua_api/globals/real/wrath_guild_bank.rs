@@ -6,6 +6,7 @@ use crate::lua_api::wrath_arguments::convert_number;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const BANK_TAB_COUNT: usize = 6;
 const BANK_TAB_VIEW: i32 = 0x1;
@@ -35,7 +36,7 @@ fn selected_rank_permissions(state: &LuaState) -> LuaResult<GuildBankRankPermiss
 fn tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let argument = stack_val(state, 1);
     let tab = convert_number(state, argument)?
-        .ok_or_else(|| runtime_error("Usage: GetGuildBankTabPermissions(tab)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetGuildBankTabPermissions(tab)"))?;
     // Native integer conversion precedes subtraction and uint8 narrowing.
     let index = (tab as i64).wrapping_sub(1) as u8 as usize;
     let (rights, stacks) = if index < BANK_TAB_COUNT {

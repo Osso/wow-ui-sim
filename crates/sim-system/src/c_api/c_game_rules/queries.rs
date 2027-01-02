@@ -1,7 +1,7 @@
 //! Lua argument and result handling for C_GameRules.
 
 use super::{read_rule_id, read_rule_key};
-use crate::c_api::number_argument::{NumberKind, read_number};
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
@@ -10,27 +10,22 @@ use rilua::{LuaResult, Val};
 use sim_game_rules::GameRuleKey;
 
 const ACTIVE_USAGE: &str = "Usage: local isActive = C_GameRules.IsGameRuleActive(gameRule)";
-const FLOAT_FUNCTION: &str = "GetGameRuleAsFloat";
 const FLOAT_USAGE: &str =
     "Usage: local value = C_GameRules.GetGameRuleAsFloat(gameRule [, decimalPlaces])";
 
 /// Retail, PTR and Forever raise for a value that is no accepted rule id. The other clients keep
 /// the lookup by name and read an unknown rule as missing; their errors are UNKNOWN.
-fn read_queried_rule(
-    state: &mut LuaState,
-    function: &str,
-    usage: &str,
-) -> LuaResult<Option<GameRuleKey>> {
+fn read_queried_rule(state: &mut LuaState, usage: &str) -> LuaResult<Option<GameRuleKey>> {
     match ACTIVE {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever => {
-            read_rule_id(state, function, usage).map(Some)
+            read_rule_id(state, usage).map(Some)
         }
         _ => Ok(read_rule_key(state)),
     }
 }
 
 pub(super) fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
-    let key = read_queried_rule(state, "IsGameRuleActive", ACTIVE_USAGE)?;
+    let key = read_queried_rule(state, ACTIVE_USAGE)?;
     let active = {
         let sim = borrow_state(state)?;
         key.is_some_and(|key| sim.game_rules.rule_is_active(&key))
@@ -40,7 +35,7 @@ pub(super) fn is_game_rule_active(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn get_game_rule_as_float(state: &mut LuaState) -> LuaResult<u32> {
-    let key = read_queried_rule(state, FLOAT_FUNCTION, FLOAT_USAGE)?;
+    let key = read_queried_rule(state, FLOAT_USAGE)?;
     let decimal_places = read_decimal_places(state)?;
     let value = {
         let sim = borrow_state(state)?;
@@ -57,8 +52,7 @@ fn read_decimal_places(state: &LuaState) -> LuaResult<u32> {
     if stack_val(state, 2).is_nil() {
         return Ok(0);
     }
-    read_number(state, 2, FLOAT_FUNCTION, NumberKind::Uint32, FLOAT_USAGE)
-        .map(|places| places.trunc() as u32)
+    read_usage_number(state, 2, NumberKind::Uint32, FLOAT_USAGE).map(|places| places.trunc() as u32)
 }
 
 pub(super) fn get_game_rule_as_int(state: &mut LuaState) -> LuaResult<u32> {

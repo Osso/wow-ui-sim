@@ -145,10 +145,8 @@ fn finite_arg(state: &LuaState, index: i32, default: Option<f64>) -> LuaResult<f
         (Val::Num(number), _) => number,
         (Val::Nil, Some(default)) => default,
         _ => {
-            return Err(rilua::runtime_error(format!(
-                "expected number, got {} at argument {index}",
-                value.type_name()
-            )));
+            let position = index as usize - 1;
+            return Err(rilua::stdlib::type_error(state, position, "number"));
         }
     };
     if !number.is_finite() {

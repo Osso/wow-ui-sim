@@ -9,6 +9,7 @@ use crate::lua_api::state_types::BnetGameAccount;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const CHARACTER_SELECT_READY_FLAG: &str = "__wow_character_screen_initialized";
 const IN_CHARACTER_SELECT_FLAG: &str = "__wow_in_character_select";
@@ -237,7 +238,9 @@ fn get_basic_character_info(state: &mut LuaState) -> LuaResult<u32> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
         && matches!(crate::lua_bridge::stack_val(state, 1), Val::Nil)
     {
-        return Err(rilua::runtime_error(
+        return Err(usage_error(
+            state,
+            1,
             "Usage: local basicInfo = GetBasicCharacterInfo(guid)",
         ));
     }

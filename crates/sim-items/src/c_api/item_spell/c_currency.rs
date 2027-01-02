@@ -588,7 +588,6 @@ fn get_max_transferable_amount_from_quantity(state: &mut LuaState) -> LuaResult<
     let currency_id = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "GetMaxTransferableAmountFromQuantity",
         MAX_TRANSFERABLE_AMOUNT_USAGE,
     )?;
     let quantity = u32::from_stack(state, 2)?;
@@ -604,7 +603,6 @@ fn get_cost_to_transfer_currency(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = crate::c_api::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "GetCostToTransferCurrency",
         COST_TO_TRANSFER_CURRENCY_USAGE,
     )?;
     let quantity = u32::from_stack(state, 2)?;

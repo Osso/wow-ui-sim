@@ -6,7 +6,8 @@ use crate::lua_api::globals::admin::publish_slot_changes;
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
@@ -38,6 +39,7 @@ fn read_slot(state: &LuaState) -> LuaResult<u32> {
         }
         _ => None,
     };
-    let number = number.ok_or_else(|| runtime_error("Usage: SetBarSlotFromIntro(slot)"))?;
+    let number =
+        number.ok_or_else(|| plain_usage_error(state, "Usage: SetBarSlotFromIntro(slot)"))?;
     Ok(number as u32)
 }

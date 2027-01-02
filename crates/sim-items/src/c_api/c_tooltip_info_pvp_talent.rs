@@ -558,7 +558,6 @@ fn get_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = super::helpers::read_untainted_signed32_argument(
         state,
         1,
-        "GetPvpTalentSlotInfo",
         "Usage: local slotInfo = C_SpecializationInfo.GetPvpTalentSlotInfo(talentIndex)",
     )?;
     let record = slot_record(&*borrow_state(state)?, slot);

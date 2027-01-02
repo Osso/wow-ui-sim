@@ -162,8 +162,6 @@ pub mod number_argument;
 pub mod patch_12_0_7_inputs;
 pub mod permanent_shims;
 pub mod unit_aura_access;
-#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) use helpers::bad_argument;
 pub(crate) use helpers::parse_numeric_string;
 pub mod reserved_chat_windows;
 pub mod restricted_actions;

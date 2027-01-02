@@ -4,7 +4,7 @@
 //! VERIFIED for Mists and Retail by static analysis (clean-room answer 153); INFERRED for
 //! the other clients. World X falls with UI y, world Y with UI x.
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 pub(super) use sim_base::c_api::c_map::world_position::blend;
 #[cfg(not(feature = "client-wrath"))]
 pub(super) use sim_base::c_api::c_map::world_position::contains;
@@ -15,6 +15,7 @@ pub(super) use sim_base::c_api::c_map::world_position::row_at;
 use sim_base::c_api::c_map::world_position::world_map;
 #[cfg(not(feature = "client-wrath"))]
 pub(super) use sim_base::c_api::c_map::world_position::world_position;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 use super::assignment_choice::{Point, choose, single, world_map_rows};
 use super::assignments::{Assignment, map_system, rows_of};
@@ -60,9 +61,9 @@ pub(super) fn get_map_pos_from_world_pos(state: &mut LuaState) -> LuaResult<u32>
 
 /// A number in the signed 32-bit range, without its fraction.
 fn read_id(state: &LuaState, index: i32, usage: &'static str) -> LuaResult<i32> {
-    let value = f64::from_stack(state, index).map_err(|_| runtime_error(usage))?;
+    let value = f64::from_stack(state, index).map_err(|_| usage_error(state, index, usage))?;
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value) {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, index, usage));
     }
     Ok(value as i32)
 }
@@ -70,13 +71,13 @@ fn read_id(state: &LuaState, index: i32, usage: &'static str) -> LuaResult<i32> 
 fn read_position(state: &mut LuaState, index: i32, usage: &'static str) -> LuaResult<Point> {
     let position = stack_val(state, index);
     if !matches!(position, Val::Table(_)) {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, index, usage));
     }
     let (Val::Num(x), Val::Num(y)) = (
         table_get(state, position, "x"),
         table_get(state, position, "y"),
     ) else {
-        return Err(runtime_error(usage));
+        return Err(usage_error(state, index, usage));
     };
     Ok(single((x, y)))
 }

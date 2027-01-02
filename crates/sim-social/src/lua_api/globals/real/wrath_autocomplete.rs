@@ -5,7 +5,8 @@ use crate::c_api::c_auto_complete::wrath::{Query, query_names};
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const USAGE: &str = "Usage: GetAutoCompleteResults(text, includeBitField, excludeBitField, numReturns[, cursorPosition[, allowFullMatch]])";
 
@@ -40,7 +41,7 @@ fn get_results(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_query(state: &LuaState) -> LuaResult<Query> {
-    let mut text = String::from_stack(state, 1).map_err(|_| runtime_error(USAGE))?;
+    let mut text = String::from_stack(state, 1).map_err(|_| plain_usage_error(state, USAGE))?;
     if let Some(end) = text.find('\0') {
         text.truncate(end);
     }
@@ -61,7 +62,7 @@ fn read_query(state: &LuaState) -> LuaResult<Query> {
 }
 
 fn read_number(state: &LuaState, index: i32) -> LuaResult<f64> {
-    f64::from_stack(state, index).map_err(|_| runtime_error(USAGE))
+    f64::from_stack(state, index).map_err(|_| plain_usage_error(state, USAGE))
 }
 
 fn read_cursor(state: &LuaState, length: usize) -> usize {

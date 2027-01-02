@@ -8,6 +8,7 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "SelectCharacter", select_character)
@@ -21,7 +22,7 @@ fn read_selection_index(state: &LuaState) -> LuaResult<f64> {
         Val::Str(_) => val_to_string(state, value).and_then(|text| text.trim().parse::<f64>().ok()),
         _ => None,
     }
-    .ok_or_else(|| runtime_error("Usage: SelectCharacter(index)"))?;
+    .ok_or_else(|| plain_usage_error(state, "Usage: SelectCharacter(index)"))?;
     let truncated = number.trunc();
     // Defensive simulator coverage boundary, NOT a native conversion contract.
     // R45 leaves non-finite and conversion-overflow behavior UNKNOWN. Do not let

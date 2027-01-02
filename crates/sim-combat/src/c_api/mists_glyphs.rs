@@ -8,7 +8,7 @@ use crate::lua_api::globals::state_backed_queries::{
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use sim_base::c_api::mists_glyphs::Glyph;
 pub(crate) use sim_base::c_api::mists_glyphs::MAJOR;
 use sim_base::c_api::mists_glyphs::MINOR;
@@ -17,6 +17,7 @@ pub(crate) use sim_base::c_api::mists_glyphs::announce_selection;
 pub(crate) use sim_base::c_api::mists_glyphs::glyph_by_id;
 use sim_base::c_api::mists_glyphs::glyph_of_list_spell;
 use sim_base::c_api::mists_glyphs::glyphs;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::collections::BTreeSet;
 /// Mists has no glyph of this type.
 const PRIME: u32 = 4;
@@ -89,7 +90,10 @@ fn get_num_glyph_sockets(state: &mut LuaState) -> LuaResult<u32> {
 fn socket_argument(state: &LuaState, function: &str) -> LuaResult<Option<Socket>> {
     match stack_val(state, 1) {
         Val::Num(number) => Ok(Socket::from_number(number)),
-        _ => Err(runtime_error(format!("Usage: {function}(socketID)"))),
+        _ => Err(plain_usage_error(
+            state,
+            &format!("Usage: {function}(socketID)"),
+        )),
     }
 }
 

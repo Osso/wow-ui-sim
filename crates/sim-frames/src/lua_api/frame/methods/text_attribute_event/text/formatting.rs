@@ -22,6 +22,7 @@ use crate::render::font::same_font_file;
 use crate::widget::{FontProperties, WidgetType};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 #[derive(Copy, Clone)]
 struct FormattedTextUpdateState {
@@ -517,7 +518,7 @@ pub(crate) fn set_font_object(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     if stack_val(state, 2) == Val::Nil && is_font_owning_message_frame(state, id)? {
-        return Err(runtime_error("Usage: self:SetFontObject(font)"));
+        return Err(usage_error(state, 2, "Usage: self:SetFontObject(font)"));
     }
     let font_object = resolve_font_object_arg(state, stack_val(state, 2))?;
     if !bind_frame_font_source(state, id, font_object)? {
@@ -582,13 +583,13 @@ pub(super) fn resolve_font_object_arg(state: &mut LuaState, value: Val) -> LuaRe
         Val::Table(_) => Ok(value),
         Val::Str(_) => {
             let name = val_to_string(state, value)
-                .ok_or_else(|| runtime_error("SetFontObject requires a font object"))?;
+                .ok_or_else(|| usage_error(state, 2, "Usage: self:SetFontObject(font)"))?;
             let font_object = table_get(state, Val::Table(state.global), &name);
             matches!(font_object, Val::Table(_))
                 .then_some(font_object)
-                .ok_or_else(|| runtime_error("SetFontObject requires a font object"))
+                .ok_or_else(|| usage_error(state, 2, "Usage: self:SetFontObject(font)"))
         }
-        _ => Err(runtime_error("SetFontObject requires a font object")),
+        _ => Err(usage_error(state, 2, "Usage: self:SetFontObject(font)")),
     }
 }
 

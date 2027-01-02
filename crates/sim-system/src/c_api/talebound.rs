@@ -15,6 +15,7 @@ use rilua::{LuaResult, RustFn, Val};
 use sim_base::c_api::talebound::Experience;
 use sim_base::c_api::talebound::TaleProgress;
 pub use sim_base::c_api::talebound::TaleboundState;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// The first specialization of the class Traveler: `Enum.ScribeClassID.None`.
 const NO_CLASS: i32 = 1492;
@@ -141,7 +142,9 @@ fn scribe_class(sim: &SimState) -> i32 {
 fn set_current_class(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     if !SCRIBE_CLASSES.iter().any(|class| class.id == id) {
-        return Err(rilua::runtime_error(
+        return Err(usage_error(
+            state,
+            1,
             "Usage: C_ScribeUI.SetCurrClassID(classID)",
         ));
     }

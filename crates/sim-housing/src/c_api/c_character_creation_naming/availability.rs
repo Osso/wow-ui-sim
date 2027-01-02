@@ -33,9 +33,9 @@ fn requested_name(state: &LuaState) -> LuaResult<Vec<u8>> {
     } else {
         "Usage: C_CharacterCreation.RequestCheckNameAvailability(name, surname)"
     };
-    let name = string_argument(state, 1, MEMBER, usage)?;
+    let name = string_argument(state, 1, usage)?;
     if ACTIVE != ClientProfile::Retail {
-        string_argument(state, 2, MEMBER, usage)?;
+        string_argument(state, 2, usage)?;
     }
     Ok(name)
 }

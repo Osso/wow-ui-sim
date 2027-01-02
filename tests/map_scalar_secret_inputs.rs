@@ -139,7 +139,7 @@ fn assert_ordinary_selector_rejections(env: &WowLuaEnv, api: &str) {
             assert(string.find(err, diagnostic, 1, true), err)
         end
         local range = 'outside of expected range -2147483648 to 2147483647'
-        rejects('expected number, got nil at argument 1')
+        rejects('(number expected, got no value)')
         for _, value in ipairs({{true, {{}}, 'map', '', 2147483648, -2147483649, 2147483647.5, 0/0, math.huge}}) do
             rejects(range, value)
         end

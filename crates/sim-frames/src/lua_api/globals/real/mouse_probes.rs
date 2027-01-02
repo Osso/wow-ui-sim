@@ -6,6 +6,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use sim_base::lua_api::globals::real::mouse_probes::set_cursor_visibility;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn get_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     let cursor_position = {
@@ -92,7 +93,7 @@ fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
         _ => None,
     };
     let Some(name) = name else {
-        return Err(rilua::runtime_error("Usage: GetClickFrame(\"name\")"));
+        return Err(plain_usage_error(state, "Usage: GetClickFrame(\"name\")"));
     };
     let cached = borrow_state(state)?.click_frames.get(&name).copied();
     let target = cached.or_else(|| find_click_frame(state, &name));

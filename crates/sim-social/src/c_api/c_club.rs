@@ -11,6 +11,8 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
+#[cfg(any(modern_retail_api, classic_client_api))]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const GUILD_CLUB_CAPACITY: f64 = 1000.0;
 const GUILD_STREAM_ID: f64 = 1.0;
@@ -148,7 +150,7 @@ fn call_method(state: &mut LuaState, object: Val, method: &str, argument: Val) -
 #[cfg(any(modern_retail_api, classic_client_api))]
 fn c_club_get_invitation_candidates(state: &mut LuaState) -> LuaResult<u32> {
     if super::club_members::string_arg(state, 5).is_err() {
-        return Err(runtime_error(INVITATION_CANDIDATES_USAGE));
+        return Err(usage_error(state, 5, INVITATION_CANDIDATES_USAGE));
     }
     let candidates = create_table(state);
     state.push(candidates);

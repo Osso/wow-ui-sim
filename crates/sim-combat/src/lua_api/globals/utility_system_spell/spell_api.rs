@@ -13,6 +13,7 @@ use rilua::vm::table::Table as RiluaTable;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
 use sim_base::lua_api::globals::real::heal_prediction::{HealPredictionState, incoming_heals};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use sim_base::lua_api::globals::unit_misc::existing_guid_for_unit;
 pub(super) use sim_base::lua_api::globals::utility_system_spell::spell_api::UnitVitals;
 pub(super) use sim_base::lua_api::globals::utility_system_spell::spell_api::lookup_unit_vitals;
@@ -482,7 +483,7 @@ fn push_unit_cast_info(state: &mut LuaState, slot: CastSlot) -> LuaResult<u32> {
             CastSlot::Casting => "Usage: UnitCastingInfo(\"unit\")",
             CastSlot::Channeling => "Usage: UnitChannelInfo(\"unit\")",
         };
-        return Err(rilua::runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     }
     let unit = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
     if crate::lua_api::globals::unit_api::resolve_pointer(&*borrow_state(state)?, &unit) != "player"

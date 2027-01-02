@@ -45,6 +45,7 @@ pub(crate) mod dungeon_locks;
 mod queue;
 #[cfg(feature = "client-wrath")]
 pub(crate) use queue::is_listed_for_raids;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 #[cfg(group_finder_api)]
 mod reward_links;
 
@@ -54,7 +55,7 @@ use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus, RatedQueue, Sim
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -169,7 +170,7 @@ fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
         Some(index) => index,
         // VERIFIED for Mists, INFERRED for Era and Anniversary.
         None if cfg!(classic_client_api) => {
-            return Err(runtime_error("Usage: GetBattlefieldStatus(id)"));
+            return Err(plain_usage_error(state, "Usage: GetBattlefieldStatus(id)"));
         }
         None => 1,
     };
@@ -425,10 +426,16 @@ fn legacy_dungeon_encounter(state: &mut LuaState) -> LuaResult<u32> {
 // values are UNKNOWN; only the count and position types are verified.
 fn forever_dungeon_encounter(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon_id = stack_i32(state, 1).ok_or_else(|| {
-        rilua::runtime_error("Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)")
+        plain_usage_error(
+            state,
+            "Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)",
+        )
     })?;
     let encounter_index = stack_i32(state, 2).ok_or_else(|| {
-        rilua::runtime_error("Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)")
+        plain_usage_error(
+            state,
+            "Usage: GetLFGDungeonEncounterInfo(dungeonID, encounterIndex)",
+        )
     })?;
     let row = borrow_state(state)?
         .lfg_proposal_encounters

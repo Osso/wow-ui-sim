@@ -14,6 +14,8 @@ pub(crate) use sim_base::c_api::c_secrets::push_stat_number;
 #[cfg(modern_retail_api)]
 use sim_base::c_api::c_secrets::secrecy_level;
 #[cfg(modern_retail_api)]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
+#[cfg(modern_retail_api)]
 #[path = "secrets_queries.rs"]
 mod queries;
 #[cfg(modern_retail_api)]
@@ -64,7 +66,7 @@ fn read_spell_casting_unit(state: &LuaState, position: i32) -> LuaResult<String>
         Val::Num(_) => Some(value.to_string()),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error(SHOULD_UNIT_SPELL_CASTING_BE_SECRET_USAGE))
+    .ok_or_else(|| usage_error(state, position, SHOULD_UNIT_SPELL_CASTING_BE_SECRET_USAGE))
 }
 
 #[cfg(modern_retail_api)]

@@ -5,7 +5,8 @@ use crate::c_api::helpers::{ensure_namespace, read_untainted_value};
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Sound")?;
@@ -13,12 +14,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsPlaying", is_playing)
 }
 
-fn playing_volume(state: &LuaState, api: &str) -> LuaResult<Option<f64>> {
-    let (value, _) = read_untainted_value(state, 1, api, "Expected a numeric sound handle")?;
+fn playing_volume(state: &LuaState, usage: &str) -> LuaResult<Option<f64>> {
+    let (value, _) = read_untainted_value(state, 1, usage)?;
     let Val::Num(number) = value else {
-        return Err(runtime_error(format!(
-            "{api} expects a numeric sound handle"
-        )));
+        return Err(usage_error(state, 1, usage));
     };
     let handle = number as u32;
     if f64::from(handle) != number {
@@ -35,13 +34,19 @@ fn playing_volume(state: &LuaState, api: &str) -> LuaResult<Option<f64>> {
 }
 
 fn scaled_volume(state: &mut LuaState) -> LuaResult<u32> {
-    let volume = playing_volume(state, "C_Sound.GetSoundScaledVolume")?;
+    let volume = playing_volume(
+        state,
+        "Usage: local scaledVolume = C_Sound.GetSoundScaledVolume(soundHandle)",
+    )?;
     state.push(Val::Num(volume.unwrap_or(0.0)));
     Ok(1)
 }
 
 fn is_playing(state: &mut LuaState) -> LuaResult<u32> {
-    let volume = playing_volume(state, "C_Sound.IsPlaying")?;
+    let volume = playing_volume(
+        state,
+        "Usage: local isPlaying = C_Sound.IsPlaying(soundHandle)",
+    )?;
     state.push(Val::Bool(volume.is_some()));
     Ok(1)
 }

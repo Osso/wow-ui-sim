@@ -78,10 +78,10 @@ fn cinematic_id_lifecycle_and_summary_arity() {
             assert(not ok and message == text, message)
         end
         local usage = "Usage: CinematicStarted(movieType, movieID [, canCancel]))"
-        rejects("bad argument #1 to 'CinematicStarted' (" .. usage, 4, 101)
-        rejects("bad argument #1 to 'CinematicStarted' (" .. usage, nil, 101)
-        rejects("bad argument #2 to 'CinematicStarted' (" .. usage, 0)
-        rejects("bad argument #2 to 'CinematicStarted' (outside of expected range -2147483648 to "
+        rejects("bad argument #1 to '?' (" .. usage, 4, 101)
+        rejects("bad argument #1 to '?' (" .. usage, nil, 101)
+        rejects("bad argument #2 to '?' (" .. usage, 0)
+        rejects("bad argument #2 to '?' (outside of expected range -2147483648 to "
             .. "2147483647 - " .. usage, 0, "abc")
         assert(GetCurrentCinematicSummary() == "A different summary")
         CinematicStarted({}, "101.9")

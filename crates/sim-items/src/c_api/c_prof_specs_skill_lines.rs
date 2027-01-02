@@ -66,8 +66,8 @@ fn register_tab_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
     table_set_rust_fn_static(state, namespace, "ShouldShowSpecTab", should_show_spec_tab)
 }
 
-fn read_skill_line_id(state: &LuaState, api: &'static str, usage: &'static str) -> LuaResult<u32> {
-    let value = super::helpers::read_untainted_signed32_argument(state, 1, api, usage)?;
+fn read_skill_line_id(state: &LuaState, usage: &'static str) -> LuaResult<u32> {
+    let value = super::helpers::read_untainted_signed32_argument(state, 1, usage)?;
     u32::try_from(value).map_err(|_| runtime_error("skillLineID must be non-negative"))
 }
 
@@ -83,7 +83,7 @@ fn default_skill_line(state: &LuaState) -> LuaResult<Option<u32>> {
 }
 
 fn get_config_id(state: &mut LuaState) -> LuaResult<u32> {
-    let skill_line = read_skill_line_id(state, "GetConfigIDForSkillLine", CONFIG_ID_USAGE)?;
+    let skill_line = read_skill_line_id(state, CONFIG_ID_USAGE)?;
     let config_id = borrow_state(state)?
         .profession_spec_inputs
         .skill_line(skill_line)
@@ -94,7 +94,7 @@ fn get_config_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_currency_info(state: &mut LuaState) -> LuaResult<u32> {
-    let skill_line = read_skill_line_id(state, "GetCurrencyInfoForSkillLine", CURRENCY_INFO_USAGE)?;
+    let skill_line = read_skill_line_id(state, CURRENCY_INFO_USAGE)?;
     let currency = borrow_state(state)?
         .profession_spec_inputs
         .skill_line(skill_line)
@@ -119,7 +119,7 @@ fn get_default_skill_line(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_spec_tab_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let skill_line = read_skill_line_id(state, "GetSpecTabIDsForSkillLine", SPEC_TAB_IDS_USAGE)?;
+    let skill_line = read_skill_line_id(state, SPEC_TAB_IDS_USAGE)?;
     let tab_ids = borrow_state(state)?
         .profession_spec_inputs
         .skill_line(skill_line)
@@ -170,8 +170,7 @@ fn get_spec_tab_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_tab_info(state: &mut LuaState) -> LuaResult<u32> {
-    let tab_id =
-        super::helpers::read_untainted_signed32_argument(state, 1, "GetTabInfo", TAB_INFO_USAGE)?;
+    let tab_id = super::helpers::read_untainted_signed32_argument(state, 1, TAB_INFO_USAGE)?;
     let tab_info = supplied_tab_info(state, tab_id)?;
     let value = tab_info.map_or(Val::Nil, |info| build_tab_info(state, info));
     state.push(value);
@@ -238,11 +237,7 @@ fn should_show_spec_tab(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn skill_line_has_specialization(state: &mut LuaState) -> LuaResult<u32> {
-    let skill_line = read_skill_line_id(
-        state,
-        "SkillLineHasSpecialization",
-        HAS_SPECIALIZATION_USAGE,
-    )?;
+    let skill_line = read_skill_line_id(state, HAS_SPECIALIZATION_USAGE)?;
     let has_specialization = borrow_state(state)?
         .profession_spec_inputs
         .skill_line(skill_line)

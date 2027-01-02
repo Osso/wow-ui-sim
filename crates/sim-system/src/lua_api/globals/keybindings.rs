@@ -3,6 +3,8 @@
 
 use sim_base::lua_api::globals::keybindings::builtin_body;
 use sim_base::lua_api::globals::keybindings::reset_working_bindings;
+#[cfg(not(feature = "client-wrath"))]
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 #[path = "keybindings_declarations.rs"]
 pub mod declarations;
 #[path = "keybindings_c_api.rs"]
@@ -429,7 +431,7 @@ fn set_mouselook_override_binding(state: &mut LuaState) -> LuaResult<u32> {
     use super::real::stdlib_arguments::text_argument;
 
     let usage = r#"Usage: SetMouselookOverrideBinding("key", "binding" or nil)"#;
-    let key = text_argument(state, 1).ok_or_else(|| rilua::runtime_error(usage))?;
+    let key = text_argument(state, 1).ok_or_else(|| plain_usage_error(state, usage))?;
     if refused_inside(state, "SetMouselookOverrideBinding")? {
         return Ok(0);
     }

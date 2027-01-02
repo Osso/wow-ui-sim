@@ -13,6 +13,8 @@ use crate::lua_bridge::stack_val;
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+#[cfg(classic_client_api)]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(super) fn resistance_percent(state: &mut LuaState) -> LuaResult<u32> {
     let (resistance, level) = read_arguments(state)?;
@@ -40,10 +42,11 @@ fn percent(resistance: f32, level: i32) -> f32 {
 #[cfg(classic_client_api)]
 fn read_arguments(state: &LuaState) -> LuaResult<(f32, i32)> {
     const USAGE: &str = "Usage: ResistancePercent(resistance, casterLevel)";
-    let number = |index| coerce_number(state, stack_val(state, index));
-    let (Some(resistance), Some(level)) = (number(1), number(2)) else {
-        return Err(runtime_error(USAGE));
+    let number = |index| {
+        coerce_number(state, stack_val(state, index))
+            .ok_or_else(|| usage_error(state, index, USAGE))
     };
+    let (resistance, level) = (number(1)?, number(2)?);
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&level.trunc()) {
         return Err(runtime_error(format!(
             "integer overflow attempting to store {}",

@@ -7,7 +7,8 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register_tutorial_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_c_tutorial_table(state);
@@ -87,12 +88,7 @@ pub(crate) const LAST_TUTORIAL_ID: u32 = if cfg!(classic_client_api) { 61 } else
 
 pub(crate) const TRIGGER_USAGE: &str = "Usage: Trigger(\"tutorial\")";
 
-/// VERIFIED for Mists only; the text of the other clients is not known.
-const FLAG_USAGE: &str = if cfg!(feature = "client-mists") {
-    "Usage: FlagTutorial(\"tutorial\")"
-} else {
-    TRIGGER_USAGE
-};
+const FLAG_USAGE: &str = "Usage: FlagTutorial(\"tutorial\")";
 
 // R88fh, answer 253, VERIFIED: a valid ID reads one bit; other IDs return no values.
 pub fn is_tutorial_flagged(state: &mut LuaState) -> LuaResult<u32> {
@@ -164,7 +160,7 @@ pub fn can_reset_tutorials(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn tutorial_id(state: &mut LuaState, usage: &str) -> LuaResult<Option<u32>> {
     let Val::Num(value) = stack_val(state, 1) else {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     };
     let value = value.trunc();
     if !(1.0..=f64::from(LAST_TUTORIAL_ID)).contains(&value) {

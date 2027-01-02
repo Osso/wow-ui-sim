@@ -1,7 +1,7 @@
 //! Retail and WoW Forever color-override state exposed through C_ColorOverrides.
 
 use super::c_ui_color::{channels_from_packed_color, copy_mixin_members, find_color_mixin};
-use super::helpers::{bad_argument, parse_numeric_string, set_global_val};
+use super::helpers::{parse_numeric_string, set_global_val, usage_error};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state;
@@ -133,37 +133,19 @@ fn clear_color_overrides(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_default_color_for_quality(state: &mut LuaState) -> LuaResult<u32> {
-    let quality = read_enum_argument(
-        state,
-        1,
-        GET_DEFAULT_FUNCTION,
-        GET_DEFAULT_USAGE,
-        MAX_ITEM_QUALITY,
-    )?;
+    let quality = read_enum_argument(state, 1, GET_DEFAULT_USAGE, MAX_ITEM_QUALITY)?;
     let packed_color = default_packed_color(quality).unwrap_or(MISSING_DEFAULT_COLOR);
     push_color_result(state, packed_color, true)
 }
 
 fn get_color_for_quality(state: &mut LuaState) -> LuaResult<u32> {
-    let quality = read_enum_argument(
-        state,
-        1,
-        GET_COLOR_FUNCTION,
-        GET_COLOR_USAGE,
-        MAX_ITEM_QUALITY,
-    )?;
+    let quality = read_enum_argument(state, 1, GET_COLOR_USAGE, MAX_ITEM_QUALITY)?;
     let packed_color = color_for_quality(state, quality);
     push_color_result(state, packed_color, true)
 }
 
 fn get_color_override_info(state: &mut LuaState) -> LuaResult<u32> {
-    let override_type = read_enum_argument(
-        state,
-        1,
-        GET_INFO_FUNCTION,
-        GET_INFO_USAGE,
-        MAX_OVERRIDE_TYPE,
-    )?;
+    let override_type = read_enum_argument(state, 1, GET_INFO_USAGE, MAX_OVERRIDE_TYPE)?;
     let record = read_override_record(state, override_type);
     let Some(packed_color) = record_packed_color(state, record) else {
         state.push(Val::Nil);
@@ -199,7 +181,7 @@ fn build_color_override_info(
 }
 
 fn set_color_override(state: &mut LuaState) -> LuaResult<u32> {
-    let override_type = read_enum_argument(state, 1, SET_FUNCTION, SET_USAGE, MAX_OVERRIDE_TYPE)?;
+    let override_type = read_enum_argument(state, 1, SET_USAGE, MAX_OVERRIDE_TYPE)?;
     let packed_color = read_color_argument(state)?;
     store_override_record(state, override_type, packed_color);
     sync_markup_overrides(state)?;
@@ -209,8 +191,7 @@ fn set_color_override(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn remove_color_override(state: &mut LuaState) -> LuaResult<u32> {
-    let override_type =
-        read_enum_argument(state, 1, REMOVE_FUNCTION, REMOVE_USAGE, MAX_OVERRIDE_TYPE)?;
+    let override_type = read_enum_argument(state, 1, REMOVE_USAGE, MAX_OVERRIDE_TYPE)?;
     remove_override_record(state, override_type);
     sync_markup_overrides(state)?;
     publish_override_updated(state, override_type)?;
@@ -218,55 +199,38 @@ fn remove_color_override(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn read_enum_argument(
-    state: &LuaState,
-    index: i32,
-    function: &str,
-    usage: &str,
-    maximum: u8,
-) -> LuaResult<u8> {
-    let value = read_required_value(state, index, function, usage)?;
+fn read_enum_argument(state: &LuaState, index: i32, usage: &str, maximum: u8) -> LuaResult<u8> {
+    let value = read_required_value(state, index, usage)?;
     let number = numeric_value(state, value).unwrap_or(0.0);
     if !number.is_finite() || number < f64::from(i32::MIN) || number > f64::from(i32::MAX) {
-        return Err(integer_overflow_error(index, function, number));
+        return Err(integer_overflow_error(state, index, number));
     }
 
     let converted = (number.trunc() as i32).rem_euclid(ENUM_VALUE_MODULUS) as u8;
     if converted > maximum {
-        return Err(bad_argument(index, function, usage));
+        return Err(usage_error(state, index, usage));
     }
     Ok(converted)
 }
 
-fn read_required_value(
-    state: &LuaState,
-    index: i32,
-    function: &str,
-    usage: &str,
-) -> LuaResult<Val> {
+fn read_required_value(state: &LuaState, index: i32, usage: &str) -> LuaResult<Val> {
     let original = stack_val(state, index);
     if matches!(original, Val::Nil) {
-        return Err(bad_argument(index, function, usage));
+        return Err(usage_error(state, index, usage));
     }
-    read_allowed_value(state, original, index, function, usage)
+    read_allowed_value(state, original, index, usage)
 }
 
-fn read_allowed_value(
-    state: &LuaState,
-    original: Val,
-    index: i32,
-    function: &str,
-    usage: &str,
-) -> LuaResult<Val> {
+fn read_allowed_value(state: &LuaState, original: Val, index: i32, usage: &str) -> LuaResult<Val> {
     if is_secret_value(state, original) && !can_access_secrets(state) {
         let detail = format!(
             "{usage}. Secret values are only allowed during untainted execution for this argument."
         );
-        return Err(bad_argument(index, function, &detail));
+        return Err(usage_error(state, index, &detail));
     }
     unwrap_secret(state, original).map_err(|_| {
         let detail = format!("{usage}. Unknown secret access mode.");
-        bad_argument(index, function, &detail)
+        usage_error(state, index, &detail)
     })
 }
 
@@ -282,7 +246,7 @@ fn numeric_value(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
-fn integer_overflow_error(index: i32, function: &str, number: f64) -> rilua::LuaError {
+fn integer_overflow_error(state: &LuaState, index: i32, number: f64) -> rilua::LuaError {
     let value = if number.is_nan() {
         "nan".to_owned()
     } else if number == f64::INFINITY {
@@ -292,17 +256,17 @@ fn integer_overflow_error(index: i32, function: &str, number: f64) -> rilua::Lua
     } else {
         format!("{number:.6}")
     };
-    bad_argument(
+    usage_error(
+        state,
         index,
-        function,
         &format!("integer overflow attempting to store {value}"),
     )
 }
 
 fn read_color_argument(state: &mut LuaState) -> LuaResult<u32> {
-    let color = read_required_value(state, 2, SET_FUNCTION, SET_USAGE)?;
+    let color = read_required_value(state, 2, SET_USAGE)?;
     let Val::Table(color_table) = color else {
-        return Err(bad_argument(2, SET_FUNCTION, SET_USAGE));
+        return Err(usage_error(state, 2, SET_USAGE));
     };
 
     let alpha = read_color_component(state, color_table, "a")?;
@@ -318,13 +282,13 @@ fn read_color_component(
     field: &'static str,
 ) -> LuaResult<f32> {
     let value = table_get_static(state, Val::Table(color_table), field);
-    let value = read_allowed_value(state, value, 2, SET_FUNCTION, SET_USAGE)?;
+    let value = read_allowed_value(state, value, 2, SET_USAGE)?;
     let number = numeric_value(state, value);
     let valid = number.filter(|number| {
         number.is_finite() && *number >= f64::from(f32::MIN) && *number <= f64::from(f32::MAX)
     });
     let Some(number) = valid else {
-        return Err(bad_argument(2, SET_FUNCTION, SET_USAGE));
+        return Err(usage_error(state, 2, SET_USAGE));
     };
     Ok((number as f32).clamp(0.0, COLOR_CHANNEL_MAX))
 }

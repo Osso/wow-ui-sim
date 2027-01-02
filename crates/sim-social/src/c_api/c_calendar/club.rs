@@ -4,7 +4,8 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, create_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 const MAX_EXACT: u64 = 9_007_199_254_740_991;
 const USAGE: &str = "Usage: C_Calendar.SetNextClubId([clubId])";
@@ -105,7 +106,7 @@ pub(super) fn read_club_id(state: &mut LuaState, value: Val, usage: &str) -> Lua
             return if id > MAX_EXACT {
                 Ok(id)
             } else {
-                Err(runtime_error(usage))
+                Err(usage_error(state, 1, usage))
             };
         }
     }
@@ -122,7 +123,7 @@ pub(super) fn read_club_id(state: &mut LuaState, value: Val, usage: &str) -> Lua
     };
     match number {
         Some(n) if n.is_finite() && (0.0..=MAX_EXACT as f64).contains(&n) => Ok(n as u64),
-        Some(_) => Err(runtime_error(usage)),
+        Some(_) => Err(usage_error(state, 1, usage)),
         None => Ok(0),
     }
 }

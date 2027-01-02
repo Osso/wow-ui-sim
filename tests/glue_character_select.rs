@@ -829,11 +829,11 @@ fn character_create_default_facing_uses_host_race_sex_data_in_blizzard_consumer(
             local function expect_exact_error(value, detail)
                 local ok, message = pcall(setFacing, value)
                 assert(not ok)
-                assert(message == "bad argument #1 to 'SetCharacterCreateFacing' (" .. detail .. ")")
+                assert(message == "bad argument #1 to '?' (" .. detail .. ")")
             end
             local missing_ok, missing_message = pcall(setFacing)
             assert(not missing_ok)
-            assert(missing_message == "bad argument #1 to 'SetCharacterCreateFacing' (" .. usage .. ")")
+            assert(missing_message == "bad argument #1 to '?' (" .. usage .. ")")
             expect_exact_error(nil, usage)
             local finite_error = "must be a finite number - " .. usage
             expect_exact_error(0 / 0, finite_error)

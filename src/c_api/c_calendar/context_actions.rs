@@ -14,8 +14,9 @@ use super::submission_policy::within_creation_window;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, runtime_error};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_combat::c_api::c_calendar::context_actions::own_invite_outcome;
 use sim_combat::c_api::c_calendar::context_actions::paste_target;
 
@@ -51,10 +52,10 @@ fn paste(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Calendar.ContextMenuEventPaste(offsetMonths, monthDay)";
     let offset = numeric_argument(state, 1)?
         .filter(|n| n.is_finite() && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(n))
-        .ok_or_else(|| runtime_error(USAGE))? as i32;
+        .ok_or_else(|| usage_error(state, 1, USAGE))? as i32;
     let day = numeric_argument(state, 2)?
         .filter(|n| n.is_finite() && (0.0..=f64::from(u32::MAX)).contains(n))
-        .ok_or_else(|| runtime_error(USAGE))? as u32;
+        .ok_or_else(|| usage_error(state, 2, USAGE))? as u32;
     let outcome = {
         let host = borrow_state(state)?;
         paste_outcome(&host, offset, day)

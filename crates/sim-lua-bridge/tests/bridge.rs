@@ -117,7 +117,7 @@ fn from_stack_rejects_plain_tables_for_frame_refs() {
     let err = FrameRef::<TestFrameArena>::from_stack(state, 1)
         .unwrap_err()
         .to_string();
-    assert!(err.contains("expected frame-backed table, got table at argument 1"));
+    assert!(err.contains("bad argument #1 (frame-backed table expected, got table)"));
 }
 
 #[test]

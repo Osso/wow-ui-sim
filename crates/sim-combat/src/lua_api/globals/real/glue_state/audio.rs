@@ -4,7 +4,7 @@
 //! Glue audio backend, so handle activity stays a host input.
 
 use super::{CLASSIC, GlueAudioHandle, GlueAudioRequest, GlueAudioState, in_client_form};
-use crate::c_api::number_argument::{NumberKind, read_number};
+use crate::c_api::number_argument::{NumberKind, read_usage_number};
 use crate::c_api::read_untainted_signed32_argument;
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
@@ -36,8 +36,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn play_glue_music(state: &mut LuaState) -> LuaResult<u32> {
-    let kit = read_untainted_signed32_argument(state, 1, "PlayGlueMusic", MUSIC_USAGE);
-    let kit = in_client_form(kit, MUSIC_USAGE)?;
+    let kit = read_untainted_signed32_argument(state, 1, MUSIC_USAGE);
+    let kit = in_client_form(state, kit, MUSIC_USAGE)?;
     play_music(&mut borrow_state_mut(state)?.glue_state.audio, kit);
     Ok(0)
 }
@@ -51,9 +51,9 @@ fn stop_glue_music(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn play_glue_ambience(state: &mut LuaState) -> LuaResult<u32> {
-    let kit = read_untainted_signed32_argument(state, 1, AMBIENCE, AMBIENCE_USAGE);
-    let kit = in_client_form(kit, AMBIENCE_USAGE)?;
-    let fade = in_client_form(read_fade(state), AMBIENCE_USAGE)?;
+    let kit = read_untainted_signed32_argument(state, 1, AMBIENCE_USAGE);
+    let kit = in_client_form(state, kit, AMBIENCE_USAGE)?;
+    let fade = in_client_form(state, read_fade(state), AMBIENCE_USAGE)?;
     let fade_ms = fade.map_or(-1, fade_to_milliseconds);
     play_ambience(&mut borrow_state_mut(state)?.glue_state.audio, kit, fade_ms);
     Ok(0)
@@ -137,7 +137,7 @@ fn read_fade(state: &LuaState) -> LuaResult<Option<f32>> {
     if crate::lua_bridge::stack_val(state, 2).is_nil() {
         return Ok(None);
     }
-    read_number(state, 2, AMBIENCE, NumberKind::Float, AMBIENCE_USAGE).map(|fade| Some(fade as f32))
+    read_usage_number(state, 2, NumberKind::Float, AMBIENCE_USAGE).map(|fade| Some(fade as f32))
 }
 
 /// Single-precision seconds times 1000, truncated; overflow yields `i32::MIN`.

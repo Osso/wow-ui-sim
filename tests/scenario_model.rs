@@ -214,7 +214,7 @@ fn a_step_argument_follows_the_number_rule_of_lua() {
         for _, argument in ipairs({ "", "abc", {}, true }) do
             assert(C_Scenario.GetStepInfo(argument) == "Step 2")
             local ok, message = pcall(C_Scenario.GetBonusStepRewardQuestID, argument)
-            assert(not ok and message:find("Usage: C_Scenario.GetBonusStepRewardQuestID", 1, true))
+            assert(not ok and message:find("Usage: GetBonusStepRewardQuestID(stepIndex", 1, true))
         end
         assert(not pcall(C_Scenario.GetBonusStepRewardQuestID))
         for _, argument in ipairs({ 1, "1", "1 ", "0x1", 1.7, "1.7" }) do
@@ -391,7 +391,7 @@ fn the_step_record_reads_a_signed_step_id() {
         assert(select(11, C_Scenario.GetStepInfo(999)) == nil)
         for _, value in ipairs({ {}, "abc", true, 2147483648 }) do
             local ok, message = pcall(query, value)
-            assert(not ok and message == "bad argument #1 to 'GetScenarioStepInfo' ("
+            assert(not ok and message == "bad argument #1 to '?' ("
                 .. "outside of expected range -2147483648 to 2147483647 - Usage: local scenarioStepInfo"
                 .. " = C_ScenarioInfo.GetScenarioStepInfo([scenarioStepID]))", message)
         end

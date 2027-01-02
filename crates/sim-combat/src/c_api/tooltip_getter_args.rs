@@ -13,6 +13,7 @@ pub(crate) use sim_base::c_api::tooltip_getter_args::allowed_when_untainted;
 pub(crate) use sim_base::c_api::tooltip_getter_args::signed;
 pub(crate) use sim_base::c_api::tooltip_getter_args::slot_number;
 pub(crate) use sim_base::c_api::tooltip_getter_args::tooltip_api_name;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// The signed number of a record. No record has a negative number, so that is 0.
 pub fn record_id(state: &LuaState, position: i32, usage: &str) -> LuaResult<u32> {
@@ -35,7 +36,7 @@ pub fn round7_guid(state: &LuaState, position: i32, usage: &str) -> LuaResult<St
     match value {
         Val::Num(number) => Ok(number.to_string()),
         Val::Str(_) => Ok(val_to_string(state, value).unwrap_or_default()),
-        _ => Err(rilua::runtime_error(usage.to_string())),
+        _ => Err(usage_error(state, position, usage)),
     }
 }
 

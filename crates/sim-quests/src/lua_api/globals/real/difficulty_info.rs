@@ -10,12 +10,13 @@
 //! VERIFIED for Mists (clean room answer 112): the type strings, the nil toggle, `CAN_SELECT`
 //! as value 11, and the fixed IDs of challenge mode and LFR.
 
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use std::sync::OnceLock;
 
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 macro_rules! difficulty_csv {
     ($build:literal) => {
@@ -135,14 +136,13 @@ pub(crate) fn difficulty_row(id: i32) -> Option<&'static Difficulty> {
     difficulties().iter().find(|row| row.id == id)
 }
 
-fn difficulty_argument(state: &mut LuaState) -> LuaResult<Option<&'static Difficulty>> {
-    let id = f64::from_stack(state, 1)
-        .map_err(|_| runtime_error("Usage: expected difficultyID number"))?;
+fn difficulty_argument(state: &LuaState, usage: &str) -> LuaResult<Option<&'static Difficulty>> {
+    let id = f64::from_stack(state, 1).map_err(|_| usage_error(state, 1, usage))?;
     Ok(difficulties().iter().find(|row| f64::from(row.id) == id))
 }
 
 fn get_difficulty_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(row) = difficulty_argument(state)? else {
+    let Some(row) = difficulty_argument(state, super::DIFFICULTY_INFO_USAGE)? else {
         return Ok(0);
     };
     let flag = |bit: u32| Val::Bool(row.flags & bit != 0);
@@ -175,7 +175,7 @@ fn get_difficulty_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_legacy_difficulty(state: &mut LuaState) -> LuaResult<u32> {
-    let row = difficulty_argument(state)?;
+    let row = difficulty_argument(state, super::LEGACY_DIFFICULTY_USAGE)?;
     let value = row.map_or(Val::Nil, |row| Val::Bool(row.flags & LEGACY != 0));
     state.push(value);
     Ok(1)

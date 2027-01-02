@@ -48,13 +48,10 @@ fn bool_option(state: &mut LuaState, options: Val, name: &str, default: bool) ->
     }
 }
 
-fn check_options_type(options: Val, function: &str) -> LuaResult<()> {
+fn check_options_type(state: &LuaState, options: Val) -> LuaResult<()> {
     match options {
         Val::Nil | Val::Table(_) => Ok(()),
-        other => Err(runtime_error(format!(
-            "bad argument #2 to '{function}' (table expected, got {})",
-            other.type_name()
-        ))),
+        _ => Err(rilua::stdlib::type_error(state, 1, "table")),
     }
 }
 
@@ -186,15 +183,12 @@ pub fn create_secure_delegate(state: &mut LuaState) -> LuaResult<u32> {
 
     let func = arg(state, 0);
     if func.is_nil() {
-        return Err(runtime_error(format!(
-            "bad argument #1 to 'CreateSecureDelegate' (function expected, got {})",
-            func.type_name()
-        )));
+        return Err(rilua::stdlib::type_error(state, 0, "function"));
     }
     rilua::table_security::unwrap_secret(state, func)?;
 
     let options = arg(state, 1);
-    check_options_type(options, "CreateSecureDelegate")?;
+    check_options_type(state, options)?;
     let wrap = bool_option(state, options, "wrapUntrustedFunctions", true);
     let source = capture_delegate_source(state, func);
     let delegate = new_rust_closure(
@@ -388,7 +382,7 @@ fn max_depth_option(state: &mut LuaState, options: Val) -> LuaResult<f64> {
 pub fn securecopy(state: &mut LuaState) -> LuaResult<u32> {
     let value = arg(state, 0);
     let options = arg(state, 1);
-    check_options_type(options, "securecopy")?;
+    check_options_type(state, options)?;
     let max_depth = max_depth_option(state, options)?;
     let wrap_functions = bool_option(state, options, "wrapUntrustedFunctions", true);
     let permit_script_objects = bool_option(state, options, "permitScriptObjects", false);

@@ -13,6 +13,7 @@ pub use sim_base::lua_api::globals::real::inventory_candidates::CandidateLocatio
 pub use sim_base::lua_api::globals::real::inventory_candidates::InventoryCandidate;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use sim_base::lua_api::globals::real::inventory_candidates::InventoryCandidates;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const USAGE: &str = "Usage: GetInventoryItemsForSlot(slot, returnTable, [\"transmogrify\"])";
 
@@ -46,7 +47,7 @@ fn read_slot(state: &LuaState) -> LuaResult<Option<u32>> {
             }
         }
     }
-    Err(runtime_error(USAGE))
+    Err(plain_usage_error(state, USAGE))
 }
 
 fn transmog_mode(state: &LuaState) -> bool {
@@ -67,7 +68,7 @@ fn get_inventory_items_for_slot(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let Val::Table(table) = unwrap_secret(state, stack_val(state, 2)).unwrap_or(Val::Nil) else {
-        return Err(runtime_error(USAGE));
+        return Err(plain_usage_error(state, USAGE));
     };
     let mode = transmog_mode(state);
     let sim = borrow_state(state)?;

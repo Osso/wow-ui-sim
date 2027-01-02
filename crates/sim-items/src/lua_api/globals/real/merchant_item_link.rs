@@ -6,6 +6,7 @@ use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 pub use sim_base::lua_api::globals::real::merchant_item_link::MerchantLinkOffer;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn merchant_index(state: &mut LuaState) -> LuaResult<Option<usize>> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
@@ -18,7 +19,7 @@ fn merchant_index(state: &mut LuaState) -> LuaResult<Option<usize>> {
             .and_then(|s| crate::c_api::parse_numeric_string(s.data())),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error("Usage: GetMerchantItemLink(index)"))?;
+    .ok_or_else(|| plain_usage_error(state, "Usage: GetMerchantItemLink(index)"))?;
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
         return Err(rilua::runtime_error(format!(
             "integer overflow attempting to store {number:.6}"

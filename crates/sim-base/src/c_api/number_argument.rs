@@ -5,7 +5,7 @@
 //! the usage alone. A secret value gives `<usage>. <secret reason>`, before the number test.
 //! Contract: `docs/specs/number-argument-errors.md`.
 
-use super::helpers::{bad_argument, require_untainted_value};
+use super::helpers::{require_untainted_value, usage_error};
 use crate::lua_api::globals::real::stdlib_arguments::coerce_number;
 pub use crate::lua_bridge::NumberKind;
 use rilua::vm::state::LuaState;
@@ -44,18 +44,6 @@ pub fn number_or_reason(
     }
 }
 
-/// The number of argument `index` of `function`.
-pub fn read_number(
-    state: &LuaState,
-    index: i32,
-    function: &str,
-    kind: NumberKind,
-    usage: &str,
-) -> LuaResult<f64> {
-    number_or_reason(state, index, kind, usage)
-        .map_err(|reason| bad_argument(index, function, &reason))
-}
-
 /// The number of argument `index` of the function that `usage` describes.
 pub fn read_usage_number(
     state: &LuaState,
@@ -63,7 +51,7 @@ pub fn read_usage_number(
     kind: NumberKind,
     usage: &str,
 ) -> LuaResult<f64> {
-    read_number(state, index, usage_function(usage), kind, usage)
+    number_or_reason(state, index, kind, usage).map_err(|reason| usage_error(state, index, &reason))
 }
 
 /// The checked 32-bit reader of the old globals: the range test comes before the truncation.
@@ -82,15 +70,9 @@ pub fn passed_arguments(state: &LuaState) -> i32 {
     state.top.saturating_sub(state.base) as i32
 }
 
-/// `GetItem` of `Usage: local data = C_TooltipInfo.GetItem(slot)`.
-pub fn usage_function(usage: &str) -> &str {
-    let call = usage.split('(').next().unwrap_or(usage);
-    call.rsplit(['.', ' ']).next().unwrap_or(call)
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{NumberKind, check, usage_function};
+    use super::{NumberKind, check};
 
     #[test]
     fn the_reason_comes_before_the_usage() {
@@ -108,16 +90,6 @@ mod tests {
         for number in [f64::NAN, f64::NEG_INFINITY] {
             let finite = "must be a finite number - Usage: F(x)";
             assert_eq!(text(NumberKind::Float, Some(number)), finite);
-        }
-    }
-
-    #[test]
-    fn the_function_name_comes_from_the_usage() {
-        for (usage, name) in [
-            ("Usage: local a, b = C_A.GetB(c [, d])", "GetB"),
-            ("Usage: SetC(index)", "SetC"),
-        ] {
-            assert_eq!(usage_function(usage), name);
         }
     }
 }

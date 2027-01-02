@@ -53,8 +53,8 @@ fn set_saved_account_name(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         "Usage: SetSavedAccountName(accountName)"
     };
-    let bytes = read_untainted_string_argument(state, 1, "SetSavedAccountName", USAGE);
-    let bytes = in_client_form(bytes, USAGE)?;
+    let bytes = read_untainted_string_argument(state, 1, USAGE);
+    let bytes = in_client_form(state, bytes, USAGE)?;
     // The native copy stops at the first NUL.
     let text = bytes.split(|byte| *byte == 0).next().unwrap_or_default();
     write_present_setting(state, NAME_SETTING, &String::from_utf8_lossy(text))?;
@@ -74,8 +74,8 @@ fn set_uses_token(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         "Usage: SetUsesToken(usesToken)"
     };
-    let uses_token = read_untainted_truthy_argument(state, 1, "SetUsesToken", USAGE);
-    let uses_token = in_client_form(uses_token, USAGE)?;
+    let uses_token = read_untainted_truthy_argument(state, 1, USAGE);
+    let uses_token = in_client_form(state, uses_token, USAGE)?;
     write_present_setting(state, TOKEN_SETTING, if uses_token { "1" } else { "0" })?;
     Ok(0)
 }

@@ -20,7 +20,7 @@ pub(super) const MEMBERS: &[(&str, RustFn)] = &[
 
 fn id_argument(state: &LuaState, index: i32, function: &str, arguments: &str) -> LuaResult<i32> {
     let usage = format!("Usage: C_CharacterCreation.{function}({arguments})");
-    read_untainted_signed32_argument(state, index, function, &usage)
+    read_untainted_signed32_argument(state, index, &usage)
 }
 
 /// The option and choice IDs. A negative number is an unknown ID.

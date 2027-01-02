@@ -3,6 +3,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub(crate) use crate::c_api::quest_readiness::{complete_quest, is_quest_completable};
 
@@ -109,12 +110,12 @@ pub(crate) fn read_progress_portrait(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn add_auto_quest_popup(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: AddAutoQuestPopUp(questID, type)";
     let Val::Num(id) = stack_val(state, 1) else {
-        return Err(rilua::runtime_error(USAGE));
+        return Err(plain_usage_error(state, USAGE));
     };
     let kind = match stack_val(state, 2) {
         Val::Str(_) => String::from_stack(state, 2)?,
         Val::Num(n) => n.to_string(),
-        _ => return Err(rilua::runtime_error(USAGE)),
+        _ => return Err(plain_usage_error(state, USAGE)),
     };
     if !matches!(kind.as_str(), "OFFER" | "COMPLETE") {
         return Err(rilua::runtime_error(format!(

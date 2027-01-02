@@ -20,9 +20,11 @@ use crate::lua_api::methods::{
 #[cfg(feature = "client-wowforever")]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::stack_val;
+#[cfg(feature = "client-wowforever")]
 use rilua::runtime_error;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn stack_i32(state: &LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -117,7 +119,7 @@ fn get_num_classes(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_class_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = coerce_number(state, stack_val(state, 1)) else {
-        return Err(runtime_error("Usage: GetClassInfo(Index)"));
+        return Err(plain_usage_error(state, "Usage: GetClassInfo(Index)"));
     };
     let Some((class_name, class_file, class_id)) = class_catalog::by_enumeration(index as i32)
     else {

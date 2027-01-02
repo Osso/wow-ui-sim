@@ -11,6 +11,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, frame_id_from_stac
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 /// `GetRolesetNames` result for a frame without tags.
 const ROLELESS: &str = "roleless";
@@ -54,7 +55,7 @@ fn set_rolesets_arg(state: &LuaState) -> LuaResult<Option<String>> {
         Val::Nil => Ok(None),
         Val::Num(number) => Ok(Some(number.to_string())),
         value @ Val::Str(_) => Ok(val_to_string(state, value)),
-        _ => Err(rilua::runtime_error(SET_ROLESETS_USAGE)),
+        _ => Err(usage_error(state, 2, SET_ROLESETS_USAGE)),
     }
 }
 

@@ -91,12 +91,7 @@ pub fn get_portrait(state: &mut LuaState) -> LuaResult<u32> {
     let index = if matches!(stack_val(state, 1), Val::Nil) {
         None
     } else {
-        Some(read_untainted_signed32_argument(
-            state,
-            1,
-            "GetQuestLogPortraitGiver",
-            "questLogIndex",
-        )?)
+        Some(read_untainted_signed32_argument(state, 1, "questLogIndex")?)
     };
     let portrait = lookup(&*borrow_state(state)?, index).cloned();
     Ok(portrait.map_or(0, |portrait| push_portrait(state, portrait)))

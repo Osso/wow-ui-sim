@@ -1,10 +1,13 @@
 //! Ordinary combat-audio setting state; playback and CVar coupling are unmodeled.
 
 use super::helpers::ensure_namespace;
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+use crate::c_api::helpers::read_untainted_signed32_argument;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CombatAudioAlert")?;
@@ -100,11 +103,15 @@ fn read_target_token(
         _ => None,
     }
     .ok_or_else(|| {
-        rilua::runtime_error(if add {
-            "Usage: local added = C_CombatAudioAlert.AddToKnownTargetingList(unit)"
-        } else {
-            "Usage: local removed = C_CombatAudioAlert.RemoveFromKnownTargetingList(unit)"
-        })
+        usage_error(
+            state,
+            1,
+            if add {
+                "Usage: local added = C_CombatAudioAlert.AddToKnownTargetingList(unit)"
+            } else {
+                "Usage: local removed = C_CombatAudioAlert.RemoveFromKnownTargetingList(unit)"
+            },
+        )
     })?;
     Ok(match input.as_str() {
         "player" => Some(Token::Player),
@@ -191,15 +198,18 @@ fn numeric_arg(state: &LuaState, index: i32, what: &str) -> LuaResult<f64> {
 /// Spec settings belong to the active specialization; switching spec exposes that
 /// spec's own (initially zero) values. INFERRED: per-spec scope, unset reads zero.
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-fn spec_setting_key(state: &LuaState) -> LuaResult<(i32, i32)> {
-    let setting = numeric_arg(state, 1, "SpecSetting setting")? as i32;
+fn spec_setting_key(state: &LuaState, usage: &str) -> LuaResult<(i32, i32)> {
+    let setting = read_untainted_signed32_argument(state, 1, usage)?;
     let spec = borrow_state(state)?.player.active_spec_index;
     Ok((spec, setting))
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn get_spec_setting(state: &mut LuaState) -> LuaResult<u32> {
-    let key = spec_setting_key(state)?;
+    let key = spec_setting_key(
+        state,
+        "Usage: local value = C_CombatAudioAlert.GetSpecSetting(setting)",
+    )?;
     let value = borrow_state(state)?
         .combat_audio_spec_settings
         .get(&key)
@@ -210,9 +220,17 @@ fn get_spec_setting(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+const SET_SPEC_SETTING_USAGE: &str =
+    "Usage: local success = C_CombatAudioAlert.SetSpecSetting(setting, newVal)";
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn set_spec_setting(state: &mut LuaState) -> LuaResult<u32> {
-    let key = spec_setting_key(state)?;
-    let value = numeric_arg(state, 2, "SetSpecSetting newVal")?;
+    let key = spec_setting_key(state, SET_SPEC_SETTING_USAGE)?;
+    let value = f64::from(read_untainted_signed32_argument(
+        state,
+        2,
+        SET_SPEC_SETTING_USAGE,
+    )?);
     borrow_state_mut(state)?
         .combat_audio_spec_settings
         .insert(key, value);

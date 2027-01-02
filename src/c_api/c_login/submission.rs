@@ -2,6 +2,7 @@
 //! and Anniversary, whose stock login screen calls them with the same arguments.
 use super::*;
 use rilua::vm::{gc::arena::GcRef, table::Table};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use sim_social::c_api::c_login::submission::get_logon_queue_info;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -18,17 +19,17 @@ fn login(state: &mut LuaState) -> LuaResult<u32> {
     let account = stack_val(state, 1);
     let password_box = stack_val(state, 2);
     if !matches!(account, Val::Str(_) | Val::Num(_)) || !matches!(password_box, Val::Table(_)) {
-        return Err(rilua::runtime_error(USAGE));
+        return Err(plain_usage_error(state, USAGE));
     }
     // Distinguish unresolved objects (Usage) from fallible access rejection.
-    frame_id_from_stack_unrestricted(state, 2).map_err(|_| rilua::runtime_error(USAGE))?;
+    frame_id_from_stack_unrestricted(state, 2).map_err(|_| plain_usage_error(state, USAGE))?;
     let id = frame_id_from_stack(state, 2)?;
     {
         let sim = borrow_state(state)?;
         let frame = sim
             .widgets
             .get(id)
-            .ok_or_else(|| rilua::runtime_error(USAGE))?;
+            .ok_or_else(|| plain_usage_error(state, USAGE))?;
         // Match the existing forbidden-frame guard used by CreateFontString.
         // The shared fallible resolver also enforces dynamic access restrictions.
         if frame.forbidden && !rilua::api::state_is_secure(state) {

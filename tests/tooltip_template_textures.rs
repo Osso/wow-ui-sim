@@ -109,7 +109,7 @@ fn texture_coordinates_come_in_fours() {
         assert(trx == 0.25 and try == 0.5 and brx == 0.25 and bry == 1)
 
         local ok, message = pcall(TIP.AddTexture, TIP, ICON, 0, 0.25)
-        assert(not ok and message:find("Usage: GameTooltip:AddTexture", 1, true), message)
+        assert(not ok and message:find("Usage: TplTip:AddTexture", 1, true), message)
         assert(SHOWN() == 1, "the failed call takes no texture")
         "#);
 }

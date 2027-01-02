@@ -45,7 +45,7 @@ fn a_plain_spell_id_is_truncated_and_has_a_range_error() {
             end
             for _, spell in ipairs({2147483648, 0/0, -math.huge, {}, true, print, "x"}) do
                 local ok, message = pcall(C_Spell[name], spell)
-                local text = "bad argument #1 to '" .. name .. "' (" .. range .. usage .. ")"
+                local text = "bad argument #1 to '?' (" .. range .. usage .. ")"
                 assert(not ok and message:find(text, 1, true), message)
             end
         end

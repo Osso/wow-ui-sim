@@ -46,7 +46,7 @@ const METHODS: &[(&str, &str, rilua::RustFn)] = &[
 
 pub(crate) fn bounty_display(state: &mut LuaState) -> LuaResult<u32> {
     use crate::c_api::helpers::read_untainted_signed32_argument;
-    let map = read_untainted_signed32_argument(state, 1, "GetBountySetInfoForMapID", "uiMapID")?;
+    let map = read_untainted_signed32_argument(state, 1, "uiMapID")?;
     let display = borrow_state(state)?
         .quest_log_entries
         .map_observations

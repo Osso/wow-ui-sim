@@ -6,6 +6,7 @@ use rilua::{LuaResult, Val};
 use sim_base::c_api::c_stable_info::forever::CURRENT_PET_SLOT;
 pub use sim_base::c_api::c_stable_info::forever::PetInfo;
 use sim_base::c_api::c_stable_info::forever::STABLED_RECORD_FLAG;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 // Native 70707 evidence: the retained row mask selects food ID minus one.
 // The TSV is in food-ID order, which is an INFERRED presentation order.
@@ -256,7 +257,11 @@ fn set_pet_favorite(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_stable_pet_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1).map_err(|_| {
-        rilua::runtime_error("Usage: local petInfo = C_StableInfo.GetStablePetInfo(index)")
+        usage_error(
+            state,
+            1,
+            "Usage: local petInfo = C_StableInfo.GetStablePetInfo(index)",
+        )
     })?;
     let pet = {
         let model = borrow_state(state)?;

@@ -12,7 +12,8 @@ use crate::lua_api::state::SimState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use model::{HistoryPlayer, HistoryRow};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     let functions: [(&'static str, RustFn); 7] = [
@@ -33,7 +34,7 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn number(state: &LuaState, position: i32, usage: &str) -> LuaResult<f64> {
     coerce_number(state, stack_val(state, position))
-        .ok_or_else(|| runtime_error(format!("Usage: C_LootHistory.{usage}")))
+        .ok_or_else(|| plain_usage_error(state, &format!("Usage: {usage}")))
 }
 
 /// Two numbers of a call, both checked before use.

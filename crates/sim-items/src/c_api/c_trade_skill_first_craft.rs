@@ -43,8 +43,7 @@ pub(crate) fn is_first_craft(
 }
 
 fn is_recipe_first_craft(state: &mut LuaState) -> LuaResult<u32> {
-    let recipe_id =
-        super::helpers::read_untainted_signed32_argument(state, 1, "IsRecipeFirstCraft", USAGE)?;
+    let recipe_id = super::helpers::read_untainted_signed32_argument(state, 1, USAGE)?;
     let first = is_first_craft(
         &crate::lua_api::methods::borrow_state(state)?.crafting,
         recipe_id,

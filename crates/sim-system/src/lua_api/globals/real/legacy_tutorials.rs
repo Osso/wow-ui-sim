@@ -5,7 +5,8 @@ use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "TriggerTutorial", trigger_tutorial)?;
@@ -50,7 +51,7 @@ fn push_after_neighbor(
     excluded: u32,
 ) -> LuaResult<u32> {
     let Val::Num(tutorial_id) = stack_val(state, 1) else {
-        return Err(runtime_error(usage));
+        return Err(plain_usage_error(state, usage));
     };
     let tutorial_id = tutorial_id.trunc();
     let neighbor = {

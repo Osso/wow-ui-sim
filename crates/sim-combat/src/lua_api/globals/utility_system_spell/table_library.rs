@@ -2,13 +2,12 @@
 //! compile this file. `real::table_extensions` has the one-value `table.count` of the other clients.
 
 use crate::c_api::read_untainted_signed32;
-use crate::lua_api::globals::real::source_location::with_caller_position;
 use crate::lua_api::methods::table_get_static;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaError, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
 pub fn register(state: &mut LuaState) -> LuaResult<()> {
     let Val::Table(table_ref) = table_get_static(state, Val::Table(state.global), "table") else {
@@ -40,14 +39,8 @@ fn read_table_capacity(state: &LuaState, index: i32) -> LuaResult<usize> {
         return Ok(0);
     }
     let hint = read_untainted_signed32(state, index, USAGE)
-        .map_err(|reason| table_create_error(state, index as usize, &reason))?;
+        .map_err(|reason| rilua::stdlib::arg_error(state, index as usize, &reason))?;
     Ok(hint.clamp(0, MAX_HINT) as usize)
-}
-
-fn table_create_error(state: &LuaState, index: usize, reason: &str) -> LuaError {
-    let error = rilua::stdlib::arg_error(state, index, reason);
-    // arg_error resolves the name but does not add the direct Lua caller's location.
-    rilua::runtime_error(with_caller_position(state, error.to_string()))
 }
 
 /// `table.count(tbl)` of Mists, Era and Anniversary. VERIFIED for Mists, INFERRED for the other two
@@ -57,7 +50,7 @@ fn table_create_error(state: &LuaState, index: usize, reason: &str) -> LuaError 
 fn table_count(state: &mut LuaState) -> LuaResult<u32> {
     const NIL_ERROR: &str = "bad argument #1 to '?' (Usage: local numTableNodes, numArrayNodes, maxArrayIndex = table.count(table))";
     match stack_val(state, 1) {
-        Val::Nil => Err(LuaError::Runtime(rilua::RuntimeError {
+        Val::Nil => Err(rilua::LuaError::Runtime(rilua::RuntimeError {
             message: NIL_ERROR.into(),
             level: 0,
             traceback: vec![],

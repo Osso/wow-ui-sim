@@ -59,7 +59,7 @@ pub fn supply_pending(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn select_invite(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_invite_index(state, "EventSelectInvite(inviteIndex)")?;
+    let index = read_invite_index(state, "Usage: C_Calendar.EventSelectInvite(inviteIndex)")?;
     if let Some(event) = borrow_state_mut(state)?
         .calendar_context_policy
         .editable
@@ -109,20 +109,31 @@ fn compare_invites(
 }
 
 fn set_moderator(state: &mut LuaState) -> LuaResult<u32> {
-    change_moderator(state, "MODERATOR")
+    change_moderator(
+        state,
+        "MODERATOR",
+        "Usage: C_Calendar.EventSetModerator(inviteIndex)",
+    )
 }
 
 fn clear_moderator(state: &mut LuaState) -> LuaResult<u32> {
-    change_moderator(state, "")
+    change_moderator(
+        state,
+        "",
+        "Usage: C_Calendar.EventClearModerator(inviteIndex)",
+    )
 }
 
-fn change_moderator(state: &mut LuaState, status: &str) -> LuaResult<u32> {
-    let index = read_invite_index(state, "EventSet/ClearModerator(inviteIndex)")?;
+fn change_moderator(state: &mut LuaState, status: &str, usage: &str) -> LuaResult<u32> {
+    let index = read_invite_index(state, usage)?;
     edit_invite(state, index, |row| row.mod_status = Some(status.into()))
 }
 
 fn set_status(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_invite_index(state, "EventSetInviteStatus(eventIndex, status)")?;
+    let index = read_invite_index(
+        state,
+        "Usage: C_Calendar.EventSetInviteStatus(eventIndex, status)",
+    )?;
     let status = i32::from_stack(state, 2)?;
     if !matches!(status, 1..=5 | 8) {
         return Err(runtime_error(
@@ -165,7 +176,7 @@ fn edit_invite(
 }
 
 fn remove_invite(state: &mut LuaState) -> LuaResult<u32> {
-    let index = read_invite_index(state, "EventRemoveInvite(inviteIndex)")?;
+    let index = read_invite_index(state, "Usage: C_Calendar.EventRemoveInvite(inviteIndex)")?;
     remove_matching(state, |i, _| Some(i) == index)
 }
 

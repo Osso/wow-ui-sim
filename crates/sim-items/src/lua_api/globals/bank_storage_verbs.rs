@@ -6,6 +6,8 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+#[cfg(not(feature = "client-wrath"))]
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use sim_inventory::BagItem;
 
 /// Legacy guild-bank globals of the Retail, Forever and classic
@@ -171,7 +173,7 @@ fn edit_guild_tab_permission(
 fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
     let argument = crate::lua_bridge::stack_val(state, 1);
     let tab = crate::lua_api::wrath_arguments::convert_number(state, argument)?
-        .ok_or_else(|| rilua::runtime_error("Usage: GetGuildBankTabPermissions(tab)"))?
+        .ok_or_else(|| plain_usage_error(state, "Usage: GetGuildBankTabPermissions(tab)"))?
         as i64;
     let sim = borrow_state(state)?;
     let row = sim

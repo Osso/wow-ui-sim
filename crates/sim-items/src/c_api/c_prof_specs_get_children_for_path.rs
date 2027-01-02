@@ -22,7 +22,7 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn read_path_id(state: &LuaState) -> LuaResult<i32> {
-    super::helpers::read_untainted_signed32_argument(state, 1, "GetChildrenForPath", USAGE)
+    super::helpers::read_untainted_signed32_argument(state, 1, USAGE)
 }
 
 fn get_children_for_path(state: &mut LuaState) -> LuaResult<u32> {

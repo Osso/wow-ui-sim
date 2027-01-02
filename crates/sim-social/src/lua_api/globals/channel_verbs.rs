@@ -53,6 +53,7 @@ pub(crate) use sim_base::lua_api::globals::channel_verbs::publish_formatted_line
 #[cfg(feature = "client-wrath")]
 pub(crate) use sim_base::lua_api::globals::channel_verbs::publish_system_line;
 pub(crate) use sim_base::lua_api::globals::channel_verbs::zone_channel_id;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
     Option::<String>::from_stack(state, index)
@@ -240,7 +241,12 @@ pub fn list_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = match stack_val(state, 1) {
         Val::Num(number) => number.to_string(),
         Val::Str(_) => String::from_stack(state, 1)?,
-        _ => return Err(rilua::runtime_error("Usage: ListChannelByName(channel)")),
+        _ => {
+            return Err(plain_usage_error(
+                state,
+                "Usage: ListChannelByName(\"channel\")",
+            ));
+        }
     };
     let (found, player) = {
         let sim = borrow_state(state)?;

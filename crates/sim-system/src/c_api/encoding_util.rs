@@ -8,6 +8,7 @@
 //! Exact native error text and unsupported-input edge behavior remain unproven.
 
 use sim_base::c_api::encoding_util::base64_engine;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 pub mod cbor;
 
 use std::io::{Read, Write};
@@ -60,10 +61,14 @@ fn decoder_source(state: &LuaState, usage: Option<&str>) -> LuaResult<Vec<u8>> {
             .get(reference)
             .map(|value| value.data().to_vec())
             .ok_or_else(|| runtime_error("C_EncodingUtil source string is unavailable")),
-        _ => Err(runtime_error(match usage {
-            Some(usage) => usage.to_owned(),
-            None => format!("string expected, got {}", value.type_name()),
-        })),
+        _ => Err(usage_error(
+            state,
+            1,
+            &usage.map_or_else(
+                || format!("string expected, got {}", value.type_name()),
+                str::to_owned,
+            ),
+        )),
     }
 }
 
@@ -89,7 +94,7 @@ fn base64_source(state: &LuaState, usage: &str) -> LuaResult<Vec<u8>> {
             .get(reference)
             .map(|value| value.data().to_vec())
             .ok_or_else(|| runtime_error("C_EncodingUtil source string is unavailable")),
-        _ => Err(super::helpers::bad_argument(1, "?", usage)),
+        _ => Err(super::helpers::usage_error(state, 1, usage)),
     }
 }
 
@@ -110,7 +115,7 @@ fn base64_variant(state: &LuaState, usage: &str) -> LuaResult<u8> {
         {
             Ok(value as u8)
         }
-        _ => Err(super::helpers::bad_argument(2, "?", usage)),
+        _ => Err(super::helpers::usage_error(state, 2, usage)),
     }
 }
 

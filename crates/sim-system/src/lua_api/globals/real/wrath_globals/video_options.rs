@@ -5,7 +5,8 @@ use crate::c_api::helpers::checked;
 use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 pub const FUNCTIONS: Functions = &[
     // INFERRED: the client has no own limits for these settings. `OptionsPanelTemplates.lua:338`
@@ -92,7 +93,7 @@ fn set_multisample_format(state: &mut LuaState) -> LuaResult<u32> {
     let count = usize::try_from(i32::from_stack(state, 1)?)
         .ok()
         .and_then(|index| SAMPLE_COUNTS.get(index.checked_sub(1)?))
-        .ok_or_else(|| runtime_error("Usage: SetMultisampleFormat(index)"))?;
+        .ok_or_else(|| plain_usage_error(state, "Usage: SetMultisampleFormat(index)"))?;
     borrow_state(state)?
         .cvars
         .set(SAMPLE_SETTING, &count.to_string());

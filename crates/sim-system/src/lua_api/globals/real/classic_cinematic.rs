@@ -1,7 +1,7 @@
 //! Classic cinematic start and completion state: Mists from R88aq; Era and
 //! Anniversary INFERRED, they load the same Glue `MovieFrame.lua`.
 
-use crate::c_api::helpers::bad_argument;
+use crate::c_api::helpers::usage_error;
 use crate::c_api::number_argument::{NumberKind, read_enum_number, read_usage_number};
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::{CinematicFinishRecord, CinematicRecord, MoviePlaybackState};
@@ -55,7 +55,7 @@ fn cinematic_finished(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn read_start_arguments(state: &LuaState) -> LuaResult<(i32, i32)> {
     let movie_type = read_enum_number(state, 1, CINEMATIC_STARTED_USAGE)?;
     if !(CINEMATIC_TYPE_MIN..=CINEMATIC_TYPE_MAX).contains(&movie_type) {
-        return Err(bad_argument(1, "CinematicStarted", CINEMATIC_STARTED_USAGE));
+        return Err(usage_error(state, 1, CINEMATIC_STARTED_USAGE));
     }
     let movie_id = read_usage_number(state, 2, NumberKind::Int32, CINEMATIC_STARTED_USAGE)?;
     Ok((movie_type, movie_id.trunc() as i32))

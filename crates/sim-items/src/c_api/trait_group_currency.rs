@@ -3,15 +3,13 @@ pub use sim_base::c_api::trait_group_currency::CurrencyAmounts;
 pub use sim_base::c_api::trait_group_currency::GroupCurrencyState;
 use std::collections::HashSet;
 
-use super::helpers::bad_argument;
+use super::helpers::usage_error;
 use super::number_argument::{NumberKind, checked_number, passed_arguments, read_usage_number};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, create_table, table_set, table_set_num};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-
-const FUNCTION: &str = "GetGroupCurrencyInfo";
 const USAGE: &str =
     "Usage: local groupCurrencyInfos = C_Traits.GetGroupCurrencyInfo(configID, groupIDs)";
 
@@ -37,7 +35,7 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 fn read_group_ids(state: &LuaState) -> LuaResult<Vec<i32>> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
     let Val::Table(table_ref) = value else {
-        return Err(bad_argument(2, FUNCTION, USAGE));
+        return Err(usage_error(state, 2, USAGE));
     };
     let element_argument = passed_arguments(state) + 1;
     let groups = state
@@ -56,7 +54,7 @@ fn read_group_id(state: &LuaState, value: Val, argument: i32) -> LuaResult<i32> 
     let value = rilua::table_security::unwrap_secret(state, value)?;
     checked_number(state, value, NumberKind::Int32, USAGE)
         .map(|number| number.trunc() as i32)
-        .map_err(|reason| bad_argument(argument, FUNCTION, &reason))
+        .map_err(|reason| usage_error(state, argument, &reason))
 }
 
 /// INFERRED WM102 public seam: native empty output publishes one empty array.

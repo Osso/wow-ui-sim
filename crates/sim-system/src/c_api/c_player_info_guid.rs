@@ -14,9 +14,10 @@ use crate::lua_api::methods::{borrow_state, table_set_static, val_to_string};
 use crate::lua_api::state::SimState;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
-const FOREVER_USAGE: &str = "Usage: local isPlayer = C_PlayerInfo.GUIDIsPlayer(guid)";
+const IS_PLAYER_USAGE: &str = "Usage: local isPlayer = C_PlayerInfo.GUIDIsPlayer(guid)";
 const FOREVER_SECRET_ACCESS_ERROR: &str =
     "Secret values are only allowed during untainted execution for this argument.";
 
@@ -66,7 +67,6 @@ fn is_expansion_landing_page_unlocked(state: &mut LuaState) -> LuaResult<u32> {
     let expansion_id = read_untainted_signed32_argument(
         state,
         1,
-        "IsExpansionLandingPageUnlockedForPlayer",
         "Usage: local isUnlocked = C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(expansionID)",
     )?;
     let is_unlocked = if expansion_id == 11 {
@@ -88,9 +88,8 @@ fn guid_is_player(state: &mut LuaState) -> LuaResult<u32> {
     let is_player = if ACTIVE == ClientProfile::WowForever {
         parse_forever_player_guid(&forever_guid_argument_bytes(state, argument)?)
     } else {
-        let guid = val_to_string(state, argument).ok_or_else(|| {
-            runtime_error("C_PlayerInfo.GUIDIsPlayer: argument 1 must be a UTF-8 string")
-        })?;
+        let guid =
+            val_to_string(state, argument).ok_or_else(|| usage_error(state, 1, IS_PLAYER_USAGE))?;
         let sim = borrow_state(state)?;
         represented_guid_is_player(&sim, &guid)
     };
@@ -100,8 +99,13 @@ fn guid_is_player(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unwrap_forever_guid_argument(state: &LuaState) -> LuaResult<Val> {
-    rilua::table_security::unwrap_secret(state, stack_val(state, 1))
-        .map_err(|_| runtime_error(format!("{FOREVER_USAGE}. {FOREVER_SECRET_ACCESS_ERROR}")))
+    rilua::table_security::unwrap_secret(state, stack_val(state, 1)).map_err(|_| {
+        usage_error(
+            state,
+            1,
+            &format!("{IS_PLAYER_USAGE}. {FOREVER_SECRET_ACCESS_ERROR}"),
+        )
+    })
 }
 
 fn forever_guid_argument_bytes(state: &LuaState, argument: Val) -> LuaResult<Vec<u8>> {
@@ -111,9 +115,9 @@ fn forever_guid_argument_bytes(state: &LuaState, argument: Val) -> LuaResult<Vec
             .string_arena
             .get(reference)
             .map(|value| value.data().to_vec())
-            .ok_or_else(|| runtime_error(FOREVER_USAGE)),
+            .ok_or_else(|| usage_error(state, 1, IS_PLAYER_USAGE)),
         Val::Num(number) => Ok(number.to_string().into_bytes()),
-        _ => Err(runtime_error(FOREVER_USAGE)),
+        _ => Err(usage_error(state, 1, IS_PLAYER_USAGE)),
     }
 }
 

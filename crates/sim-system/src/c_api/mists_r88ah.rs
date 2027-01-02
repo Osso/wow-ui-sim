@@ -8,7 +8,6 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const VISIBILITY_API: &str = "C_Spell.GetVisibilityInfo";
 const VISIBILITY_USAGE: &str = "Usage: local hasCustom, alwaysShowMine, showForMySpec = C_Spell.GetVisibilityInfo(spellID, visibilityType)";
 const MAX_VISIBILITY_TYPE: u8 = 2;
 const FALSE_VISIBILITY: (bool, bool, bool) = (false, false, false);
@@ -37,7 +36,7 @@ fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_visibility_info(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = read_untainted_signed32_argument(state, 1, VISIBILITY_API, VISIBILITY_USAGE)?;
+    let spell_id = read_untainted_signed32_argument(state, 1, VISIBILITY_USAGE)?;
     let visibility_type = read_visibility_type(state)?;
     let result = {
         let sim = borrow_state(state)?;
@@ -72,11 +71,5 @@ fn visibility_result(
 }
 
 fn read_visibility_type(state: &LuaState) -> LuaResult<u8> {
-    read_low_byte_enum_argument(
-        state,
-        2,
-        VISIBILITY_API,
-        VISIBILITY_USAGE,
-        MAX_VISIBILITY_TYPE,
-    )
+    read_low_byte_enum_argument(state, 2, VISIBILITY_USAGE, MAX_VISIBILITY_TYPE)
 }

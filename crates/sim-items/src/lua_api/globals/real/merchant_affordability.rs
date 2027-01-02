@@ -8,6 +8,7 @@ use crate::lua_bridge::stack_val;
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const USAGE: &str = "Usage: CanAffordMerchantItem(index)";
 
@@ -31,7 +32,7 @@ fn read_merchant_index(state: &LuaState) -> LuaResult<i32> {
             .and_then(|string| parse_numeric_string(string.data())),
         _ => None,
     }
-    .ok_or_else(|| rilua::runtime_error(USAGE))?;
+    .ok_or_else(|| plain_usage_error(state, USAGE))?;
 
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
         return Err(rilua::runtime_error(format!(

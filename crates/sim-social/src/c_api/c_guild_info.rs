@@ -7,6 +7,7 @@ pub use sim_base::c_api::c_guild_info::GuildRenameStatus;
 pub use sim_base::c_api::c_guild_info::GuildRequest;
 pub use sim_base::c_api::c_guild_info::GuildTabardMetadata;
 pub(crate) use sim_base::c_api::c_guild_info::NEWS_FILTER_COUNT;
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 #[cfg(modern_retail_api)]
 pub mod preferred_play;
 
@@ -143,9 +144,9 @@ pub fn admin_set_guild_events_enabled(state: &mut LuaState) -> LuaResult<u32> {
 fn read_guild_name(state: &LuaState, usage: &str) -> LuaResult<String> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     match value {
-        Val::Str(_) => val_to_string(state, value).ok_or_else(|| runtime_error(usage)),
+        Val::Str(_) => val_to_string(state, value).ok_or_else(|| usage_error(state, 1, usage)),
         Val::Num(_) => Ok(value.to_string()),
-        _ => Err(runtime_error(usage)),
+        _ => Err(usage_error(state, 1, usage)),
     }
 }
 

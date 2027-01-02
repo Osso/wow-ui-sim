@@ -1,11 +1,12 @@
 //! Argument conversions for the client extensions to the Lua standard libraries.
 
+pub use super::usage_errors::{plain_usage_error, usage_error};
 use crate::c_api::number_argument::{NumberKind, checked_number};
 use crate::lua_bridge::stack_val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
-use rilua::{LuaError, LuaResult, Val};
+use rilua::{LuaResult, Val};
 
 pub fn table_argument(state: &LuaState, usage: &str) -> LuaResult<GcRef<Table>> {
     match stack_val(state, 1) {
@@ -14,14 +15,10 @@ pub fn table_argument(state: &LuaState, usage: &str) -> LuaResult<GcRef<Table>> 
     }
 }
 
-pub fn usage_error(state: &LuaState, index: i32, usage: &str) -> LuaError {
-    rilua::stdlib::arg_error(state, index as usize, usage)
-}
-
 /// The first argument as a truncated number. The error of another type is `usage` alone.
 pub fn usage_integer(state: &LuaState, usage: &str) -> LuaResult<i32> {
     let number =
-        coerce_number(state, stack_val(state, 1)).ok_or_else(|| rilua::runtime_error(usage))?;
+        coerce_number(state, stack_val(state, 1)).ok_or_else(|| usage_error(state, 1, usage))?;
     crate::c_api::number_argument::truncated_integer(number)
 }
 

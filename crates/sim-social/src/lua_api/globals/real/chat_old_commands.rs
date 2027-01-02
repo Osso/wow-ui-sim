@@ -6,7 +6,8 @@ use crate::lua_api::globals::real::stdlib_arguments::{coerce_number, text_argume
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 
 const FUNCTIONS: &[(&str, RustFn)] = &[
     ("BNTokenFindName", token_find_name),
@@ -45,7 +46,8 @@ fn around_protected_name(text: &str) -> Option<(&str, &str)> {
 fn set_all_silent(state: &mut LuaState) -> LuaResult<u32> {
     let is_channel_number = coerce_number(state, stack_val(state, 1)).is_some();
     if !is_channel_number && text_argument(state, 2).is_none() {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: ChannelSetAllSilent(channel, memberName, silenceOn)",
         ));
     }

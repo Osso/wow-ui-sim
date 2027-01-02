@@ -1,16 +1,6 @@
 //! Simulator policies not established by R88n.7.
 
 use super::TooltipData;
-use rilua::{LuaError, runtime_error};
-
-/// INFERRED: use one fixed bad-self envelope. R88n.7 leaves native caller-frame
-/// decoration UNKNOWN because it depends on runtime debug state, which is not modeled here.
-pub fn inferred_bad_self_error(method_name: Option<&str>, usage: &str, reason: &str) -> LuaError {
-    match method_name {
-        Some(name) => runtime_error(format!("calling '{name}' on bad self ({reason})")),
-        None => runtime_error(format!("{usage} - {reason}")),
-    }
-}
 
 /// INFERRED: ClearLines and the simulator's Hide path retain FontString pairs
 /// and aligned state. R88n.7 leaves later pair lifetime UNKNOWN.

@@ -12,6 +12,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) use sim_base::lua_api::globals::real::macro_getters::ACCOUNT_SLOTS;
 use sim_base::lua_api::globals::real::macro_getters::IS_WRATH;
 pub(crate) use sim_base::lua_api::globals::real::macro_getters::resolved_macro_icon;
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use std::borrow::Cow;
 
 mod inferred_selection;
@@ -211,7 +212,7 @@ fn append_icons(
     let table = match unwrap_secret(state, stack_val(state, 1))? {
         Val::Nil => create_table(state),
         value @ Val::Table(_) => value,
-        _ => return Err(rilua::runtime_error(format!("Usage: {name}([table])"))),
+        _ => return Err(plain_usage_error(state, &format!("Usage: {name}([table])"))),
     };
     let Val::Table(table_ref) = table else {
         unreachable!("table creation must return a table");

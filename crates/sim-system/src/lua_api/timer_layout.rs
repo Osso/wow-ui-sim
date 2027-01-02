@@ -217,10 +217,7 @@ pub fn timer_after(state: &mut LuaState) -> LuaResult<u32> {
 fn parse_after_seconds(state: &LuaState) -> LuaResult<f64> {
     match stack_val(state, 1) {
         Val::Num(seconds) => Ok(seconds.max(0.0)),
-        value => Err(runtime_error(format!(
-            "bad argument #1 to 'After' (number expected, got {})",
-            value.type_name()
-        ))),
+        _ => Err(rilua::stdlib::type_error(state, 0, "number")),
     }
 }
 
@@ -301,13 +298,10 @@ fn timer_handle_cancel(state: &mut LuaState) -> LuaResult<u32> {
 // ── Shared timer helpers ─────────────────────────────────────────────────────
 
 /// Parse and validate the seconds argument (stack index 1) for `NewTicker`/`NewTimer`.
-fn parse_validated_seconds(state: &LuaState, fn_name: &str) -> LuaResult<f64> {
+fn parse_validated_seconds(state: &LuaState) -> LuaResult<f64> {
     match stack_val(state, 1) {
         Val::Num(n) => validate_seconds(n),
-        got => Err(runtime_error(format!(
-            "bad argument #1 to '{fn_name}' (number expected, got {})",
-            got.type_name()
-        ))),
+        _ => Err(rilua::stdlib::type_error(state, 0, "number")),
     }
 }
 
@@ -327,7 +321,7 @@ fn enqueue_timer(state: &mut LuaState, mut timer: RiluaPendingTimer) -> LuaResul
 
 /// `C_Timer.NewTicker(seconds, callback, iterations?)` — repeating timer.
 pub fn timer_new_ticker(state: &mut LuaState) -> LuaResult<u32> {
-    let seconds = parse_validated_seconds(state, "NewTicker")?;
+    let seconds = parse_validated_seconds(state)?;
     let callback = extract_timer_callback(state, 2)?;
     let iterations = parse_ticker_iterations(state);
     schedule_ticker(state, seconds, callback, iterations)?;
@@ -370,7 +364,7 @@ fn schedule_ticker(
 
 /// `C_Timer.NewTimer(seconds, callback)` — one-shot timer.
 pub fn timer_new_timer(state: &mut LuaState) -> LuaResult<u32> {
-    let seconds = parse_validated_seconds(state, "NewTimer")?;
+    let seconds = parse_validated_seconds(state)?;
     let callback = extract_timer_callback(state, 2)?;
     schedule_one_shot_timer(state, seconds, callback)?;
     Ok(1)

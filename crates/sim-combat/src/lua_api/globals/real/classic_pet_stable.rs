@@ -16,7 +16,8 @@ use crate::lua_api::wrath_arguments::convert_number;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use crate::widget::WidgetType;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 #[cfg(classic_client_api)]
 use {
     crate::c_api::helpers::ensure_namespace, crate::client_profile::ACTIVE,
@@ -83,7 +84,7 @@ fn read_index(state: &mut LuaState, function: &str) -> LuaResult<i64> {
     let value = stack_val(state, 1);
     convert_number(state, value)?
         .map(|number| number as i64)
-        .ok_or_else(|| runtime_error(format!("Usage: {function}(index)")))
+        .ok_or_else(|| plain_usage_error(state, &format!("Usage: {function}(index)")))
 }
 
 /// The slot a reader uses. Outside Wrath, an index below 1 reads the current pet
@@ -392,7 +393,8 @@ pub fn set_pet_stable_paperdoll(state: &mut LuaState) -> LuaResult<u32> {
         widget_type,
         Some(WidgetType::Model | WidgetType::PlayerModel)
     ) {
-        return Err(runtime_error(
+        return Err(plain_usage_error(
+            state,
             "Usage: SetPetStablePaperdoll(characterModel)",
         ));
     }

@@ -7,6 +7,7 @@
 
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub(crate) fn read_accessible_argument(
     state: &LuaState,
@@ -15,7 +16,7 @@ pub(crate) fn read_accessible_argument(
 ) -> LuaResult<Val> {
     let original = crate::lua_bridge::stack_val(state, index);
     rilua::table_security::unwrap_secret(state, original).map_err(|_| {
-        rilua::runtime_error(format!(
+        usage_error(state, index, &format!(
             "{usage}. Secret values are only allowed during untainted execution for this argument."
         ))
     })

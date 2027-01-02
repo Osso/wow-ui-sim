@@ -7,7 +7,8 @@ use super::civil::numeric_argument;
 use super::editable_reads::read_invite_index;
 use crate::lua_api::methods::table_get;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::plain_usage_error;
 use sim_social::c_api::c_calendar::wrath_editor::Function;
 use sim_social::c_api::c_calendar::wrath_editor::SHARED_MEMBERS;
 use sim_social::c_api::c_calendar::wrath_editor::invite;
@@ -54,6 +55,6 @@ fn register_shared_members(state: &mut LuaState) -> LuaResult<()> {
 fn set_status(state: &mut LuaState) -> LuaResult<u32> {
     let usage = "Usage: CalendarEventSetStatus(inviteIndex, status)";
     let index = read_invite_index(state, usage)?;
-    let status = numeric_argument(state, 2)?.ok_or_else(|| runtime_error(usage))?;
+    let status = numeric_argument(state, 2)?.ok_or_else(|| plain_usage_error(state, usage))?;
     super::invite_actions::change_status(state, index, status as i32 - 1)
 }

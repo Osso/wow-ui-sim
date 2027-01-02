@@ -20,6 +20,8 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub use sim_base::c_api::c_spec::PvpTalentInfoRecord;
+#[cfg(modern_retail_api)]
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 
 pub type LuaTableRef = GcRef<Table>;
 type RustLuaFn = rilua::vm::closure::RustFn;
@@ -288,8 +290,7 @@ const SET_PVP_TALENT_LOCKED_USAGE: &str =
 // INFERRED: Forever mirrors the Retail supplied-record path. R88eq eq1.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_pvp_talent_info(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id =
-        read_untainted_signed32_argument(state, 1, "GetPvpTalentInfo", GET_PVP_TALENT_INFO_USAGE)?;
+    let talent_id = read_untainted_signed32_argument(state, 1, GET_PVP_TALENT_INFO_USAGE)?;
     let record = borrow_state(state)?
         .pvp_talents
         .info_by_id
@@ -344,12 +345,8 @@ fn pvp_talent_info_fields(
 // VERIFIED: a matching row returns its integer; a miss returns nil. R88eq eq1.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn get_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_index = read_untainted_signed32_argument(
-        state,
-        1,
-        "GetPvpTalentSlotUnlockLevel",
-        GET_PVP_TALENT_SLOT_UNLOCK_LEVEL_USAGE,
-    )?;
+    let talent_index =
+        read_untainted_signed32_argument(state, 1, GET_PVP_TALENT_SLOT_UNLOCK_LEVEL_USAGE)?;
     let level =
         super::c_tooltip_info_pvp_talent::slot_unlock_level(&*borrow_state(state)?, talent_index);
     state.push(level.map_or(Val::Nil, |level| Val::Num(f64::from(level))));
@@ -359,12 +356,7 @@ pub fn get_pvp_talent_slot_unlock_level(state: &mut LuaState) -> LuaResult<u32> 
 // VERIFIED row/miss results; INFERRED: catalog rows supply Retail levels. R88eq eq1.
 #[cfg(feature = "retail-12-1-5")]
 pub fn get_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "GetPvpTalentUnlockLevel",
-        GET_PVP_TALENT_UNLOCK_LEVEL_USAGE,
-    )?;
+    let talent_id = read_untainted_signed32_argument(state, 1, GET_PVP_TALENT_UNLOCK_LEVEL_USAGE)?;
     let required_level = borrow_state(state)?
         .pvp_talent_tooltip
         .catalog
@@ -378,12 +370,7 @@ pub fn get_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED: Forever mirrors Retail row/miss results. R88eq eq1.
 #[cfg(feature = "client-wowforever")]
 pub fn get_forever_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "GetPvpTalentUnlockLevel",
-        GET_PVP_TALENT_UNLOCK_LEVEL_USAGE,
-    )?;
+    let talent_id = read_untainted_signed32_argument(state, 1, GET_PVP_TALENT_UNLOCK_LEVEL_USAGE)?;
     let level = borrow_state(state)?
         .pvp_talents
         .talent_unlock_levels
@@ -396,12 +383,7 @@ pub fn get_forever_pvp_talent_unlock_level(state: &mut LuaState) -> LuaResult<u3
 // VERIFIED: this getter publishes a Boolean. R88eq eq1.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn is_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "IsPvpTalentLocked",
-        IS_PVP_TALENT_LOCKED_USAGE,
-    )?;
+    let talent_id = read_untainted_signed32_argument(state, 1, IS_PVP_TALENT_LOCKED_USAGE)?;
     let locked = borrow_state(state)?
         .pvp_talents
         .locked_talent_ids
@@ -414,18 +396,8 @@ pub fn is_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED: truthy inserts the ID; false erases it. R88eq eq1.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub fn set_pvp_talent_locked(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = read_untainted_signed32_argument(
-        state,
-        1,
-        "SetPvpTalentLocked",
-        SET_PVP_TALENT_LOCKED_USAGE,
-    )?;
-    let locked = read_untainted_truthy_argument(
-        state,
-        2,
-        "C_SpecializationInfo.SetPvpTalentLocked",
-        SET_PVP_TALENT_LOCKED_USAGE,
-    )?;
+    let talent_id = read_untainted_signed32_argument(state, 1, SET_PVP_TALENT_LOCKED_USAGE)?;
+    let locked = read_untainted_truthy_argument(state, 2, SET_PVP_TALENT_LOCKED_USAGE)?;
     {
         let mut sim = borrow_state_mut(state)?;
         if locked {
@@ -1005,7 +977,9 @@ fn c_spec_can_player_use_talent_ui(state: &mut LuaState) -> LuaResult<u32> {
 pub fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(group, Val::Nil) {
-        return Err(rilua::runtime_error(
+        return Err(usage_error(
+            state,
+            1,
             "Usage: local configID = C_SpecializationInfo.GetCombatConfigIDForSpecGroup(groupIndex)",
         ));
     }

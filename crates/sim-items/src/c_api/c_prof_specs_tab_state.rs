@@ -32,7 +32,7 @@ pub fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn read_id_argument(state: &LuaState, index: i32) -> LuaResult<i32> {
-    super::helpers::read_untainted_signed32_argument(state, index, "GetStateForTab", USAGE)
+    super::helpers::read_untainted_signed32_argument(state, index, USAGE)
 }
 
 /// UNKNOWN (WM87): the simulator has no trait-configuration identity, so the

@@ -15,13 +15,16 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use sim_base::lua_api::globals::real::usage_errors::usage_error;
 use sim_items::c_api::c_tooltip_info_item_sources::GUILD_BANK_USAGE;
 use sim_items::c_api::c_tooltip_info_item_sources::QUEST_ITEM_USAGE;
 use sim_items::c_api::c_tooltip_info_item_sources::QUEST_LOG_ITEM_USAGE;
 use sim_items::c_api::c_tooltip_info_item_sources::required_item_id;
 
 pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
-    let selector = String::from_stack(state, 1)?.to_ascii_lowercase();
+    let selector = String::from_stack(state, 1)
+        .map_err(|_| usage_error(state, 1, QUEST_ITEM_USAGE))?
+        .to_ascii_lowercase();
     let index = one_based_index(state, 2, QUEST_ITEM_USAGE)?;
     let _allow_collection_text = optional_bool(state, 3, QUEST_ITEM_USAGE)?;
     let Some(index) = index else { return Ok(0) };
@@ -41,7 +44,9 @@ pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {
-    let selector = String::from_stack(state, 1)?.to_ascii_lowercase();
+    let selector = String::from_stack(state, 1)
+        .map_err(|_| usage_error(state, 1, QUEST_LOG_ITEM_USAGE))?
+        .to_ascii_lowercase();
     let index = one_based_index(state, 2, QUEST_LOG_ITEM_USAGE)?;
     let requested_quest = optional_signed(state, 3, QUEST_LOG_ITEM_USAGE)?;
     let _allow_collection_text = optional_bool(state, 4, QUEST_LOG_ITEM_USAGE)?;

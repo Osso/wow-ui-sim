@@ -17,7 +17,7 @@ const TARGET_ARGUMENTS: &str = r#"
     local function reject(reason, ...)
         reason = NAMES_THE_REASON and reason or ''
         local ok, message = pcall(anim.SetTarget, anim, ...)
-        local expected = "bad argument #1 to 'SetTarget' (" .. reason .. "Usage: local success = self:SetTarget(target))"
+        local expected = "bad argument #2 to '?' (" .. reason .. "Usage: local success = self:SetTarget(target))"
         assert(not ok and message:sub(-#expected) == expected, tostring(message))
         assert(anim:GetTarget() == texture, 'rejection must preserve the target')
     end
