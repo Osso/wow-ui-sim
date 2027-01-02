@@ -6,7 +6,7 @@
 //! - The active spec
 //! - The two other specs (off-spec)
 
-use crate::c_api::action_macros::{is_mount_spell, known_mount_spells};
+use crate::c_api::action_macros::{is_book_mount, is_mount_spell, known_mount_spells};
 use crate::client_profile::ACTIVE;
 use sim_data_profile::spell_table::SpellFlag;
 
@@ -266,11 +266,12 @@ fn is_hidden_in_book(spell_id: u32, is_future: bool) -> bool {
     }
 }
 
-/// A recipe, a mount or a hidden spell is known and has no item in the book. Known gap: the `Mount` record flag
-/// 0x100, which gives an item, is not in the mount data.
+/// A recipe, a mount or a hidden spell is known and has no item in the book. Some mounts have one.
 pub fn has_no_book_item(sim: &crate::lua_api::state::SimState, spell_id: u32) -> bool {
     ACTIVE.separates_known_and_book_spells()
-        && (is_recipe(spell_id) || is_mount_spell(sim, spell_id) || has_no_book_row(spell_id))
+        && (is_recipe(spell_id)
+            || is_mount_spell(sim, spell_id) && !is_book_mount(spell_id)
+            || has_no_book_row(spell_id))
 }
 
 /// The known spells of the book lines that `known_spells` does not hold: the catalogue of Retail

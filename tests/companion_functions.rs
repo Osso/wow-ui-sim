@@ -73,6 +73,31 @@ fn the_mount_list_has_a_count_and_no_information() {
     );
 }
 
+/// Valorous Charger (mount 987, spell 254471) is a spell of the book and no companion.
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn a_charger_of_the_paladin_is_no_companion() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        let mut charger = sim.world.mounts[0].clone();
+        (charger.mount_id, charger.spell_id) = (987, 254471);
+        charger.name = "Valorous Charger".to_string();
+        charger.is_collected = true;
+        sim.world.mounts.push(charger);
+    }
+    run(
+        &env,
+        r#"
+        assert(GetNumCompanions("MOUNT") == 2, GetNumCompanions("MOUNT"))
+        A_Admin.SetActionSlot(1, 254471)
+        A_Admin.SetActionSlot(2, 458)
+        checkValues("spell 254471", GetActionInfo(1))
+        checkValues("companion 458 MOUNT", GetActionInfo(2))
+        "#,
+    );
+}
+
 #[test]
 #[cfg(classic_client_api)]
 fn the_cooldown_of_a_companion_is_the_one_of_its_spell() {

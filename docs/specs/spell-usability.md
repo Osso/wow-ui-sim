@@ -95,7 +95,7 @@ A spell that the user places on the bar without knowing it is unusable (INFERRED
 ## Known gaps
 
 - Retail, PTR, Forever: the book order does not model the spell attribute that turns the passive key off, nor the player flag that turns the level key off (answer 705).
-- A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). The mount data has no flags, so the simulator leaves out every mount.
+- [ ] A mount whose record has the flag 0x100 gets a normal book item (VERIFIED, clean room answer 300). Retail and PTR have 14 of these spells (`action_macros/mount_spells.rs`), Forever has none.
 - The spells of a scenario step are not in the known set. Recipes of the profession model (`A_Admin.LearnRecipe`) are not either; a recipe that `A_Admin.LearnSpell` gives is.
 - Smelt Copper (2657) is a recipe with a row in the book catalogue, so it has a book item and `CastSpellByID` casts it.
 - The override of a talent definition (`overrides_spell_id`) is not read, so a talent spell that replaces another one stays a book item of its own.

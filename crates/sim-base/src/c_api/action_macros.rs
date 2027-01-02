@@ -12,6 +12,7 @@ pub(crate) use mount_spells::collected_mounts;
 #[cfg(not(collections_api))]
 #[cfg(not(modern_retail_api))]
 pub(crate) use mount_spells::find_mount_spell;
+pub(crate) use mount_spells::is_book_mount;
 pub(crate) use mount_spells::is_mount_spell;
 pub(crate) use mount_spells::known_mount_spells;
 pub(crate) use resolved::MacroTarget;
