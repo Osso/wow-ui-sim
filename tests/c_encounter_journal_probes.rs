@@ -659,18 +659,40 @@ fn the_loot_link_has_the_level_of_the_difficulty() {
                 if level then return tonumber(level) end
             end
         end
-        for difficulty, expected in pairs({[17] = {4, 237}, [14] = {3, 250}, [15] = {5, 263}, [16] = {6, 276}}) do
-            local context, level = unpack(expected)
+        for difficulty, expected in pairs({[17] = {4, 237, 3608}, [14] = {3, 250, 3607}, [15] = {5, 263, 3606}, [16] = {6, 276, 3605}}) do
+            local context, level, tuning = unpack(expected)
             EJ_SetDifficulty(difficulty)
             local link = linkOf(249343)
-            assert(link:find(':' .. context .. ':1:3524:', 1, true), link)
+            assert(link:find(':' .. context .. ':1:3524:1:28:' .. tuning .. ':', 1, true), link)
             assert(C_Item.GetDetailedItemLevelInfo(link) == level, link)
             assert(levelLine(C_TooltipInfo.GetHyperlink(link)) == level, link)
             assert(levelLine(C_TooltipInfo.GetItemByID(249343, nil, context)) == level, context)
         end
         local plain = C_EncounterJournal.GetLootInfo(249343).link
-        assert(plain:find(':70:::1:3524:', 1, true), plain)
+        assert(plain:find(':70:::1:3524:', 1, true) and not plain:find(':28:', 1, true), plain)
         "#,
     )
     .expect("the levels of the difficulties");
+}
+
+/// The level of a dungeon item for a keystone of +10 and of +2 (Wowhead, 2027-01-01).
+#[cfg(feature = "retail-12-1-5")]
+#[test]
+fn the_preview_level_is_the_keystone_level_of_the_walk() {
+    let env = env();
+    env.exec(
+        r#"
+        local function level()
+            return (C_Item.GetDetailedItemLevelInfo('item:273796::::::::90:70::16:1:3524'))
+        end
+        EJ_SelectInstance(1314)
+        EJ_SetDifficulty(8)
+        assert(level() == 292, level())
+        C_EncounterJournal.SetPreviewMythicPlusLevel(10)
+        assert(level() == 305, level())
+        C_EncounterJournal.SetPreviewMythicPlusLevel(0)
+        assert(level() == 292, level())
+        "#,
+    )
+    .expect("the keystone level");
 }

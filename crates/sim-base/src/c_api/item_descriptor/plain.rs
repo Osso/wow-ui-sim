@@ -112,6 +112,21 @@ mod tests {
         assert_eq!(shown, levels);
     }
 
+    /// The levels of a dungeon item for a keystone of +2, +5 and +10 (Wowhead, 2027-01-01, for the lists
+    /// of the walk).
+    #[test]
+    fn the_keystone_level_selects_the_public_level() {
+        let mut sim = SimState::default();
+        let levels = [2, 5, 10].map(|key_level| {
+            sim.encounter_journal.preview_key_level = key_level;
+            let item = ItemDescriptor::of_source(273796, 16).resolve(&sim, 90);
+            item.expect("known lists")
+                .expect("a Retail item")
+                .item_level
+        });
+        assert_eq!(levels, [292, 295, 305]);
+    }
+
     /// INFERRED: the server rolls Speed, Leech, Avoidance and Indestructible for a dropped item.
     #[test]
     fn a_preview_has_no_random_stats() {

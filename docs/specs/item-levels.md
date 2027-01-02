@@ -16,7 +16,7 @@ Code: `crates/sim-base/src/c_api/item_descriptor/{plain,scaling,bonus,detailed,t
 
 ## Bonus trees and the Encounter Journal
 
-VERIFIED on Retail (clean-room answers 679c and 683). Code: `trees.rs`, `crates/sim-base/src/c_api/map_difficulty.rs`, `encounter_journal/loot.rs`. Data: `data/item-bonus-trees`, written by `tools/gen_item_bonus_trees.py`. Tests: `the_bonus_trees_give_the_public_level_of_each_difficulty` and `a_preview_has_no_random_stats` in `plain.rs`, `c_encounter_journal_probes::the_loot_link_has_the_level_of_the_difficulty`.
+VERIFIED on Retail (clean-room answers 679c and 683). Code: `trees.rs`, `crates/sim-base/src/c_api/map_difficulty.rs`, `encounter_journal/loot.rs`. Data: `data/item-bonus-trees`, written by `tools/gen_item_bonus_trees.py`. Tests: `the_bonus_trees_give_the_public_level_of_each_difficulty` and `a_preview_has_no_random_stats` in `plain.rs`, `the_keystone_level_selects_the_public_level` in `plain.rs`, `c_encounter_journal_probes::{the_loot_link_has_the_level_of_the_difficulty,the_preview_level_is_the_keystone_level_of_the_walk}`, and `tooltip_item_context::a_context_without_a_host_level_gives_the_level_of_the_source`.
 
 - [x] The walk takes each node that fits the context, the group of contexts, the keystone level and the slot, depth first. The last selector wins; it gives the list from the level of the row to the selected level, then the list of the quality.
 - [x] The link of `GetLootInfoByIndex` has the bonus list 3524 alone and the context of the selected difficulty. `GetLootInfo` has context 0.
