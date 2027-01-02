@@ -109,6 +109,7 @@ pub enum XmlElement {
     ScopedModifier(ScopedModifierXml),
     Line(FrameXml),
     // Texture/Font regions
+    VectorGraphics(crate::VectorGraphicsXml),
     Texture(TextureXml),
     FontString(FontStringXml),
     // File references (both uppercase and lowercase variants for compatibility)

@@ -64,6 +64,13 @@ pub struct VectorGraphicsXml {
     pub name: Option<String>,
     #[serde(rename = "@inherits")]
     pub inherits: Option<String>,
+    #[serde(rename = "@virtual")]
+    pub is_virtual: Option<bool>,
+    /// A vector file, not an image.
+    #[serde(rename = "@file")]
+    pub file: Option<String>,
+    #[serde(rename = "@mixin")]
+    pub mixin: Option<String>,
     #[serde(rename = "@parentKey", alias = "@parentkey")]
     pub parent_key: Option<String>,
     #[serde(rename = "@parentArray")]
@@ -78,6 +85,12 @@ pub struct VectorGraphicsXml {
     pub size: Option<SizeXml>,
     #[serde(rename = "Anchors")]
     pub anchors: Option<AnchorsXml>,
+    #[serde(rename = "KeyValues")]
+    pub key_values: Option<KeyValuesXml>,
+    #[serde(rename = "Scripts")]
+    pub scripts: Option<ScriptsXml>,
+    #[serde(rename = "Animations")]
+    pub animations: Option<AnimationsXml>,
     #[serde(rename = "Color", default)]
     pub colors: Vec<ColorXml>,
     #[serde(skip)]
@@ -106,6 +119,9 @@ pub struct TextureXml {
     pub parent_key: Option<String>,
     #[serde(rename = "@file")]
     pub file: Option<String>,
+    /// The file of a `<VectorGraphics>` node, which no texture shows.
+    #[serde(skip)]
+    pub vector_file: Option<String>,
     #[serde(rename = "@atlas")]
     pub atlas: Option<String>,
     #[serde(rename = "@useAtlasSize")]

@@ -2,9 +2,19 @@ use super::xml_texture::emit_rgba_color_code;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::xml::{TextureXml, VectorGraphicsXml, resolve_texture_inheritance};
 
-/// The content of the element and of its texture templates.
+/// The content of the element and of its templates.
 pub fn vector_graphics_content(graphics: &VectorGraphicsXml, inherits: Option<&str>) -> TextureXml {
-    region_content(&TextureXml {
+    region_content(&vector_graphics_node(graphics, inherits))
+}
+
+/// The element as a node of a region template chain.
+pub fn vector_graphics_node(graphics: &VectorGraphicsXml, inherits: Option<&str>) -> TextureXml {
+    TextureXml {
+        vector_file: graphics.file.clone(),
+        mixin: graphics.mixin.clone(),
+        key_values: graphics.key_values.clone(),
+        scripts: graphics.scripts.clone(),
+        animations: graphics.animations.clone(),
         inherits: inherits.map(str::to_owned),
         parent_key: graphics.parent_key.clone(),
         parent_array: graphics.parent_array.clone(),
@@ -12,7 +22,7 @@ pub fn vector_graphics_content(graphics: &VectorGraphicsXml, inherits: Option<&s
         anchors: graphics.anchors.clone(),
         set_all_points: graphics.set_all_points,
         ..TextureXml::default()
-    })
+    }
 }
 
 /// The resolved parts that a texture gives to a VectorGraphics: those that each region has.
@@ -21,6 +31,7 @@ pub fn region_content(texture: &TextureXml) -> TextureXml {
     let resolved = resolve_texture_inheritance(texture);
     TextureXml {
         inherits: resolved.inherits,
+        vector_file: resolved.vector_file,
         mixin: resolved.mixin,
         key_values: resolved.key_values,
         size: resolved.size,
