@@ -119,7 +119,7 @@ path = "../../tests/cli/run_tests.rs"
 name = "prefork_full_ui"
 path = "../../tests/prefork_full_ui.rs"
 harness = false
-required-features = ["prefork-full-ui"]
+required-features = ["wow-ui-sim-test-harness/generate"]
 
 [features]
 optional-tests = ["wow-ui-sim/optional-tests"]
