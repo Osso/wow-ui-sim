@@ -424,7 +424,8 @@ fn original_combined_lifecycle_accept_progress_turn_in() {
                     finished,
                     num_fulfilled: count,
                     num_required: 2,
-                    criteria_id: None
+                    criteria_id: None,
+                    optional: false,
                 }],
                 ..Default::default()
             }
